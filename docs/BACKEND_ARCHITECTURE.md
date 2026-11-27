@@ -149,6 +149,34 @@ reconciliation can seed empty overview/background surfaces again, so placement
 removal is not a durable hide flag. There is no independent per-media hidden state
 or restore endpoint. Explicit refresh does not restore operator-deleted images.
 
+### Scan, catalog, and match ownership
+
+`handler/metadata/sony_serials.py` prepares a transient provider query term
+only for PS3. IGDB, MobyGames, and ScreenScraper call the shared helper after
+the normal tag stripping and before their existing platform-bound search and
+fallback sequence. It removes one recognized compact or hyphenated Sony serial
+from that query term without changing the stored source name or path, and leaves
+PS1, PS2, PSP, Switch, and unrelated title text unchanged.
+
+The catalog-removal request owns exact exclusion intent in the same lifecycle
+transaction as the active catalog removal. With exclusion enabled, the durable
+identity prevents only that exact logical candidate from returning in later
+scans. With exclusion disabled, `CatalogLifecycleHandler` removes active
+metadata, provider associations, and ZA-owned media references while retaining
+save, state, and play-session identity. It records generation-safe cleanup
+intents, so physical owned-resource cleanup remains asynchronous and is never
+reported as complete by the request. `FSRomsHandler` applies the persisted
+catalog exclusion after configured filters in both `get_roms` and `count_roms`,
+including nested candidates.
+
+`RomVersionTransition` records an append-only scan-originated ROM transition in
+the same persistence boundary as a scan replacement. The ROM endpoint exposes
+`scan_replaced_version` only when it can prove one exact prior version, current
+incarnation, current canonical version, and a completed scan operation. The
+frontend may use that typed result for one canonical refresh and retry; manual,
+failed, duplicate, or otherwise competing updates remain ordinary optimistic
+conflicts.
+
 ### Saves, States and Downloads
 
 - Save and State are user-owned ROM assets with retained catalog identity, device linkage and visibility. Handlers are backend/handler/database/saves_handler.py and states_handler.py. SaveBackup is a separate owner-scoped ZIP aggregate; it validates archive topology without extraction and treats Windows restore paths as metadata only.
@@ -177,6 +205,11 @@ or restore endpoint. Explicit refresh does not restore operator-deleted images.
   for every source read, then recheck visibility, source identity, snapshot
   evidence, and safe relative-path resolution. The browser cannot supply a
   source-library path or enumerate persisted member rows.
+- `GET /api/download-manifests/{manifest_id}/attachment` reuses the same
+  authorization, visibility, mapping-bound source preflight, ZIP cache, ZIP64,
+  and safe persisted member destinations to deliver one standard browser ZIP.
+  It is the path-preserving standard counterpart to individual member streams;
+  the browser does not construct folders or ZIPs itself.
 - Resumable transfer attempts, item states and event lineage live in backend/models/download_transfer.py; endpoints are backend/endpoints/download_manifests.py and backend/endpoints/download_transfers.py.
 - Source changes invalidate manifests/transfers. The frontend consumes them via frontend/src/v2/data/adapters/legacy/services/api/downloadTransfers.ts.
 
@@ -258,7 +291,7 @@ Architecture analysis: 2026-10-15.
 
 ### API and download surfaces
 
-The REST routers are included under /api in backend/main.py. Current central areas are /auth and /users, /platforms, /roms, /collections, /search, /music, /saves, /states, /screenshots, /firmware, /devices, /sync, /storage, /tasks, /config, /heartbeat, /stats, /logs, /streaming, /export and /feeds. PC-specific routes are implemented in backend/endpoints/roms/pc_metadata.py, pc_component_resources.py and pc_automation.py. Download manifests are created by POST /api/roms/{rom_id}/download-manifests; member reads are under /api/download-manifests/{manifest_id}/files/{public_id}; transfer sessions are under /api/download-transfer-sessions. Chunked ROM upload is in backend/endpoints/roms/upload.py.
+The REST routers are included under /api in backend/main.py. Current central areas are /auth and /users, /platforms, /roms, /collections, /search, /music, /saves, /states, /screenshots, /firmware, /devices, /sync, /storage, /tasks, /config, /heartbeat, /stats, /logs, /streaming, /export and /feeds. PC-specific routes are implemented in backend/endpoints/roms/pc_metadata.py, pc_component_resources.py and pc_automation.py. Download manifests are created by POST /api/roms/{rom_id}/download-manifests; member reads are under /api/download-manifests/{manifest_id}/files/{public_id}; selected folder attachments are under /api/download-manifests/{manifest_id}/attachment; transfer sessions are under /api/download-transfer-sessions. Chunked ROM upload is in backend/endpoints/roms/upload.py.
 
 ### Auth and permissions
 
