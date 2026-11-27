@@ -49,6 +49,11 @@ commits:
   route but left `/scan` blank at both viewports even after temporary websocket
   Upgrade and `/ws/` forwarding. Its request-aborted/current-user console
   diagnosis is retained as a harness limitation, not as visual evidence.
+- A fresh single-application run removed that proxy and the duplicate-start
+  variable. Firefox completed generated-account login and a direct `/scan`
+  reload, but the desktop screenshot remained blank after the bounded wait.
+  This is a retained browser-harness diagnostic, not Scan or placeholder
+  acceptance evidence.
 - The synthetic EBOOT proves archive structure only, never an RPCS3 boot.
 
 ## UAT-Hinweise
@@ -72,3 +77,9 @@ commits:
 - `phase52-standard-zip-receipt.json` records HTTP 201 manifest, HTTP 200
   attachment, eight ZIP entries, and an exact selected-path/content comparison.
 - `52-VERIFICATION.md` was updated with only the runtime facts above.
+- Fresh diagnostic: `$TMPDIR/pgdp34-e962c35367fa4c54b3d7a0aa3b3d3197-nep0x50s/evidence/phase52-fresh-final-scan-desktop.png`.
+  The matching isolated Compose project and path are retained in
+  `$TMPDIR/ki-uat-keep.txt`. Its safe facts are Firefox `POST /api/login` 200,
+  subsequent `GET /api/users/me` 200, visible setup-folder discovery, and a
+  CSRF-protected complete assignment HTTP 200. Its blank Scan screenshot does
+  not prove the Scan or placeholder matrix.

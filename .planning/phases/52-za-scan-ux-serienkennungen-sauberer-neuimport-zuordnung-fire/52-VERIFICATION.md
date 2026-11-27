@@ -1,7 +1,7 @@
 ---
 phase: 52-za-scan-ux-serienkennungen-sauberer-neuimport-zuordnung-fire
 verified: 2026-11-27T14:22:07Z
-status: human_needed
+status: partial_runtime_evidence
 score: 20/20 must-haves verified statically
 overrides_applied: 0
 re_verification:
@@ -16,10 +16,10 @@ re_verification:
 human_verification:
   - test: "Run the changed scan configuration and catalog-recovery flows in a browser."
     expected: "The responsive, accessible UI and lifecycle feedback match the stated contracts."
-    why_human: "The phase validation contract forbids browser automation and visual/input behavior cannot be proven statically."
+    why_human: "The isolated browser runtime did not complete the Scan/placeholder visual matrix; static wiring cannot prove visual or input behavior."
   - test: "Download a selected nested PS3 or PC folder in Firefox through the normal isolated application harness."
     expected: "Firefox receives one attachment whose ZIP entries preserve the selected safe relative paths."
-    why_human: "The isolated ZIP receipt is blocked by standalone backend initialization and no browser/runtime check was run."
+    why_human: "A retained isolated Firefox ZIP receipt proves the selected-folder archive path, but the remaining visual and lifecycle matrix is incomplete."
 ---
 
 # Phase 52: Scan UX, catalog recovery, matching, downloads, and placeholders - Verification Report
@@ -27,7 +27,7 @@ human_verification:
 **Phase Goal:** Make scanning and catalog recovery understandable and reliable: show a legible responsive scan configuration, recognize PS3 serial-suffixed titles, support clean exclusion-aware catalog removal and fresh reimport, recover valid manual matches from stale versions, preserve selected PS3/PC folder structure for standard browser downloads, and replace active generic cover art with stable ZockArchive brand placeholders.
 
 **Verified:** 2026-11-27T16:18:00Z  
-**Status:** human_needed  
+**Status:** partial_runtime_evidence
 **Re-verification:** Yes, after final static-gate and code-review repairs
 
 ## Goal Achievement
@@ -148,6 +148,25 @@ received the application's websocket traffic. Temporary nginx Upgrade and
 `/ws/` forwarding were both added and reloaded, without changing the product,
 but did not make the route render. These blank screenshots are retained only
 as failure diagnosis, not as scan UX proof.
+
+### Fresh Direct-Vite Browser Diagnostic
+
+A second token-scoped Phase 34 run used no external nginx and one application
+start only. Its retained root is
+`$TMPDIR/pgdp34-e962c35367fa4c54b3d7a0aa3b3d3197-nep0x50s`, with its isolated
+Compose project and path listed in `$TMPDIR/ki-uat-keep.txt`. In Firefox at the
+runner-owned direct Vite address, a visible generated-account form submission
+returned `POST /api/login` HTTP 200 and the subsequent `GET /api/users/me`
+returned HTTP 200. The real setup-folder discovery loaded in the browser; the
+four missing platform choices were visibly selected, and the complete
+CSRF-protected assignment returned HTTP 200.
+
+The final direct `/scan` navigation waited ten seconds, reloaded once, and
+captured `evidence/phase52-fresh-final-scan-desktop.png`. It remained blank.
+This rules out the prior proxy and duplicate-app-start setup diagnosis, but it
+does not prove Scan/provider payload, responsive themes, or placeholders. The
+fresh run is retained as an incomplete safe diagnostic only, with no production
+data, credentials, NAS content, or permanent stack mutation.
 
 ### Probe Execution
 
