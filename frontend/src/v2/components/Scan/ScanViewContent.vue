@@ -8,7 +8,7 @@ import {
   ZASwitch,
   ZATooltip,
 } from "@v2/lib";
-import { provide, proxyRefs } from "vue";
+import { computed, provide, proxyRefs } from "vue";
 import { ROUTES } from "@/plugins/router";
 import OperationStatusPanel from "@/v2/components/Scan/OperationStatusPanel.vue";
 import ScanCardFooter from "@/v2/components/Scan/ScanCardFooter.vue";
@@ -57,6 +57,23 @@ const {
   uncertain,
 } = view;
 provide(scanViewKey, proxyRefs(view));
+
+const enabledProviderCount = computed(
+  () =>
+    generalProviders.value.filter((provider) => !provider.disabled).length +
+    specificProviders.value.filter((provider) => !provider.disabled).length,
+);
+
+const selectedPlatformCount = computed(() => platformsToScan.value.length);
+const selectedProviderCount = computed(
+  () => effectiveMetadataSources.value.length,
+);
+
+function selectionLabel(selected: number, total: number): string {
+  return selected === total && total > 0
+    ? t("common.all")
+    : t("settings.scan-priority.selected", { count: selected });
+}
 </script>
 
 <template>
@@ -118,6 +135,19 @@ provide(scanViewKey, proxyRefs(view));
               <h3 class="r-v2-scan-card__section-title">
                 {{ t("scan.section-platforms") }}
               </h3>
+              <p class="r-v2-scan-card__selection-summary" aria-live="polite">
+                <span class="r-v2-scan-card__selection-state">
+                  {{
+                    selectionLabel(
+                      selectedPlatformCount,
+                      sortedPlatforms.length,
+                    )
+                  }}
+                </span>
+                <span class="r-v2-scan-card__selection-count">
+                  {{ selectedPlatformCount }} / {{ sortedPlatforms.length }}
+                </span>
+              </p>
               <PlatformSelect
                 v-model="platformsToScan"
                 :items="sortedPlatforms"
@@ -139,6 +169,16 @@ provide(scanViewKey, proxyRefs(view));
               <h3 class="r-v2-scan-card__section-title">
                 {{ t("scan.section-metadata") }}
               </h3>
+              <p class="r-v2-scan-card__selection-summary" aria-live="polite">
+                <span class="r-v2-scan-card__selection-state">
+                  {{
+                    selectionLabel(selectedProviderCount, enabledProviderCount)
+                  }}
+                </span>
+                <span class="r-v2-scan-card__selection-count">
+                  {{ selectedProviderCount }} / {{ enabledProviderCount }}
+                </span>
+              </p>
               <div class="r-v2-scan-card__subsection">
                 <span class="r-v2-scan-card__subsection-label">
                   {{ t("scan.section-providers") }}
@@ -177,6 +217,9 @@ provide(scanViewKey, proxyRefs(view));
                               size="18"
                               rounded="sm"
                             />
+                            <span class="r-v2-scan-card__provider-chip-label">
+                              {{ item.raw.name }}
+                            </span>
                           </span>
                         </template>
                       </ZATooltip>
@@ -269,6 +312,9 @@ provide(scanViewKey, proxyRefs(view));
                               size="18"
                               rounded="sm"
                             />
+                            <span class="r-v2-scan-card__provider-chip-label">
+                              {{ item.raw.name }}
+                            </span>
                           </span>
                         </template>
                       </ZATooltip>
@@ -338,6 +384,12 @@ provide(scanViewKey, proxyRefs(view));
                             (v) => setHashMatcher(matcher.value, v)
                           "
                         />
+                        <span
+                          v-if="matcher.blockedReason"
+                          class="r-v2-scan-card__matcher-reason"
+                        >
+                          {{ matcher.blockedReason }}
+                        </span>
                       </div>
                     </template>
                   </ZATooltip>

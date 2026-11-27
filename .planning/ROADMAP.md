@@ -1370,3 +1370,13 @@ Plans:
 - [x] 51-02-PLAN.md — Wire same-ID assignment and truthful refresh outcomes through protected endpoints.
 - [x] 51-03-PLAN.md — Await the existing v2 refresh call and preserve retryable failure feedback.
 - [x] 51-04-PLAN.md — Capture isolated evidence, update architecture documentation and prepare UAT quality gates.
+
+### Phase 52: ZA: Scan-UX, Serienkennungen, sauberer Neuimport, Zuordnung, Firefox-Download und Markenplatzhalter
+
+**Goal:** Make scanning and catalog recovery understandable and reliable: show a legible responsive scan configuration, recognize PS3 serial-suffixed titles, support clean exclusion-aware catalog removal and fresh reimport, recover valid manual matches from stale versions, preserve selected PS3/PC folder structure for standard browser downloads, and replace active generic cover art with stable ZockArchive brand placeholders.
+**Requirements**: SCAN-UX-52, SERIAL-52, CATALOG-52, MATCH-52, DOWNLOAD-52, PLACEHOLDER-52
+**Depends on:** Phase 51
+**Plans:** 0 plans, to be limited to eight executable plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 52 to break down)
