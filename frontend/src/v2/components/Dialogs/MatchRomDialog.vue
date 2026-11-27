@@ -33,6 +33,7 @@ import { useBreakpoint } from "@/v2/composables/useBreakpoint";
 import { resolveDescription } from "@/v2/composables/useManualDescription";
 import { useMetadataMatchLanguage } from "@/v2/composables/useMetadataMatchLanguage";
 import { useOwnedMediaRefresh } from "@/v2/composables/useOwnedMediaRefresh";
+import { useScanReplacementRecovery } from "@/v2/composables/useScanReplacementRecovery";
 import { useSnackbar } from "@/v2/composables/useSnackbar";
 import romApi, {
   type PcMatcherCandidate,
@@ -86,6 +87,7 @@ const emitter = inject<Emitter<Events>>("emitter");
 const snackbar = useSnackbar();
 const { refreshOwnedMedia, recoverProviderMediaConflict } =
   useOwnedMediaRefresh();
+const { recoverScanReplacement } = useScanReplacementRecovery();
 const heartbeat = storeHeartbeat();
 
 // Both bodies share one result source, so changing the presentation must not
@@ -439,12 +441,15 @@ async function onBodyConfirm(payload: ConfirmPayload) {
     // An unchanged classic match has no metadata mutation to submit. Refresh
     // its persisted provider inventory instead, while changed data follows the
     // normal versioned ROM update path.
-    const data = isUnchangedClassicMatchPayload(targetRom, updatedRom)
-      ? await refreshOwnedMedia(
-          targetRom.id,
-          consoleExpectedVersion.value ?? targetRom.updated_at,
-        )
-      : {
+    let data;
+    if (isUnchangedClassicMatchPayload(targetRom, updatedRom)) {
+      data = await refreshOwnedMedia(
+        targetRom.id,
+        consoleExpectedVersion.value ?? targetRom.updated_at,
+      );
+    } else {
+      try {
+        data = {
           status: "success" as const,
           rom: (
             await romApi.updateRom({
@@ -454,6 +459,28 @@ async function onBodyConfirm(payload: ConfirmPayload) {
             })
           ).data,
         };
+      } catch (error: unknown) {
+        const recovery = await recoverScanReplacement(targetRom.id, error);
+        if (recovery.status === "recovery-failed") {
+          console.error("Match ROM canonical refresh failed", recovery.error);
+        }
+        if (recovery.status !== "recovered") throw error;
+
+        if (!matchLanguage.isCurrent(capture)) return;
+        rom.value = recovery.rom;
+        consoleExpectedVersion.value = recovery.expectedVersion;
+        data = {
+          status: "success" as const,
+          rom: (
+            await romApi.updateRom({
+              rom: updatedRom,
+              metadataLocale,
+              expectedVersion: recovery.expectedVersion,
+            })
+          ).data,
+        };
+      }
+    }
     if (data.status === "error") throw data.error;
     if (!matchLanguage.isCurrent(capture)) return;
     snackbar.success(t("rom.rom-updated-successfully"), {
