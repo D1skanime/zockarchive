@@ -341,42 +341,14 @@ export function useBrowserDownloadQueue() {
     if (!canStart()) return false;
     starting.value = true;
     try {
-      const config = await configApi.getBrowserDownloadQueueConfig();
-      const limit = getBrowserDownloadQueueConcurrency(config.data);
-      const session = await downloadTransfersApi.create({
-        manifest_id: manifest.id,
-        mode: "standard",
-      });
-      sessionId.value = session.data.id;
       items.value = manifest.members.map((member) => ({
         ...member,
         observedBytes: 0,
-        transferItemId: session.data.items.find(
-          (candidate) => candidate.manifest_member_id === member.file_id,
-        )?.id,
-        status: "queued" as const,
+        status: "handed_to_browser" as const,
       }));
-      for (let index = 0; index < items.value.length; index += limit) {
-        await Promise.all(
-          items.value.slice(index, index + limit).map(async (item) => {
-            if (item.transferItemId === undefined) return;
-            await downloadTransfersApi.observe(
-              session.data.id,
-              item.transferItemId,
-              { event_type: "handoff" },
-            );
-            item.status = "handed_to_browser";
-            const anchor = document.createElement("a");
-            anchor.href = getAttributedDownloadUrl(
-              item.download,
-              session.data.id,
-              item.transferItemId,
-            );
-            anchor.download = item.destination.split("/").pop() ?? "download";
-            anchor.click();
-          }),
-        );
-      }
+      const anchor = document.createElement("a");
+      anchor.href = manifest.standard_delivery.download;
+      anchor.click();
       return true;
     } finally {
       starting.value = false;
