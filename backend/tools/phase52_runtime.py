@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from pathlib import Path
 
 import phase34
@@ -43,7 +44,10 @@ def _run(dialect: str, retain: bool) -> Path:
     run.env["P33_GAMES"] = str(run.root / "Games")
     result = {"passed": False, "product_sha": _product_sha(), "runtime": "phase34"}
     try:
-        image = build_browser(run)
+        # A previously built token-labelled browser image may be reused for a
+        # follow-up evidence run. This avoids spending the runtime budget
+        # rebuilding Playwright while still keeping the app stack isolated.
+        image = os.environ.get("PHASE52_BROWSER_IMAGE") or build_browser(run)
         run.image = image
         run.start()
         fixture = run.root / "Games/Sony PlayStation 3/Phase52 Synthetic Folder Game"
