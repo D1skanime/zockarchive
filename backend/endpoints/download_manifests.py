@@ -10,6 +10,7 @@ from starlette.background import BackgroundTask
 
 from decorators.auth import protected_route
 from endpoints.responses.download_manifest import (
+    DownloadManifestAttachmentSchema,
     DownloadManifestComponentSchema,
     DownloadManifestCreateRequest,
     DownloadManifestMemberSchema,
@@ -19,7 +20,10 @@ from endpoints.responses.folder_download import (
     is_shared_download_eligible,
     is_shared_download_preparable,
 )
+from endpoints.roms import _close_zip_sources, _resolve_capability_cached_zip
+from endpoints.roms.files import _mapped_http_error
 from exceptions.storage_exceptions import StorageResolutionError
+from exceptions.storage_read import MappedReadError
 from handler.auth.constants import Scope
 from handler.auth.dependencies import assert_rom_visible
 from handler.database import (
@@ -39,6 +43,7 @@ from handler.scan_folder_download import (
 from handler.storage.read_context import MappingReadContext
 from logger.logger import log
 from models.download_manifest import DownloadManifest, DownloadManifestStatus
+from utils.nginx import FileRedirectResponse
 from utils.router import APIRouter
 
 router = APIRouter()
@@ -131,6 +136,9 @@ def _serialize(manifest: DownloadManifest) -> DownloadManifestResponse:
             )
             for member in members
         ],
+        standard_delivery=DownloadManifestAttachmentSchema(
+            download=f"/api/download-manifests/{manifest.id}/attachment"
+        ),
     )
 
 
@@ -282,6 +290,50 @@ async def get_download_manifest(
         _not_found()
     assert_rom_visible(request, manifest.rom, not_found_detail=_NOT_FOUND)
     return _serialize(_valid_or_error(manifest))
+
+
+@protected_route(
+    router.get,
+    "/download-manifests/{manifest_id}/attachment",
+    [Scope.ROMS_READ],
+    responses={status.HTTP_404_NOT_FOUND: {}},
+)
+async def get_download_manifest_attachment(
+    request: Request, manifest_id: str
+) -> Response:
+    """Deliver selected manifest members as one mapping-bound ZIP attachment."""
+    manifest = db_download_manifest_handler.get_manifest(manifest_id, request.user.id)
+    if manifest is None:
+        _not_found()
+    assert_rom_visible(request, manifest.rom, not_found_detail=_NOT_FOUND)
+    manifest = _valid_or_error(manifest)
+    try:
+        sources = db_download_manifest_handler.preflight_manifest_members(manifest)
+    except MappedReadError as error:
+        raise _mapped_http_error(error) from None
+    except (OSError, StorageResolutionError, ValueError):
+        raise HTTPException(
+            status_code=status.HTTP_412_PRECONDITION_FAILED,
+            detail={"code": "source_changed"},
+        ) from None
+
+    try:
+        redirect_path = await _resolve_capability_cached_zip(
+            f"manifest-{manifest.id}",
+            sources,
+            log_label=f"download manifest {manifest.id}",
+        )
+    finally:
+        _close_zip_sources(sources)
+    if redirect_path is None:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail={"code": "zip_generation_failed"},
+        )
+    return FileRedirectResponse(
+        download_path=redirect_path,
+        filename=f"{manifest.rom.fs_name}.zip",
+    )
 
 
 @protected_route(
