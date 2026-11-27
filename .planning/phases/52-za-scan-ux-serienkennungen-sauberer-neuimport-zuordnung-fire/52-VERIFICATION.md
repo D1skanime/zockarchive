@@ -16,7 +16,7 @@ re_verification:
 human_verification:
   - test: "Run the changed scan configuration and catalog-recovery flows in a browser."
     expected: "The responsive, accessible UI and lifecycle feedback match the stated contracts."
-    why_human: "The isolated browser runtime did not complete the Scan/placeholder visual matrix; static wiring cannot prove visual or input behavior."
+    why_human: "The isolated browser runtime rendered the desktop Scan page after Vite hydration, but did not complete the mobile/theme, interaction, or placeholder matrix."
   - test: "Download a selected nested PS3 or PC folder in Firefox through the normal isolated application harness."
     expected: "Firefox receives one attachment whose ZIP entries preserve the selected safe relative paths."
     why_human: "A retained isolated Firefox ZIP receipt proves the selected-folder archive path, but the remaining visual and lifecycle matrix is incomplete."
@@ -161,12 +161,20 @@ returned HTTP 200. The real setup-folder discovery loaded in the browser; the
 four missing platform choices were visibly selected, and the complete
 CSRF-protected assignment returned HTTP 200.
 
-The final direct `/scan` navigation waited ten seconds, reloaded once, and
-captured `evidence/phase52-fresh-final-scan-desktop.png`. It remained blank.
-This rules out the prior proxy and duplicate-app-start setup diagnosis, but it
-does not prove Scan/provider payload, responsive themes, or placeholders. The
-fresh run is retained as an incomplete safe diagnostic only, with no production
-data, credentials, NAS content, or permanent stack mutation.
+The initial direct `/scan` navigation waited ten seconds, reloaded once, and
+captured `evidence/phase52-fresh-final-scan-desktop.png`; it was still blank at
+that point. A bounded 45-second repeat then reached `document.complete` after
+roughly 20 seconds and rendered the real desktop Scan page; its screenshot is
+`evidence/phase52-scan-wait-45s.png`, with safe dynamic-import timing receipts
+alongside it. The initial blank state was therefore slow Vite hydration on the
+VM, not a proxy, setup, or backend-route failure. The page exposed one genuine
+Scan-scope defect, the untranslated `settings.scan-priority.selected` key.
+Commit `d33dbd2a3` adds that count label to every maintained locale and the
+frontend typecheck/build passed afterward. A subsequent temporary-browser run
+did not produce a new receipt inside its fixed cutoff, so that exact rendered
+translation, mobile/theme interaction, provider payload, and placeholders
+remain unproven. The fresh run is retained with no production data,
+credentials, NAS content, or permanent stack mutation.
 
 ### Probe Execution
 

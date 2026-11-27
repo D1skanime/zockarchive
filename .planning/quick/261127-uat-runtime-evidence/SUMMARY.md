@@ -13,6 +13,8 @@ commits:
   - 7b8674606
   - 23412d14d
   - 3909d944b
+  - d33dbd2a3
+  - 702a13b2f
 ---
 
 # Quick task: isolated Phase 52 runtime evidence
@@ -40,6 +42,9 @@ commits:
 - A deliberately stale update against that current incarnation returned HTTP 409
   from the live isolated backend, confirming the corrected opened-session path.
 - `frontend` typecheck and production build passed; no test suite was run.
+- The scan summary's missing `settings.scan-priority.selected` localization
+  key is now present in every maintained locale; typecheck and build passed
+  again after that focused correction.
 
 ## Bekannte Einschränkungen
 
@@ -54,6 +59,10 @@ commits:
   reload, but the desktop screenshot remained blank after the bounded wait.
   This is a retained browser-harness diagnostic, not Scan or placeholder
   acceptance evidence.
+- The temporary runner's post-fix Firefox process exceeded its bounded wait
+  before producing a new receipt after its Vite process had to be restarted.
+  It is therefore not evidence that the translated label was rendered; the
+  completed typecheck/build is the only verification of that narrow follow-up.
 - The synthetic EBOOT proves archive structure only, never an RPCS3 boot.
 
 ## UAT-Hinweise
