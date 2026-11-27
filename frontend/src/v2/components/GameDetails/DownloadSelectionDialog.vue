@@ -8,6 +8,7 @@ import type {
 } from "@/__generated__";
 import { formatBytes } from "@/utils";
 import DownloadModeSelector from "./DownloadModeSelector.vue";
+import SelectedManifestMembers from "./SelectedManifestMembers.vue";
 
 export type DownloadArchiveSet = {
   id: number;
@@ -82,17 +83,6 @@ const selectedComponentIds = computed(() =>
           ),
         )
         .map((component) => component.id),
-);
-const selectedBytes = computed(() =>
-  props.components
-    .flatMap((component) => component.manifest_members)
-    .filter((member) => selectedMembers.value.includes(member.id))
-    .reduce((total, member) => total + member.size_bytes, 0),
-);
-const selectedManifestMembers = computed(() =>
-  props.components
-    .flatMap((component) => component.manifest_members)
-    .filter((member) => selectedMembers.value.includes(member.id)),
 );
 const missing = computed(
   () =>
@@ -269,20 +259,11 @@ function setComponentFilesExpanded(componentId: number, expanded: boolean) {
         <p v-if="missing.length" role="alert">
           {{ t("rom.download-required-missing") }}
         </p>
-        <div
-          v-if="selectedManifestMembers.length"
-          class="download-selection__selected-members"
-          aria-live="polite"
-        >
-          <span class="download-selection__selected-summary">
-            {{ t("rom.download-selected") }}: {{ formatBytes(selectedBytes) }}
-          </span>
-          <ul class="download-selection__selected-paths">
-            <li v-for="member in selectedManifestMembers" :key="member.id">
-              {{ memberLabel(member) }}
-            </li>
-          </ul>
-        </div>
+        <SelectedManifestMembers
+          :components="components"
+          :selected-member-ids="selectedMembers"
+          :rom-file-name="romFileName"
+        />
         <ZACheckbox
           v-for="member in currentSet?.members.filter(
             (entry) => !entry.required,
@@ -321,8 +302,7 @@ function setComponentFilesExpanded(componentId: number, expanded: boolean) {
 }
 
 .download-selection__files,
-.download-selection__member-list,
-.download-selection__selected-members {
+.download-selection__member-list {
   display: flex;
   flex-direction: column;
   gap: var(--r-space-2);
@@ -335,26 +315,5 @@ function setComponentFilesExpanded(componentId: number, expanded: boolean) {
 
 .download-selection__member-list {
   padding: var(--r-space-3) var(--r-space-4);
-}
-
-.download-selection__selected-members {
-  padding: var(--r-space-3);
-  border: 1px solid var(--r-color-border);
-  border-radius: var(--r-radius-md);
-  background: var(--r-color-bg-elevated);
-}
-
-.download-selection__selected-summary {
-  color: var(--r-color-fg-secondary);
-  font-size: var(--r-font-size-sm);
-}
-
-.download-selection__selected-paths {
-  max-height: calc(var(--r-touch-target) * 4);
-  margin: 0;
-  padding-left: var(--r-space-4);
-  overflow-y: auto;
-  color: var(--r-color-fg-secondary);
-  font-size: var(--r-font-size-sm);
 }
 </style>

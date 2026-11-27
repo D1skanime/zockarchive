@@ -2,6 +2,7 @@
 // Manual metadata matching keeps provider filtering and candidate selection in
 // this shell while the grid and list bodies only render the chosen variant.
 import {
+  ZAAlert,
   ZABtn,
   ZADialog,
   ZAIcon,
@@ -18,10 +19,6 @@ import type { Events } from "@/types/emitter";
 import MatchRomBodyGrid from "@/v2/components/MatchRom/MatchRomBodyGrid.vue";
 import MatchRomBodyList from "@/v2/components/MatchRom/MatchRomBodyList.vue";
 import MatchRomProviderFilter from "@/v2/components/MatchRom/MatchRomProviderFilter.vue";
-import {
-  createClassicMatchPayload,
-  isUnchangedClassicMatchPayload,
-} from "@/v2/components/MatchRom/classicMatch";
 import { getPcCandidateCover } from "@/v2/components/MatchRom/types";
 import type {
   ConfirmPayload,
@@ -30,10 +27,11 @@ import type {
   PcMatchTarget,
 } from "@/v2/components/MatchRom/types";
 import { useBreakpoint } from "@/v2/composables/useBreakpoint";
+import { useClassicMatchUpdate } from "@/v2/composables/useClassicMatchUpdate";
 import { resolveDescription } from "@/v2/composables/useManualDescription";
+import { useMatchRomFeedback } from "@/v2/composables/useMatchRomFeedback";
 import { useMetadataMatchLanguage } from "@/v2/composables/useMetadataMatchLanguage";
 import { useOwnedMediaRefresh } from "@/v2/composables/useOwnedMediaRefresh";
-import { useScanReplacementRecovery } from "@/v2/composables/useScanReplacementRecovery";
 import { useSnackbar } from "@/v2/composables/useSnackbar";
 import romApi, {
   type PcMatcherCandidate,
@@ -78,7 +76,6 @@ const searching = ref(false);
 // Keep the dialog modal until its mutation settles, preventing duplicate
 // matches while the canonical ROM may already have changed.
 const matching = ref(false);
-const matchError = ref<string | null>(null);
 const route = useRoute();
 const searchText = ref("");
 const searchBy = ref<"Name" | "ID">("Name");
@@ -86,9 +83,14 @@ const searched = ref(false);
 const matchedRoms = ref<MatchSearchRom[]>([]);
 const emitter = inject<Emitter<Events>>("emitter");
 const snackbar = useSnackbar();
-const { refreshOwnedMedia, recoverProviderMediaConflict } =
-  useOwnedMediaRefresh();
-const { recoverScanReplacement } = useScanReplacementRecovery();
+const {
+  matchError,
+  resetMatchFeedback,
+  showMediaPublicationError,
+  showUpdateError,
+} = useMatchRomFeedback(t, snackbar);
+const { recoverProviderMediaConflict } = useOwnedMediaRefresh();
+const { submitClassicMatch } = useClassicMatchUpdate();
 const heartbeat = storeHeartbeat();
 
 // Both bodies share one result source, so changing the presentation must not
@@ -217,7 +219,7 @@ const openHandler = (romToSearch: SimpleRom) => {
   matchLanguage.reset();
   searching.value = false;
   matching.value = false;
-  matchError.value = null;
+  resetMatchFeedback();
   pcTarget.value = null;
   pcRefresh.value = null;
   pcExpectedVersion.value = null;
@@ -235,7 +237,7 @@ const openPcHandler = ({ target, refresh }: Events["showPcMatchRomDialog"]) => {
   matchLanguage.reset();
   searching.value = false;
   matching.value = false;
-  matchError.value = null;
+  resetMatchFeedback();
   pcTarget.value = target;
   pcRefresh.value = refresh;
   pcExpectedVersion.value = null;
@@ -361,7 +363,7 @@ async function onBodyConfirm(payload: ConfirmPayload) {
   const metadataLocale = capture.metadataLocale;
   const refresh = pcRefresh.value;
   matching.value = true;
-  matchError.value = null;
+  resetMatchFeedback();
 
   if (pcTarget.value) {
     const candidate = pcCandidates.value.get(payload.matchedRom.id ?? -1);
@@ -435,61 +437,20 @@ async function onBodyConfirm(payload: ConfirmPayload) {
     matching.value = false;
     return;
   }
-  const updatedRom = createClassicMatchPayload(
-    targetRom,
-    payload.matchedRom,
-    payload.cover,
-  );
-
   try {
-    // An unchanged classic match has no metadata mutation to submit. Refresh
-    // its persisted provider inventory instead, while changed data follows the
-    // normal versioned ROM update path.
-    let data;
-    if (isUnchangedClassicMatchPayload(targetRom, updatedRom)) {
-      data = await refreshOwnedMedia(
-        targetRom.id,
-        consoleExpectedVersion.value ?? targetRom.updated_at,
-      );
-    } else {
-      try {
-        data = {
-          status: "success" as const,
-          rom: (
-            await romApi.updateRom({
-              rom: updatedRom,
-              metadataLocale,
-              expectedVersion: consoleExpectedVersion.value,
-            })
-          ).data,
-        };
-      } catch (error: unknown) {
-        const recovery = await recoverScanReplacement(targetRom.id, error);
-        if (recovery.status === "recovery-failed") {
-          console.error("Match ROM canonical refresh failed", recovery.error);
-        }
-        if (recovery.status !== "recovered") throw error;
-
-        if (!matchLanguage.isCurrent(capture)) return;
-        rom.value = recovery.rom;
-        consoleExpectedVersion.value = recovery.expectedVersion;
-        const retryRom = createClassicMatchPayload(
-          recovery.rom,
-          payload.matchedRom,
-          payload.cover,
-        );
-        data = {
-          status: "success" as const,
-          rom: (
-            await romApi.updateRom({
-              rom: retryRom,
-              metadataLocale,
-              expectedVersion: recovery.expectedVersion,
-            })
-          ).data,
-        };
-      }
-    }
+    const data = await submitClassicMatch({
+      targetRom,
+      matchedRom: payload.matchedRom,
+      cover: payload.cover,
+      metadataLocale,
+      expectedVersion: consoleExpectedVersion.value,
+      isCurrent: () => matchLanguage.isCurrent(capture),
+      onScanReplacementRecovered: (recoveredRom, expectedVersion) => {
+        rom.value = recoveredRom;
+        consoleExpectedVersion.value = expectedVersion;
+      },
+    });
+    if (!data) return;
     if (data.status === "error") throw data.error;
     if (!matchLanguage.isCurrent(capture)) return;
     snackbar.success(t("rom.rom-updated-successfully"), {
@@ -508,19 +469,15 @@ async function onBodyConfirm(payload: ConfirmPayload) {
       if (!matchLanguage.isCurrent(capture)) return;
       rom.value = recovery.rom;
       consoleExpectedVersion.value = recovery.rom.updated_at;
-      matchError.value = t("rom.match-media-publication-failed", {
-        detail: axiosErr.response?.data?.detail ?? t("rom.update-failed"),
-      });
-      snackbar.error(matchError.value, { icon: "mdi-close-circle" });
+      showMediaPublicationError(
+        axiosErr.response?.data?.detail ?? t("rom.update-failed"),
+      );
       return;
     }
     if (recovery.status === "recovery-failed") {
       console.error("Match ROM canonical refresh failed", recovery.error);
     }
-    matchError.value = t("rom.update-failed");
-    snackbar.error(matchError.value, {
-      icon: "mdi-close-circle",
-    });
+    showUpdateError();
   } finally {
     if (matchLanguage.isCurrent(capture)) matching.value = false;
   }
@@ -529,7 +486,7 @@ async function onBodyConfirm(payload: ConfirmPayload) {
 function closeDialog() {
   matchLanguage.reset();
   matching.value = false;
-  matchError.value = null;
+  resetMatchFeedback();
   show.value = false;
   searching.value = false;
   searched.value = false;
@@ -639,9 +596,12 @@ function closeDialog() {
 
     <template #content>
       <div class="r-v2-match__body">
-        <div v-if="matchError" class="r-v2-match__error" role="alert">
-          {{ matchError }}
-        </div>
+        <ZAAlert
+          v-if="matchError"
+          type="error"
+          role="alert"
+          :text="matchError"
+        />
         <component
           :is="variantComponent"
           :rom="rom"
@@ -725,19 +685,6 @@ function closeDialog() {
 .r-v2-match__saving-label {
   font-size: 13px;
   color: var(--r-color-fg-secondary);
-}
-
-.r-v2-match__error {
-  margin-bottom: 12px;
-  padding: 8px 12px;
-  border: 1px solid var(--r-color-danger);
-  border-radius: var(--r-radius-md);
-  background: color-mix(
-    in srgb,
-    var(--r-color-status-base-danger) 16%,
-    var(--r-color-bg-elevated)
-  );
-  color: var(--r-color-fg);
 }
 
 .r-v2-match__toolbar {
