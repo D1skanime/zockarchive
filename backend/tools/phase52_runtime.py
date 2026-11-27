@@ -33,6 +33,33 @@ def _product_sha() -> str:
     ).stdout.strip()
 
 
+def _reserve_optional_network(run: phase34.Run) -> None:
+    """Reserve a job-owned subnet when Docker's default pools are exhausted."""
+    subnet = os.environ.get("PHASE52_NETWORK_SUBNET")
+    if not subnet:
+        return
+    phase34.subprocess.run(
+        [
+            "docker",
+            "network",
+            "create",
+            "--internal",
+            "--subnet",
+            subnet,
+            "--label",
+            f"org.pgdp.phase34.run={run.token}",
+            "--label",
+            f"com.docker.compose.project={run.project}",
+            "--label",
+            "com.docker.compose.network=isolated",
+            f"{run.project}_isolated",
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+
+
 def _run(dialect: str, retain: bool) -> Path:
     phase34.host_preflight()
     phase34.COMPOSE = (
@@ -49,6 +76,7 @@ def _run(dialect: str, retain: bool) -> Path:
         # rebuilding Playwright while still keeping the app stack isolated.
         image = os.environ.get("PHASE52_BROWSER_IMAGE") or build_browser(run)
         run.image = image
+        _reserve_optional_network(run)
         run.start()
         fixture = run.root / "Games/Sony PlayStation 3/Phase52 Synthetic Folder Game"
         source = json.loads((fixture / INVENTORY_NAME).read_text(encoding="utf-8"))
