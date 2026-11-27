@@ -50,14 +50,13 @@ def _fixture_paths() -> Iterable[Path]:
     yield Path("PS3_GAME/USRDIR/duplicate-a/shared-name.bin")
     yield Path("PS3_GAME/USRDIR/duplicate-b/shared-name.bin")
     yield Path("PS3_GAME/USRDIR/locale/Größe mit Leerzeichen.bin")
+    yield Path("PS3_GAME/USRDIR/deep/nested/keep-structure.bin")
     yield Path("PS3_GAME/USRDIR/empty-file.bin")
     for index in range(FILE_COUNT):
-        yield Path(
-            "PS3_GAME/USRDIR"
-            f"/content_{index % 16:02d}"
-            f"/chunk_{index // 128:02d}"
-            f"/asset_{index:04d}.bin"
-        )
+        # Keep hundreds of real members while avoiding a timeout caused only
+        # by opening dozens of empty directories through an overlay mount.
+        # The explicit deep path above still exercises nested extraction.
+        yield Path(f"PS3_GAME/USRDIR/content/asset_{index:04d}.bin")
 
 
 def _content(relative_path: Path) -> bytes:
@@ -106,7 +105,7 @@ def create_fixture(output_root: Path) -> int:
         destination.write_bytes(content)
         inventory.append(_inventory_entry(relative_path, content))
 
-    large_path = output_root / "PS3_GAME/USRDIR/content_00/large-sparse.bin"
+    large_path = output_root / "PS3_GAME/USRDIR/content/large-sparse.bin"
     large_path.parent.mkdir(parents=True, exist_ok=True)
     with large_path.open("wb") as large_member:
         large_member.truncate(LARGE_MEMBER_SIZE)
