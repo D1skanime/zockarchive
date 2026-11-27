@@ -7,10 +7,13 @@ from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from decorators.database import begin_session
+from handler.database.catalog_scan_exclusions import (
+    CatalogRemovalOutcome,
+    persist_catalog_scan_exclusion,
+)
 from models.assets import Save, Screenshot, State
 from models.base import utc_now
 from models.catalog_lifecycle import (
-    CatalogScanExclusion,
     OwnedCleanupIntent,
     OwnedCleanupKind,
     OwnedCleanupState,
@@ -29,17 +32,6 @@ from models.rom import (
 
 CLEANUP_LEASE = timedelta(minutes=5)
 CLEANUP_SAFE_ERROR = "Owned cleanup could not be completed"
-
-
-@dataclass(frozen=True, slots=True)
-class CatalogRemovalOutcome:
-    rom_id: int
-    retained_catalog_id: int
-    retained_saves: int
-    retained_states: int
-    retained_play_sessions: int
-    cleanup_pending: int
-    exact_exclusion_committed: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -178,32 +170,9 @@ class CatalogLifecycleHandler:
         if rom is None:
             return None
 
-        exact_exclusion_committed = False
-        if exclude_from_future_scans:
-            from handler.database.roms_handler import normalize_catalog_logical_path
-
-            logical_path = normalize_catalog_logical_path(
-                f"{rom.fs_path}/{rom.fs_name}"
-            )
-            existing_exclusion = session.scalar(
-                select(CatalogScanExclusion)
-                .where(
-                    CatalogScanExclusion.platform_id == rom.platform_id,
-                    CatalogScanExclusion.logical_path == logical_path,
-                    CatalogScanExclusion.nested == (not rom.has_simple_single_file),
-                )
-                .with_for_update()
-            )
-            if existing_exclusion is None:
-                session.add(
-                    CatalogScanExclusion(
-                        platform_id=rom.platform_id,
-                        logical_path=logical_path,
-                        nested=not rom.has_simple_single_file,
-                        created_by_user_id=actor_user_id,
-                    )
-                )
-            exact_exclusion_committed = True
+        exact_exclusion_committed = exclude_from_future_scans and (
+            persist_catalog_scan_exclusion(session, rom, actor_user_id)
+        )
 
         screenshots = list(
             session.scalars(

@@ -68,6 +68,7 @@ from .base_handler import (
     REGIONS_NAME_KEYS,
     ExternalFSHandler,
 )
+from .catalog_scan_exclusions import filter_catalog_scan_candidates
 from .download_manifest_paths import (
     download_manifest_destination,
     manifest_member_source_path_for_root,
@@ -1224,55 +1225,13 @@ class FSRomsHandler(ExternalFSHandler):
         except FileNotFoundError as e:
             raise RomsNotFoundException(platform=platform.fs_slug) from e
 
-        flat, nested = self._exclude_catalog_scan_candidates(
-            platform,
-            rel_roms_path,
-            self.exclude_single_files(fs_single_roms),
-            self.exclude_multi_roms(fs_multi_roms),
+        flat, nested = filter_catalog_scan_candidates(
+            self, platform, fs_single_roms, fs_multi_roms
         )
         return len(flat) + len(nested)
 
-    @staticmethod
-    def _exclude_catalog_scan_candidates(
-        platform: Platform,
-        logical_root: str,
-        flat_candidates: list[str],
-        nested_candidates: list[str],
-    ) -> tuple[list[str], list[str]]:
-        """Filter durable exact exclusions after the legacy YAML name filters."""
-        from sqlalchemy import select
-
-        from handler.database.base_handler import sync_session
-        from handler.database.roms_handler import normalize_catalog_logical_path
-        from models.catalog_lifecycle import CatalogScanExclusion
-
-        with sync_session() as session:
-            exclusions = set(
-                session.execute(
-                    select(
-                        CatalogScanExclusion.logical_path,
-                        CatalogScanExclusion.nested,
-                    ).where(CatalogScanExclusion.platform_id == platform.id)
-                )
-            )
-
-        def retained(candidate: str, nested: bool) -> bool:
-            logical_path = normalize_catalog_logical_path(f"{logical_root}/{candidate}")
-            return (logical_path, nested) not in exclusions
-
-        return (
-            [name for name in flat_candidates if retained(name, False)],
-            [name for name in nested_candidates if retained(name, True)],
-        )
-
     async def get_roms(self, platform: Platform) -> list[FSRom]:
-        """Gets all filesystem roms for a platform
-
-        Args:
-            platform: platform where roms belong
-        Returns:
-            list with all the filesystem roms for a platform
-        """
+        """Return all filesystem ROMs for a platform."""
         try:
             rel_roms_path = self.get_roms_fs_structure(
                 platform.fs_slug
@@ -1291,11 +1250,8 @@ class FSRomsHandler(ExternalFSHandler):
                 name for name in fs_multi_roms if name == self._selected_rom_name
             ]
 
-        fs_single_roms, fs_multi_roms = self._exclude_catalog_scan_candidates(
-            platform,
-            rel_roms_path,
-            self.exclude_single_files(fs_single_roms),
-            self.exclude_multi_roms(fs_multi_roms),
+        fs_single_roms, fs_multi_roms = filter_catalog_scan_candidates(
+            self, platform, fs_single_roms, fs_multi_roms
         )
 
         fs_roms: list[dict] = [

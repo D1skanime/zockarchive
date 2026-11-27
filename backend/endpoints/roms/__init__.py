@@ -33,12 +33,6 @@ from config import (
     DISABLE_DOWNLOAD_ENDPOINT_AUTH,
 )
 from decorators.auth import protected_route
-from endpoints.responses.catalog_lifecycle import (
-    CatalogRemovalErrorSchema,
-    CatalogRemovalItemSchema,
-    CatalogRemovalRequest,
-    CatalogRemovalResponse,
-)
 from endpoints.responses.rom import (
     DetailedRomSchema,
     RomFiltersDict,
@@ -52,7 +46,6 @@ from exceptions.fs_exceptions import RomAlreadyExistsException
 from exceptions.storage_read import MappedReadError
 from handler.auth.constants import Scope
 from handler.auth.dependencies import (
-    assert_can,
     assert_rom_visible,
     get_permissions,
 )
@@ -63,7 +56,6 @@ from handler.database import (
     db_storage_handler,
 )
 from handler.database.base_handler import sync_session
-from handler.database.catalog_lifecycle_handler import CatalogLifecycleHandler
 from handler.filesystem import (
     fs_resource_handler,
     fs_rom_handler,
@@ -97,7 +89,6 @@ from handler.rom_conversion import promote_single_file_to_folder
 from logger.formatter import BLUE
 from logger.formatter import highlight as hl
 from logger.logger import log
-from models.permission import PermAction, PermEntity
 from models.rom import (
     Rom,
     RomComponent,
@@ -128,6 +119,7 @@ from utils.zip_cache import (
     resolve_cached_zip,
 )
 
+from .catalog_removal import register_catalog_removal_route
 from .download_archive_sets import router as download_archive_sets_router
 from .files import (
     MappedContentResponse,
@@ -300,6 +292,9 @@ def refresh_affected_smart_collections(
         )
     except Exception as e:
         log.error(f"Couldn't refresh smart collections for {rom_ids}: {e}")
+
+
+register_catalog_removal_route(router, refresh_affected_smart_collections)
 
 
 def build_unscoped_sidecar_cache_key(
@@ -2187,100 +2182,6 @@ async def convert_rom_to_folder(
         ) from exc
 
     return DetailedRomSchema.from_orm_with_request(rom, request)
-
-
-@protected_route(
-    router.post,
-    "/remove-from-catalog",
-    [Scope.ROMS_WRITE],
-)
-async def remove_roms_from_catalog(
-    request: Request,
-    payload: CatalogRemovalRequest,
-) -> CatalogRemovalResponse:
-    """Remove active catalog visibility while retaining durable user value."""
-
-    perms = get_permissions(request)
-    assert_can(perms, PermEntity.ROMS, PermAction.DELETE)
-
-    removed_ids: list[int] = []
-    failed_ids: list[int] = []
-    errors: list[CatalogRemovalErrorSchema] = []
-    items: list[CatalogRemovalItemSchema] = []
-    lifecycle = CatalogLifecycleHandler()
-
-    for item in payload.items:
-        rom_id = item.rom_id
-        rom = db_rom_handler.get_rom(rom_id)
-        if not rom or not perms.can_see_rom(rom.id, rom.platform_id):
-            failed_ids.append(rom_id)
-            errors.append(
-                CatalogRemovalErrorSchema(
-                    rom_id=rom_id,
-                    code="catalog_item_not_found",
-                    message="Catalog item not found",
-                )
-            )
-            continue
-
-        try:
-            outcome = lifecycle.remove_from_catalog(
-                rom_id,
-                actor_user_id=request.user.id,
-                exclude_from_future_scans=item.exclude_from_future_scans,
-            )
-        except Exception:
-            log.exception(f"Catalog removal failed for ROM {rom_id}")
-            failed_ids.append(rom_id)
-            errors.append(
-                CatalogRemovalErrorSchema(
-                    rom_id=rom_id,
-                    code="catalog_removal_failed",
-                    message="Catalog removal failed",
-                )
-            )
-            continue
-
-        if outcome is None:
-            failed_ids.append(rom_id)
-            errors.append(
-                CatalogRemovalErrorSchema(
-                    rom_id=rom_id,
-                    code="catalog_item_not_found",
-                    message="Catalog item not found",
-                )
-            )
-            continue
-
-        removed_ids.append(rom_id)
-        items.append(
-            CatalogRemovalItemSchema(
-                rom_id=outcome.rom_id,
-                retained_catalog_id=outcome.retained_catalog_id,
-                retained_saves=outcome.retained_saves,
-                retained_states=outcome.retained_states,
-                retained_play_sessions=outcome.retained_play_sessions,
-                cleanup_pending=outcome.cleanup_pending,
-                exact_exclusion_committed=outcome.exact_exclusion_committed,
-            )
-        )
-
-    if removed_ids:
-        try:
-            db_rom_handler.invalidate_filter_values_cache()
-        except Exception:
-            log.error("Catalog removal filter cache invalidation failed after commit")
-        try:
-            refresh_affected_smart_collections(removed_ids)
-        except Exception:
-            log.error("Catalog removal smart collection refresh failed after commit")
-
-    return CatalogRemovalResponse(
-        successful_items=len(removed_ids),
-        failed_ids=failed_ids,
-        errors=errors,
-        items=items,
-    )
 
 
 @protected_route(
