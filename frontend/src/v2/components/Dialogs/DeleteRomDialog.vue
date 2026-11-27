@@ -188,6 +188,7 @@ function closeDialog() {
       <div class="r-v2-del-rom__append">
         <ZACheckbox
           v-model="excludeOnDelete"
+          :disabled="deleting"
           hide-details
           :label="t('rom.remove-from-catalog-future-scan-exclusion')"
         />
