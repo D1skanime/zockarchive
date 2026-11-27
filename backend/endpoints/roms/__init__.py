@@ -39,7 +39,6 @@ from endpoints.responses.rom import (
     RomUserSchema,
     SimpleRomSchema,
 )
-from endpoints.responses.rom_version_conflict import RomVersionConflictDetail
 from endpoints.storage_policy import authorize_api_storage_operation
 from exceptions.endpoint_exceptions import RomNotFoundInDatabaseException
 from exceptions.fs_exceptions import RomAlreadyExistsException
@@ -99,7 +98,6 @@ from models.rom import (
     RomUserStatus,
     compute_name_sort_key,
 )
-from models.rom_version_transition import scan_replaced_version
 from utils.database import safe_int, safe_str_to_bool
 from utils.datetime import to_utc
 from utils.filesystem import sanitize_filename
@@ -141,6 +139,10 @@ from .pc_metadata import router as pc_metadata_router
 from .screenshot import router as screenshot_router
 from .soundtrack import router as soundtrack_router
 from .upload import router as upload_router
+from .version_conflict import (
+    ROM_VERSION_CONFLICT_RESPONSE,
+    raise_stale_version_conflict,
+)
 
 
 async def _resolve_capability_cached_zip(
@@ -258,14 +260,6 @@ router.include_router(patch_router)
 router.include_router(pc_metadata_router)
 router.include_router(pc_automation_router)
 router.include_router(pc_component_resources_router)
-
-ROM_VERSION_CONFLICT_RESPONSE: dict[int, dict[str, object]] = {
-    status.HTTP_409_CONFLICT: {
-        "model": RomVersionConflictDetail,
-        "description": "A completed scan replaced the submitted ROM version.",
-    }
-}
-
 
 # RomUser fields the statuses filter branches on.
 STATUS_MEMBERSHIP_FIELDS = frozenset({"status", "now_playing", "backlogged", "hidden"})
@@ -1639,19 +1633,7 @@ async def update_rom(
     if expected_version is not None and to_utc(rom.updated_at) != to_utc(
         expected_version
     ):
-        canonical_version = scan_replaced_version(sync_session, rom, expected_version)
-        if canonical_version is not None:
-            detail = RomVersionConflictDetail(
-                code="scan_replaced_version", canonical_version=canonical_version
-            )
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail=detail.model_dump(mode="json"),
-            )
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="The metadata changed before confirmation",
-        )
+        raise_stale_version_conflict(sync_session, rom, expected_version)
     if (
         not unmatch_metadata
         and not remove_cover
