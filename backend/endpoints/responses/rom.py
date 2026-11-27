@@ -60,16 +60,22 @@ from .base import BaseModel, UTCDatetime
 SORT_COMPARE_REGEX = re.compile(r"^([Tt]he|[Aa]|[Aa]nd)\s")
 
 
+class CatalogRemovalRequestItem(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    rom_id: int = Field(ge=1)
+    exclude_from_future_scans: bool = False
+
+
 class CatalogRemovalRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    rom_ids: list[int] = Field(min_length=1, max_length=100)
+    items: list[CatalogRemovalRequestItem] = Field(min_length=1, max_length=100)
 
-    @field_validator("rom_ids")
+    @field_validator("items")
     @classmethod
-    def validate_rom_ids(cls, value: list[int]) -> list[int]:
-        if any(rom_id < 1 for rom_id in value):
-            raise ValueError("rom ids must be positive")
-        if len(value) != len(set(value)):
+    def validate_items(
+        cls, value: list[CatalogRemovalRequestItem]
+    ) -> list[CatalogRemovalRequestItem]:
+        if len(value) != len({item.rom_id for item in value}):
             raise ValueError("rom ids must be unique")
         return value
 
@@ -81,6 +87,7 @@ class CatalogRemovalItemSchema(BaseModel):
     retained_states: int
     retained_play_sessions: int
     cleanup_pending: int
+    exact_exclusion_committed: bool
 
 
 class CatalogRemovalErrorSchema(BaseModel):
