@@ -34,9 +34,11 @@ from .base_handler import (
     MetadataHandler,
 )
 from .base_handler import UniversalPlatformSlug as UPS
+from .sony_serials import prepare_ps3_serial_title_term
 
 PS1_IGDB_ID: Final = IGDB_PLATFORM_LIST[UPS.PSX]["id"]
 PS2_IGDB_ID: Final = IGDB_PLATFORM_LIST[UPS.PS2]["id"]
+PS3_IGDB_ID: Final = IGDB_PLATFORM_LIST[UPS.PS3]["id"]
 PSP_IGDB_ID: Final = IGDB_PLATFORM_LIST[UPS.PSP]["id"]
 SWITCH_IGDB_ID: Final = IGDB_PLATFORM_LIST[UPS.SWITCH]["id"]
 ARCADE_IGDB_IDS: Final = [
@@ -995,6 +997,12 @@ class IGDBHandler(MetadataHandler):
         if platform_igdb_id == PSP_IGDB_ID and match:
             search_term = await self._psp_serial_format(match, search_term)
             fallback_rom = IGDBRom(igdb_id=None, name=search_term)
+
+        search_term = prepare_ps3_serial_title_term(
+            search_term,
+            platform_id=platform_igdb_id,
+            ps3_platform_id=PS3_IGDB_ID,
+        )
 
         # Support for switch titleID filename format
         match = SWITCH_TITLEDB_REGEX.search(fs_name)

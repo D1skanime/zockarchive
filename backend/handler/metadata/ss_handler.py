@@ -39,6 +39,7 @@ from .base_handler import (
     restore_sensitive_query_params,
     strip_sensitive_query_params,
 )
+from .sony_serials import prepare_ps3_serial_title_term
 from .ss_descriptions import (
     SSDescriptionVariant,
     accepted_synopsis,
@@ -225,6 +226,7 @@ PS1_SS_ID: Final = 57
 PS2_SS_ID: Final = 58
 PSP_SS_ID: Final = 61
 SWITCH_SS_ID: Final = 225
+PS3_SS_ID: Final = 59
 ARCADE_SS_ID: Final = 75
 CPS1_SS_ID: Final = 6
 CPS2_SS_ID: Final = 7
@@ -958,6 +960,12 @@ class SSHandler(MetadataHandler):
             search_term = await self._psp_serial_format(match, search_term)
             fallback_rom = SSRom(ss_id=None, name=search_term)
 
+        search_term = prepare_ps3_serial_title_term(
+            search_term,
+            platform_id=platform_ss_id,
+            ps3_platform_id=PS3_SS_ID,
+        )
+
         # Support for switch titleID filename format
         match = SWITCH_TITLEDB_REGEX.search(file_name)
         if platform_ss_id == SWITCH_SS_ID and match:
@@ -1245,7 +1253,7 @@ SCREENSAVER_PLATFORM_LIST: dict[UPS, SlugToSSId] = {
     UPS.PHILIPS_VG_5000: {"id": 261, "name": "Philips VG 5000"},
     UPS.PSX: {"id": PS1_SS_ID, "name": "Playstation"},
     UPS.PS2: {"id": PS2_SS_ID, "name": "Playstation 2"},
-    UPS.PS3: {"id": 59, "name": "Playstation 3"},
+    UPS.PS3: {"id": PS3_SS_ID, "name": "Playstation 3"},
     UPS.PS4: {"id": 60, "name": "Playstation 4"},
     UPS.PS5: {"id": 284, "name": "Playstation 5"},
     UPS.POKEMON_MINI: {"id": 211, "name": "Pokémon mini"},

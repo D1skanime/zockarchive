@@ -19,9 +19,11 @@ from .base_handler import (
     MetadataHandler,
 )
 from .base_handler import UniversalPlatformSlug as UPS
+from .sony_serials import prepare_ps3_serial_title_term
 
 PS1_MOBY_ID: Final = 6
 PS2_MOBY_ID: Final = 7
+PS3_MOBY_ID: Final = 81
 PSP_MOBY_ID: Final = 46
 SWITCH_MOBY_ID: Final = 203
 ARCADE_MOBY_IDS: Final = [143, 36]
@@ -196,6 +198,12 @@ class MobyGamesHandler(MetadataHandler):
         if platform_moby_id == PSP_MOBY_ID and match:
             search_term = await self._psp_serial_format(match, search_term)
             fallback_rom = MobyGamesRom(moby_id=None, name=search_term)
+
+        search_term = prepare_ps3_serial_title_term(
+            search_term,
+            platform_id=platform_moby_id,
+            ps3_platform_id=PS3_MOBY_ID,
+        )
 
         # Support for switch titleID filename format
         match = SWITCH_TITLEDB_REGEX.search(fs_name)
