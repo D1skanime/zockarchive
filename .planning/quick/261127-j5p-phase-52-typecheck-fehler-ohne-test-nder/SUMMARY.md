@@ -27,8 +27,8 @@ file was edited or executed. `_serialize()` already populated the authorized
   `starting`, or `items` mutation if no standard attachment exists.
 - Both exhaustive `Record<PcComponentSchema["kind"], string>` maps now map
   `folder` to `rom.file`.
-- `52-07-SUMMARY.md` contained no trailing spaces or tabs, so no planning
-  artifact edit was necessary.
+- `52-07-SUMMARY.md` required removal of its extra blank line at EOF; the
+  planning-artifact receipt now records that correction.
 
 ## Verification
 
