@@ -5,11 +5,8 @@ import { ZABtn, ZACheckbox, ZADialog, ZAIcon } from "@v2/lib";
 import type { Emitter } from "mitt";
 import { inject, onBeforeUnmount, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { useRouter, useRoute } from "vue-router";
-import { ROUTES } from "@/plugins/router";
 import type { Events } from "@/types/emitter";
-import { useSnackbar } from "@/v2/composables/useSnackbar";
-import romApi from "@/v2/data/adapters/legacy/services/api/rom";
+import { useCatalogRemovalDialog } from "@/v2/composables/useCatalogRemovalDialog";
 import storeRoms, {
   type SimpleRom,
 } from "@/v2/data/adapters/legacy/stores/roms";
@@ -19,18 +16,12 @@ import storeGallerySelection from "@/v2/stores/gallerySelection";
 defineOptions({ inheritAttrs: false });
 
 const { t } = useI18n();
-const router = useRouter();
-const route = useRoute();
 const show = ref(false);
-const romsStore = storeRoms();
-const galleryRomsStore = storeGalleryRoms();
-const gallerySelectionStore = storeGallerySelection();
 const roms = ref<SimpleRom[]>([]);
 const excludeOnDelete = ref(false);
 const platformId = ref<number>(0);
 const deleting = ref(false);
 const emitter = inject<Emitter<Events>>("emitter");
-const snackbar = useSnackbar();
 
 const openHandler = (romsToDelete: SimpleRom[]) => {
   roms.value = romsToDelete;
@@ -44,86 +35,20 @@ function coverFor(rom: SimpleRom): string | null {
   return rom.path_cover_small ?? rom.url_cover ?? null;
 }
 
+const { removeCatalogEntries } = useCatalogRemovalDialog({
+  roms,
+  platformId,
+  excludeOnDelete,
+  closeDialog,
+  emit: (type, event) => emitter?.emit(type, event),
+  translate: t,
+});
+
 async function deleteRoms() {
   if (deleting.value) return;
   deleting.value = true;
-
-  // Snapshot the dialog state up front: the dialog is a singleton, so a
-  // fresh `showDeleteRomDialog` event could replace these refs while the
-  // request is in flight. Acting on the snapshot keeps the response tied
-  // to the ROMs it actually processed.
-  const targetRoms = roms.value;
-  const targetPlatformId = platformId.value;
-  const exclude = excludeOnDelete.value;
-
   try {
-    const response = await romApi.deleteRoms({
-      roms: targetRoms,
-      excludeFromFutureScans: exclude,
-    });
-    // Each response item is the server's committed lifecycle result. Do not
-    // infer completion from the requested IDs or persist a client-side
-    // exclusion state.
-    const committedIds = new Set(
-      response.data.items
-        .filter((item) => !exclude || item.exact_exclusion_committed)
-        .map((item) => item.rom_id),
-    );
-    const deletedRoms = targetRoms.filter((rom) => committedIds.has(rom.id));
-
-    // Drop the deleted ROMs from the gallery selection
-    gallerySelectionStore.removeIds(deletedRoms.map((rom) => rom.id));
-    romsStore.remove(deletedRoms);
-    galleryRomsStore.remove(deletedRoms);
-    romsStore.setRecentRoms(
-      romsStore.recentRoms.filter(
-        (r) => !deletedRoms.some((rom) => rom.id === r.id),
-      ),
-    );
-    romsStore.setContinuePlayingRoms(
-      romsStore.continuePlayingRoms.filter(
-        (r) => !deletedRoms.some((rom) => rom.id === r.id),
-      ),
-    );
-    emitter?.emit("refreshDrawer", null);
-
-    if (
-      response.data.failed_ids.length > 0 ||
-      committedIds.size !== targetRoms.length
-    ) {
-      // Retain the failed records and the selected exclusion choice so the
-      // user can retry the same server-authoritative request in place.
-      roms.value = targetRoms.filter((rom) => !committedIds.has(rom.id));
-      snackbar.error(t("rom.delete-roms-failed"), {
-        icon: "mdi-close-circle",
-      });
-      return;
-    }
-
-    snackbar.success(
-      t("rom.removed-from-catalog", {
-        count: response.data.successful_items,
-      }),
-      { icon: "mdi-check-bold" },
-    );
-    closeDialog();
-    // Only leave the single-ROM route after the whole requested removal has
-    // been committed, so a retryable failure keeps its dialog context.
-    if (route.name === "rom" && deletedRoms.length > 0) {
-      router.push({
-        name: ROUTES.PLATFORM,
-        params: { platform: targetPlatformId },
-      });
-    }
-  } catch (error: unknown) {
-    console.error(error);
-    const axiosErr = error as { response?: { data?: { detail?: string } } };
-    snackbar.error(
-      axiosErr.response?.data?.detail ?? t("rom.delete-roms-failed"),
-      {
-        icon: "mdi-close-circle",
-      },
-    );
+    await removeCatalogEntries();
   } finally {
     deleting.value = false;
   }
