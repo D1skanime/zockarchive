@@ -3,7 +3,6 @@
 from sqlalchemy import select
 
 from handler.database.base_handler import sync_session
-from handler.database.roms_handler import normalize_catalog_logical_path
 from models.catalog_lifecycle import CatalogScanExclusion
 from models.platform import Platform
 
@@ -15,6 +14,8 @@ def filter_catalog_scan_candidates(
     nested_candidates: list[str],
 ) -> tuple[list[str], list[str]]:
     """Remove durable exact exclusions after legacy candidate filters run."""
+    from handler.database.roms_handler import normalize_catalog_logical_path
+
     logical_root = handler.get_roms_fs_structure(platform.fs_slug)
     flat_candidates = handler.exclude_single_files(flat_candidates)
     nested_candidates = handler.exclude_multi_roms(nested_candidates)

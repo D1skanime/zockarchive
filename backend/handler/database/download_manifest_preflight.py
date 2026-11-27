@@ -4,19 +4,16 @@ import os
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Protocol
 
-from handler.filesystem.download_manifest_paths import manifest_member_source_path
-from handler.filesystem.storage_policy import StorageOperation
-from handler.filesystem.storage_resolver import normalize_relative_path
-from handler.storage.read_context import MappingReadContext
 from models.download_manifest import DownloadManifest, DownloadManifestMember
-from utils.zip_cache import AuthorizedZipSource, ZipFileEntry
 
 if TYPE_CHECKING:
     from handler.filesystem.roms_handler import (
         DownloadManifestMemberEvidence,
         DownloadManifestTransferResult,
     )
+    from handler.storage.read_context import MappingReadContext
     from models.rom import Rom, RomComponentManifestMember
+    from utils.zip_cache import AuthorizedZipSource, ZipFileEntry
 
 
 class ManifestFilesystem(Protocol):
@@ -37,6 +34,9 @@ def preflight_manifest_members(
     manifest: DownloadManifest,
 ) -> list[AuthorizedZipSource]:
     """Open current mapping-bound ZIP sources from immutable manifest evidence."""
+    from handler.storage.read_context import MappingReadContext
+    from utils.zip_cache import AuthorizedZipSource
+
     mapping = None
     sources: list[AuthorizedZipSource] = []
     try:
@@ -72,6 +72,14 @@ def _preflight_manifest_member(
     mapping_relative_path: str,
 ) -> AuthorizedZipSource:
     """Bind one persisted manifest member to an authorized current source."""
+    # Import filesystem leaves only once the database handler package is fully
+    # initialized. Importing this module at package initialization otherwise
+    # makes metadata providers observe a partially initialized filesystem API.
+    from handler.filesystem.download_manifest_paths import manifest_member_source_path
+    from handler.filesystem.storage_policy import StorageOperation
+    from handler.filesystem.storage_resolver import normalize_relative_path
+    from utils.zip_cache import ZipFileEntry
+
     member = persisted_member.manifest_member
     source_path = manifest_member_source_path(manifest.rom, member)
     try:

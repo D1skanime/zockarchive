@@ -10,6 +10,7 @@ import argparse
 import hashlib
 import json
 import os
+import shutil
 import sys
 import tempfile
 from collections.abc import Iterable, Mapping
@@ -18,6 +19,7 @@ from typing import Any
 
 FILE_COUNT = 3_072
 INVENTORY_NAME = "expected-inventory.json"
+LARGE_MEMBER_SIZE = 4 * 1024 * 1024 * 1024
 
 
 def _temporary_root() -> Path:
@@ -38,8 +40,13 @@ def _fixture_paths() -> Iterable[Path]:
     """Yield a deterministic PS3 layout with nested game and sibling entries."""
     yield Path("PS3_DISC.SFB")
     yield Path("PS3_GAME/PARAM.SFO")
+    yield Path("PS3_GAME/USRDIR/EBOOT.BIN")
     yield Path("PS3_GAME/ICON0.PNG")
     yield Path("PS3_GAME/LICDIR/LICENSE.DAT")
+    yield Path("PS3_GAME/USRDIR/duplicate-a/shared-name.bin")
+    yield Path("PS3_GAME/USRDIR/duplicate-b/shared-name.bin")
+    yield Path("PS3_GAME/USRDIR/locale/Größe mit Leerzeichen.bin")
+    yield Path("PS3_GAME/USRDIR/empty-file.bin")
     for index in range(FILE_COUNT):
         yield Path(
             "PS3_GAME/USRDIR"
@@ -62,24 +69,78 @@ def _inventory_entry(relative_path: Path, content: bytes) -> dict[str, Any]:
     }
 
 
+def _hash_file(path: Path) -> str:
+    """Hash a fixture member without loading a potentially sparse file at once."""
+    digest = hashlib.sha256()
+    with path.open("rb") as source:
+        while chunk := source.read(1024 * 1024):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _physical_bytes(path: Path) -> int:
+    """Report allocated filesystem blocks, which can be lower for sparse members."""
+    return path.stat().st_blocks * 512
+
+
 def create_fixture(output_root: Path) -> int:
     """Create the synthetic tree and its expected manifest-shaped inventory."""
     if output_root.exists():
         raise ValueError("fixture output path must not already exist")
 
+    available = shutil.disk_usage(output_root.parent).free
+    if available < 64 * 1024 * 1024:
+        raise ValueError("fixture preflight requires at least 64 MiB free space")
+
     inventory: list[dict[str, Any]] = []
     for relative_path in _fixture_paths():
-        content = _content(relative_path)
+        content = (
+            b"" if relative_path.name == "empty-file.bin" else _content(relative_path)
+        )
         destination = output_root / relative_path
         destination.parent.mkdir(parents=True, exist_ok=True)
         destination.write_bytes(content)
         inventory.append(_inventory_entry(relative_path, content))
 
-    expected = {"schema_version": 1, "members": inventory}
+    large_path = output_root / "PS3_GAME/USRDIR/content_00/large-sparse.bin"
+    large_path.parent.mkdir(parents=True, exist_ok=True)
+    with large_path.open("wb") as large_member:
+        large_member.truncate(LARGE_MEMBER_SIZE)
+    inventory.append(
+        {
+            "destination": large_path.relative_to(output_root).as_posix(),
+            "size": LARGE_MEMBER_SIZE,
+            "sha256": _hash_file(large_path),
+        }
+    )
+
+    logical_bytes = sum(member["size"] for member in inventory)
+    physical_bytes = sum(
+        _physical_bytes(path) for path in output_root.rglob("*") if path.is_file()
+    )
+    expected = {
+        "schema_version": 2,
+        "members": inventory,
+        "totals": {
+            "logical_bytes": logical_bytes,
+            "physical_bytes": physical_bytes,
+            "large_member_sparse": physical_bytes < logical_bytes,
+        },
+    }
     (output_root / INVENTORY_NAME).write_text(
         json.dumps(expected, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )
-    print(json.dumps({"created_members": len(inventory)}))
+    print(
+        json.dumps(
+            {
+                "created_members": len(inventory),
+                "logical_bytes": logical_bytes,
+                "physical_bytes": physical_bytes,
+                "large_member_sparse": physical_bytes < logical_bytes,
+            },
+            sort_keys=True,
+        )
+    )
     return 0
 
 
