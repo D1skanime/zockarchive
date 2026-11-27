@@ -2,6 +2,7 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
+import type { DownloadManifestAttachmentSchema } from './DownloadManifestAttachmentSchema';
 import type { DownloadManifestComponentSchema } from './DownloadManifestComponentSchema';
 import type { DownloadManifestMemberSchema } from './DownloadManifestMemberSchema';
 export type DownloadManifestResponse = {
@@ -11,5 +12,6 @@ export type DownloadManifestResponse = {
     expires_at: string;
     components: Array<DownloadManifestComponentSchema>;
     members: Array<DownloadManifestMemberSchema>;
+    standard_delivery: DownloadManifestAttachmentSchema;
 };
 

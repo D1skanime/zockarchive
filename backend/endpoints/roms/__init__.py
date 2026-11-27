@@ -41,6 +41,7 @@ from endpoints.responses.rom import (
     DetailedRomSchema,
     RomFiltersDict,
     RomUserSchema,
+    RomVersionConflictDetail,
     SimpleRomSchema,
 )
 from endpoints.storage_policy import authorize_api_storage_operation
@@ -105,6 +106,7 @@ from models.rom import (
     RomUserStatus,
     compute_name_sort_key,
 )
+from models.rom_version_transition import scan_replaced_version
 from utils.database import safe_int, safe_str_to_bool
 from utils.datetime import to_utc
 from utils.filesystem import sanitize_filename
@@ -262,6 +264,13 @@ router.include_router(patch_router)
 router.include_router(pc_metadata_router)
 router.include_router(pc_automation_router)
 router.include_router(pc_component_resources_router)
+
+ROM_VERSION_CONFLICT_RESPONSE: dict[int, dict[str, object]] = {
+    status.HTTP_409_CONFLICT: {
+        "model": RomVersionConflictDetail,
+        "description": "A completed scan replaced the submitted ROM version.",
+    }
+}
 
 
 # RomUser fields the statuses filter branches on.
@@ -1594,7 +1603,11 @@ async def get_rom_content(
     router.put,
     "/{id}",
     [Scope.ROMS_WRITE],
-    responses={status.HTTP_404_NOT_FOUND: {}, **PROVIDER_MEDIA_CONFLICT_RESPONSE},
+    responses={
+        status.HTTP_404_NOT_FOUND: {},
+        **PROVIDER_MEDIA_CONFLICT_RESPONSE,
+        **ROM_VERSION_CONFLICT_RESPONSE,
+    },
 )
 async def update_rom(
     request: Request,
@@ -1629,8 +1642,18 @@ async def update_rom(
     if expected_version is not None and to_utc(rom.updated_at) != to_utc(
         expected_version
     ):
+        canonical_version = scan_replaced_version(sync_session, rom, expected_version)
+        if canonical_version is not None:
+            detail = RomVersionConflictDetail(
+                code="scan_replaced_version", canonical_version=canonical_version
+            )
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=detail.model_dump(mode="json"),
+            )
         raise HTTPException(
-            status_code=409, detail="The metadata changed before confirmation"
+            status_code=status.HTTP_409_CONFLICT,
+            detail="The metadata changed before confirmation",
         )
     if (
         not unmatch_metadata

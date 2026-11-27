@@ -6,4 +6,6 @@ export type DownloadManifestCreateRequest = {
     component_ids?: (Array<number> | null);
     archive_set_id?: (number | null);
     selected_member_ids?: (Array<number> | null);
+    whole_folder?: (boolean | null);
+    prepare_only?: boolean;
 };
