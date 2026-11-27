@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import os
 from collections.abc import Sequence
 from datetime import datetime, timedelta, timezone
+from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Protocol
 from uuid import uuid4
 
@@ -11,6 +13,10 @@ from sqlalchemy.orm import Session, joinedload, selectinload
 from config import DOWNLOAD_MANIFEST_TTL_SECONDS
 from decorators.database import begin_session
 from handler.download_manifest_mapping import filesystem_for_manifest_rom
+from handler.filesystem.download_manifest_paths import manifest_member_source_path
+from handler.filesystem.storage_policy import StorageOperation
+from handler.filesystem.storage_resolver import normalize_relative_path
+from handler.storage.read_context import MappingReadContext
 from models.download_archive_set import DownloadArchiveSet, DownloadArchiveSetMember
 from models.download_manifest import (
     DownloadManifest,
@@ -20,6 +26,7 @@ from models.download_manifest import (
 )
 from models.rom import Rom, RomComponent, RomComponentKind, RomComponentManifestMember
 from utils.datetime import to_utc
+from utils.zip_cache import AuthorizedZipSource, ZipFileEntry
 
 from .base_handler import DBBaseHandler
 
@@ -68,6 +75,93 @@ class DBDownloadManifestsHandler(DBBaseHandler):
     def filesystem_handler_for_rom(self, rom: Rom) -> ManifestFilesystem:
         """Keep injected test handlers, otherwise bind reads to the ROM mapping."""
         return self._filesystem_handler or filesystem_for_manifest_rom(rom)
+
+    def preflight_manifest_members(
+        self, manifest: DownloadManifest
+    ) -> list[AuthorizedZipSource]:
+        """Open current mapping-bound ZIP sources for an already-authorized manifest.
+
+        The caller owns manifest visibility and validity.  This method only
+        translates its immutable, captured member evidence into descriptors
+        that the ZIP cache can consume without accepting browser-supplied paths.
+        """
+        mapping = None
+        sources: list[AuthorizedZipSource] = []
+        try:
+            mapping = self._mapping_for_manifest(manifest)
+            context = MappingReadContext(mapping.id, mapping.version)
+            context.validate()
+            for component in manifest.components:
+                for persisted_member in component.members:
+                    source = self._preflight_manifest_member(
+                        manifest, persisted_member, context, mapping.relative_path
+                    )
+                    sources.append(source)
+        except Exception:
+            for source in sources:
+                source.access.close()
+            raise
+        return sources
+
+    @staticmethod
+    def _mapping_for_manifest(manifest: DownloadManifest):
+        from handler.database import db_storage_handler
+
+        return db_storage_handler.path_mapping(
+            manifest.rom.platform_id, manifest.rom.full_path
+        )
+
+    @staticmethod
+    def _preflight_manifest_member(
+        manifest: DownloadManifest,
+        persisted_member: DownloadManifestMember,
+        context: MappingReadContext,
+        mapping_relative_path: str,
+    ) -> AuthorizedZipSource:
+        """Bind one persisted manifest member to an authorized current source."""
+        member = persisted_member.manifest_member
+        source_path = manifest_member_source_path(manifest.rom, member)
+        try:
+            logical_path = PurePosixPath(source_path).relative_to(
+                PurePosixPath(mapping_relative_path)
+            )
+            normalized_path = normalize_relative_path(logical_path.as_posix())
+            destination = normalize_relative_path(persisted_member.destination)
+        except ValueError as error:
+            raise ValueError("manifest source is unavailable") from error
+
+        access = context.open(
+            StorageOperation.DOWNLOAD,
+            normalized_path,
+            first_use_operation="download",
+        )
+        try:
+            current = os.fstat(access.fileno())
+            context.boundary()
+            if (
+                current.st_size != persisted_member.size_bytes
+                or current.st_mtime_ns != persisted_member.mtime_ns
+                or persisted_member.device is None
+                or current.st_dev != persisted_member.device
+                or persisted_member.inode is None
+                or current.st_ino != persisted_member.inode
+            ):
+                raise ValueError("manifest source changed")
+            return AuthorizedZipSource(
+                entry=ZipFileEntry(
+                    download_name=destination,
+                    mapping_id=context.mapping_id,
+                    expected_mapping_revision=context.expected_revision,
+                    logical_path=normalized_path,
+                    file_size_bytes=current.st_size,
+                    updated_at_epoch=current.st_mtime_ns / 1_000_000_000,
+                ),
+                context=context,
+                access=access,
+            )
+        except Exception:
+            access.close()
+            raise
 
     @begin_session
     def create_manifest(

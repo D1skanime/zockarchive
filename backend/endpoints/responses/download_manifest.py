@@ -69,6 +69,12 @@ class DownloadManifestMemberSchema(BaseModel):
     )
 
 
+class DownloadManifestAttachmentSchema(BaseModel):
+    """One server-built attachment preserving manifest member destinations."""
+
+    download: str = Field(pattern=r"^/api/download-manifests/[0-9a-f-]{36}/attachment$")
+
+
 class DownloadManifestResponse(BaseModel):
     schema_version: int = 1
     id: str
@@ -76,3 +82,4 @@ class DownloadManifestResponse(BaseModel):
     expires_at: UTCDatetime
     components: list[DownloadManifestComponentSchema]
     members: list[DownloadManifestMemberSchema]
+    standard_delivery: DownloadManifestAttachmentSchema
