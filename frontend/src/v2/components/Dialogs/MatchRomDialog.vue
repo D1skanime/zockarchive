@@ -473,11 +473,16 @@ async function onBodyConfirm(payload: ConfirmPayload) {
         if (!matchLanguage.isCurrent(capture)) return;
         rom.value = recovery.rom;
         consoleExpectedVersion.value = recovery.expectedVersion;
+        const retryRom = createClassicMatchPayload(
+          recovery.rom,
+          payload.matchedRom,
+          payload.cover,
+        );
         data = {
           status: "success" as const,
           rom: (
             await romApi.updateRom({
-              rom: updatedRom,
+              rom: retryRom,
               metadataLocale,
               expectedVersion: recovery.expectedVersion,
             })

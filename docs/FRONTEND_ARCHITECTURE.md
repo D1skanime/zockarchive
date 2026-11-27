@@ -315,6 +315,11 @@ media publication 409 reloads that same canonical ROM before retry, retains its
 selected candidate, and reports the server detail as a partial result rather
 than full success.
 
+A manual-match retry after a server-confirmed scan replacement rebuilds its
+payload from the freshly fetched canonical ROM. It replays only the explicit
+candidate and cover selected in the dialog, preventing pre-scan metadata from
+overwriting fields produced by the completed scan.
+
 `coverPlaceholderArt` in `v2/utils/covers.ts` is the single fallback resolver
 for absent artwork. It produces a static, name-stable data URI from the ZA blue
 glass token exports, keeps a calm central title zone, and retains separate grid
