@@ -78,6 +78,7 @@ const searching = ref(false);
 // Keep the dialog modal until its mutation settles, preventing duplicate
 // matches while the canonical ROM may already have changed.
 const matching = ref(false);
+const matchError = ref<string | null>(null);
 const route = useRoute();
 const searchText = ref("");
 const searchBy = ref<"Name" | "ID">("Name");
@@ -216,6 +217,7 @@ const openHandler = (romToSearch: SimpleRom) => {
   matchLanguage.reset();
   searching.value = false;
   matching.value = false;
+  matchError.value = null;
   pcTarget.value = null;
   pcRefresh.value = null;
   pcExpectedVersion.value = null;
@@ -233,6 +235,7 @@ const openPcHandler = ({ target, refresh }: Events["showPcMatchRomDialog"]) => {
   matchLanguage.reset();
   searching.value = false;
   matching.value = false;
+  matchError.value = null;
   pcTarget.value = target;
   pcRefresh.value = refresh;
   pcExpectedVersion.value = null;
@@ -358,6 +361,7 @@ async function onBodyConfirm(payload: ConfirmPayload) {
   const metadataLocale = capture.metadataLocale;
   const refresh = pcRefresh.value;
   matching.value = true;
+  matchError.value = null;
 
   if (pcTarget.value) {
     const candidate = pcCandidates.value.get(payload.matchedRom.id ?? -1);
@@ -499,18 +503,17 @@ async function onBodyConfirm(payload: ConfirmPayload) {
       if (!matchLanguage.isCurrent(capture)) return;
       rom.value = recovery.rom;
       consoleExpectedVersion.value = recovery.rom.updated_at;
-      snackbar.error(
-        t("rom.match-media-publication-failed", {
-          detail: axiosErr.response?.data?.detail ?? t("rom.update-failed"),
-        }),
-        { icon: "mdi-close-circle" },
-      );
+      matchError.value = t("rom.match-media-publication-failed", {
+        detail: axiosErr.response?.data?.detail ?? t("rom.update-failed"),
+      });
+      snackbar.error(matchError.value, { icon: "mdi-close-circle" });
       return;
     }
     if (recovery.status === "recovery-failed") {
       console.error("Match ROM canonical refresh failed", recovery.error);
     }
-    snackbar.error(axiosErr.response?.data?.detail ?? t("rom.update-failed"), {
+    matchError.value = t("rom.update-failed");
+    snackbar.error(matchError.value, {
       icon: "mdi-close-circle",
     });
   } finally {
@@ -521,6 +524,7 @@ async function onBodyConfirm(payload: ConfirmPayload) {
 function closeDialog() {
   matchLanguage.reset();
   matching.value = false;
+  matchError.value = null;
   show.value = false;
   searching.value = false;
   searched.value = false;
@@ -630,6 +634,9 @@ function closeDialog() {
 
     <template #content>
       <div class="r-v2-match__body">
+        <div v-if="matchError" class="r-v2-match__error" role="alert">
+          {{ matchError }}
+        </div>
         <component
           :is="variantComponent"
           :rom="rom"
@@ -713,6 +720,19 @@ function closeDialog() {
 .r-v2-match__saving-label {
   font-size: 13px;
   color: var(--r-color-fg-secondary);
+}
+
+.r-v2-match__error {
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--r-color-danger);
+  border-radius: var(--r-radius-md);
+  background: color-mix(
+    in srgb,
+    var(--r-color-status-base-danger) 16%,
+    var(--r-color-bg-elevated)
+  );
+  color: var(--r-color-fg);
 }
 
 .r-v2-match__toolbar {
