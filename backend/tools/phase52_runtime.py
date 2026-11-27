@@ -8,7 +8,7 @@ import json
 from pathlib import Path
 
 import phase34
-from phase34_faults import start_application
+from phase34_faults import build_browser, start_application
 from phase34_fixtures import prepare as phase34_prepare
 from ps3_folder_download_fixture import INVENTORY_NAME, create_fixture
 
@@ -43,6 +43,8 @@ def _run(dialect: str, retain: bool) -> Path:
     run.env["P33_GAMES"] = str(run.root / "Games")
     result = {"passed": False, "product_sha": _product_sha(), "runtime": "phase34"}
     try:
+        image = build_browser(run)
+        run.image = image
         run.start()
         fixture = run.root / "Games/Sony PlayStation 3/Phase52 Synthetic Folder Game"
         source = json.loads((fixture / INVENTORY_NAME).read_text(encoding="utf-8"))
@@ -57,6 +59,20 @@ def _run(dialect: str, retain: bool) -> Path:
         }
         start_application(run)
         result["application"] = {"backend": "3344", "frontend": "3345"}
+        run.exec(
+            [
+                "uv",
+                "run",
+                "python",
+                "tools/phase35_incremental_client.py",
+                "setup",
+                "--stage",
+                "phase52-account",
+            ],
+            timeout=120,
+        )
+        result["synthetic_account"] = "created"
+        result["browser_image"] = "created"
         result["passed"] = True
     except BaseException as error:
         result["error"] = type(error).__name__ + ": " + str(error)
