@@ -29,6 +29,12 @@ def current_scan_write_context() -> ScanWriteContext | None:
     return _CONTEXT.get()
 
 
+def current_scan_operation_id() -> str | None:
+    """Expose only the durable operation identity needed by scan provenance."""
+    context = current_scan_write_context()
+    return context.operation_id if context is not None else None
+
+
 def require_scan_write_context() -> ScanWriteContext:
     context = current_scan_write_context()
     if context is None:

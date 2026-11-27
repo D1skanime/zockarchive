@@ -522,10 +522,22 @@ class DBRomsHandler(
         session: Session = None,  # type: ignore
     ) -> Rom:
         from handler.scan_collection_policy import guard_scan_rom_publication
+        from models.rom_version_transition import record_scan_version_transition
 
         guard_scan_rom_publication(session, rom)
+        previous = (
+            session.execute(
+                select(Rom.incarnation_token, Rom.updated_at)
+                .where(Rom.id == rom.id)
+                .with_for_update()
+            ).one_or_none()
+            if rom.id is not None
+            else None
+        )
         rom = session.merge(rom)
         session.flush()
+        if previous is not None and previous.incarnation_token == rom.incarnation_token:
+            record_scan_version_transition(session, rom, previous.updated_at)
 
         return session.scalar(query.filter_by(id=rom.id).limit(1))
 
@@ -2592,6 +2604,7 @@ class DBRomsHandler(
         expected_updated_at: datetime | None = None,
     ) -> Rom | None:
         from handler.scan_collection_policy import guard_scan_rom_publication
+        from models.rom_version_transition import record_scan_version_transition
 
         current = session.scalar(
             select(Rom)
@@ -2611,6 +2624,7 @@ class DBRomsHandler(
             return None
         if current is not None:
             guard_scan_rom_publication(session, current, data)
+        previous_updated_at = current.updated_at if current is not None else None
         if "name" in data and "name_sort_key" not in data:
             # Re-derive the key from the new name, but only when the stored key
             # is still the derived value (i.e. not a manual override). Mirrors
@@ -2637,7 +2651,13 @@ class DBRomsHandler(
             .values(**data)
             .execution_options(synchronize_session="evaluate")
         )
-        return session.query(Rom).filter_by(id=id).one()
+        session.flush()
+        updated = session.scalar(
+            select(Rom).where(Rom.id == id).execution_options(populate_existing=True)
+        )
+        if updated is not None:
+            record_scan_version_transition(session, updated, previous_updated_at)
+        return updated
 
     @begin_session
     def update_manual_description(
