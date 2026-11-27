@@ -33,7 +33,7 @@ export function useScanSelectionSummary({
   function selectionLabel(selected: number, total: number): string {
     return selected === total && total > 0
       ? t("common.all")
-      : t("settings.scan-priority.selected", { count: selected });
+      : t("settings.scan-priority-selected", { count: selected });
   }
 
   return {
