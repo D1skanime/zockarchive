@@ -78,7 +78,7 @@ def _preflight_manifest_member(
     from handler.filesystem.download_manifest_paths import manifest_member_source_path
     from handler.filesystem.storage_policy import StorageOperation
     from handler.filesystem.storage_resolver import normalize_relative_path
-    from utils.zip_cache import ZipFileEntry
+    from utils.zip_cache import AuthorizedZipSource, ZipFileEntry
 
     member = persisted_member.manifest_member
     source_path = manifest_member_source_path(manifest.rom, member)
