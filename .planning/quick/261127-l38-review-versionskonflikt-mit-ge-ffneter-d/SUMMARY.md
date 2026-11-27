@@ -31,11 +31,12 @@ typed scan-replacement 409 and ordinary stale-update 409 contracts.
 ## Browser UAT Blocker
 
 Manual browser UAT remains required before the quick task can be accepted.
-Port 3000 is listening, but this host exposes no installed Chrome, Chromium,
-Firefox, Playwright, or other approved browser-control capability, and no
-existing browser process was available to safely interact with the application.
-No browser harness was created and no runtime, deployment, data, scan, NAS, or
-Team4s state was changed.
+A local Playwright Chromium can render `http://127.0.0.1:3000`, but that
+address serves the unrelated Team4s v3.0 application rather than ZockArchive;
+no ZockArchive API request is made there. No ZockArchive dev instance or
+authenticated stale-ROM fixture is available to interact with. The unrelated
+application was only loaded and was not changed. No browser harness, runtime,
+deployment, data, scan, NAS, or Team4s state was changed.
 
 The pending UAT is the plan's three-step existing-app interaction: verify an
 ordinary stale edit returns the established generic 409 rather than a 500,
