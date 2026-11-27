@@ -31,6 +31,12 @@ PS3_SONY_SERIAL_PREFIXES: Final = (
     "NPUH",
 )
 
+PS3_PROVIDER_PLATFORM_IDS: Final = {
+    "igdb": 9,
+    "moby": 81,
+    "screenscraper": 59,
+}
+
 # Boundary checks prevent a title word or longer identifier from being mistaken
 # for a serial. Official prefixes accept compact and hyphenated five-digit IDs.
 PS3_SONY_SERIAL_REGEX: Final = re.compile(
@@ -44,14 +50,14 @@ _CLOSING_BRACKET: Final = re.compile(r"^[\s._-]*[\])}][\s._-]*")
 
 
 def prepare_ps3_serial_title_term(
-    search_term: str, *, platform_id: int, ps3_platform_id: int
+    search_term: str, provider: str, platform_id: int
 ) -> str:
     """Remove one recognized PS3 serial from a provider-only title term.
 
     Source names stay immutable. The caller supplies the already tag-stripped
     term and continues through its existing provider-specific normalizer.
     """
-    if platform_id != ps3_platform_id:
+    if platform_id != PS3_PROVIDER_PLATFORM_IDS.get(provider):
         return search_term
 
     match = PS3_SONY_SERIAL_REGEX.search(search_term)

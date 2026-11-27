@@ -23,7 +23,6 @@ from .sony_serials import prepare_ps3_serial_title_term
 
 PS1_MOBY_ID: Final = 6
 PS2_MOBY_ID: Final = 7
-PS3_MOBY_ID: Final = 81
 PSP_MOBY_ID: Final = 46
 SWITCH_MOBY_ID: Final = 203
 ARCADE_MOBY_IDS: Final = [143, 36]
@@ -161,7 +160,6 @@ class MobyGamesHandler(MetadataHandler):
         if not platform_moby_id:
             return MobyGamesRom(moby_id=None)
 
-        # Check for MobyGames ID tag in filename first
         mobygames_id_from_tag = self.extract_mobygames_id_from_filename(fs_name)
         if mobygames_id_from_tag:
             log.debug(f"Found MobyGames ID tag in filename: {mobygames_id_from_tag}")
@@ -176,16 +174,16 @@ class MobyGamesHandler(MetadataHandler):
                     f"MobyGames ID {mobygames_id_from_tag} from filename tag not found in MobyGames"
                 )
 
-        search_term = fs_rom_handler.get_file_name_with_no_tags(fs_name)
+        search_term = prepare_ps3_serial_title_term(
+            fs_rom_handler.get_file_name_with_no_tags(fs_name), "moby", platform_moby_id
+        )
         fallback_rom = MobyGamesRom(moby_id=None)
 
-        # Support for PS2 OPL filename format
         match = PS2_OPL_REGEX.match(fs_name)
         if platform_moby_id == PS2_MOBY_ID and match:
             search_term = await self._ps2_opl_format(match, search_term)
             fallback_rom = MobyGamesRom(moby_id=None, name=search_term)
 
-        # Support for sony serial filename format (PS, PS3, PS3)
         match = SONY_SERIAL_REGEX.search(fs_name)
         if platform_moby_id == PS1_MOBY_ID and match:
             search_term = await self._ps1_serial_format(match, search_term)
@@ -198,12 +196,6 @@ class MobyGamesHandler(MetadataHandler):
         if platform_moby_id == PSP_MOBY_ID and match:
             search_term = await self._psp_serial_format(match, search_term)
             fallback_rom = MobyGamesRom(moby_id=None, name=search_term)
-
-        search_term = prepare_ps3_serial_title_term(
-            search_term,
-            platform_id=platform_moby_id,
-            ps3_platform_id=PS3_MOBY_ID,
-        )
 
         # Support for switch titleID filename format
         match = SWITCH_TITLEDB_REGEX.search(fs_name)
