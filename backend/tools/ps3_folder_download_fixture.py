@@ -17,7 +17,11 @@ from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any
 
-FILE_COUNT = 3_072
+# 564 small members exercise recursive discovery, duplicate basenames and
+# archive delivery without consuming the scanner's intentionally bounded
+# descriptor-inventory window on a shared CI/VM host.  The sparse member
+# below still makes the logical game size exceed 4 GiB.
+FILE_COUNT = 564
 INVENTORY_NAME = "expected-inventory.json"
 LARGE_MEMBER_SIZE = 4 * 1024 * 1024 * 1024
 
