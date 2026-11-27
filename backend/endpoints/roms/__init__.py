@@ -2184,7 +2184,8 @@ async def remove_roms_from_catalog(
     items: list[CatalogRemovalItemSchema] = []
     lifecycle = CatalogLifecycleHandler()
 
-    for rom_id in payload.rom_ids:
+    for item in payload.items:
+        rom_id = item.rom_id
         rom = db_rom_handler.get_rom(rom_id)
         if not rom or not perms.can_see_rom(rom.id, rom.platform_id):
             failed_ids.append(rom_id)
@@ -2199,7 +2200,9 @@ async def remove_roms_from_catalog(
 
         try:
             outcome = lifecycle.remove_from_catalog(
-                rom_id, actor_user_id=request.user.id
+                rom_id,
+                actor_user_id=request.user.id,
+                exclude_from_future_scans=item.exclude_from_future_scans,
             )
         except Exception:
             log.exception(f"Catalog removal failed for ROM {rom_id}")
@@ -2233,6 +2236,7 @@ async def remove_roms_from_catalog(
                 retained_states=outcome.retained_states,
                 retained_play_sessions=outcome.retained_play_sessions,
                 cleanup_pending=outcome.cleanup_pending,
+                exact_exclusion_committed=outcome.exact_exclusion_committed,
             )
         )
 
