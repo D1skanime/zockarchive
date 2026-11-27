@@ -1,7 +1,7 @@
 """Record scan-originated ROM version replacements.
 
 Revision ID: 0144_rom_scan_version_transitions
-Revises: 0149_folder_download_component_kind
+Revises: 0143_exact_catalog_exclusions
 """
 
 import sqlalchemy as sa
@@ -9,7 +9,7 @@ from alembic import op
 from sqlalchemy.dialects.mysql import TIMESTAMP as MYSQL_TIMESTAMP
 
 revision = "0144_rom_scan_version_transitions"
-down_revision = "0149_folder_download_component_kind"
+down_revision = "0143_exact_catalog_exclusions"
 branch_labels = None
 depends_on = None
 

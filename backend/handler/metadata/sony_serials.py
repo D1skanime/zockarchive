@@ -3,10 +3,39 @@
 import re
 from typing import Final
 
-# Keep the token grammar deliberately narrow. The boundary checks prevent a
-# title word or a longer identifier from being mistaken for a Sony serial.
+# Official PS3 disc and PSN serial prefixes. The provider-only title cleanup
+# must not treat arbitrary four-letter title tokens as Sony identifiers.
+PS3_SONY_SERIAL_PREFIXES: Final = (
+    "BCAS",
+    "BCES",
+    "BCJS",
+    "BCKS",
+    "BCUS",
+    "BLAS",
+    "BLES",
+    "BLJM",
+    "BLJS",
+    "BLKS",
+    "BLUS",
+    "NPEA",
+    "NPEB",
+    "NPHA",
+    "NPHB",
+    "NPJA",
+    "NPJB",
+    "NPJG",
+    "NPJJ",
+    "NPJU",
+    "NPUB",
+    "NPUA",
+    "NPUH",
+)
+
+# Boundary checks prevent a title word or longer identifier from being mistaken
+# for a serial. Official prefixes accept compact and hyphenated five-digit IDs.
 PS3_SONY_SERIAL_REGEX: Final = re.compile(
-    r"(?<![A-Za-z0-9])(?P<serial>[A-Za-z]{4}-?\d{5})(?![A-Za-z0-9])"
+    rf"(?<![A-Za-z0-9])(?P<serial>(?:{'|'.join(PS3_SONY_SERIAL_PREFIXES)})-?\d{{5}})(?![A-Za-z0-9])",
+    re.IGNORECASE,
 )
 _LEADING_SERIAL_DELIMITER: Final = re.compile(r"^[\s._-]+")
 _TRAILING_SERIAL_DELIMITER: Final = re.compile(r"[\s._-]+$")
@@ -36,4 +65,5 @@ def prepare_ps3_serial_title_term(
     before = _TRAILING_SERIAL_DELIMITER.sub("", before)
     after = _LEADING_SERIAL_DELIMITER.sub("", after)
 
-    return " ".join(part for part in (before, after) if part).strip()
+    prepared_term = " ".join(part for part in (before, after) if part).strip()
+    return prepared_term or search_term
