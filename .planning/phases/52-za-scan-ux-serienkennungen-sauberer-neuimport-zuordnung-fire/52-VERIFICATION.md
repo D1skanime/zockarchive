@@ -113,14 +113,13 @@ ZA stack was touched. The retained, sanitized evidence directory is
 | Source fixture | 575 members including the required PS3 disc/SFO/EBOOT paths, nested and duplicate-basename paths, Unicode and zero-byte members | `phase52-runtime.json`: 4,294,985,632 logical bytes; 2,347,008 physical bytes; the large member is explicitly sparse. |
 | Real app scan and preparation | PS3 mapping, scan, and whole-folder preparation completed in the isolated ZA app | preparation returned HTTP 204; the generated folder manifest reported 576 members and 4,295,087,516 bytes. |
 | Standard attachment | A selected eight-member manifest returned HTTP 201; its attachment returned HTTP 200 and one capability-cached ZIP | `phase52-standard-zip-receipt.json`; archive has 8 entries, no missing or extra paths, no SHA-256/content mismatch, and `zipfile.testzip()` completed cleanly. |
-| Firefox UI | Firefox logged into the isolated app, opened ROM detail, opened Game downloads, and rendered the 576-member selection dialog | `phase52-firefox-home.png`, `phase52-firefox-detail.png`, `phase52-firefox-downloads.png`, and `phase52-firefox-download-dialog.png`. |
+| Firefox standard delivery | Firefox logged into the isolated app, opened ROM detail and the 576-member selection dialog, selected four nested PS3 members, received one browser download, and saved it as a ZIP | `phase52-firefox-standard-zip-receipt.json`: 4 entries, no missing/extra paths, no SHA-256/content mismatch, and a clean ZIP integrity check. |
 
-This proves the real application manifest/cache attachment and extracted ZIP
-integrity path. It does **not** yet prove the final Firefox `download` event:
-two repeat attempts were stopped by Playwright locator timing (one checkbox
-label intercepted pointer input; one delayed `Game downloads` locator) before
-the final handoff request. The browser screenshots and the server attachment
-receipt must not be described as a successful browser-saved ZIP.
+This proves the real application manifest/cache attachment, the final Firefox
+`download` event, and extracted ZIP integrity path. The temporary Playwright
+driver used DOM activation for virtualized checkbox inputs only after a regular
+locator exposed that the input was outside the viewport; the real Vue change
+path then generated HTTP 201 manifest and HTTP 200 attachment requests.
 
 The first runner invocation records `passed: false` because its idempotent
 account setup attempted to recreate the already seeded generated account and
@@ -138,6 +137,14 @@ The quick task ran no repository test suite. `npm run typecheck` and
 checks above are limited to the exact facts recorded; the deletion/exclusion,
 reimport cleanup fencing, stale-version, scan responsive/theme, and placeholder
 matrix remains unproven by this quick task.
+
+The temporary proxy was also exercised at desktop and mobile viewports for
+`/scan`. Firefox authenticated successfully, but that route remained blank:
+the Vite client reported a request-aborted/current-user error after the proxy
+received the application's websocket traffic. Temporary nginx Upgrade and
+`/ws/` forwarding were both added and reloaded, without changing the product,
+but did not make the route render. These blank screenshots are retained only
+as failure diagnosis, not as scan UX proof.
 
 ### Probe Execution
 
@@ -227,7 +234,7 @@ The prior migration fork, generic serial matcher, stale retry payload, incomplet
 ### Known Limitations
 
 - `npm run typecheck` now passes with zero diagnostics, and `npm run build` passes. The build retains pre-existing `:deep`, third-party direct-`eval`, and chunk-size warnings.
-- The isolated application harness produced an extracted nested-ZIP receipt, but the final Firefox browser download event remains unproven as described above.
+- The isolated application harness produced and Firefox saved an extracted nested-ZIP receipt. Remaining matrix rows below remain separate and unproven unless explicitly stated.
 - No product tests, full suites, Storybook, deployment, NAS access, or source-ROM mutation were run by this verifier. The authorized isolated Firefox runtime steps are recorded above.
 - The pre-existing standard-queue test assertion still describes the replaced per-member handoff. It needs a post-UAT test update before a later test-suite gate can serve as evidence for one-attachment behavior.
 

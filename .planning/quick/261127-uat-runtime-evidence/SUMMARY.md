@@ -29,20 +29,21 @@ commits:
   logical bytes; 2,347,008 physical bytes) scanned through the real app. An
   eight-member selected manifest produced one extracted, integrity-checked ZIP
   with no missing, extra, or content-mismatched paths.
-- Firefox successfully logged into the isolated app and opened the game detail
-  and 576-member download selection dialog. Screenshots, product SHA, request
-  statuses, and ZIP receipt are retained under
+- Firefox successfully logged into the isolated app, selected four PS3 members
+  in the 576-member download dialog, received the final browser download event,
+  and saved one ZIP. Its entries have no missing/extra path or SHA mismatch.
+  Screenshots, product SHA, request statuses, and ZIP receipt are retained under
   `$TMPDIR/pgdp34-c369bcce726c4f8aa28140bb8775f034-81jlqczb/evidence`.
 - `frontend` typecheck and production build passed; no test suite was run.
 
 ## Bekannte Einschränkungen
 
-- The final Firefox `download` event is still unproven. Two real retries ended
-  before handoff because Playwright encountered an intercepted checkbox label
-  and then a delayed game-downloads locator. The server attachment/cache ZIP
-  receipt is not represented as a browser-saved ZIP.
 - This quick task did not complete the remaining deletion/exclusion/reimport
   cleanup, conflict, scan viewport/theme, or placeholder acceptance matrix.
+- The retained temporary proxy loaded the authenticated Firefox game/download
+  route but left `/scan` blank at both viewports even after temporary websocket
+  Upgrade and `/ws/` forwarding. Its request-aborted/current-user console
+  diagnosis is retained as a harness limitation, not as visual evidence.
 - The synthetic EBOOT proves archive structure only, never an RPCS3 boot.
 
 ## UAT-Hinweise
