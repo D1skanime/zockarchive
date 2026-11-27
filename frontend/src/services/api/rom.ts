@@ -931,9 +931,18 @@ async function updateUserRomProps({
   );
 }
 
-async function deleteRoms({ roms }: { roms: SimpleRom[] }) {
+async function deleteRoms({
+  roms,
+  excludeFromFutureScans,
+}: {
+  roms: SimpleRom[];
+  excludeFromFutureScans: boolean;
+}) {
   const payload: CatalogRemovalRequest = {
-    rom_ids: roms.map((rom) => rom.id),
+    items: roms.map((rom) => ({
+      rom_id: rom.id,
+      exclude_from_future_scans: excludeFromFutureScans,
+    })),
   };
   return api.post<CatalogRemovalResponse>("/roms/remove-from-catalog", payload);
 }

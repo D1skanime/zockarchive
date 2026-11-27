@@ -9,9 +9,7 @@ import { useRouter, useRoute } from "vue-router";
 import { ROUTES } from "@/plugins/router";
 import type { Events } from "@/types/emitter";
 import { useSnackbar } from "@/v2/composables/useSnackbar";
-import configApi from "@/v2/data/adapters/legacy/services/api/config";
 import romApi from "@/v2/data/adapters/legacy/services/api/rom";
-import storeConfig from "@/v2/data/adapters/legacy/stores/config";
 import storeRoms, {
   type SimpleRom,
 } from "@/v2/data/adapters/legacy/stores/roms";
@@ -33,7 +31,6 @@ const platformId = ref<number>(0);
 const deleting = ref(false);
 const emitter = inject<Emitter<Events>>("emitter");
 const snackbar = useSnackbar();
-const configStore = storeConfig();
 
 const openHandler = (romsToDelete: SimpleRom[]) => {
   roms.value = romsToDelete;
@@ -60,31 +57,20 @@ async function deleteRoms() {
   const exclude = excludeOnDelete.value;
 
   try {
-    const response = await romApi.deleteRoms({ roms: targetRoms });
-    // The backend removes each catalog entry independently. Only prune the
-    // ROMs it actually removed so a failed subset stays visible and
-    // selected for the user to retry.
-    const failedIds = new Set(response.data.failed_ids);
-    const deletedRoms = targetRoms.filter((rom) => !failedIds.has(rom.id));
-    snackbar.success(
-      t("rom.removed-from-catalog", {
-        count: response.data.successful_items,
-      }),
-      { icon: "mdi-check-bold" },
+    const response = await romApi.deleteRoms({
+      roms: targetRoms,
+      excludeFromFutureScans: exclude,
+    });
+    // Each response item is the server's committed lifecycle result. Do not
+    // infer completion from the requested IDs or persist a client-side
+    // exclusion state.
+    const committedIds = new Set(
+      response.data.items
+        .filter((item) => !exclude || item.exact_exclusion_committed)
+        .map((item) => item.rom_id),
     );
-    if (exclude) {
-      for (const rom of deletedRoms) {
-        const type = rom.has_simple_single_file
-          ? "EXCLUDED_SINGLE_FILES"
-          : "EXCLUDED_MULTI_FILES";
-        configApi.addExclusion({
-          exclusionValue: rom.fs_name,
-          exclusionType: type,
-        });
-        configStore.addExclusion(type, rom.fs_name);
-      }
-    }
-    romsStore.resetSelection();
+    const deletedRoms = targetRoms.filter((rom) => committedIds.has(rom.id));
+
     // Drop the deleted ROMs from the gallery selection
     gallerySelectionStore.removeIds(deletedRoms.map((rom) => rom.id));
     romsStore.remove(deletedRoms);
@@ -100,8 +86,29 @@ async function deleteRoms() {
       ),
     );
     emitter?.emit("refreshDrawer", null);
+
+    if (
+      response.data.failed_ids.length > 0 ||
+      committedIds.size !== targetRoms.length
+    ) {
+      // Retain the failed records and the selected exclusion choice so the
+      // user can retry the same server-authoritative request in place.
+      roms.value = targetRoms.filter((rom) => !committedIds.has(rom.id));
+      snackbar.error(t("rom.delete-roms-failed"), {
+        icon: "mdi-close-circle",
+      });
+      return;
+    }
+
+    snackbar.success(
+      t("rom.removed-from-catalog", {
+        count: response.data.successful_items,
+      }),
+      { icon: "mdi-check-bold" },
+    );
     closeDialog();
-    // Only leave the single-ROM route when that ROM was actually deleted.
+    // Only leave the single-ROM route after the whole requested removal has
+    // been committed, so a retryable failure keeps its dialog context.
     if (route.name === "rom" && deletedRoms.length > 0) {
       router.push({
         name: ROUTES.PLATFORM,
@@ -187,7 +194,7 @@ function closeDialog() {
       </div>
     </template>
     <template #footer>
-      <ZABtn variant="text" :disabled="deleting" @click="closeDialog">
+      <ZABtn autofocus variant="text" :disabled="deleting" @click="closeDialog">
         {{ t("common.cancel") }}
       </ZABtn>
       <div style="flex: 1" />
