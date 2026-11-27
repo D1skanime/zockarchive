@@ -34,6 +34,9 @@ commits:
   and saved one ZIP. Its entries have no missing/extra path or SHA mismatch.
   Screenshots, product SHA, request statuses, and ZIP receipt are retained under
   `$TMPDIR/pgdp34-c369bcce726c4f8aa28140bb8775f034-81jlqczb/evidence`.
+- Catalog removal with future-scan exclusion returned HTTP 200 and the completed
+  scan did not recreate the removed ROM. A separate no-exclusion removal also
+  returned HTTP 200 and the completed scan created a new ROM incarnation (3 → 4).
 - `frontend` typecheck and production build passed; no test suite was run.
 
 ## Bekannte Einschränkungen
