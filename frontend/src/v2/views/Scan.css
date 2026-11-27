@@ -75,6 +75,22 @@
   letter-spacing: 0.08em;
   color: var(--r-color-fg-muted);
 }
+.r-v2-scan-card__selection-summary {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--r-color-fg-muted);
+  font-size: 12px;
+}
+.r-v2-scan-card__selection-state {
+  font-weight: var(--r-font-weight-semibold);
+  color: var(--r-color-fg);
+}
+.r-v2-scan-card__selection-count {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 .r-v2-scan-card__type-select {
   display: flex;
   min-height: 48px;
@@ -156,7 +172,13 @@
 .r-v2-scan-card__provider-chip {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
+  gap: 4px;
+}
+.r-v2-scan-card__provider-chip-label {
+  max-width: 10rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .r-v2-scan-card__matchers {
@@ -182,6 +204,11 @@
 .r-v2-scan-card__matcher-logo {
   background: var(--r-color-bg-elevated);
   flex-shrink: 0;
+}
+.r-v2-scan-card__matcher-reason {
+  color: var(--r-color-fg-muted);
+  font-size: 11px;
+  overflow-wrap: anywhere;
 }
 
 .r-v2-scan-card__lb-toggle {
@@ -404,6 +431,9 @@
 html[data-bp~="md-and-down"] .r-v2-scan__main {
   grid-template-columns: 1fr;
 }
+html[data-bp~="lg-and-up"] .r-v2-scan__main {
+  grid-template-columns: minmax(380px, 1.1fr) minmax(420px, 1.5fr);
+}
 html[data-bp~="md-and-down"] .r-v2-scan-card,
 html[data-bp~="md-and-down"] .r-v2-scan-live {
   position: static;
@@ -426,7 +456,7 @@ html[data-bp~="sm-and-down"] .r-v2-scan-live__log {
   padding-bottom: calc(12px + var(--r-bottom-nav-h));
 }
 html[data-bp~="sm-and-down"] .r-v2-scan-card {
-  padding: 14px;
+  padding: 14px var(--r-row-pad);
   gap: 14px;
 }
 
@@ -449,6 +479,22 @@ html[data-bp~="xs"] .r-v2-scan-card__fields {
 html[data-bp~="xs"] .r-v2-scan-card__section {
   gap: 8px;
   padding-top: 10px;
+}
+html[data-bp~="xs"] .r-v2-scan-card__selection-summary {
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 2px;
+}
+html[data-bp~="xs"] .r-v2-scan-card__provider-chip-label {
+  max-width: 7rem;
+}
+html[data-bp~="xs"] .r-v2-scan-card__matcher {
+  align-items: flex-start;
+  flex-wrap: wrap;
+  min-height: var(--r-touch-target);
+}
+html[data-bp~="xs"] .r-v2-scan-card__matcher-reason {
+  flex-basis: 100%;
 }
 html[data-bp~="xs"] .r-v2-scan-card__cta {
   padding-top: 8px;
