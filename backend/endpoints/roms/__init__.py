@@ -1633,7 +1633,8 @@ async def update_rom(
     if expected_version is not None and to_utc(rom.updated_at) != to_utc(
         expected_version
     ):
-        raise_stale_version_conflict(sync_session, rom, expected_version)
+        with sync_session() as session:
+            raise_stale_version_conflict(session, rom, expected_version)
     if (
         not unmatch_metadata
         and not remove_cover
