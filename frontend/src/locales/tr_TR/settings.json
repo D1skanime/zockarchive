@@ -398,6 +398,7 @@
   "scan-priority-none-added": "Eklenmiş kod yok. Aşağıdan bir tane ekleyin.",
   "scan-priority-none-enabled": "Etkin sağlayıcı yok. Aşağıdan bir tane ekleyin.",
   "scan-priority-remove": "{name} öğesini kaldır",
+  "scan-priority-selected": "{count} seçildi",
   "scan-priority-suggestions": "Öneriler",
   "scan-region-placeholder": "Bir bölge kodu ekleyin (ör. us, eu, jp)",
   "scan-region-priority": "Bölge önceliği",

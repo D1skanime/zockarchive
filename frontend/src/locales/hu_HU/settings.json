@@ -398,6 +398,7 @@
   "scan-priority-none-added": "Nincs hozzáadott kód. Adj hozzá egyet alább.",
   "scan-priority-none-enabled": "Nincs engedélyezett szolgáltató. Adj hozzá egyet alább.",
   "scan-priority-remove": "{name} eltávolítása",
+  "scan-priority-selected": "{count} kiválasztva",
   "scan-priority-suggestions": "Javaslatok",
   "scan-region-placeholder": "Régiókód hozzáadása (pl. us, eu, jp)",
   "scan-region-priority": "Régió prioritás",

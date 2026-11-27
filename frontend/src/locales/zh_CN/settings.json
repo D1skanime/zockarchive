@@ -398,6 +398,7 @@
   "scan-priority-none-added": "未添加任何代码。请在下方添加。",
   "scan-priority-none-enabled": "未启用任何提供者。请在下方添加。",
   "scan-priority-remove": "移除 {name}",
+  "scan-priority-selected": "已选择 {count} 项",
   "scan-priority-suggestions": "推荐",
   "scan-region-placeholder": "添加地区代码（例如 us, eu, jp）",
   "scan-region-priority": "地区优先级",

@@ -398,6 +398,7 @@
   "scan-priority-none-added": "Нет добавленных кодов. Добавьте один ниже.",
   "scan-priority-none-enabled": "Нет включённых провайдеров. Добавьте одного ниже.",
   "scan-priority-remove": "Удалить {name}",
+  "scan-priority-selected": "Выбрано: {count}",
   "scan-priority-suggestions": "Предложения",
   "scan-region-placeholder": "Добавьте код региона (напр. us, eu, jp)",
   "scan-region-priority": "Приоритет регионов",
