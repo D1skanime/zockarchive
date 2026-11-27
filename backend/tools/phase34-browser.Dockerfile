@@ -4,7 +4,7 @@ FROM ${BASE_IMAGE}
 
 WORKDIR /app/frontend
 ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
-RUN npx --no-install playwright install --with-deps chromium \
+RUN npx --no-install playwright install --with-deps chromium firefox \
     && useradd --create-home --uid 1000 phase34 \
     && mkdir -p /phase34/owned \
     && chown -R phase34:phase34 /phase34 /app/frontend/node_modules \
