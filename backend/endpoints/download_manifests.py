@@ -1,8 +1,6 @@
 import asyncio
-from collections.abc import Callable, Iterator
 from pathlib import PurePosixPath
 from typing import NoReturn
-from urllib.parse import quote
 
 from fastapi import HTTPException, Query, Request, Response, status
 from fastapi.responses import StreamingResponse
@@ -22,10 +20,8 @@ from endpoints.responses.folder_download import (
     is_shared_download_eligible,
     is_shared_download_preparable,
 )
-from endpoints.roms import _close_zip_sources, _resolve_capability_cached_zip
 from endpoints.roms.files import _mapped_http_error
 from exceptions.storage_exceptions import StorageResolutionError
-from exceptions.storage_read import MappedReadError
 from handler.auth.constants import Scope
 from handler.auth.dependencies import assert_rom_visible
 from handler.database import (
@@ -33,6 +29,11 @@ from handler.database import (
     db_download_transfer_handler,
     db_rom_handler,
     db_storage_handler,
+)
+from handler.download_manifest_delivery import (
+    lease_manifest_chunks,
+    manifest_attachment_disposition,
+    manifest_attachment_response,
 )
 from handler.filesystem import fs_rom_handler
 from handler.filesystem.pc_scan_inventory import InventoryIncomplete
@@ -45,7 +46,6 @@ from handler.scan_folder_download import (
 from handler.storage.read_context import MappingReadContext
 from logger.logger import log
 from models.download_manifest import DownloadManifest, DownloadManifestStatus
-from utils.nginx import FileRedirectResponse
 from utils.router import APIRouter
 
 router = APIRouter()
@@ -204,40 +204,6 @@ def _transfer_range_bounds(value: str | None, size: int) -> tuple[int, int] | No
     return start, min(end, size - 1)
 
 
-def _attachment_disposition(destination: str) -> str:
-    filename = destination.rsplit("/", maxsplit=1)[-1]
-    if not filename or any(ord(character) < 32 for character in filename):
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Download manifest source is unavailable",
-        )
-    fallback = filename.encode("ascii", errors="ignore").decode("ascii") or "download"
-    fallback = fallback.replace("\\", "\\\\").replace('"', '\\"')
-    return (
-        f'attachment; filename="{fallback}"; '
-        f"filename*=UTF-8''{quote(filename, safe='')}"
-    )
-
-
-def _lease_chunks(
-    lease,
-    start: int,
-    length: int,
-    on_complete: Callable[[], None] | None = None,
-) -> Iterator[bytes]:
-    completed = False
-    try:
-        yield from lease.iter_chunks(start, length)
-        completed = True
-    finally:
-        lease.close()
-        if completed and on_complete is not None:
-            try:
-                on_complete()
-            except ValueError:
-                pass
-
-
 @protected_route(
     router.post,
     "/roms/{rom_id}/download-manifests",
@@ -309,32 +275,10 @@ async def get_download_manifest_attachment(
         _not_found()
     assert_rom_visible(request, manifest.rom, not_found_detail=_NOT_FOUND)
     manifest = _valid_or_error(manifest)
-    try:
-        sources = db_download_manifest_handler.preflight_manifest_members(manifest)
-    except MappedReadError as error:
-        raise _mapped_http_error(error) from None
-    except (OSError, StorageResolutionError, ValueError):
-        raise HTTPException(
-            status_code=status.HTTP_412_PRECONDITION_FAILED,
-            detail={"code": "source_changed"},
-        ) from None
-
-    try:
-        redirect_path = await _resolve_capability_cached_zip(
-            f"manifest-{manifest.id}",
-            sources,
-            log_label=f"download manifest {manifest.id}",
-        )
-    finally:
-        _close_zip_sources(sources)
-    if redirect_path is None:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail={"code": "zip_generation_failed"},
-        )
-    return FileRedirectResponse(
-        download_path=redirect_path,
-        filename=f"{manifest.rom.fs_name}.zip",
+    return await manifest_attachment_response(
+        manifest,
+        db_download_manifest_handler,
+        _mapped_http_error,
     )
 
 
@@ -428,7 +372,9 @@ async def get_download_manifest_member(
     headers = {
         "Accept-Ranges": "bytes",
         "Content-Length": str(content_length),
-        "Content-Disposition": _attachment_disposition(persisted_member.destination),
+        "Content-Disposition": manifest_attachment_disposition(
+            persisted_member.destination
+        ),
     }
     response_status = status.HTTP_200_OK
     if bounds is not None:
@@ -445,7 +391,7 @@ async def get_download_manifest_member(
             )
 
     return StreamingResponse(
-        _lease_chunks(lease, start, content_length, on_complete),
+        lease_manifest_chunks(lease, start, content_length, on_complete),
         status_code=response_status,
         media_type="application/octet-stream",
         headers=headers,
