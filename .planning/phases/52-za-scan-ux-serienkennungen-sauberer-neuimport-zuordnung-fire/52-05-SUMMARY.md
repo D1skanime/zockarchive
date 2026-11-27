@@ -61,6 +61,7 @@ completed: 2026-11-27
 
 1. **Task 1: Define the bounded stale-match conflict projection** - `dff40669b` (feat)
 2. **Task 2: Produce classified-conflict evidence for final documentation** - `18660193a` (feat)
+3. **Task 2 follow-up: Normalize generated API files for repository diff checks** - `af02a91ec` (fix)
 
 ## Files Created/Modified
 
@@ -89,9 +90,17 @@ completed: 2026-11-27
 - **Verification:** The prior baseline and corrected current checkout both imported `main:app`; the current app produced an OpenAPI schema referencing `RomVersionConflictDetail`.
 - **Committed in:** `dff40669b`
 
+**2. [Rule 1 - Bug] Normalized generated file endings**
+- **Found during:** Task 2 final verification.
+- **Issue:** The authoritative generator output left a trailing blank line in five new model files, causing `git diff --check` to fail.
+- **Fix:** Removed only those terminal blank lines without changing generated declarations.
+- **Files modified:** `frontend/src/__generated__/models/CatalogRemovalRequestItem.ts`, `DownloadManifestAttachmentSchema.ts`, `RomVersionConflictDetail.ts`, `SetupFolderAdministrationResponse.ts`, `SetupFolderAdministrationSchema.ts`
+- **Verification:** `git diff --check dff40669b^..HEAD` passed after the correction.
+- **Committed in:** `af02a91ec`
+
 ---
 
-**Total deviations:** 1 auto-fixed (1 Rule 1 bug).
+**Total deviations:** 2 auto-fixed (2 Rule 1 bugs).
 **Impact on plan:** Required to generate the authoritative OpenAPI contract. No scope expansion or new runtime surface was introduced.
 
 ## Issues Encountered
@@ -120,7 +129,7 @@ None.
 ## Self-Check: PASSED
 
 - Confirmed the two new backend artifacts, generated conflict model, and summary exist.
-- Confirmed task commits `dff40669b` and `18660193a` exist in Git history.
+- Confirmed task commits `dff40669b`, `18660193a`, and `af02a91ec` exist in Git history.
 
 *Phase: 52-za-scan-ux-serienkennungen-sauberer-neuimport-zuordnung-fire*
 *Completed: 2026-11-27*
