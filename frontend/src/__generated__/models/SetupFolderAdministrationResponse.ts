@@ -12,4 +12,3 @@ export type SetupFolderAdministrationResponse = {
     folders: Array<SetupFolderAdministrationSchema>;
     platform_options: Array<SetupPlatformOptionSchema>;
 };
-

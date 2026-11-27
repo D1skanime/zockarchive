@@ -16,4 +16,3 @@ export type SetupFolderAdministrationSchema = {
     mapping_id?: (number | null);
     pending_assignment?: boolean;
 };
-

@@ -9,4 +9,3 @@ export type RomVersionConflictDetail = {
     code: string;
     canonical_version: string;
 };
-

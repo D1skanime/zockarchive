@@ -6,4 +6,3 @@ export type CatalogRemovalRequestItem = {
     rom_id: number;
     exclude_from_future_scans?: boolean;
 };
-
