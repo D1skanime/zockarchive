@@ -193,6 +193,7 @@ const COMPONENT_LABELS: Record<PcComponentSchema["kind"], string> = {
   language_pack: "rom.pc-language-packs",
   extra: "rom.pc-extras",
   unresolved: "rom.pc-needs-classification",
+  folder: "rom.file",
 };
 function componentLabel(component: PcComponentSchema) {
   return t(COMPONENT_LABELS[component.kind]);

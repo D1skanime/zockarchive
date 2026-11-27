@@ -159,6 +159,7 @@ const componentKindLabels: Record<PcComponentSchema["kind"], string> = {
   language_pack: "rom.pc-language-packs",
   extra: "rom.pc-extras",
   unresolved: "rom.pc-needs-classification",
+  folder: "rom.file",
 };
 function memberComponentLabel(componentId: number) {
   const component = props.components.find((item) => item.id === componentId);

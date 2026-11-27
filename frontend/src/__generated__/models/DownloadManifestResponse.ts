@@ -12,6 +12,6 @@ export type DownloadManifestResponse = {
     expires_at: string;
     components: Array<DownloadManifestComponentSchema>;
     members: Array<DownloadManifestMemberSchema>;
-    standard_delivery: DownloadManifestAttachmentSchema;
+    standard_delivery?: (DownloadManifestAttachmentSchema | null);
 };
 

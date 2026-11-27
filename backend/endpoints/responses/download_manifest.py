@@ -82,4 +82,4 @@ class DownloadManifestResponse(BaseModel):
     expires_at: UTCDatetime
     components: list[DownloadManifestComponentSchema]
     members: list[DownloadManifestMemberSchema]
-    standard_delivery: DownloadManifestAttachmentSchema
+    standard_delivery: DownloadManifestAttachmentSchema | None = None

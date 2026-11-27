@@ -338,6 +338,7 @@ export function useBrowserDownloadQueue() {
     return root;
   }
   async function start(manifest: DownloadManifestResponse) {
+    if (!manifest.standard_delivery) return false;
     if (!canStart()) return false;
     starting.value = true;
     try {
