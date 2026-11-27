@@ -169,10 +169,16 @@ roughly 20 seconds and rendered the real desktop Scan page; its screenshot is
 alongside it. The initial blank state was therefore slow Vite hydration on the
 VM, not a proxy, setup, or backend-route failure. The page exposed one genuine
 Scan-scope defect, the untranslated `settings.scan-priority.selected` key.
-Commit `d33dbd2a3` adds that count label to every maintained locale and the
-frontend typecheck/build passed afterward. A subsequent temporary-browser run
-did not produce a new receipt inside its fixed cutoff, so that exact rendered
-translation, mobile/theme interaction, provider payload, and placeholders
+Commit `d33dbd2a3` adds the locale entry and commit `5f59878db` corrects the
+lookup to that entry. With those two commits applied only to the retained
+temporary runner checkout, bounded Chromium runs rendered the Scan route at
+1440 by 1000 and 390 by 844. Both sanitized receipts record
+`has_selected: true` and `has_unresolved_key: false`; their screenshots visibly
+show `0 selected` rather than either `settings.scan-priority.*` literal. The
+visible User Interface theme picker also changed the runner to the dark theme.
+Its following Scan navigation reached a mapping-required state rather than the
+configuration card, so that dark screenshot is only theme-transition evidence,
+not dark Scan acceptance. Provider payload interaction and branded placeholders
 remain unproven. The fresh run is retained with no production data,
 credentials, NAS content, or permanent stack mutation.
 

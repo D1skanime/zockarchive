@@ -14,6 +14,7 @@ commits:
   - 23412d14d
   - 3909d944b
   - d33dbd2a3
+  - 5f59878db
   - 702a13b2f
 ---
 
@@ -42,14 +43,14 @@ commits:
 - A deliberately stale update against that current incarnation returned HTTP 409
   from the live isolated backend, confirming the corrected opened-session path.
 - `frontend` typecheck and production build passed; no test suite was run.
-- The scan summary's missing `settings.scan-priority.selected` localization
-  key is now present in every maintained locale; typecheck and build passed
-  again after that focused correction.
+- The scan summary's count label is available in every maintained locale and
+  the corrected lookup renders `0 selected` in the retained Chromium desktop
+  and mobile receipts. Typecheck and build passed after the locale addition.
 
 ## Bekannte Einschränkungen
 
 - This quick task did not complete the remaining deletion/exclusion/reimport
-  cleanup, conflict, scan viewport/theme, or placeholder acceptance matrix.
+  cleanup, conflict, provider-payload, or placeholder acceptance matrix.
 - The retained temporary proxy loaded the authenticated Firefox game/download
   route but left `/scan` blank at both viewports even after temporary websocket
   Upgrade and `/ws/` forwarding. Its request-aborted/current-user console
@@ -59,10 +60,12 @@ commits:
   reload, but the desktop screenshot remained blank after the bounded wait.
   This is a retained browser-harness diagnostic, not Scan or placeholder
   acceptance evidence.
-- The temporary runner's post-fix Firefox process exceeded its bounded wait
-  before producing a new receipt after its Vite process had to be restarted.
-  It is therefore not evidence that the translated label was rendered; the
-  completed typecheck/build is the only verification of that narrow follow-up.
+- Firefox remained unsuitable for the post-fix Scan receipt because its
+  bounded process did not produce a snapshot. Chromium on the same isolated
+  runner did render the corrected light-theme Scan UI at desktop and mobile
+  widths. The dark-theme shell was captured after using the visible theme
+  picker, but its subsequent Scan route showed the mapping-required state, so
+  it is not claimed as dark Scan UX evidence.
 - The synthetic EBOOT proves archive structure only, never an RPCS3 boot.
 
 ## UAT-Hinweise
@@ -92,3 +95,10 @@ commits:
   subsequent `GET /api/users/me` 200, visible setup-folder discovery, and a
   CSRF-protected complete assignment HTTP 200. Its blank Scan screenshot does
   not prove the Scan or placeholder matrix.
+- Corrected Scan receipts from the same retained root are
+  `evidence/phase52-chromium-scan-desktop-d33.png` and
+  `evidence/phase52-chromium-scan-mobile-d33.png`. Their matching sanitized
+  JSON receipts record `has_selected: true` and
+  `has_unresolved_key: false`. `evidence/phase52-chromium-scan-dark-d33.png`
+  proves only the visible dark theme transition, not a completed dark Scan
+  configuration screen.
