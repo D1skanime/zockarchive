@@ -1376,7 +1376,7 @@ Plans:
 **Goal:** Make scanning and catalog recovery understandable and reliable: show a legible responsive scan configuration, recognize PS3 serial-suffixed titles, support clean exclusion-aware catalog removal and fresh reimport, recover valid manual matches from stale versions, preserve selected PS3/PC folder structure for standard browser downloads, and replace active generic cover art with stable ZockArchive brand placeholders.
 **Requirements**: SCAN-UX-52, SERIAL-52, CATALOG-52, MATCH-52, DOWNLOAD-52, PLACEHOLDER-52
 **Depends on:** Phase 51
-**Plans:** 7/8 plans executed
+**Plans:** 8/8 plans complete
 
 Plans:
 - [x] 52-01-PLAN.md — Make scan configuration readable, responsive, and localized.
@@ -1386,4 +1386,4 @@ Plans:
 - [x] 52-05-PLAN.md — Classify safe stale-version manual-match recovery at the API boundary.
 - [x] 52-06-PLAN.md — Preserve manual-match selections during one safe stale-version retry.
 - [x] 52-07-PLAN.md — Deliver standard folder selections as authorized path-preserving ZIPs.
-- [ ] 52-08-PLAN.md — Wire browser delivery, branded placeholders, architecture notes, and UAT evidence.
+- [x] 52-08-PLAN.md — Wire browser delivery, branded placeholders, architecture notes, and UAT evidence.
