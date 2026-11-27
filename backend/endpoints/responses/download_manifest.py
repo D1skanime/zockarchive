@@ -1,6 +1,6 @@
 from pydantic import ConfigDict, Field, field_validator, model_validator
 
-from .base import BaseModel, UTCDatetime
+from .base import BaseModel
 
 
 class DownloadManifestCreateRequest(BaseModel):
@@ -67,19 +67,3 @@ class DownloadManifestMemberSchema(BaseModel):
     download: str = Field(
         pattern=r"^/api/download-manifests/[0-9a-f-]{36}/files/[0-9a-f-]{36}$"
     )
-
-
-class DownloadManifestAttachmentSchema(BaseModel):
-    """One server-built attachment preserving manifest member destinations."""
-
-    download: str = Field(pattern=r"^/api/download-manifests/[0-9a-f-]{36}/attachment$")
-
-
-class DownloadManifestResponse(BaseModel):
-    schema_version: int = 1
-    id: str
-    created_at: UTCDatetime
-    expires_at: UTCDatetime
-    components: list[DownloadManifestComponentSchema]
-    members: list[DownloadManifestMemberSchema]
-    standard_delivery: DownloadManifestAttachmentSchema | None = None

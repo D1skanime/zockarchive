@@ -10,10 +10,12 @@ from starlette.background import BackgroundTask
 
 from decorators.auth import protected_route
 from endpoints.responses.download_manifest import (
-    DownloadManifestAttachmentSchema,
     DownloadManifestComponentSchema,
     DownloadManifestCreateRequest,
     DownloadManifestMemberSchema,
+)
+from endpoints.responses.download_manifest_delivery import (
+    DownloadManifestAttachmentSchema,
     DownloadManifestResponse,
 )
 from endpoints.responses.folder_download import (

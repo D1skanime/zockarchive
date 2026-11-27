@@ -33,17 +33,19 @@ from config import (
     DISABLE_DOWNLOAD_ENDPOINT_AUTH,
 )
 from decorators.auth import protected_route
-from endpoints.responses.rom import (
+from endpoints.responses.catalog_lifecycle import (
     CatalogRemovalErrorSchema,
     CatalogRemovalItemSchema,
     CatalogRemovalRequest,
     CatalogRemovalResponse,
+)
+from endpoints.responses.rom import (
     DetailedRomSchema,
     RomFiltersDict,
     RomUserSchema,
-    RomVersionConflictDetail,
     SimpleRomSchema,
 )
+from endpoints.responses.rom_version_conflict import RomVersionConflictDetail
 from endpoints.storage_policy import authorize_api_storage_operation
 from exceptions.endpoint_exceptions import RomNotFoundInDatabaseException
 from exceptions.fs_exceptions import RomAlreadyExistsException
