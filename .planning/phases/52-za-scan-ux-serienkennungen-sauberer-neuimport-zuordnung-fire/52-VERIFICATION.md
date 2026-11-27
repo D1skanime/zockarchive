@@ -116,6 +116,7 @@ ZA stack was touched. The retained, sanitized evidence directory is
 | Firefox standard delivery | Firefox logged into the isolated app, opened ROM detail and the 576-member selection dialog, selected four nested PS3 members, received one browser download, and saved it as a ZIP | `phase52-firefox-standard-zip-receipt.json`: 4 entries, no missing/extra paths, no SHA-256/content mismatch, and a clean ZIP integrity check. |
 | Exclusion removal | The active PS3 ROM was removed with exclusion enabled; the real subsequent scan completed and did not recreate that ROM | `phase52-exclusion-runtime-receipt.json`: removal HTTP 200, completed scan, then subject GET is 404. |
 | Fresh removal/reimport | A distinct synthetic PS3 folder imported as ROM 3, was removed without exclusion, then returned as a new ROM 4 after a completed real scan | `phase52-fresh-reimport-runtime-receipt.json`: removal HTTP 200, `exact_exclusion_committed: false`, fresh ID differs from removed ID. |
+| Competing stale update | A deliberately stale expected version against current ROM 4 returned HTTP 409 from the isolated backend rather than an AttributeError/500 | temporary authenticated request receipt: `PUT /api/roms/4` with an old version produced 409. |
 
 This proves the real application manifest/cache attachment, the final Firefox
 `download` event, and extracted ZIP integrity path. The temporary Playwright

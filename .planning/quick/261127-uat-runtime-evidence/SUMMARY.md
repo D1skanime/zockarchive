@@ -37,6 +37,8 @@ commits:
 - Catalog removal with future-scan exclusion returned HTTP 200 and the completed
   scan did not recreate the removed ROM. A separate no-exclusion removal also
   returned HTTP 200 and the completed scan created a new ROM incarnation (3 → 4).
+- A deliberately stale update against that current incarnation returned HTTP 409
+  from the live isolated backend, confirming the corrected opened-session path.
 - `frontend` typecheck and production build passed; no test suite was run.
 
 ## Bekannte Einschränkungen
