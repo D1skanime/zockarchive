@@ -49,6 +49,12 @@ const folderDownloadIsPreparable = computed(
   () => props.folderDownload?.state === "preparable",
 );
 
+type DownloadStartFailure = "prepare" | "session" | "handoff";
+
+function downloadStartFailureMessage(failure: DownloadStartFailure) {
+  return t(`rom.download-${failure}-failed`);
+}
+
 function openComponentMatcher(component: PcComponentSchema) {
   if (component.kind === "unresolved") return;
   const target =
@@ -95,6 +101,7 @@ async function startDownload(payload: {
   }
   const preparesFolderDownload =
     payload.wholeFolder === true && folderDownloadIsPreparable.value;
+  let failure: DownloadStartFailure = "prepare";
   if (preparesFolderDownload) preparingFolderDownload.value = true;
   try {
     if (preparesFolderDownload) {
@@ -142,9 +149,13 @@ async function startDownload(payload: {
       selectedComponentLabels.value = [t("rom.download-game")];
     }
     if (payload.mode === "enhanced") {
-      await queue.startEnhanced(response.data, selectedRoot);
+      failure = "session";
+      const started = await queue.startEnhanced(response.data, selectedRoot);
+      if (!started) throw new Error("enhanced_session_unavailable");
     } else {
-      await queue.start(response.data);
+      failure = "handoff";
+      const started = await queue.start(response.data);
+      if (!started) throw new Error("browser_handoff_unavailable");
     }
   } catch (error) {
     console.error("[PcComponents] Could not start download", error);
@@ -156,7 +167,7 @@ async function startDownload(payload: {
       t(
         pickerFailed
           ? "rom.download-folder-access-denied"
-          : "rom.download-failed-description",
+          : downloadStartFailureMessage(failure),
       ),
     );
   } finally {
