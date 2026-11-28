@@ -151,7 +151,7 @@ def build_cached_zip(
             for source in sources:
                 source.context.boundary()
                 with source.access.binary_file() as input_file, zf.open(
-                    source.entry.download_name, "w"
+                    source.entry.download_name, "w", force_zip64=True
                 ) as member:
                     shutil.copyfileobj(input_file, member)
                 source.context.boundary()
