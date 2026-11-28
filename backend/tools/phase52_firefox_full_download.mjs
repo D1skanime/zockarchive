@@ -1,5 +1,6 @@
 /* Execute the existing Firefox standard-download UI against a disposable Phase 34 app. */
 import fs from "node:fs/promises";
+import process from "node:process";
 import { firefox } from "playwright";
 
 const baseUrl = process.env.PHASE52_BASE_URL ?? "http://127.0.0.1:3345";

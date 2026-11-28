@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     )
     from handler.storage.read_context import MappingReadContext
     from models.rom import Rom, RomComponentManifestMember
-    from utils.zip_cache import AuthorizedZipSource, ZipFileEntry
+    from utils.zip_cache import AuthorizedZipSource
 
 
 class ManifestFilesystem(Protocol):
@@ -35,7 +35,6 @@ def preflight_manifest_members(
 ) -> list[AuthorizedZipSource]:
     """Open current mapping-bound ZIP sources from immutable manifest evidence."""
     from handler.storage.read_context import MappingReadContext
-    from utils.zip_cache import AuthorizedZipSource
 
     mapping = None
     sources: list[AuthorizedZipSource] = []

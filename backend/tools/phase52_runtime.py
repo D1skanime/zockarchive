@@ -7,6 +7,7 @@ import argparse
 import json
 import os
 import re
+import tempfile
 from pathlib import Path
 
 import phase34
@@ -143,10 +144,7 @@ def _resume_run(root: Path, dialect: str) -> phase34.Run:
     a database, browser or compose project with another run.
     """
     match = re.fullmatch(r"(pgdp34-([a-f0-9]{32}))-[a-z0-9]+", root.name)
-    if (
-        not match
-        or root.parent.resolve() != Path(os.getenv("TMPDIR", "/tmp")).resolve()
-    ):
+    if not match or root.parent.resolve() != Path(tempfile.gettempdir()).resolve():
         raise RuntimeError("invalid Phase 52 harness root")
     run = object.__new__(phase34.Run)
     run.token = match.group(2)
@@ -201,7 +199,6 @@ def _resume(root: Path, dialect: str, stage: str) -> Path:
         run.command(["docker", "exec", sql, *ready], timeout=8)
         # This exact existing Phase 34 guard is used rather than a parallel
         # manifest/target scheme; its temporary manifest is mode 0600.
-        run.start = phase34.Run.start.__get__(run, phase34.Run)
         # Resume the original verified portion only after services are ready.
         # `start` would recreate its source, so the small local finalizer
         # below retains Phase 34's target validation contract.
