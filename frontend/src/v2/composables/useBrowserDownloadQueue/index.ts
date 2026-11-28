@@ -347,9 +347,11 @@ export function useBrowserDownloadQueue() {
         observedBytes: 0,
         status: "handed_to_browser" as const,
       }));
-      const anchor = document.createElement("a");
-      anchor.href = manifest.standard_delivery.download;
-      anchor.click();
+      // The manifest request crosses an async boundary, so Firefox no longer
+      // considers a synthetic anchor click user-activated. Navigating to the
+      // attachment lets the browser handle Content-Disposition consistently
+      // without a second downloader implementation.
+      window.location.assign(manifest.standard_delivery.download);
       return true;
     } finally {
       starting.value = false;

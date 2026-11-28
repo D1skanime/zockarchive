@@ -16,12 +16,22 @@ commits:
   - d33dbd2a3
   - 5f59878db
   - 702a13b2f
+  - a0eb82875
 ---
 
 # Quick task: isolated Phase 52 runtime evidence
 
 ## Umsetzung
 
+- Firefox standard delivery was repeated against a disposable, synthetic PS3
+  tree larger than 4 GiB. The real UI produced one 4,295,221,176-byte ZIP64
+  attachment. After extraction, all 576 source entries (including the game
+  root, PS3_DISC.SFB, PARAM.SFO, EBOOT.BIN, nested duplicate basenames,
+  Unicode, zero-byte and large sparse members) had zero missing/extra paths,
+  size mismatches, or SHA-256 mismatches. The source was 4,295,087,516 logical
+  bytes and 2,449,408 physical bytes; the successful extracted copy consumed
+  4,297,420,800 physical bytes. The retained evidence records product SHA
+  `a0eb82875a8745166af5c8a1a7b6ba99aba74853`.
 - Standard-download errors in `PcComponents` now distinguish preparation,
   transfer-session startup, and browser handoff in every maintained locale;
   the existing enhanced-download cancellation text remains intact.
@@ -84,6 +94,8 @@ commits:
   outcome and ordinary ISO/PKG download behavior remains unchanged.
 
 ## Evidence
+
+- Full Firefox receipt: `$TMPDIR/pgdp34-92d5eb48184245a4a6030a02d92af224-n0aa6hao/evidence/phase52-firefox-full-zip-integrity.json`.
 
 - Product SHA for the isolated runtime: `23412d14d4ba2874a954e9586731e434d157d2ff`.
 - `phase52-standard-zip-receipt.json` records HTTP 201 manifest, HTTP 200
