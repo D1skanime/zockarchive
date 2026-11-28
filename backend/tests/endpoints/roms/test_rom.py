@@ -1,3 +1,4 @@
+import inspect
 import json
 import os
 from datetime import datetime, timezone
@@ -50,6 +51,21 @@ MOCK_FLASHPOINT_ID = 66666
 MOCK_HLTB_ID = 77777
 MOCK_SGDB_ID = 88888
 MOCK_HASHEOUS_ID = 99999
+
+
+def _replace_catalog_removal_refresh_callback(
+    monkeypatch: pytest.MonkeyPatch, callback
+) -> None:
+    route = next(
+        route
+        for route in roms_endpoint.router.routes
+        if route.path == "/roms/remove-from-catalog" and "POST" in route.methods
+    )
+    endpoint = inspect.unwrap(route.endpoint)
+    closure = dict(
+        zip(endpoint.__code__.co_freevars, endpoint.__closure__, strict=True)
+    )
+    monkeypatch.setattr(closure["refresh_smart_collections"], "cell_contents", callback)
 
 
 @pytest.fixture
@@ -1140,7 +1156,7 @@ def test_remove_roms_from_catalog(client: TestClient, access_token: str, rom: Ro
     response = client.post(
         "/api/roms/remove-from-catalog",
         headers={"Authorization": f"Bearer {access_token}"},
-        json={"rom_ids": [rom.id]},
+        json={"items": [{"rom_id": rom.id}]},
     )
     assert response.status_code == status.HTTP_200_OK
 
@@ -1149,25 +1165,27 @@ def test_remove_roms_from_catalog(client: TestClient, access_token: str, rom: Ro
 
 
 def test_remove_roms_reports_results_when_the_refresh_fails(
-    client: TestClient, access_token: str, rom: Rom, mocker
+    client: TestClient,
+    access_token: str,
+    rom: Rom,
+    mocker,
+    monkeypatch: pytest.MonkeyPatch,
 ):
     # The deletes are already committed by this point, so a failure updating
     # cached smart collection membership must not cost the caller its report.
-    mocker.patch.object(
-        db_collection_handler,
-        "refresh_smart_collections_for_roms",
-        side_effect=RuntimeError("refresh exploded"),
-    )
+    refresh = mocker.Mock(side_effect=RuntimeError("refresh exploded"))
+    _replace_catalog_removal_refresh_callback(monkeypatch, refresh)
 
     response = client.post(
         "/api/roms/remove-from-catalog",
         headers={"Authorization": f"Bearer {access_token}"},
-        json={"rom_ids": [rom.id]},
+        json={"items": [{"rom_id": rom.id}]},
     )
 
     assert response.status_code == status.HTTP_200_OK
     assert response.json()["successful_items"] == 1
     assert db_rom_handler.get_rom(rom.id) is None
+    refresh.assert_called_once_with([rom.id])
 
 
 def test_remove_roms_reports_failed_ids(
@@ -1177,7 +1195,7 @@ def test_remove_roms_reports_failed_ids(
     response = client.post(
         "/api/roms/remove-from-catalog",
         headers={"Authorization": f"Bearer {access_token}"},
-        json={"rom_ids": [rom.id, missing_id]},
+        json={"items": [{"rom_id": rom.id}, {"rom_id": missing_id}]},
     )
     assert response.status_code == status.HTTP_200_OK
 
