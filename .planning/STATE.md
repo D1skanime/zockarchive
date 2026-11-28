@@ -1279,6 +1279,7 @@ Recent decisions affecting current work:
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------ | ------------------------------------------------------------------------------------------------------------------- |
+| 261128-tfi | Repair Gate 10 detached-save request contract | 2026-11-28 | this commit | [Gate 10 detached-save test repair](./quick/261128-tfi-gate10-detached-save-request-contract/) |
 | 261128-szj | Repair Gate 10 catalog-removal test request contract | 2026-11-28 | this commit | [Gate 10 catalog-removal test repair](./quick/261128-szj-gate10-catalog-removal-test-contract/) |
 | 261128-sgg | Cover direct single-file fallback after Phase 52 UAT | 2026-11-28 | this commit | [Phase 52 source-kind post-UAT test](./quick/261128-sgg-phase52-source-kind-post-uat-tests/) |
 | 261128-qbj | Add Phase 52 post-UAT direct behavior tests | 2026-11-28 | this commit | [Phase 52 post-UAT tests](./quick/261128-qbj-phase52-post-uat-tests/) |
