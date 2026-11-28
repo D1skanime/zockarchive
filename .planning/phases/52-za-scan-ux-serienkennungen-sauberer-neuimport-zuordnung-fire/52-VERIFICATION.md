@@ -274,6 +274,11 @@ The prior migration fork, generic serial matcher, stale retry payload, incomplet
 - The isolated application harness produced and Firefox saved an extracted nested-ZIP receipt. Remaining matrix rows below remain separate and unproven unless explicitly stated.
 - No product tests, full suites, Storybook, deployment, NAS access, or source-ROM mutation were run by this verifier. The authorized isolated Firefox runtime steps are recorded above.
 - The pre-existing standard-queue test assertion still describes the replaced per-member handoff. It needs a post-UAT test update before a later test-suite gate can serve as evidence for one-attachment behavior.
+- The retained isolated receipt `phase52-scan-replaced-version.json` now proves
+  the actual completed-scan replacement conflict (`409`,
+  `scan_replaced_version`, canonical version) without treating a generic stale
+  response as equivalent evidence. Dark placeholder and cleanup-fencing
+  browser/runtime matrices remain outstanding.
 
 ### Gaps Summary
 

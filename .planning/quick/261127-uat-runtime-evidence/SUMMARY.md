@@ -52,6 +52,10 @@ commits:
   returned HTTP 200 and the completed scan created a new ROM incarnation (3 → 4).
 - A deliberately stale update against that current incarnation returned HTTP 409
   from the live isolated backend, confirming the corrected opened-session path.
+- A subsequent live isolated scan operation was held only long enough to record
+  its own tracked ROM-version advance. Its completed transition matched the
+  current incarnation, and the retained stale manual-confirmation request
+  returned HTTP 409 with `scan_replaced_version` plus a canonical version.
 - `frontend` typecheck and production build passed; no test suite was run.
 - The scan summary's count label is available in every maintained locale and
   the corrected lookup renders `0 selected` in the retained Chromium desktop
@@ -96,6 +100,7 @@ commits:
 ## Evidence
 
 - Full Firefox receipt: `$TMPDIR/pgdp34-92d5eb48184245a4a6030a02d92af224-n0aa6hao/evidence/phase52-firefox-full-zip-integrity.json`.
+- Live scan-conflict receipt: `$TMPDIR/pgdp34-92d5eb48184245a4a6030a02d92af224-n0aa6hao/evidence/phase52-scan-replaced-version.json`.
 
 - Product SHA for the isolated runtime: `23412d14d4ba2874a954e9586731e434d157d2ff`.
 - `phase52-standard-zip-receipt.json` records HTTP 201 manifest, HTTP 200
