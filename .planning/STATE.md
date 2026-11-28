@@ -36,7 +36,9 @@ progress:
   locale validators. The accepted 261116-ffb0 ZA job's single authorised,
   endpoint-free Phase 46 UAT network was rechecked and removed without force,
   releasing its address pool. No container, volume, data, or Docker global
-  configuration was changed.
+  configuration was changed. The subsequent runner resume requires the host's
+  user DBus: this sandbox cannot launch that systemd unit or write the manual
+  gate output directory, so the job is waiting for the runner host.
 
 - 261126-s46 completed: the accepted Edit ROM composable regression test now
   builds complete generated `UpdateRom` payloads for its success, recovered

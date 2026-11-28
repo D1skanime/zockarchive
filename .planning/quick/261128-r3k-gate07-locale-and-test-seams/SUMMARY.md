@@ -28,6 +28,15 @@ component files were initially hidden.
   matched the authorised compose project and was removed without force. No
   container, volume, data or global Docker setting was changed.
 
+## Runner handoff
+
+The targeted cleanup completed. Restarting the job's systemd unit from this
+non-interactive session was refused because no user DBus session is available.
+The documented `ki-run gate` fallback was also refused before running checks:
+its manual output directory is read-only in this job sandbox. The job now
+reports `wartend` with its unit inactive, so the runner host must resume the
+gate outside this sandbox. No manual full suite was started.
+
 ## Verification
 
 - Eight directly affected Vitest files: 155 passing tests.
