@@ -201,6 +201,7 @@ describe("DeleteRomDialog catalog-only removal", () => {
         items: [
           {
             cleanup_pending: 0,
+            exact_exclusion_committed: true,
             retained_catalog_id: 10,
             retained_play_sessions: 1,
             retained_saves: 1,
@@ -225,25 +226,30 @@ describe("DeleteRomDialog catalog-only removal", () => {
     await flushPromises();
 
     expect(mocks.apiPost).toHaveBeenCalledWith("/roms/remove-from-catalog", {
-      rom_ids: [1, 2],
+      items: [
+        { exclude_from_future_scans: true, rom_id: 1 },
+        { exclude_from_future_scans: true, rom_id: 2 },
+      ],
     });
-    expect(mocks.apiPost.mock.calls[0][1]).toEqual({ rom_ids: [1, 2] });
-    expect(Object.keys(mocks.apiPost.mock.calls[0][1])).toEqual(["rom_ids"]);
+    expect(mocks.apiPost.mock.calls[0][1]).toEqual({
+      items: [
+        { exclude_from_future_scans: true, rom_id: 1 },
+        { exclude_from_future_scans: true, rom_id: 2 },
+      ],
+    });
+    expect(Object.keys(mocks.apiPost.mock.calls[0][1])).toEqual(["items"]);
     expect(mocks.remove).toHaveBeenCalledWith([alpha]);
     expect(mocks.galleryRemove).toHaveBeenCalledWith([alpha]);
     expect(mocks.removeIds).toHaveBeenCalledWith([1]);
     expect(mocks.remove).not.toHaveBeenCalledWith(
       expect.arrayContaining([beta]),
     );
-    expect(mocks.configAddExclusion).toHaveBeenCalledTimes(1);
-    expect(mocks.configAddExclusion).toHaveBeenCalledWith({
-      exclusionType: "EXCLUDED_SINGLE_FILES",
-      exclusionValue: "Alpha.rom",
+    expect(mocks.configAddExclusion).not.toHaveBeenCalled();
+    expect(mocks.addExclusion).not.toHaveBeenCalled();
+    expect(mocks.snackbarSuccess).not.toHaveBeenCalled();
+    expect(mocks.snackbarError).toHaveBeenCalledWith("rom.delete-roms-failed", {
+      icon: "mdi-close-circle",
     });
-    expect(mocks.snackbarSuccess).toHaveBeenCalledWith(
-      expect.stringContaining("rom.removed-from-catalog"),
-      { icon: "mdi-check-bold" },
-    );
   });
 
   it("keeps the dialog and selection intact when removal fails", async () => {

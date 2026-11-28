@@ -336,8 +336,8 @@ describe("browser download accessibility and truthful state contract", () => {
 
     await wrapper.setProps({ modelValue: true });
     await nextTick();
-    expect(wrapper.text()).not.toContain("base/game.iso");
-    expect(wrapper.text()).not.toContain("base/readme.txt");
+    expect(wrapper.text()).toContain("base/game.iso");
+    expect(wrapper.text()).toContain("base/readme.txt");
 
     await wrapper.find('[aria-expanded="false"]').trigger("click");
     expect(wrapper.text()).toContain("base/game.iso");

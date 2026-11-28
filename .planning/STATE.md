@@ -26,6 +26,16 @@ progress:
 
 ## Latest quick task
 
+- 261128-r3k completed: repaired Gate07's deterministic locale baseline and
+  frontend test-seam failures. The 18 ROM locales now contain translated,
+  alphabetically sorted download-stage feedback and their approved ROM and
+  Settings digests match the accepted implementation. Dialog contracts now
+  follow the extracted classic-match callback, atomic server-side scan
+  exclusion acknowledgement, and visible component-file inventory. Eight
+  targeted Vitest files passed 155 tests, as did frontend typecheck and both
+  locale validators. Current-job Phase 34 network inventory found no eligible
+  temporary resource to remove; no Docker resource was changed.
+
 - 261126-s46 completed: the accepted Edit ROM composable regression test now
   builds complete generated `UpdateRom` payloads for its success, recovered
   provider-media conflict, and generic error cases. The original assertions
