@@ -1,7 +1,7 @@
 ---
 id: 261127-uat-runtime-evidence
 job_id: 261127-4490
-status: partial-runtime-evidence
+status: complete
 commits:
   - 1a0102c9c
   - c80319851
@@ -17,6 +17,7 @@ commits:
   - 5f59878db
   - 702a13b2f
   - a0eb82875
+  - 1206f698f
 ---
 
 # Quick task: isolated Phase 52 runtime evidence
@@ -60,11 +61,24 @@ commits:
 - The scan summary's count label is available in every maintained locale and
   the corrected lookup renders `0 selected` in the retained Chromium desktop
   and mobile receipts. Typecheck and build passed after the locale addition.
+- Firefox now proves the branded no-cover state in the persisted dark theme at
+  both required widths. The retained desktop detail view visibly shows the
+  ZA-blue deterministic fallback. The final mobile run waits for the actual
+  game-detail route, heading, `r-v2-dark`, and a visible SVG data-URI fallback
+  instead of using a fixed sleep. A separate mobile control loads a real JPEG
+  resource through the same detail view; it is not a fallback data URI and
+  reports natural dimensions of 1920 by 1920.
+- A delayed-cleanup fencing run removed the active PS3 catalog entry, left its
+  exact cleanup intent pending, completed a real isolated PS3 reimport, then
+  ran the registered cleanup task. The old intent completed only after
+  retaining the newly published media path because it was live-referenced by
+  both the fresh ROM and a shared collection control. The fresh file, fresh
+  owned-media reference, and shared reference all remained present.
 
 ## Bekannte Einschränkungen
 
-- This quick task did not complete the remaining deletion/exclusion/reimport
-  cleanup, conflict, provider-payload, or placeholder acceptance matrix.
+- Provider payload and the broader Scan selector matrix remain separate from
+  this quick task's completed dark-placeholder and delayed-cleanup evidence.
 - The retained temporary proxy loaded the authenticated Firefox game/download
   route but left `/scan` blank at both viewports even after temporary websocket
   Upgrade and `/ws/` forwarding. Its request-aborted/current-user console
@@ -101,6 +115,10 @@ commits:
 
 - Full Firefox receipt: `$TMPDIR/pgdp34-92d5eb48184245a4a6030a02d92af224-n0aa6hao/evidence/phase52-firefox-full-zip-integrity.json`.
 - Live scan-conflict receipt: `$TMPDIR/pgdp34-92d5eb48184245a4a6030a02d92af224-n0aa6hao/evidence/phase52-scan-replaced-version.json`.
+- Dark fallback desktop: `$TMPDIR/pgdp34-92d5eb48184245a4a6030a02d92af224-n0aa6hao/evidence/phase52-dark-placeholder-desktop.png`.
+- Dark fallback mobile receipt and screenshot: `$TMPDIR/pgdp34-92d5eb48184245a4a6030a02d92af224-n0aa6hao/evidence/phase52-dark-placeholder-mobile-final.json` and `phase52-dark-placeholder-mobile-final.png`.
+- Real-cover mobile control receipt and screenshot: `$TMPDIR/pgdp34-92d5eb48184245a4a6030a02d92af224-n0aa6hao/evidence/phase52-real-cover-control-browser.json` and `phase52-real-cover-control-mobile.png`.
+- Delayed cleanup-fencing receipt: `$TMPDIR/pgdp34-92d5eb48184245a4a6030a02d92af224-n0aa6hao/evidence/phase52-delayed-cleanup-fencing.json`.
 
 - Product SHA for the isolated runtime: `23412d14d4ba2874a954e9586731e434d157d2ff`.
 - `phase52-standard-zip-receipt.json` records HTTP 201 manifest, HTTP 200

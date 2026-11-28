@@ -106,7 +106,7 @@ The disposable Phase 34 application was started with only token-labelled SQL,
 Redis, runner, and temporary nginx resources. It used a generated account and a
 synthetic PS3 source tree; neither Team4S, port 3000, a NAS, nor a permanent
 ZA stack was touched. The retained, sanitized evidence directory is
-`$TMPDIR/pgdp34-c369bcce726c4f8aa28140bb8775f034-81jlqczb/evidence`.
+`$TMPDIR/pgdp34-92d5eb48184245a4a6030a02d92af224-n0aa6hao/evidence`.
 
 | Runtime fact | Result | Evidence |
 | --- | --- | --- |
@@ -118,6 +118,9 @@ ZA stack was touched. The retained, sanitized evidence directory is
 | Exclusion removal | The active PS3 ROM was removed with exclusion enabled; the real subsequent scan completed and did not recreate that ROM | `phase52-exclusion-runtime-receipt.json`: removal HTTP 200, completed scan, then subject GET is 404. |
 | Fresh removal/reimport | A distinct synthetic PS3 folder imported as ROM 3, was removed without exclusion, then returned as a new ROM 4 after a completed real scan | `phase52-fresh-reimport-runtime-receipt.json`: removal HTTP 200, `exact_exclusion_committed: false`, fresh ID differs from removed ID. |
 | Competing stale update | A deliberately stale expected version against current ROM 4 returned HTTP 409 from the isolated backend rather than an AttributeError/500 | temporary authenticated request receipt: `PUT /api/roms/4` with an old version produced 409. |
+| Dark branded fallback, desktop/mobile | Firefox rendered the dark game-detail view with deterministic blue SVG no-cover art at 1440×900 and 390×844. The mobile receipt waits for the heading, `r-v2-dark`, and a visible SVG data URI rather than a timer. | `phase52-dark-placeholder-desktop.png`; `phase52-dark-placeholder-mobile-final.png` and `.json` (`dark`, `gameVisible`, and `fallbackDataUri` true). |
+| Real-cover control | The same Firefox mobile detail flow loaded a non-data-URI JPEG resource control after the fallback check. | `phase52-real-cover-control-mobile.png` and `.json`: `realCoverLoaded: true`, 1920×1920 natural dimensions. |
+| Delayed cleanup fencing | A pending exact cleanup from real catalog removal was deliberately delayed through a completed PS3 reimport, then processed by the registered cleanup task. The old intent completed while retaining fresh and shared live references. | `phase52-delayed-cleanup-fencing.json`: completed reimport, fresh incarnation, cleanup 1/0 completed/failed, and all fresh/shared/reference-preserved predicates true. |
 
 This proves the real application manifest/cache attachment, the final Firefox
 `download` event, and extracted ZIP integrity path. The temporary Playwright
@@ -138,9 +141,10 @@ changed.
 The quick task ran no repository test suite. `npm run typecheck` and
 `npm run build` passed for the download-feedback change (with the established
 `:deep`, third-party direct-`eval`, and chunk-size build warnings). Runtime
-checks above are limited to the exact facts recorded; the deletion/exclusion,
-reimport cleanup fencing, stale-version, scan responsive/theme, and placeholder
-matrix remains unproven by this quick task.
+checks above are limited to the exact facts recorded. Exclusion, fresh
+reimport, stale-version, dark placeholder and delayed cleanup-fencing facts
+have isolated evidence; provider payload and the broader Scan-selector matrix
+remain outside these particular runtime receipts.
 
 The temporary proxy was also exercised at desktop and mobile viewports for
 `/scan`. Firefox authenticated successfully, but that route remained blank:
@@ -274,11 +278,12 @@ The prior migration fork, generic serial matcher, stale retry payload, incomplet
 - The isolated application harness produced and Firefox saved an extracted nested-ZIP receipt. Remaining matrix rows below remain separate and unproven unless explicitly stated.
 - No product tests, full suites, Storybook, deployment, NAS access, or source-ROM mutation were run by this verifier. The authorized isolated Firefox runtime steps are recorded above.
 - The pre-existing standard-queue test assertion still describes the replaced per-member handoff. It needs a post-UAT test update before a later test-suite gate can serve as evidence for one-attachment behavior.
-- The retained isolated receipt `phase52-scan-replaced-version.json` now proves
-  the actual completed-scan replacement conflict (`409`,
-  `scan_replaced_version`, canonical version) without treating a generic stale
-  response as equivalent evidence. Dark placeholder and cleanup-fencing
-  browser/runtime matrices remain outstanding.
+- The retained isolated receipt `phase52-scan-replaced-version.json` proves the
+  actual completed-scan replacement conflict (`409`, `scan_replaced_version`,
+  canonical version) without treating a generic stale response as equivalent
+  evidence. The previously outstanding dark-placeholder and delayed
+  cleanup-fencing matrices are recorded above; synthetic files never prove an
+  RPCS3 boot.
 
 ### Gaps Summary
 
