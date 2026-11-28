@@ -33,8 +33,10 @@ progress:
   follow the extracted classic-match callback, atomic server-side scan
   exclusion acknowledgement, and visible component-file inventory. Eight
   targeted Vitest files passed 155 tests, as did frontend typecheck and both
-  locale validators. Current-job Phase 34 network inventory found no eligible
-  temporary resource to remove; no Docker resource was changed.
+  locale validators. The accepted 261116-ffb0 ZA job's single authorised,
+  endpoint-free Phase 46 UAT network was rechecked and removed without force,
+  releasing its address pool. No container, volume, data, or Docker global
+  configuration was changed.
 
 - 261126-s46 completed: the accepted Edit ROM composable regression test now
   builds complete generated `UpdateRom` payloads for its success, recovered

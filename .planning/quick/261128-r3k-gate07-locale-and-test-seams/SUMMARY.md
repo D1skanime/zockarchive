@@ -23,8 +23,10 @@ component files were initially hidden.
 - Kept assertions meaningful while aligning them with `submitClassicMatch`,
   atomic exclusion acknowledgement in the removal response, and the visible
   component-file contract. The shared `@v2/lib` test mock now exposes `ZAAlert`.
-- Docker inventory found no `pgdp34` directory, network, or running container
-  attributable to job `261127-4490`; no resource was deleted.
+- The authorised completed ZA job `261116-ffb0` was rechecked as accepted.
+  Its exact `za-261116-ffb0-phase46-uat_default` network had zero endpoints,
+  matched the authorised compose project and was removed without force. No
+  container, volume, data or global Docker setting was changed.
 
 ## Verification
 
