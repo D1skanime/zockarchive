@@ -1248,6 +1248,7 @@ Recent decisions affecting current work:
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------ | ------------------------------------------------------------------------------------------------------------------- |
+| 261128-qbj | Add Phase 52 post-UAT direct behavior tests | 2026-11-28 | this commit | [Phase 52 post-UAT tests](./quick/261128-qbj-phase52-post-uat-tests/) |
 | 261128-gate-lint | Repair Phase 52 Quality Gate lint findings | 2026-11-28 | this commit | [Phase 52 lint repair](./quick/261128-gate-lint/) |
 | 261127-k59 | Restore Phase 52 changed-file line baselines through coherent extractions | 2026-11-27 | bf2a097e7, c60cc8b8d, 67c4ec75f, 927e397cd, e24aca324, a6a4bb62f, 9c6eddf78 | [Phase 52 line-limit correction](./quick/261127-k59-quality-gate-phase-52-zuw-chse-aus-bergr/) |
 | 261127-jki | Repair Phase 52 code review findings without tests | 2026-11-27 | 4285856bc, 0c33e36ea, 809bb3ce1 | [Phase 52 review repairs](./quick/261127-jki-phase-52-code-review-befunde-ohne-tests-/) |

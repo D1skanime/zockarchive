@@ -51,6 +51,9 @@ const manifest = {
     snapshot: "snapshot",
     download: `https://example.invalid/${fileId}`,
   })),
+  standard_delivery: {
+    download: "https://example.invalid/manifest-a/attachment",
+  },
 } satisfies DownloadManifestResponse;
 
 describe("enhanced browser download protocol", () => {
@@ -163,26 +166,24 @@ describe("useBrowserDownloadQueue standard mode", () => {
     observe.mockResolvedValue({ data: {} });
   });
 
-  it("hands off every member in controlled concurrency batches", async () => {
-    const hrefs: string[] = [];
-    const click = vi
-      .spyOn(HTMLAnchorElement.prototype, "click")
-      .mockImplementation(function (this: HTMLAnchorElement) {
-        hrefs.push(this.href);
-      });
+  it("hands off one authorized attachment while retaining selected member state", async () => {
+    const assign = vi
+      .spyOn(window.location, "assign")
+      .mockImplementation(() => {});
 
     const queue = useBrowserDownloadQueue();
     await expect(queue.start(manifest)).resolves.toBe(true);
 
-    expect(click).toHaveBeenCalledTimes(3);
+    expect(assign).toHaveBeenCalledOnce();
+    expect(assign).toHaveBeenCalledWith(manifest.standard_delivery!.download);
     expect(queue.items.value.map((item) => item.status)).toEqual([
       "handed_to_browser",
       "handed_to_browser",
       "handed_to_browser",
     ]);
-    expect(hrefs[0]).toContain("transfer_id=session-a");
-    expect(observe).toHaveBeenCalledTimes(3);
-    click.mockRestore();
+    expect(createSession).not.toHaveBeenCalled();
+    expect(observe).not.toHaveBeenCalled();
+    assign.mockRestore();
   });
 
   it("does not start a parallel manifest while a shared queue is active", async () => {
@@ -203,15 +204,17 @@ describe("useBrowserDownloadQueue standard mode", () => {
     expect(queue.items.value[0].status).toBe("queued");
   });
 
-  it("releases the shared start guard when manifest session creation fails", async () => {
-    createSession.mockRejectedValueOnce(new Error("manifest_unavailable"));
+  it("refuses an attachment-less compatibility response without changing queue state", async () => {
     const queue = useBrowserDownloadQueue();
 
-    await expect(queue.start(manifest)).rejects.toThrow("manifest_unavailable");
+    await expect(
+      queue.start({ ...manifest, standard_delivery: null }),
+    ).resolves.toBe(false);
 
     expect(queue.starting.value).toBe(false);
     expect(queue.sessionId.value).toBeNull();
     expect(queue.items.value).toEqual([]);
+    expect(createSession).not.toHaveBeenCalled();
   });
 
   it("forgets a completed session when its final local row is cleared", () => {

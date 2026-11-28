@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { colorCoverArt } from "@/v2/tokens";
+import { colorBrand } from "@/v2/tokens";
 import {
   coverPlaceholderArt,
   getMissingCoverImage,
@@ -26,11 +26,13 @@ describe("cover placeholder art", () => {
     );
   });
 
-  it("uses the tokenised palette, not raw hex", () => {
+  it("uses the ZA glass tokens with a stable calm centre", () => {
     const svg = decodeURIComponent(getMissingCoverImage("Metroid"));
-    expect(svg).toContain(colorCoverArt.base);
-    expect(svg).toContain(colorCoverArt.warm);
-    expect(svg).toContain(colorCoverArt.icon);
+    expect(svg).toContain(colorBrand.glassDark);
+    expect(svg).toContain(colorBrand.glassMedium);
+    expect(svg).toContain(colorBrand.glassCyan);
+    expect(svg).toContain(colorBrand.glassLight);
+    expect(svg).toContain('<rect x="96" y="230"');
   });
 
   it("missing (grid) and unmatched (question mark) icons differ", () => {
