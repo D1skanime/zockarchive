@@ -34,6 +34,7 @@ from handler.download_manifest_delivery import (
     lease_manifest_chunks,
     manifest_attachment_disposition,
     manifest_attachment_response,
+    manifest_standard_delivery_source_kind,
 )
 from handler.filesystem import fs_rom_handler
 from handler.filesystem.pc_scan_inventory import InventoryIncomplete
@@ -139,7 +140,8 @@ def _serialize(manifest: DownloadManifest) -> DownloadManifestResponse:
             for member in members
         ],
         standard_delivery=DownloadManifestAttachmentSchema(
-            download=f"/api/download-manifests/{manifest.id}/attachment"
+            download=f"/api/download-manifests/{manifest.id}/attachment",
+            source_kind=manifest_standard_delivery_source_kind(manifest),
         ),
     )
 

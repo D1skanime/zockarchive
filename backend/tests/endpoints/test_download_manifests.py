@@ -230,6 +230,7 @@ def test_ps3_whole_folder_manifest_validates_the_shared_inventory_hook(
     assert (
         response.json()["members"][0]["destination"] == "Game/PS3_GAME/USRDIR/EBOOT.BIN"
     )
+    assert response.json()["standard_delivery"]["source_kind"] == "folder"
 
 
 def test_shared_inventory_failure_returns_the_existing_safe_manifest_error(
@@ -528,6 +529,63 @@ def test_standard_delivery_exposes_one_manifest_attachment_and_delegates_safely(
         type(download_manifests_endpoint.db_download_manifest_handler).__name__,
         "_mapped_http_error",
     ]
+
+
+@pytest.mark.parametrize(
+    ("component_path", "member_path", "expected_source_kind"),
+    [
+        ("single-file-download", "", "file"),
+        ("folder-download", "PS3_GAME/USRDIR/EBOOT.BIN", "folder"),
+    ],
+)
+def test_standard_delivery_serializes_manifest_source_kind(
+    client,
+    access_token,
+    rom,
+    monkeypatch,
+    component_path,
+    member_path,
+    expected_source_kind,
+):
+    folder = RomComponent(
+        rom_id=rom.id,
+        relative_path=component_path,
+        kind=RomComponentKind.FOLDER,
+        manifest_members=[
+            RomComponentManifestMember(
+                relative_path=member_path,
+                size_bytes=3,
+                sha256="a" * 64,
+            )
+        ],
+    )
+    with session.begin() as db:
+        db.add(folder)
+        db.flush()
+        member_id = folder.manifest_members[0].id
+
+    async def ensure_inventory(_rom):
+        return None
+
+    monkeypatch.setattr(
+        download_manifests_endpoint,
+        "ensure_shared_download_inventory",
+        ensure_inventory,
+    )
+    monkeypatch.setattr(
+        download_manifests_endpoint,
+        "is_shared_download_eligible",
+        lambda _rom: True,
+    )
+
+    response = client.post(
+        f"/api/roms/{rom.id}/download-manifests",
+        headers=_headers(access_token),
+        json={"whole_folder": True, "selected_member_ids": [member_id]},
+    )
+
+    assert response.status_code == status.HTTP_201_CREATED
+    assert response.json()["standard_delivery"]["source_kind"] == expected_source_kind
 
 
 @pytest.mark.parametrize(

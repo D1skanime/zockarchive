@@ -339,12 +339,15 @@ export function useBrowserDownloadQueue() {
   }
   async function start(manifest: DownloadManifestResponse) {
     const [singleMember] = manifest.members;
+    const requiresAttachment =
+      manifest.members.length > 1 ||
+      manifest.standard_delivery?.source_kind === "folder";
     const downloadTarget =
-      manifest.members.length === 1
-        ? singleMember?.download
-        : manifest.members.length > 1
+      manifest.members.length === 0
+        ? undefined
+        : requiresAttachment
           ? manifest.standard_delivery?.download
-          : undefined;
+          : singleMember?.download;
     if (!downloadTarget) return false;
     if (!canStart()) return false;
     starting.value = true;

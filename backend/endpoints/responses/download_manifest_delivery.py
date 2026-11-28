@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic import Field
 
 from .base import BaseModel, UTCDatetime
@@ -11,6 +13,7 @@ class DownloadManifestAttachmentSchema(BaseModel):
     """One server-built attachment preserving manifest member destinations."""
 
     download: str = Field(pattern=r"^/api/download-manifests/[0-9a-f-]{36}/attachment$")
+    source_kind: Literal["file", "folder"]
 
 
 class DownloadManifestResponse(BaseModel):

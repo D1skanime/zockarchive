@@ -7,4 +7,5 @@
  */
 export type DownloadManifestAttachmentSchema = {
     download: string;
+    source_kind: 'file' | 'folder';
 };

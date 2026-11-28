@@ -26,6 +26,15 @@ progress:
 
 ## Latest quick task
 
+- 261128-s0c completed: corrected the c48e4fa4a single-selection edge case.
+  The backend now serializes authoritative standard-delivery source form from
+  its persisted neutral manifest component. A true file source stays raw;
+  a folder source stays ZIP even for one selected nested member. Targeted
+  isolated backend (42) and queue (16) tests, TypeScript and scoped Trunk
+  passed. The previously accepted >4-GB proof was not recreated; no new
+  browser proof is claimed because this sandbox lacks Firefox and rebuilding
+  the prohibited large fixture is unnecessary.
+
 - 261128-rqh completed: restored direct authorized standard delivery for a
   one-member manifest, so EXE/ISO/PKG downloads remain individual files.
   Multiple selected members continue through the existing ZIP attachment for

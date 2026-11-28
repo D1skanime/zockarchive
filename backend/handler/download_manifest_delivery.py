@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterator
 from contextlib import ExitStack
 from pathlib import Path
-from typing import Protocol, cast
+from typing import Literal, Protocol, cast
 from urllib.parse import quote
 
 from fastapi import HTTPException, Response, status
@@ -18,6 +18,7 @@ from handler.filesystem.storage_access import (
 )
 from handler.filesystem.storage_policy import OwnedStorageKind, StorageOperation
 from models.download_manifest import DownloadManifest
+from models.rom import RomComponentKind
 from utils.nginx import FileRedirectResponse
 from utils.zip_cache import (
     AuthorizedZipSource,
@@ -32,6 +33,29 @@ class ManifestZipPreflight(Protocol):
     def preflight_manifest_members(
         self, manifest: DownloadManifest
     ) -> list[AuthorizedZipSource]: ...
+
+
+def manifest_standard_delivery_source_kind(
+    manifest: DownloadManifest,
+) -> Literal["file", "folder"]:
+    """Expose the source form recorded by the selected manifest components.
+
+    The inventory pipeline persists ``single-file-download`` exclusively for
+    a genuine regular-file source. Every other selected neutral folder
+    component denotes a directory inventory and must retain destinations even
+    when the user selected only one member.
+    """
+    folder_components = [
+        item.component
+        for item in manifest.components
+        if item.component.kind is RomComponentKind.FOLDER
+    ]
+    if not folder_components or all(
+        component.relative_path == "single-file-download"
+        for component in folder_components
+    ):
+        return "file"
+    return "folder"
 
 
 async def manifest_attachment_response(
