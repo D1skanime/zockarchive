@@ -329,6 +329,7 @@ def test_source_delete_inputs_and_duplicate_ids_are_rejected(
     for payload in (
         {"items": [{"rom_id": rom.id}], "delete_from_fs": [rom.id]},
         {"items": [{"rom_id": rom.id}, {"rom_id": rom.id}]},
+        {"rom_ids": [rom.id]},
     ):
         response = client.post(
             "/api/roms/remove-from-catalog",
