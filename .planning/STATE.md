@@ -1279,6 +1279,7 @@ Recent decisions affecting current work:
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------ | ------------------------------------------------------------------------------------------------------------------- |
+| 261128-sgg | Cover direct single-file fallback after Phase 52 UAT | 2026-11-28 | this commit | [Phase 52 source-kind post-UAT test](./quick/261128-sgg-phase52-source-kind-post-uat-tests/) |
 | 261128-qbj | Add Phase 52 post-UAT direct behavior tests | 2026-11-28 | this commit | [Phase 52 post-UAT tests](./quick/261128-qbj-phase52-post-uat-tests/) |
 | 261128-gate-lint | Repair Phase 52 Quality Gate lint findings | 2026-11-28 | this commit | [Phase 52 lint repair](./quick/261128-gate-lint/) |
 | 261127-k59 | Restore Phase 52 changed-file line baselines through coherent extractions | 2026-11-27 | bf2a097e7, c60cc8b8d, 67c4ec75f, 927e397cd, e24aca324, a6a4bb62f, 9c6eddf78 | [Phase 52 line-limit correction](./quick/261127-k59-quality-gate-phase-52-zuw-chse-aus-bergr/) |

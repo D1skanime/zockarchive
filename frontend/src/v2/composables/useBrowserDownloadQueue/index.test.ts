@@ -209,6 +209,30 @@ describe("useBrowserDownloadQueue standard mode", () => {
     assign.mockRestore();
   });
 
+  it("keeps a genuine single-file source direct when no attachment is offered", async () => {
+    const assign = vi
+      .spyOn(window.location, "assign")
+      .mockImplementation(() => {});
+    const queue = useBrowserDownloadQueue();
+    const singleFileManifest = {
+      ...manifest,
+      members: [manifest.members[0]],
+      standard_delivery: null,
+    } satisfies DownloadManifestResponse;
+
+    await expect(queue.start(singleFileManifest)).resolves.toBe(true);
+
+    expect(assign).toHaveBeenCalledWith(manifest.members[0].download);
+    expect(queue.items.value).toEqual([
+      expect.objectContaining({
+        file_id: manifest.members[0].file_id,
+        status: "handed_to_browser",
+      }),
+    ]);
+    expect(createSession).not.toHaveBeenCalled();
+    assign.mockRestore();
+  });
+
   it("archives one selected member from a folder source to retain its path", async () => {
     const assign = vi
       .spyOn(window.location, "assign")
