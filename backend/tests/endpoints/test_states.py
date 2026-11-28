@@ -29,7 +29,7 @@ def _detach_rom(client, access_token: str, rom: Rom) -> None:
     response = client.post(
         "/api/roms/remove-from-catalog",
         headers=_auth(access_token),
-        json={"rom_ids": [rom.id]},
+        json={"items": [{"rom_id": rom.id}]},
     )
     assert response.status_code == status.HTTP_200_OK
     assert response.json()["successful_items"] == 1

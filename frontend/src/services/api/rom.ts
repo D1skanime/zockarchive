@@ -1,7 +1,5 @@
 import type { AxiosProgressEvent } from "axios";
 import type {
-  CatalogRemovalRequest,
-  CatalogRemovalResponse,
   Body_update_rom_api_roms__id__put as UpdateRomInput,
   DetailedRomSchema,
   ManualDescriptionRequest,
@@ -931,13 +929,6 @@ async function updateUserRomProps({
   );
 }
 
-async function deleteRoms({ roms }: { roms: SimpleRom[] }) {
-  const payload: CatalogRemovalRequest = {
-    rom_ids: roms.map((rom) => rom.id),
-  };
-  return api.post<CatalogRemovalResponse>("/roms/remove-from-catalog", payload);
-}
-
 // Multi-note management functions
 async function createRomNote({
   romId,
@@ -1041,7 +1032,6 @@ export default {
   redownloadManual,
   getSoundtrackMetadata,
   updateUserRomProps,
-  deleteRoms,
   createRomNote,
   updateRomNote,
   deleteRomNote,

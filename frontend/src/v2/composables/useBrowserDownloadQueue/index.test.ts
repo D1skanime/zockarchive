@@ -51,6 +51,10 @@ const manifest = {
     snapshot: "snapshot",
     download: `https://example.invalid/${fileId}`,
   })),
+  standard_delivery: {
+    download: "https://example.invalid/manifest-a/attachment",
+    source_kind: "folder",
+  },
 } satisfies DownloadManifestResponse;
 
 describe("enhanced browser download protocol", () => {
@@ -163,26 +167,103 @@ describe("useBrowserDownloadQueue standard mode", () => {
     observe.mockResolvedValue({ data: {} });
   });
 
-  it("hands off every member in controlled concurrency batches", async () => {
-    const hrefs: string[] = [];
-    const click = vi
-      .spyOn(HTMLAnchorElement.prototype, "click")
-      .mockImplementation(function (this: HTMLAnchorElement) {
-        hrefs.push(this.href);
-      });
+  it("hands off one authorized attachment for multiple folder members", async () => {
+    const assign = vi
+      .spyOn(window.location, "assign")
+      .mockImplementation(() => {});
 
     const queue = useBrowserDownloadQueue();
     await expect(queue.start(manifest)).resolves.toBe(true);
 
-    expect(click).toHaveBeenCalledTimes(3);
+    expect(assign).toHaveBeenCalledOnce();
+    expect(assign).toHaveBeenCalledWith(manifest.standard_delivery!.download);
     expect(queue.items.value.map((item) => item.status)).toEqual([
       "handed_to_browser",
       "handed_to_browser",
       "handed_to_browser",
     ]);
-    expect(hrefs[0]).toContain("transfer_id=session-a");
-    expect(observe).toHaveBeenCalledTimes(3);
-    click.mockRestore();
+    expect(createSession).not.toHaveBeenCalled();
+    expect(observe).not.toHaveBeenCalled();
+    assign.mockRestore();
+  });
+
+  it("hands a genuine single-file source to its original member endpoint", async () => {
+    const assign = vi
+      .spyOn(window.location, "assign")
+      .mockImplementation(() => {});
+    const queue = useBrowserDownloadQueue();
+    const singleFileManifest = {
+      ...manifest,
+      members: [manifest.members[0]],
+      standard_delivery: {
+        ...manifest.standard_delivery!,
+        source_kind: "file" as const,
+      },
+    } satisfies DownloadManifestResponse;
+
+    await expect(queue.start(singleFileManifest)).resolves.toBe(true);
+
+    expect(assign).toHaveBeenCalledWith(manifest.members[0].download);
+    expect(queue.items.value).toHaveLength(1);
+    expect(queue.items.value[0].status).toBe("handed_to_browser");
+    assign.mockRestore();
+  });
+
+  it("keeps a genuine single-file source direct when no attachment is offered", async () => {
+    const assign = vi
+      .spyOn(window.location, "assign")
+      .mockImplementation(() => {});
+    const queue = useBrowserDownloadQueue();
+    const singleFileManifest = {
+      ...manifest,
+      members: [manifest.members[0]],
+      standard_delivery: null,
+    } satisfies DownloadManifestResponse;
+
+    await expect(queue.start(singleFileManifest)).resolves.toBe(true);
+
+    expect(assign).toHaveBeenCalledWith(manifest.members[0].download);
+    expect(queue.items.value).toEqual([
+      expect.objectContaining({
+        file_id: manifest.members[0].file_id,
+        status: "handed_to_browser",
+      }),
+    ]);
+    expect(createSession).not.toHaveBeenCalled();
+    assign.mockRestore();
+  });
+
+  it("archives one selected member from a folder source to retain its path", async () => {
+    const assign = vi
+      .spyOn(window.location, "assign")
+      .mockImplementation(() => {});
+    const queue = useBrowserDownloadQueue();
+    const folderMemberManifest = {
+      ...manifest,
+      members: [manifest.members[0]],
+    } satisfies DownloadManifestResponse;
+
+    await expect(queue.start(folderMemberManifest)).resolves.toBe(true);
+
+    expect(assign).toHaveBeenCalledWith(manifest.standard_delivery!.download);
+    expect(queue.items.value).toHaveLength(1);
+    expect(queue.items.value[0].destination).toBe("files/a.bin");
+    assign.mockRestore();
+  });
+
+  it("does not start an empty selection", async () => {
+    const assign = vi
+      .spyOn(window.location, "assign")
+      .mockImplementation(() => {});
+    const queue = useBrowserDownloadQueue();
+
+    await expect(queue.start({ ...manifest, members: [] })).resolves.toBe(
+      false,
+    );
+
+    expect(assign).not.toHaveBeenCalled();
+    expect(queue.items.value).toEqual([]);
+    assign.mockRestore();
   });
 
   it("does not start a parallel manifest while a shared queue is active", async () => {
@@ -203,15 +284,17 @@ describe("useBrowserDownloadQueue standard mode", () => {
     expect(queue.items.value[0].status).toBe("queued");
   });
 
-  it("releases the shared start guard when manifest session creation fails", async () => {
-    createSession.mockRejectedValueOnce(new Error("manifest_unavailable"));
+  it("refuses an attachment-less compatibility response without changing queue state", async () => {
     const queue = useBrowserDownloadQueue();
 
-    await expect(queue.start(manifest)).rejects.toThrow("manifest_unavailable");
+    await expect(
+      queue.start({ ...manifest, standard_delivery: null }),
+    ).resolves.toBe(false);
 
     expect(queue.starting.value).toBe(false);
     expect(queue.sessionId.value).toBeNull();
     expect(queue.items.value).toEqual([]);
+    expect(createSession).not.toHaveBeenCalled();
   });
 
   it("forgets a completed session when its final local row is cleared", () => {

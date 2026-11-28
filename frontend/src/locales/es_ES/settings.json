@@ -398,6 +398,7 @@
   "scan-priority-none-added": "No hay códigos añadidos. Añade uno abajo.",
   "scan-priority-none-enabled": "No hay proveedores activados. Añade uno abajo.",
   "scan-priority-remove": "Eliminar {name}",
+  "scan-priority-selected": "{count} seleccionados",
   "scan-priority-suggestions": "Sugerencias",
   "scan-region-placeholder": "Añadir un código de región (p. ej. us, eu, jp)",
   "scan-region-priority": "Prioridad de regiones",

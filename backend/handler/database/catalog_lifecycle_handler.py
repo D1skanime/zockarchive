@@ -7,6 +7,10 @@ from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from decorators.database import begin_session
+from handler.database.catalog_scan_exclusions import (
+    CatalogRemovalOutcome,
+    persist_catalog_scan_exclusion,
+)
 from models.assets import Save, Screenshot, State
 from models.base import utc_now
 from models.catalog_lifecycle import (
@@ -28,16 +32,6 @@ from models.rom import (
 
 CLEANUP_LEASE = timedelta(minutes=5)
 CLEANUP_SAFE_ERROR = "Owned cleanup could not be completed"
-
-
-@dataclass(frozen=True, slots=True)
-class CatalogRemovalOutcome:
-    rom_id: int
-    retained_catalog_id: int
-    retained_saves: int
-    retained_states: int
-    retained_play_sessions: int
-    cleanup_pending: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -165,6 +159,7 @@ class CatalogLifecycleHandler:
         rom_id: int,
         *,
         actor_user_id: int,
+        exclude_from_future_scans: bool = False,
         exact_cleanup_manifest: dict | None = None,
         retained_audit: dict | None = None,
         session: Session = None,  # type: ignore[assignment]
@@ -174,6 +169,10 @@ class CatalogLifecycleHandler:
         )
         if rom is None:
             return None
+
+        exact_exclusion_committed = exclude_from_future_scans and (
+            persist_catalog_scan_exclusion(session, rom, actor_user_id)
+        )
 
         screenshots = list(
             session.scalars(
@@ -228,6 +227,7 @@ class CatalogLifecycleHandler:
             retained_states=retained_states or 0,
             retained_play_sessions=retained_play_sessions or 0,
             cleanup_pending=cleanup_pending,
+            exact_exclusion_committed=exact_exclusion_committed,
         )
 
     @begin_session

@@ -4,5 +4,6 @@
 /* eslint-disable */
 export type SetupFolderAssignmentSchema = {
     folder_name: string;
-    platform_slug: string;
+    disposition?: 'platform' | 'excluded';
+    platform_slug?: (string | null);
 };

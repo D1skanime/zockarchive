@@ -2,4 +2,4 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
-export type RomComponentKind = 'base' | 'update' | 'dlc' | 'hotfix' | 'language_pack' | 'extra' | 'unresolved';
+export type RomComponentKind = 'base' | 'update' | 'dlc' | 'hotfix' | 'language_pack' | 'extra' | 'unresolved' | 'folder';

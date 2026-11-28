@@ -4,7 +4,8 @@
 /* eslint-disable */
 export type SetupFolderMappingSchema = {
     folder_name: string;
-    platform_slug: string;
-    mapping_id: number;
+    disposition?: 'platform' | 'excluded';
+    platform_slug?: (string | null);
+    mapping_id?: (number | null);
     relative_path: string;
 };

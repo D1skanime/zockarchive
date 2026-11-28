@@ -398,6 +398,7 @@
   "scan-priority-none-added": "Niciun cod adăugat. Adaugă unul mai jos.",
   "scan-priority-none-enabled": "Niciun furnizor activat. Adaugă unul mai jos.",
   "scan-priority-remove": "Elimină {name}",
+  "scan-priority-selected": "{count} selectate",
   "scan-priority-suggestions": "Sugestii",
   "scan-region-placeholder": "Adaugă un cod de regiune (ex. us, eu, jp)",
   "scan-region-priority": "Prioritate regiune",

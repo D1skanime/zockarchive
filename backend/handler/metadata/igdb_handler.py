@@ -34,6 +34,7 @@ from .base_handler import (
     MetadataHandler,
 )
 from .base_handler import UniversalPlatformSlug as UPS
+from .sony_serials import prepare_ps3_serial_title_term
 
 PS1_IGDB_ID: Final = IGDB_PLATFORM_LIST[UPS.PSX]["id"]
 PS2_IGDB_ID: Final = IGDB_PLATFORM_LIST[UPS.PS2]["id"]
@@ -958,7 +959,6 @@ class IGDBHandler(MetadataHandler):
         if not platform_igdb_id:
             return IGDBRom(igdb_id=None)
 
-        # Check for IGDB ID tag in filename first
         igdb_id_from_tag = self.extract_igdb_id_from_filename(fs_name)
         if igdb_id_from_tag:
             log.debug(f"Found IGDB ID tag in filename: {igdb_id_from_tag}")
@@ -973,16 +973,16 @@ class IGDBHandler(MetadataHandler):
                     f"IGDB ID {igdb_id_from_tag} from filename tag not found in IGDB"
                 )
 
-        search_term = fs_rom_handler.get_file_name_with_no_tags(fs_name)
+        search_term = prepare_ps3_serial_title_term(
+            fs_rom_handler.get_file_name_with_no_tags(fs_name), "igdb", platform_igdb_id
+        )
         fallback_rom = IGDBRom(igdb_id=None)
 
-        # Support for PS2 OPL filename format
         match = PS2_OPL_REGEX.match(fs_name)
         if platform_igdb_id == PS2_IGDB_ID and match:
             search_term = await self._ps2_opl_format(match, search_term)
             fallback_rom = IGDBRom(igdb_id=None, name=search_term)
 
-        # Support for sony serial filename format (PS, PS2, PSP)
         match = SONY_SERIAL_REGEX.search(fs_name)
         if platform_igdb_id == PS1_IGDB_ID and match:
             search_term = await self._ps1_serial_format(match, search_term)

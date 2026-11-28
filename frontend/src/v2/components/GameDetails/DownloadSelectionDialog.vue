@@ -8,6 +8,7 @@ import type {
 } from "@/__generated__";
 import { formatBytes } from "@/utils";
 import DownloadModeSelector from "./DownloadModeSelector.vue";
+import SelectedManifestMembers from "./SelectedManifestMembers.vue";
 
 export type DownloadArchiveSet = {
   id: number;
@@ -83,12 +84,6 @@ const selectedComponentIds = computed(() =>
         )
         .map((component) => component.id),
 );
-const selectedBytes = computed(() =>
-  props.components
-    .flatMap((component) => component.manifest_members)
-    .filter((member) => selectedMembers.value.includes(member.id))
-    .reduce((total, member) => total + member.size_bytes, 0),
-);
 const missing = computed(
   () =>
     currentSet.value?.members.filter(
@@ -154,6 +149,7 @@ const componentKindLabels: Record<PcComponentSchema["kind"], string> = {
   language_pack: "rom.pc-language-packs",
   extra: "rom.pc-extras",
   unresolved: "rom.pc-needs-classification",
+  folder: "rom.file",
 };
 function memberComponentLabel(componentId: number) {
   const component = props.components.find((item) => item.id === componentId);
@@ -263,6 +259,11 @@ function setComponentFilesExpanded(componentId: number, expanded: boolean) {
         <p v-if="missing.length" role="alert">
           {{ t("rom.download-required-missing") }}
         </p>
+        <SelectedManifestMembers
+          :components="components"
+          :selected-member-ids="selectedMembers"
+          :rom-file-name="romFileName"
+        />
         <ZACheckbox
           v-for="member in currentSet?.members.filter(
             (entry) => !entry.required,
@@ -284,13 +285,6 @@ function setComponentFilesExpanded(componentId: number, expanded: boolean) {
       </div>
     </template>
     <template #footer>
-      <span
-        v-if="!isWholeFolder && !archiveSets?.length"
-        class="download-selection__total"
-        data-testid="download-selected-total"
-        >{{ t("rom.download-selected") }}:
-        {{ formatBytes(selectedBytes) }}</span
-      >
       <ZABtn variant="text" @click="emit('update:modelValue', false)">{{
         t("common.cancel")
       }}</ZABtn>
@@ -321,11 +315,5 @@ function setComponentFilesExpanded(componentId: number, expanded: boolean) {
 
 .download-selection__member-list {
   padding: var(--r-space-3) var(--r-space-4);
-}
-
-.download-selection__total {
-  margin-right: auto;
-  color: var(--r-color-fg-secondary);
-  font-size: var(--r-font-size-sm);
 }
 </style>

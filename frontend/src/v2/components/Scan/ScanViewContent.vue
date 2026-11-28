@@ -1,20 +1,15 @@
 <script setup lang="ts">
-import {
-  ZAAlert,
-  ZAAvatar,
-  ZABtn,
-  ZAIcon,
-  ZASelect,
-  ZASwitch,
-  ZATooltip,
-} from "@v2/lib";
+import { ZAAlert, ZABtn, ZAIcon, ZASelect, ZASwitch } from "@v2/lib";
 import { provide, proxyRefs } from "vue";
 import { ROUTES } from "@/plugins/router";
 import OperationStatusPanel from "@/v2/components/Scan/OperationStatusPanel.vue";
 import ScanCardFooter from "@/v2/components/Scan/ScanCardFooter.vue";
+import ScanHashMatcher from "@/v2/components/Scan/ScanHashMatcher.vue";
 import ScanInfoDialog from "@/v2/components/Scan/ScanInfoDialog.vue";
 import ScanLiveProgress from "@/v2/components/Scan/ScanLiveProgress.vue";
+import ScanProviderChip from "@/v2/components/Scan/ScanProviderChip.vue";
 import PlatformSelect from "@/v2/components/shared/PlatformSelect.vue";
+import { useScanSelectionSummary } from "@/v2/composables/useScanSelectionSummary";
 import { scanViewKey, useScanView } from "@/v2/composables/useScanView";
 
 const view = useScanView();
@@ -57,6 +52,20 @@ const {
   uncertain,
 } = view;
 provide(scanViewKey, proxyRefs(view));
+const {
+  enabledProviderCount,
+  selectedPlatformCount,
+  selectedProviderCount,
+  selectionLabel,
+  sortedPlatformCount,
+} = useScanSelectionSummary({
+  generalProviders,
+  specificProviders,
+  effectiveMetadataSources,
+  platformsToScan,
+  sortedPlatforms,
+  t,
+});
 </script>
 
 <template>
@@ -118,6 +127,16 @@ provide(scanViewKey, proxyRefs(view));
               <h3 class="r-v2-scan-card__section-title">
                 {{ t("scan.section-platforms") }}
               </h3>
+              <p class="r-v2-scan-card__selection-summary" aria-live="polite">
+                <span class="r-v2-scan-card__selection-state">
+                  {{
+                    selectionLabel(selectedPlatformCount, sortedPlatformCount)
+                  }}
+                </span>
+                <span class="r-v2-scan-card__selection-count">
+                  {{ selectedPlatformCount }} / {{ sortedPlatformCount }}
+                </span>
+              </p>
               <PlatformSelect
                 v-model="platformsToScan"
                 :items="sortedPlatforms"
@@ -139,6 +158,16 @@ provide(scanViewKey, proxyRefs(view));
               <h3 class="r-v2-scan-card__section-title">
                 {{ t("scan.section-metadata") }}
               </h3>
+              <p class="r-v2-scan-card__selection-summary" aria-live="polite">
+                <span class="r-v2-scan-card__selection-state">
+                  {{
+                    selectionLabel(selectedProviderCount, enabledProviderCount)
+                  }}
+                </span>
+                <span class="r-v2-scan-card__selection-count">
+                  {{ selectedProviderCount }} / {{ enabledProviderCount }}
+                </span>
+              </p>
               <div class="r-v2-scan-card__subsection">
                 <span class="r-v2-scan-card__subsection-label">
                   {{ t("scan.section-providers") }}
@@ -165,21 +194,10 @@ provide(scanViewKey, proxyRefs(view));
                     @update:all-selected="generalAllSelected = $event"
                   >
                     <template #chip="{ item }">
-                      <ZATooltip :text="item.raw.name" location="bottom">
-                        <template #activator="{ props: tipProps }">
-                          <span
-                            v-bind="tipProps"
-                            class="r-v2-scan-card__provider-chip"
-                            :aria-label="item.raw.name"
-                          >
-                            <ZAAvatar
-                              :image="item.raw.logo_path"
-                              size="18"
-                              rounded="sm"
-                            />
-                          </span>
-                        </template>
-                      </ZATooltip>
+                      <ScanProviderChip
+                        :name="item.raw.name"
+                        :logo-path="item.raw.logo_path"
+                      />
                     </template>
                     <template #item="{ props: itemProps, item }">
                       <li v-bind="itemProps">
@@ -257,21 +275,10 @@ provide(scanViewKey, proxyRefs(view));
                     @update:all-selected="specificAllSelected = $event"
                   >
                     <template #chip="{ item }">
-                      <ZATooltip :text="item.raw.name" location="bottom">
-                        <template #activator="{ props: tipProps }">
-                          <span
-                            v-bind="tipProps"
-                            class="r-v2-scan-card__provider-chip"
-                            :aria-label="item.raw.name"
-                          >
-                            <ZAAvatar
-                              :image="item.raw.logo_path"
-                              size="18"
-                              rounded="sm"
-                            />
-                          </span>
-                        </template>
-                      </ZATooltip>
+                      <ScanProviderChip
+                        :name="item.raw.name"
+                        :logo-path="item.raw.logo_path"
+                      />
                     </template>
                     <template #item="{ props: itemProps, item }">
                       <li v-bind="itemProps">
@@ -305,42 +312,13 @@ provide(scanViewKey, proxyRefs(view));
                   role="group"
                   :aria-label="t('scan.hash-matchers')"
                 >
-                  <ZATooltip
+                  <ScanHashMatcher
                     v-for="matcher in hashMatchers"
                     :key="matcher.value"
-                    :text="
-                      matcher.blockedReason
-                        ? `${matcher.name}: ${matcher.blockedReason}`
-                        : matcher.name
-                    "
-                    location="bottom"
-                  >
-                    <template #activator="{ props: tipProps }">
-                      <div
-                        v-bind="tipProps"
-                        class="r-v2-scan-card__matcher"
-                        :class="{
-                          'r-v2-scan-card__matcher--off':
-                            !matcher.switchEnabled,
-                        }"
-                      >
-                        <ZAAvatar
-                          :image="matcher.logo"
-                          size="16"
-                          rounded="sm"
-                          class="r-v2-scan-card__matcher-logo"
-                        />
-                        <ZASwitch
-                          :model-value="isHashMatcherOn(matcher)"
-                          :disabled="!matcher.switchEnabled"
-                          :aria-label="matcher.name"
-                          @update:model-value="
-                            (v) => setHashMatcher(matcher.value, v)
-                          "
-                        />
-                      </div>
-                    </template>
-                  </ZATooltip>
+                    :matcher="matcher"
+                    :model-value="isHashMatcherOn(matcher)"
+                    @update:model-value="setHashMatcher(matcher.value, $event)"
+                  />
                 </div>
               </div>
             </section>

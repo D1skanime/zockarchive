@@ -9,5 +9,6 @@ export type CatalogRemovalItemSchema = {
     retained_states: number;
     retained_play_sessions: number;
     cleanup_pending: number;
+    exact_exclusion_committed: boolean;
 };
 

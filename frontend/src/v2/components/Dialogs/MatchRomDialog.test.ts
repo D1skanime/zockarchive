@@ -47,9 +47,9 @@ describe("MatchRomDialog operation parity guards", () => {
   it("keeps the classic match context until the update succeeds", () => {
     const source = matchDialogSource();
 
-    expect(source).toContain(
-      "const updatedRom = createClassicMatchPayload(\n    targetRom,\n    payload.matchedRom,\n    payload.cover,\n  );",
-    );
+    expect(source).toContain("const data = await submitClassicMatch({");
+    expect(source).toContain("targetRom,");
+    expect(source).toContain("matchedRom: payload.matchedRom,");
     expect(source).toContain("closeDialog();\n  } catch");
     expect(source).not.toContain(
       "} finally {\n    matching.value = false;\n    closeDialog();",
@@ -140,6 +140,7 @@ vi.mock("@v2/lib", async () => {
   return Object.fromEntries(
     [
       "ZABtn",
+      "ZAAlert",
       "ZADialog",
       "ZAIcon",
       "ZASelect",

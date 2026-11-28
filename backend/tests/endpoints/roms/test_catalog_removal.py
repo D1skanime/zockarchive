@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import inspect
 import os
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
@@ -22,6 +23,7 @@ from handler.scan_operation_checkpoint import bind_checkpoint_command
 from handler.scan_operation_recovery import decode_command
 from models.assets import Save, Screenshot, State
 from models.catalog_lifecycle import (
+    CatalogScanExclusion,
     OwnedCleanupIntent,
     OwnedCleanupState,
     RetainedCatalogIdentity,
@@ -35,6 +37,21 @@ scan_command = scan_fixtures.command
 
 def _headers(token: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}"}
+
+
+def _replace_catalog_removal_refresh_callback(
+    monkeypatch: pytest.MonkeyPatch, callback: Mock
+) -> None:
+    route = next(
+        route
+        for route in roms_endpoint.router.routes
+        if route.path == "/roms/remove-from-catalog" and "POST" in route.methods
+    )
+    endpoint = inspect.unwrap(route.endpoint)
+    closure = dict(
+        zip(endpoint.__code__.co_freevars, endpoint.__closure__, strict=True)
+    )
+    monkeypatch.setattr(closure["refresh_smart_collections"], "cell_contents", callback)
 
 
 def _source_manifest(root: Path) -> tuple[tuple[object, ...], ...]:
@@ -127,7 +144,13 @@ def test_openapi_exposes_ids_only_catalog_removal(client: TestClient) -> None:
     response_name = response_ref.rsplit("/", 1)[-1]
     request_schema = schema["components"]["schemas"][request_name]
     response_schema = schema["components"]["schemas"][response_name]
-    assert set(request_schema["properties"]) == {"rom_ids"}
+    assert set(request_schema["properties"]) == {"items"}
+    item_schema = request_schema["properties"]["items"]["items"]
+    item_ref = item_schema["$ref"].rsplit("/", 1)[-1]
+    assert set(schema["components"]["schemas"][item_ref]["properties"]) == {
+        "rom_id",
+        "exclude_from_future_scans",
+    }
     assert "source_files_preserved" in response_schema["properties"]
 
 
@@ -151,7 +174,7 @@ def test_remove_from_catalog_retains_user_value_and_source_manifest(
     response = client.post(
         "/api/roms/remove-from-catalog",
         headers=_headers(access_token),
-        json={"rom_ids": [rom.id]},
+        json={"items": [{"rom_id": rom.id}]},
     )
 
     assert response.status_code == status.HTTP_200_OK
@@ -208,7 +231,7 @@ def test_remove_from_catalog_exposes_detached_asset_contract(
     response = client.post(
         "/api/roms/remove-from-catalog",
         headers=_headers(access_token),
-        json={"rom_ids": [rom.id]},
+        json={"items": [{"rom_id": rom.id}]},
     )
     assert response.status_code == status.HTTP_200_OK
 
@@ -238,6 +261,58 @@ def test_remove_from_catalog_exposes_detached_asset_contract(
     assert [item["id"] for item in platform_states.json()] == [dependency_ids["state"]]
 
 
+def test_remove_from_catalog_commits_only_requested_exact_scan_exclusion(
+    client: TestClient,
+    access_token: str,
+    admin_user: User,
+    rom: Rom,
+) -> None:
+    response = client.post(
+        "/api/roms/remove-from-catalog",
+        headers=_headers(access_token),
+        json={
+            "items": [
+                {"rom_id": rom.id, "exclude_from_future_scans": True},
+            ]
+        },
+    )
+
+    assert response.status_code == status.HTTP_200_OK
+    assert response.json()["items"] == [
+        {
+            "rom_id": rom.id,
+            "retained_catalog_id": response.json()["items"][0]["retained_catalog_id"],
+            "retained_saves": 0,
+            "retained_states": 0,
+            "retained_play_sessions": 0,
+            "cleanup_pending": response.json()["items"][0]["cleanup_pending"],
+            "exact_exclusion_committed": True,
+        }
+    ]
+    with sync_session() as session:
+        exclusion = session.scalar(select(CatalogScanExclusion))
+        assert exclusion is not None
+        assert exclusion.platform_id == rom.platform_id
+        assert exclusion.logical_path == f"{rom.fs_path}/{rom.fs_name}".strip("/")
+        assert exclusion.nested is (not rom.has_simple_single_file)
+        assert exclusion.created_by_user_id == admin_user.id
+
+
+def test_remove_from_catalog_without_exclusion_leaves_no_scan_suppression(
+    client: TestClient, access_token: str, rom: Rom
+) -> None:
+    response = client.post(
+        "/api/roms/remove-from-catalog",
+        headers=_headers(access_token),
+        json={"items": [{"rom_id": rom.id}]},
+    )
+
+    assert response.status_code == status.HTTP_200_OK
+    assert response.json()["items"][0]["exact_exclusion_committed"] is False
+    with sync_session() as session:
+        assert session.scalar(select(CatalogScanExclusion)) is None
+
+
 def test_source_delete_inputs_and_duplicate_ids_are_rejected(
     client: TestClient, access_token: str, rom: Rom
 ) -> None:
@@ -252,8 +327,9 @@ def test_source_delete_inputs_and_duplicate_ids_are_rejected(
     }
 
     for payload in (
-        {"rom_ids": [rom.id], "delete_from_fs": [rom.id]},
-        {"rom_ids": [rom.id, rom.id]},
+        {"items": [{"rom_id": rom.id}], "delete_from_fs": [rom.id]},
+        {"items": [{"rom_id": rom.id}, {"rom_id": rom.id}]},
+        {"rom_ids": [rom.id]},
     ):
         response = client.post(
             "/api/roms/remove-from-catalog",
@@ -293,18 +369,14 @@ def test_remove_from_catalog_preserves_committed_response_on_cache_failure(
         "invalidate_filter_values_cache",
         invalidate,
     )
-    monkeypatch.setattr(
-        roms_endpoint,
-        "refresh_affected_smart_collections",
-        refresh,
-    )
+    _replace_catalog_removal_refresh_callback(monkeypatch, refresh)
     log_error = Mock()
     monkeypatch.setattr(roms_endpoint.log, "error", log_error)
 
     response = client.post(
         "/api/roms/remove-from-catalog",
         headers=_headers(access_token),
-        json={"rom_ids": [rom.id]},
+        json={"items": [{"rom_id": rom.id}]},
     )
 
     assert response.status_code == status.HTTP_200_OK
@@ -332,7 +404,7 @@ def test_remove_from_catalog_authorizes_before_observation(
     response = client.post(
         "/api/roms/remove-from-catalog",
         headers=_headers(viewer_access_token),
-        json={"rom_ids": [rom.id]},
+        json={"items": [{"rom_id": rom.id}]},
     )
     assert response.status_code == status.HTTP_403_FORBIDDEN
     observation.assert_not_called()
@@ -360,7 +432,7 @@ def test_injected_failure_rolls_back_without_disclosure(
     response = client.post(
         "/api/roms/remove-from-catalog",
         headers=_headers(access_token),
-        json={"rom_ids": [rom.id]},
+        json={"items": [{"rom_id": rom.id}]},
     )
 
     assert response.status_code == status.HTTP_200_OK
@@ -398,7 +470,7 @@ async def test_owned_cleanup_failure_is_persisted_and_retryable(
     response = client.post(
         "/api/roms/remove-from-catalog",
         headers=_headers(access_token),
-        json={"rom_ids": [rom.id]},
+        json={"items": [{"rom_id": rom.id}]},
     )
     assert response.status_code == status.HTTP_200_OK
 
@@ -500,7 +572,7 @@ async def test_remove_then_production_scan_reconnects_retained_user_value(
     response = client.post(
         "/api/roms/remove-from-catalog",
         headers=_headers(access_token),
-        json={"rom_ids": [old_rom_id]},
+        json={"items": [{"rom_id": old_rom_id}]},
     )
     assert response.status_code == status.HTTP_200_OK
 

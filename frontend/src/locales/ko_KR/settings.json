@@ -398,6 +398,7 @@
   "scan-priority-none-added": "추가된 코드가 없습니다. 아래에서 추가하세요.",
   "scan-priority-none-enabled": "활성화된 제공자가 없습니다. 아래에서 추가하세요.",
   "scan-priority-remove": "{name} 제거",
+  "scan-priority-selected": "{count}개 선택됨",
   "scan-priority-suggestions": "추천",
   "scan-region-placeholder": "지역 코드 추가 (예: us, eu, jp)",
   "scan-region-priority": "지역 우선순위",

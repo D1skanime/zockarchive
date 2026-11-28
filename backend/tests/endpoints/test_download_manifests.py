@@ -2,13 +2,14 @@ from datetime import UTC, datetime, timedelta
 from typing import Any, cast
 
 import pytest
-from fastapi import status
+from fastapi import Response, status
 from sqlalchemy import select
 from tests.conftest import session
 
 from endpoints import download_manifests as download_manifests_endpoint
 from exceptions.storage_read import MappedReadError
 from handler.database import db_download_manifest_handler, db_rom_handler
+from handler.download_manifest_delivery import lease_manifest_chunks
 from handler.filesystem.roms_handler import (
     DownloadManifestMemberEvidence,
     DownloadManifestTransferLease,
@@ -229,6 +230,7 @@ def test_ps3_whole_folder_manifest_validates_the_shared_inventory_hook(
     assert (
         response.json()["members"][0]["destination"] == "Game/PS3_GAME/USRDIR/EBOOT.BIN"
     )
+    assert response.json()["standard_delivery"]["source_kind"] == "folder"
 
 
 def test_shared_inventory_failure_returns_the_existing_safe_manifest_error(
@@ -497,6 +499,95 @@ def test_manifest_owner_and_hidden_rom_are_masked_on_get(
     )
 
 
+def test_standard_delivery_exposes_one_manifest_attachment_and_delegates_safely(
+    client, access_token, rom, manifest_components, monkeypatch
+):
+    created = client.post(
+        f"/api/roms/{rom.id}/download-manifests",
+        headers=_headers(access_token),
+        json={"component_ids": [manifest_components[0].id]},
+    )
+    assert created.status_code == status.HTTP_201_CREATED
+    payload = created.json()
+    attachment = payload["standard_delivery"]["download"]
+    assert attachment == f"/api/download-manifests/{payload['id']}/attachment"
+
+    delegated: list[str] = []
+
+    async def deliver(manifest, preflight, mapped_error):
+        delegated.extend([manifest.id, type(preflight).__name__, mapped_error.__name__])
+        return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+    monkeypatch.setattr(
+        download_manifests_endpoint, "manifest_attachment_response", deliver
+    )
+    response = client.get(attachment, headers=_headers(access_token))
+
+    assert response.status_code == status.HTTP_204_NO_CONTENT
+    assert delegated == [
+        payload["id"],
+        type(download_manifests_endpoint.db_download_manifest_handler).__name__,
+        "_mapped_http_error",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("component_path", "member_path", "expected_source_kind"),
+    [
+        ("single-file-download", "", "file"),
+        ("folder-download", "PS3_GAME/USRDIR/EBOOT.BIN", "folder"),
+    ],
+)
+def test_standard_delivery_serializes_manifest_source_kind(
+    client,
+    access_token,
+    rom,
+    monkeypatch,
+    component_path,
+    member_path,
+    expected_source_kind,
+):
+    folder = RomComponent(
+        rom_id=rom.id,
+        relative_path=component_path,
+        kind=RomComponentKind.FOLDER,
+        manifest_members=[
+            RomComponentManifestMember(
+                relative_path=member_path,
+                size_bytes=3,
+                sha256="a" * 64,
+            )
+        ],
+    )
+    with session.begin() as db:
+        db.add(folder)
+        db.flush()
+        member_id = folder.manifest_members[0].id
+
+    async def ensure_inventory(_rom):
+        return None
+
+    monkeypatch.setattr(
+        download_manifests_endpoint,
+        "ensure_shared_download_inventory",
+        ensure_inventory,
+    )
+    monkeypatch.setattr(
+        download_manifests_endpoint,
+        "is_shared_download_eligible",
+        lambda _rom: True,
+    )
+
+    response = client.post(
+        f"/api/roms/{rom.id}/download-manifests",
+        headers=_headers(access_token),
+        json={"whole_folder": True, "selected_member_ids": [member_id]},
+    )
+
+    assert response.status_code == status.HTTP_201_CREATED
+    assert response.json()["standard_delivery"]["source_kind"] == expected_source_kind
+
+
 @pytest.mark.parametrize(
     ("manifest_status", "expected_status", "expected_code"),
     [
@@ -584,7 +675,7 @@ def test_completed_attributed_full_body_persists_served(monkeypatch):
     )
     mark_served_calls: list[tuple[object, ...]] = []
 
-    chunks = download_manifests_endpoint._lease_chunks(
+    chunks = lease_manifest_chunks(
         lease,
         0,
         lease.size_bytes,
@@ -611,7 +702,7 @@ def test_interrupted_attributed_body_does_not_persist_served(monkeypatch):
         lambda *args: mark_served_calls.append(args),
     )
     lease = DisconnectingLease(b"complete", '"snapshot"')
-    chunks = download_manifests_endpoint._lease_chunks(
+    chunks = lease_manifest_chunks(
         lease,
         0,
         lease.size_bytes,
@@ -634,7 +725,7 @@ def test_completed_range_body_does_not_claim_full_served(monkeypatch):
         lambda *args: mark_served_calls.append(args),
     )
     lease = _TransferLease(b"complete", '"snapshot"')
-    chunks = download_manifests_endpoint._lease_chunks(
+    chunks = lease_manifest_chunks(
         lease,
         2,
         3,

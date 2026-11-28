@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy import (
     JSON,
+    Boolean,
     CheckConstraint,
     ForeignKey,
     Index,
@@ -43,6 +44,31 @@ class OwnedCleanupState(enum.StrEnum):
     PROCESSING = "processing"
     COMPLETED = "completed"
     FAILED = "failed"
+
+
+class CatalogScanExclusion(BaseModel):
+    """Exact scan identity intentionally removed from the active catalog."""
+
+    __tablename__ = "catalog_scan_exclusions"
+    __table_args__ = (
+        UniqueConstraint(
+            "platform_id",
+            "logical_path",
+            "nested",
+            name="uq_catalog_scan_exclusions_identity",
+        ),
+        Index("ix_catalog_scan_exclusions_platform", "platform_id"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    platform_id: Mapped[int] = mapped_column(
+        ForeignKey("platforms.id", ondelete="RESTRICT")
+    )
+    logical_path: Mapped[str] = mapped_column(
+        String(length=STORAGE_MAPPING_PATH_MAX_LENGTH)
+    )
+    nested: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    created_by_user_id: Mapped[int] = mapped_column(Integer)
 
 
 class RetainedCatalogIdentity(BaseModel):

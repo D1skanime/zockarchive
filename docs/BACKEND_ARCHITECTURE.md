@@ -52,6 +52,8 @@ The backend owns catalog state and API shapes. The Vue frontend never accesses t
 
 **Persistence/integration:** backend/models/, backend/alembic/ and backend/adapters/services/ contain SQLAlchemy models, migrations, typed provider clients and provider types.
 
+Phase 52 migration history is linear: `0149_folder_download_component_kind` precedes `0143_exact_catalog_exclusions`, which precedes `0144_rom_scan_version_transitions`. Existing deployments follow Alembic's normal revision graph without a destructive rewrite.
+
 **Frontend:** frontend/src/v2/, frontend/src/plugins/router.ts and frontend/src/v2/data/adapters/legacy/ contain routes, feature components, stores, composables and API/socket adapters.
 
 ## Data Flow
@@ -98,6 +100,7 @@ from obscuring an interrupted operation and its supported resume action.
 - `backend/config/scan_language.py` updates the existing shared language priority using administrative permission and compare-and-set checks. `backend/handler/metadata/metadata_locale.py` captures the effective locale into accepted scan commands; queued, scheduled and recovered work retains that snapshot.
 - `backend/handler/scan_description_retry.py` shares the existing retry coordinator across unidentified and missing-description work. It selects at most five distinct games per operation and eight existing targets per game. Complete warm targets need no provider request; description-only repair avoids inventory and media work.
 - `backend/handler/database/description_state.py` applies narrow provider-text patches with current identity, version/digest and execution-authority checks. Partial provider replies preserve valid variants and all stored manual text. Existing interactive matching and refresh paths use `backend/handler/metadata/manual_description_refresh.py` and the same provider/merge owners.
+- PS3 provider lookups in IGDB, MobyGames and ScreenScraper remove only documented Sony disc and PSN serials: `BCAS`, `BCES`, `BCJS`, `BCKS`, `BCUS`, `BLAS`, `BLES`, `BLJM`, `BLJS`, `BLKS`, `BLUS`, `NPEA`, `NPEB`, `NPHA`, `NPHB`, `NPJA`, `NPJB`, `NPJG`, `NPJJ`, `NPJU`, `NPUB`, `NPUA`, and `NPUH`, each with a compact or hyphenated five-digit suffix. This provider-only preparation never changes source names, preserves unknown title tokens, and retains the original term if removal would leave an empty query.
 - Library images are RomComponentLocalMedia; uploaded/provider media is copied to owned resources as RomOwnedMedia or RomComponentOwnedMedia, with roles and placements. Manual IGDB matching retains the selected cover, screenshot and artwork inventory in IGDB metadata before legacy paths are generated. `handler/metadata/rom_media.py` then uses the same suppression-aware owned-media publisher to populate and later refresh the managed catalog.
 - backend/endpoints/roms/media.py and backend/endpoints/roms/pc_component_resources.py expose owned media. The v2 detail view selects overview, background and audio placements. A normal parent `pc-metadata-selection` downloads one selected provider or scraper Cover through the bounded HTTPS owned-image store, preserving its verified GIF, WebP, JPEG, or PNG bytes and MIME as a parent-owned `cover` candidate. It then selects that exact row with the existing version-checked parent Cover mutation. The active hero reads `/api/roms/{rom_id}/media/{media_id}/content`, not a generated `path_cover_*` derivative. Component selection retains the corresponding component-owned candidate, and its detail hero reads `/api/roms/{rom_id}/pc-components/{component_id}/media/{media_id}/content`; neither flow can substitute a sibling or parent row. The separate legacy provider/scraper cover downloader preserves an `image/gif` or `image/webp` large cover as validated raw bytes at a matching `.gif` or `.webp` resource path, so its assets-backed hero receives the real MIME and can animate. Its small preview and other static cover inputs retain the existing generated derivatives. Header and decoded-image formats must agree before publication. Generated static thumbnails remain valid for legacy/list use, but do not replace an active owned hero source. Migration 0146 records an existing current cover only for rows whose original-source fields were all absent, preserving recoverable legacy media without creating assets or changing selected candidates. A legacy static derivative without a retained original URL or path is irrecoverable and must not be advertised as an original.
 
@@ -149,6 +152,34 @@ reconciliation can seed empty overview/background surfaces again, so placement
 removal is not a durable hide flag. There is no independent per-media hidden state
 or restore endpoint. Explicit refresh does not restore operator-deleted images.
 
+### Scan, catalog, and match ownership
+
+`handler/metadata/sony_serials.py` prepares a transient provider query term
+only for PS3. IGDB, MobyGames, and ScreenScraper call the shared helper after
+the normal tag stripping and before their existing platform-bound search and
+fallback sequence. It removes one recognized compact or hyphenated Sony serial
+from that query term without changing the stored source name or path, and leaves
+PS1, PS2, PSP, Switch, and unrelated title text unchanged.
+
+The catalog-removal request owns exact exclusion intent in the same lifecycle
+transaction as the active catalog removal. With exclusion enabled, the durable
+identity prevents only that exact logical candidate from returning in later
+scans. With exclusion disabled, `CatalogLifecycleHandler` removes active
+metadata, provider associations, and ZA-owned media references while retaining
+save, state, and play-session identity. It records generation-safe cleanup
+intents, so physical owned-resource cleanup remains asynchronous and is never
+reported as complete by the request. `FSRomsHandler` applies the persisted
+catalog exclusion after configured filters in both `get_roms` and `count_roms`,
+including nested candidates.
+
+`RomVersionTransition` records an append-only scan-originated ROM transition in
+the same persistence boundary as a scan replacement. The ROM endpoint exposes
+`scan_replaced_version` only when it can prove one exact prior version, current
+incarnation, current canonical version, and a completed scan operation. The
+frontend may use that typed result for one canonical refresh and retry; manual,
+failed, duplicate, or otherwise competing updates remain ordinary optimistic
+conflicts.
+
 ### Saves, States and Downloads
 
 - Save and State are user-owned ROM assets with retained catalog identity, device linkage and visibility. Handlers are backend/handler/database/saves_handler.py and states_handler.py. SaveBackup is a separate owner-scoped ZIP aggregate; it validates archive topology without extraction and treats Windows restore paths as metadata only.
@@ -177,6 +208,11 @@ or restore endpoint. Explicit refresh does not restore operator-deleted images.
   for every source read, then recheck visibility, source identity, snapshot
   evidence, and safe relative-path resolution. The browser cannot supply a
   source-library path or enumerate persisted member rows.
+- `GET /api/download-manifests/{manifest_id}/attachment` reuses the same
+  authorization, visibility, mapping-bound source preflight, ZIP cache, ZIP64,
+  and safe persisted member destinations to deliver one standard browser ZIP.
+  It is the path-preserving standard counterpart to individual member streams;
+  the browser does not construct folders or ZIPs itself.
 - Resumable transfer attempts, item states and event lineage live in backend/models/download_transfer.py; endpoints are backend/endpoints/download_manifests.py and backend/endpoints/download_transfers.py.
 - Source changes invalidate manifests/transfers. The frontend consumes them via frontend/src/v2/data/adapters/legacy/services/api/downloadTransfers.ts.
 
@@ -258,7 +294,7 @@ Architecture analysis: 2026-10-15.
 
 ### API and download surfaces
 
-The REST routers are included under /api in backend/main.py. Current central areas are /auth and /users, /platforms, /roms, /collections, /search, /music, /saves, /states, /screenshots, /firmware, /devices, /sync, /storage, /tasks, /config, /heartbeat, /stats, /logs, /streaming, /export and /feeds. PC-specific routes are implemented in backend/endpoints/roms/pc_metadata.py, pc_component_resources.py and pc_automation.py. Download manifests are created by POST /api/roms/{rom_id}/download-manifests; member reads are under /api/download-manifests/{manifest_id}/files/{public_id}; transfer sessions are under /api/download-transfer-sessions. Chunked ROM upload is in backend/endpoints/roms/upload.py.
+The REST routers are included under /api in backend/main.py. Current central areas are /auth and /users, /platforms, /roms, /collections, /search, /music, /saves, /states, /screenshots, /firmware, /devices, /sync, /storage, /tasks, /config, /heartbeat, /stats, /logs, /streaming, /export and /feeds. PC-specific routes are implemented in backend/endpoints/roms/pc_metadata.py, pc_component_resources.py and pc_automation.py. Download manifests are created by POST /api/roms/{rom_id}/download-manifests; member reads are under /api/download-manifests/{manifest_id}/files/{public_id}; selected folder attachments are under /api/download-manifests/{manifest_id}/attachment; transfer sessions are under /api/download-transfer-sessions. Chunked ROM upload is in backend/endpoints/roms/upload.py.
 
 ### Auth and permissions
 

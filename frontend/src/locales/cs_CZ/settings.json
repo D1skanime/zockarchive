@@ -398,6 +398,7 @@
   "scan-priority-none-added": "Žádné přidané kódy. Přidejte jeden níže.",
   "scan-priority-none-enabled": "Žádní povolení poskytovatelé. Přidejte jednoho níže.",
   "scan-priority-remove": "Odebrat {name}",
+  "scan-priority-selected": "Vybráno: {count}",
   "scan-priority-suggestions": "Návrhy",
   "scan-region-placeholder": "Přidejte kód regionu (např. us, eu, jp)",
   "scan-region-priority": "Priorita regionů",

@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
 status: executing
-stopped_at: Completed quick 261126-s46-frontend-typecheck-test-payloads
-last_updated: "2026-11-26T21:16:00Z"
-last_activity: 2026-11-26
+stopped_at: Completed 52-08-PLAN.md
+last_updated: "2026-11-27T13:39:22.341Z"
+last_activity: "2026-11-27 - Completed quick task 261127-jki: repaired Phase 52 review findings without tests"
 progress:
-  total_phases: 48
-  completed_phases: 38
-  total_plans: 344
-  completed_plans: 313
-  percent: 79
+  total_phases: 52
+  completed_phases: 42
+  total_plans: 363
+  completed_plans: 332
+  percent: 81
 ---
 
 # Project State
@@ -20,10 +20,42 @@ progress:
 
 ### Roadmap Evolution
 
+- Phase 52 added: ZA scan UX, serial-aware matching, clean catalog reimport, manual-match conflict recovery, standard Firefox folder downloads, and branded placeholders.
 - Phase 50 added: ZA: Gemeinsame PC-Dateiauswahl für große Spiele korrekt wiederverwenden.
 - Phase 51 added: ZA: Medien bei bestehender Zuordnung nachladen und bewusste Löschungen erhalten.
 
 ## Latest quick task
+
+- 261128-s0c completed: corrected the c48e4fa4a single-selection edge case.
+  The backend now serializes authoritative standard-delivery source form from
+  its persisted neutral manifest component. A true file source stays raw;
+  a folder source stays ZIP even for one selected nested member. Targeted
+  isolated backend (42) and queue (16) tests, TypeScript and scoped Trunk
+  passed. The previously accepted >4-GB proof was not recreated; no new
+  browser proof is claimed because this sandbox lacks Firefox and rebuilding
+  the prohibited large fixture is unnecessary.
+
+- 261128-rqh completed: restored direct authorized standard delivery for a
+  one-member manifest, so EXE/ISO/PKG downloads remain individual files.
+  Multiple selected members continue through the existing ZIP attachment for
+  relative-path preservation. Frontend typecheck and scoped Trunk passed; no
+  new test or suite ran. Local browser verification was attempted but not
+  claimed: Firefox is not installed for Playwright and the existing Chromium
+  run did not reach a confirmed local ZA login state.
+
+- 261128-r3k completed: repaired Gate07's deterministic locale baseline and
+  frontend test-seam failures. The 18 ROM locales now contain translated,
+  alphabetically sorted download-stage feedback and their approved ROM and
+  Settings digests match the accepted implementation. Dialog contracts now
+  follow the extracted classic-match callback, atomic server-side scan
+  exclusion acknowledgement, and visible component-file inventory. Eight
+  targeted Vitest files passed 155 tests, as did frontend typecheck and both
+  locale validators. The accepted 261116-ffb0 ZA job's single authorised,
+  endpoint-free Phase 46 UAT network was rechecked and removed without force,
+  releasing its address pool. No container, volume, data, or Docker global
+  configuration was changed. The subsequent runner resume requires the host's
+  user DBus: this sandbox cannot launch that systemd unit or write the manual
+  gate output directory, so the job is waiting for the runner host.
 
 - 261126-s46 completed: the accepted Edit ROM composable regression test now
   builds complete generated `UpdateRom` payloads for its success, recovered
@@ -713,7 +745,7 @@ See: .planning/PROJECT.md (updated 2026-08-31)
 Phase: 48 (Technical description notice removal and cross-platform shared downloader) — EXECUTING
 Plan: 3 of 3
 Status: Ready to execute
-Last activity: 2026-11-27 - Completed quick task 261127-ers: repaired regression test seams after match extraction
+Last activity: 2026-11-27 - Completed quick task 261127-jki: repaired Phase 52 review findings without tests
 
 Phase40 belongs to ki-run job 261103-4b37. It retains the existing media implementation commits, corrects the exact Storybook language ledger, records the PC-component manual endpoint as owned-resource mutation authority, and refreshes stale DLC navigation source expectations. Targeted technical checks passed: catalog, focused behavior tests, 1,760 frontend tests through the prescribed targeted command, typecheck, temporary-output production build, Storybook build and 369 Storybook interactions. The final isolated MariaDB selection passed 350 tests with 0 failures, 0 errors, and 1 expected permission skip after the runner began copying and read-only mounting the canonical committed PC fixture. The deterministic gate's reproducing MariaDB CI shard 5 then passed 728 tests with 0 failures, errors, or skips after Config persistence rollback restored the original singleton state on serialization/replacement failures. Wave 8 decomposed component-only response, ORM, and database-mutation boundaries: its isolated MariaDB selection passed 20 tests with zero failures/errors/skips, and the prescribed backend targeted check passed 373 tests with one expected skip. Independent review correction Wave 9 moved main-game artwork and soundtrack upload to the documented media composites, filters local tracks by supported audio extension, adds the DLC gallery empty-state contract and repairs visible translations across all 18 locales. Wave 10 replaces the duplicate background Storybook fixture with distinct bright/dark art, adds fallback-only and interactively verified art-to-fallback states, and supplies the localized carousel close label for main-game artwork and DLC media. Its 29 focused tests, typecheck, scoped Trunk, Storybook build, and the 127-test frontend quick selection passed. The normal `frontend/dist` remains an unrelated non-writable generated directory, so the production build used `/tmp/za-261103-4b37-vite-build`; no generated project output was changed. Human UAT still needs `/rom/24?tab=media`, `/rom/24/dlc/20?tab=media`, and the Storybook media/background groups.
 
@@ -1247,6 +1279,14 @@ Recent decisions affecting current work:
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------ | ------------------------------------------------------------------------------------------------------------------- |
+| 261128-tl7 | Add post-UAT catalog-removal legacy request rejection | 2026-11-28 | this commit | [Post-UAT catalog-removal contract test](./quick/261128-tl7-post-uat-catalog-removal-contract-test/) |
+| 261128-tfi | Repair Gate 10 detached-save request contract | 2026-11-28 | this commit | [Gate 10 detached-save test repair](./quick/261128-tfi-gate10-detached-save-request-contract/) |
+| 261128-szj | Repair Gate 10 catalog-removal test request contract | 2026-11-28 | this commit | [Gate 10 catalog-removal test repair](./quick/261128-szj-gate10-catalog-removal-test-contract/) |
+| 261128-sgg | Cover direct single-file fallback after Phase 52 UAT | 2026-11-28 | this commit | [Phase 52 source-kind post-UAT test](./quick/261128-sgg-phase52-source-kind-post-uat-tests/) |
+| 261128-qbj | Add Phase 52 post-UAT direct behavior tests | 2026-11-28 | this commit | [Phase 52 post-UAT tests](./quick/261128-qbj-phase52-post-uat-tests/) |
+| 261128-gate-lint | Repair Phase 52 Quality Gate lint findings | 2026-11-28 | this commit | [Phase 52 lint repair](./quick/261128-gate-lint/) |
+| 261127-k59 | Restore Phase 52 changed-file line baselines through coherent extractions | 2026-11-27 | bf2a097e7, c60cc8b8d, 67c4ec75f, 927e397cd, e24aca324, a6a4bb62f, 9c6eddf78 | [Phase 52 line-limit correction](./quick/261127-k59-quality-gate-phase-52-zuw-chse-aus-bergr/) |
+| 261127-jki | Repair Phase 52 code review findings without tests | 2026-11-27 | 4285856bc, 0c33e36ea, 809bb3ce1 | [Phase 52 review repairs](./quick/261127-jki-phase-52-code-review-befunde-ohne-tests-/) |
 | 261127-ers | Repair regression test seams after match extraction | 2026-11-27 | 27dcd2ddd | [match-extraction regression repair](./quick/261127-ers-za-regressionstests-nach-match-extraktio/) |
 | 261127-bzz | Add post-UAT direct provider-media regression tests | 2026-11-27 | f662c5ab0 | [post-UAT provider-media tests](./quick/261127-bzz-za-post-uat-tests-fuer-medien-teilerfolg/) |
 | 261126-wi0 | Restore provider-media follow-up line-limit baseline | 2026-11-26 | b809d51d2, 553824470 | [provider-media line-limit decomposition](./quick/261126-wi0-za-quality-gate-zeilenlimit-mediennachla/) |
@@ -1382,8 +1422,8 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-Last session: 2026-11-25T01:15:19.427Z
-Stopped at: Completed 48-03-PLAN.md
+Last session: 2026-11-27T13:39:22.304Z
+Stopped at: Completed 52-08-PLAN.md
 Resume file: None
 
 ## Quick Task 261105-mnt

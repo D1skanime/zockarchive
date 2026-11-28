@@ -2,7 +2,8 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
+import type { CatalogRemovalRequestItem } from './CatalogRemovalRequestItem';
 export type CatalogRemovalRequest = {
-    rom_ids: Array<number>;
+    items: Array<CatalogRemovalRequestItem>;
 };
 

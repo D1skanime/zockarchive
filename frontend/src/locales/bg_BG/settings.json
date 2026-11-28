@@ -398,6 +398,7 @@
   "scan-priority-none-added": "Няма добавени кодове. Добави един по-долу.",
   "scan-priority-none-enabled": "Няма активни източници. Добави един по-долу.",
   "scan-priority-remove": "Премахни {name}",
+  "scan-priority-selected": "{count} избрани",
   "scan-priority-suggestions": "Предложения",
   "scan-region-placeholder": "Добави код на регион (напр. us, eu, jp)",
   "scan-region-priority": "Приоритет на регионите",

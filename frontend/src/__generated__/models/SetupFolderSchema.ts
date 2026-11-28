@@ -7,4 +7,5 @@ export type SetupFolderSchema = {
     relative_path: string;
     association: 'known' | 'unknown';
     suggested_platform?: (string | null);
+    excluded?: boolean;
 };

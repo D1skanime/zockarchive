@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from datetime import datetime, timedelta, timezone
-from typing import TYPE_CHECKING, Protocol
 from uuid import uuid4
 
 from sqlalchemy import select, update
@@ -22,13 +21,7 @@ from models.rom import Rom, RomComponent, RomComponentKind, RomComponentManifest
 from utils.datetime import to_utc
 
 from .base_handler import DBBaseHandler
-
-if TYPE_CHECKING:
-    from handler.filesystem.roms_handler import (
-        DownloadManifestMemberEvidence,
-        DownloadManifestTransferResult,
-    )
-
+from .download_manifest_preflight import ManifestFilesystem, preflight_manifest_members
 
 ELIGIBLE_COMPONENT_KINDS = frozenset(
     {
@@ -45,20 +38,6 @@ ELIGIBLE_COMPONENT_KINDS = frozenset(
 FOLDER_DOWNLOAD_COMPONENT_KIND = RomComponentKind.FOLDER
 
 
-class ManifestFilesystem(Protocol):
-    def capture_download_manifest_member(
-        self, rom: Rom, member: RomComponentManifestMember, public_id: str
-    ) -> DownloadManifestMemberEvidence: ...
-
-    def light_revalidate_download_manifest_member(
-        self, rom: Rom, member: RomComponentManifestMember, evidence: object
-    ) -> str: ...
-
-    async def open_verified_download_manifest_member(
-        self, rom: Rom, persisted_member: DownloadManifestMember
-    ) -> DownloadManifestTransferResult: ...
-
-
 class DBDownloadManifestsHandler(DBBaseHandler):
     """Create and evaluate path-free immutable download aggregates."""
 
@@ -68,6 +47,8 @@ class DBDownloadManifestsHandler(DBBaseHandler):
     def filesystem_handler_for_rom(self, rom: Rom) -> ManifestFilesystem:
         """Keep injected test handlers, otherwise bind reads to the ROM mapping."""
         return self._filesystem_handler or filesystem_for_manifest_rom(rom)
+
+    preflight_manifest_members = staticmethod(preflight_manifest_members)
 
     @begin_session
     def create_manifest(

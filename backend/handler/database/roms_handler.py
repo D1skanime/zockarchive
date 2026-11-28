@@ -521,11 +521,13 @@ class DBRomsHandler(
         query: Query = None,  # type: ignore
         session: Session = None,  # type: ignore
     ) -> Rom:
+        from handler.database.rom_version_tracking import (
+            merge_rom_with_scan_version_tracking,
+        )
         from handler.scan_collection_policy import guard_scan_rom_publication
 
         guard_scan_rom_publication(session, rom)
-        rom = session.merge(rom)
-        session.flush()
+        rom = merge_rom_with_scan_version_tracking(session, rom)
 
         return session.scalar(query.filter_by(id=rom.id).limit(1))
 
@@ -2591,6 +2593,9 @@ class DBRomsHandler(
         *,
         expected_updated_at: datetime | None = None,
     ) -> Rom | None:
+        from handler.database.rom_version_tracking import (
+            update_rom_with_scan_version_tracking,
+        )
         from handler.scan_collection_policy import guard_scan_rom_publication
 
         current = session.scalar(
@@ -2631,13 +2636,7 @@ class DBRomsHandler(
                 "fs_extension": parts.extension,
             }
 
-        session.execute(
-            update(Rom)
-            .where(Rom.id == id)
-            .values(**data)
-            .execution_options(synchronize_session="evaluate")
-        )
-        return session.query(Rom).filter_by(id=id).one()
+        return update_rom_with_scan_version_tracking(session, id, data, current)
 
     @begin_session
     def update_manual_description(

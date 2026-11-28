@@ -39,6 +39,7 @@ from .base_handler import (
     restore_sensitive_query_params,
     strip_sensitive_query_params,
 )
+from .sony_serials import prepare_ps3_serial_title_term
 from .ss_descriptions import (
     SSDescriptionVariant,
     accepted_synopsis,
@@ -915,7 +916,6 @@ class SSHandler(MetadataHandler):
         if not platform_ss_id:
             return SSRom(ss_id=None)
 
-        # Check for ScreenScraper ID tag in filename first
         ss_id_from_tag = self.extract_ss_id_from_filename(file_name)
         if ss_id_from_tag:
             log.debug(f"Found ScreenScraper ID tag in filename: {ss_id_from_tag}")
@@ -932,19 +932,21 @@ class SSHandler(MetadataHandler):
                     f"ScreenScraper ID {ss_id_from_tag} from filename tag not found in ScreenScraper"
                 )
 
-        search_term = fs_rom_handler.get_file_name_with_no_tags(file_name)
+        search_term = prepare_ps3_serial_title_term(
+            fs_rom_handler.get_file_name_with_no_tags(file_name),
+            "screenscraper",
+            platform_ss_id,
+        )
         fallback_rom = SSRom(ss_id=None)
 
         if not search_term:
             return fallback_rom
 
-        # Support for PS2 OPL filename format
         match = PS2_OPL_REGEX.match(file_name)
         if platform_ss_id == PS2_SS_ID and match:
             search_term = await self._ps2_opl_format(match, search_term)
             fallback_rom = SSRom(ss_id=None, name=search_term)
 
-        # Support for sony serial filename format (PS, PS3, PS3)
         match = SONY_SERIAL_REGEX.search(file_name)
         if platform_ss_id == PS1_SS_ID and match:
             search_term = await self._ps1_serial_format(match, search_term)
@@ -958,7 +960,6 @@ class SSHandler(MetadataHandler):
             search_term = await self._psp_serial_format(match, search_term)
             fallback_rom = SSRom(ss_id=None, name=search_term)
 
-        # Support for switch titleID filename format
         match = SWITCH_TITLEDB_REGEX.search(file_name)
         if platform_ss_id == SWITCH_SS_ID and match:
             search_term, index_entry = await self._switch_titledb_format(
@@ -974,7 +975,6 @@ class SSHandler(MetadataHandler):
                     url_screenshots=index_entry.get("screenshots", None) or [],
                 )
 
-        # Support for switch productID filename format
         match = SWITCH_PRODUCT_ID_REGEX.search(file_name)
         if platform_ss_id == SWITCH_SS_ID and match:
             search_term, index_entry = await self._switch_productid_format(

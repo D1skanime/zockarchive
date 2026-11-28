@@ -163,6 +163,7 @@ class Run:
                 "HOME",
                 "DOCKER_HOST",
                 "DOCKER_CONTEXT",
+                "DOCKER_CONFIG",
                 "XDG_RUNTIME_DIR",
             )
             if key in os.environ

@@ -68,6 +68,7 @@ from .base_handler import (
     REGIONS_NAME_KEYS,
     ExternalFSHandler,
 )
+from .catalog_scan_exclusions import filter_catalog_scan_candidates
 from .download_manifest_paths import (
     download_manifest_destination,
     manifest_member_source_path_for_root,
@@ -1224,18 +1225,13 @@ class FSRomsHandler(ExternalFSHandler):
         except FileNotFoundError as e:
             raise RomsNotFoundException(platform=platform.fs_slug) from e
 
-        return len(self.exclude_single_files(fs_single_roms)) + len(
-            self.exclude_multi_roms(fs_multi_roms)
+        flat, nested = filter_catalog_scan_candidates(
+            self, platform, fs_single_roms, fs_multi_roms
         )
+        return len(flat) + len(nested)
 
     async def get_roms(self, platform: Platform) -> list[FSRom]:
-        """Gets all filesystem roms for a platform
-
-        Args:
-            platform: platform where roms belong
-        Returns:
-            list with all the filesystem roms for a platform
-        """
+        """Return all filesystem ROMs for a platform."""
         try:
             rel_roms_path = self.get_roms_fs_structure(
                 platform.fs_slug
@@ -1254,13 +1250,13 @@ class FSRomsHandler(ExternalFSHandler):
                 name for name in fs_multi_roms if name == self._selected_rom_name
             ]
 
+        fs_single_roms, fs_multi_roms = filter_catalog_scan_candidates(
+            self, platform, fs_single_roms, fs_multi_roms
+        )
+
         fs_roms: list[dict] = [
-            {"fs_name": rom, "flat": True, "nested": False}
-            for rom in self.exclude_single_files(fs_single_roms)
-        ] + [
-            {"fs_name": rom, "flat": False, "nested": True}
-            for rom in self.exclude_multi_roms(fs_multi_roms)
-        ]
+            {"fs_name": rom, "flat": True, "nested": False} for rom in fs_single_roms
+        ] + [{"fs_name": rom, "flat": False, "nested": True} for rom in fs_multi_roms]
 
         return sorted(
             [

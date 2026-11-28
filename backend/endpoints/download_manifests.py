@@ -1,8 +1,6 @@
 import asyncio
-from collections.abc import Callable, Iterator
 from pathlib import PurePosixPath
 from typing import NoReturn
-from urllib.parse import quote
 
 from fastapi import HTTPException, Query, Request, Response, status
 from fastapi.responses import StreamingResponse
@@ -13,12 +11,16 @@ from endpoints.responses.download_manifest import (
     DownloadManifestComponentSchema,
     DownloadManifestCreateRequest,
     DownloadManifestMemberSchema,
+)
+from endpoints.responses.download_manifest_delivery import (
+    DownloadManifestAttachmentSchema,
     DownloadManifestResponse,
 )
 from endpoints.responses.folder_download import (
     is_shared_download_eligible,
     is_shared_download_preparable,
 )
+from endpoints.roms.files import _mapped_http_error
 from exceptions.storage_exceptions import StorageResolutionError
 from handler.auth.constants import Scope
 from handler.auth.dependencies import assert_rom_visible
@@ -27,6 +29,12 @@ from handler.database import (
     db_download_transfer_handler,
     db_rom_handler,
     db_storage_handler,
+)
+from handler.download_manifest_delivery import (
+    lease_manifest_chunks,
+    manifest_attachment_disposition,
+    manifest_attachment_response,
+    manifest_standard_delivery_source_kind,
 )
 from handler.filesystem import fs_rom_handler
 from handler.filesystem.pc_scan_inventory import InventoryIncomplete
@@ -131,6 +139,10 @@ def _serialize(manifest: DownloadManifest) -> DownloadManifestResponse:
             )
             for member in members
         ],
+        standard_delivery=DownloadManifestAttachmentSchema(
+            download=f"/api/download-manifests/{manifest.id}/attachment",
+            source_kind=manifest_standard_delivery_source_kind(manifest),
+        ),
     )
 
 
@@ -194,40 +206,6 @@ def _transfer_range_bounds(value: str | None, size: int) -> tuple[int, int] | No
     return start, min(end, size - 1)
 
 
-def _attachment_disposition(destination: str) -> str:
-    filename = destination.rsplit("/", maxsplit=1)[-1]
-    if not filename or any(ord(character) < 32 for character in filename):
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Download manifest source is unavailable",
-        )
-    fallback = filename.encode("ascii", errors="ignore").decode("ascii") or "download"
-    fallback = fallback.replace("\\", "\\\\").replace('"', '\\"')
-    return (
-        f'attachment; filename="{fallback}"; '
-        f"filename*=UTF-8''{quote(filename, safe='')}"
-    )
-
-
-def _lease_chunks(
-    lease,
-    start: int,
-    length: int,
-    on_complete: Callable[[], None] | None = None,
-) -> Iterator[bytes]:
-    completed = False
-    try:
-        yield from lease.iter_chunks(start, length)
-        completed = True
-    finally:
-        lease.close()
-        if completed and on_complete is not None:
-            try:
-                on_complete()
-            except ValueError:
-                pass
-
-
 @protected_route(
     router.post,
     "/roms/{rom_id}/download-manifests",
@@ -282,6 +260,28 @@ async def get_download_manifest(
         _not_found()
     assert_rom_visible(request, manifest.rom, not_found_detail=_NOT_FOUND)
     return _serialize(_valid_or_error(manifest))
+
+
+@protected_route(
+    router.get,
+    "/download-manifests/{manifest_id}/attachment",
+    [Scope.ROMS_READ],
+    responses={status.HTTP_404_NOT_FOUND: {}},
+)
+async def get_download_manifest_attachment(
+    request: Request, manifest_id: str
+) -> Response:
+    """Deliver selected manifest members as one mapping-bound ZIP attachment."""
+    manifest = db_download_manifest_handler.get_manifest(manifest_id, request.user.id)
+    if manifest is None:
+        _not_found()
+    assert_rom_visible(request, manifest.rom, not_found_detail=_NOT_FOUND)
+    manifest = _valid_or_error(manifest)
+    return await manifest_attachment_response(
+        manifest,
+        db_download_manifest_handler,
+        _mapped_http_error,
+    )
 
 
 @protected_route(
@@ -374,7 +374,9 @@ async def get_download_manifest_member(
     headers = {
         "Accept-Ranges": "bytes",
         "Content-Length": str(content_length),
-        "Content-Disposition": _attachment_disposition(persisted_member.destination),
+        "Content-Disposition": manifest_attachment_disposition(
+            persisted_member.destination
+        ),
     }
     response_status = status.HTTP_200_OK
     if bounds is not None:
@@ -391,7 +393,7 @@ async def get_download_manifest_member(
             )
 
     return StreamingResponse(
-        _lease_chunks(lease, start, content_length, on_complete),
+        lease_manifest_chunks(lease, start, content_length, on_complete),
         status_code=response_status,
         media_type="application/octet-stream",
         headers=headers,
