@@ -338,7 +338,14 @@ export function useBrowserDownloadQueue() {
     return root;
   }
   async function start(manifest: DownloadManifestResponse) {
-    if (!manifest.standard_delivery) return false;
+    const [singleMember] = manifest.members;
+    const downloadTarget =
+      manifest.members.length === 1
+        ? singleMember?.download
+        : manifest.members.length > 1
+          ? manifest.standard_delivery?.download
+          : undefined;
+    if (!downloadTarget) return false;
     if (!canStart()) return false;
     starting.value = true;
     try {
@@ -348,10 +355,10 @@ export function useBrowserDownloadQueue() {
         status: "handed_to_browser" as const,
       }));
       // The manifest request crosses an async boundary, so Firefox no longer
-      // considers a synthetic anchor click user-activated. Navigating to the
-      // attachment lets the browser handle Content-Disposition consistently
-      // without a second downloader implementation.
-      window.location.assign(manifest.standard_delivery.download);
+      // considers a synthetic anchor click user-activated. Navigation keeps
+      // single-file downloads on their existing raw endpoint; only multiple
+      // members need the attachment ZIP to retain relative destinations.
+      window.location.assign(downloadTarget);
       return true;
     } finally {
       starting.value = false;

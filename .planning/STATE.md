@@ -26,6 +26,14 @@ progress:
 
 ## Latest quick task
 
+- 261128-rqh completed: restored direct authorized standard delivery for a
+  one-member manifest, so EXE/ISO/PKG downloads remain individual files.
+  Multiple selected members continue through the existing ZIP attachment for
+  relative-path preservation. Frontend typecheck and scoped Trunk passed; no
+  new test or suite ran. Local browser verification was attempted but not
+  claimed: Firefox is not installed for Playwright and the existing Chromium
+  run did not reach a confirmed local ZA login state.
+
 - 261128-r3k completed: repaired Gate07's deterministic locale baseline and
   frontend test-seam failures. The 18 ROM locales now contain translated,
   alphabetically sorted download-stage feedback and their approved ROM and
