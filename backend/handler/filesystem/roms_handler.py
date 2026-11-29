@@ -31,6 +31,8 @@ from utils.archives import (
 from utils.platform_slugs import resolve_filesystem_slug
 from utils.rate_limiter import ConcurrencyLimiter
 
+from . import download_manifest_transfer as _download_manifest_transfer
+from . import rom_category as _rom_category
 from .base_handler import (
     LANGUAGES_BY_SHORTCODE,
     LANGUAGES_NAME_KEYS,
@@ -41,9 +43,7 @@ from .base_handler import (
 from .catalog_scan_exclusions import filter_catalog_scan_candidates
 from .download_manifest_transfer import (
     DownloadManifestMemberEvidence,
-    DownloadManifestTransferLease,
     DownloadManifestTransferResult,
-    DownloadManifestTransferState,
     capture_download_manifest_member,
     light_revalidate_download_manifest_member,
     open_verified_download_manifest_member,
@@ -80,6 +80,17 @@ from .storage_policy import (
 )
 from .storage_resolver import resolve_directory
 
+# Preserve the import surface of this former single module.  These aliases keep
+# callers and monkeypatch seams on the facade while the implementation lives in
+# focused leaf modules.
+DownloadManifestTransferLease = (
+    _download_manifest_transfer.DownloadManifestTransferLease
+)
+DownloadManifestTransferState = (
+    _download_manifest_transfer.DownloadManifestTransferState
+)
+category_matches = _rom_category.category_matches
+
 if TYPE_CHECKING:
     from handler.storage.read_context import MappingReadContext
 
@@ -112,14 +123,6 @@ ARCHIVE_READERS = {
     ".7z": read_7z_archive_files,
     ".rar": read_rar_archive_files,
 }
-
-__all__ = (
-    "DownloadManifestMemberEvidence",
-    "DownloadManifestTransferLease",
-    "DownloadManifestTransferResult",
-    "DownloadManifestTransferState",
-    "FSRomsHandler",
-)
 
 _download_manifest_transfer_limiter = ConcurrencyLimiter(
     DOWNLOAD_MANIFEST_TRANSFER_MAX_CONCURRENCY
