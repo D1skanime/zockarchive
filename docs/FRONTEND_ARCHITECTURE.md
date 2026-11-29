@@ -197,6 +197,22 @@ Gallery views combine roms, platforms, galleryFilter, galleryView, URL/query com
 
 Views are route orchestrators. Feature components own tabs, dialogs, uploads, and emits. Reusable primitives are in frontend/src/v2/lib; shared UI is in frontend/src/v2/components/shared. AppLayout mounts AppNav, BackgroundArt, BottomNav, GlobalDialogs, SoundtrackMiniPlayer, optional DebugOverlay, and CrtOverlay.
 
+`ZAComboboxField` and `ZATable` remain their directories' only public primitive
+facades and continue to be exported through their existing local and `@v2/lib`
+barrels. `ZAComboboxField.vue` owns the public props and emit, native attribute
+forwarding, root DOM and ARIA, Floating UI placement, delayed blur, focus
+restoration, and document pointer lifecycle. Its local `useComboboxField`
+composable owns controlled chip and suggestion state, while the private input
+and suggestion components render focused fragments through typed callbacks.
+Those children use relative local imports and must not be imported by features.
+
+`ZATable.vue` keeps the generic public props, sort and row-click emits, named
+slots, DOM roles, template and scoped CSS. Its local `useZATable` composable
+owns derived grid and row values, sort emission, responsive presentation state,
+and the one-time entry-animation lifecycle. The composable is intentionally not
+exported from a barrel, so consumers retain the established table component
+contract without depending on its internal state implementation.
+
 The v2 Storybook catalog is German-only and keeps two complementary ways to
 find a component: the existing kind-first groups (`Grundelemente`,
 `Formulare`, `Struktur`, `Daten`, `Menüs`, `Overlays`, `Medien`, `Player`,

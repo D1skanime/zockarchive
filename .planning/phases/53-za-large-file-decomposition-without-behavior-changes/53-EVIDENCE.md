@@ -1,4 +1,36 @@
-# Phase 53 Plan 01: Archive Compatibility Baseline
+# Phase 53: Decomposition Evidence
+
+## Scope and verification boundary
+
+Phase 53 decomposes archive helpers, the filesystem ROM handler, and two v2
+primitives without changing their public contracts or product behavior. This
+record contains the baseline map from Plan 01 and the final static evidence from
+Plan 06. It is not runtime, browser, screenshot, Storybook, or test evidence.
+
+The job policy permits only the commands recorded below before human UAT. No
+test command, Vitest, Pytest, Storybook, browser, screenshot, Docker command,
+temporary runtime environment, or live service was created or run.
+
+## Final ownership map
+
+- `utils.archives` remains the compatibility facade and source of legacy
+  subprocess, timeout, logger, streaming, helper-name, and exception seams.
+  `archive_classification`, `archive_readers`, `archive_members`, and `chd`
+  are focused private implementation leaves.
+- `FSRomsHandler` remains the stable filesystem facade, singleton, typed export,
+  archive-reader injection point, storage-policy callback owner, and transfer
+  limiter seam. `rom_category`, `rom_scan`, `rom_scan_hashing`,
+  `download_manifest_transfer`, and `pc_rom_operations` are direct sibling
+  leaves, not alternate filesystem entry points.
+- `ZAComboboxField.vue` remains the public form primitive. Its local state
+  composable and input/suggestion fragments are private; the host owns Floating
+  UI, root DOM, ARIA, attribute forwarding, focus restoration, delayed blur and
+  document pointer lifecycle.
+- `ZATable.vue` remains the public generic table primitive. Its local composable
+  owns derived presentation state, sort emission and entry-animation lifecycle;
+  it is intentionally absent from public barrels.
+
+## Public facade and consumers
 
 ## Public facade and consumers
 
@@ -51,3 +83,51 @@ objects.
 
 No baseline tests were run. The job's pre-UAT ban permits only the plan's
 explicit scoped static check.
+
+## Permitted static command results
+
+| Command | Result | Notes |
+| --- | --- | --- |
+| `cd backend && trunk check utils/archives.py utils/archive_classification.py utils/archive_readers.py utils/archive_members.py utils/chd.py handler/filesystem/roms_handler.py handler/filesystem/rom_category.py handler/filesystem/rom_scan.py handler/filesystem/download_manifest_transfer.py handler/filesystem/pc_rom_operations.py` | Passed, `Checked 10 files`, `No issues` | Scoped backend check only. |
+| `cd frontend && npm run typecheck` | Passed, exit code 0 | Ran `vue-tsc --noEmit`; it emitted no diagnostics. |
+| `cd frontend && npm run build` | Passed, exit code 0, built in 15.28 s | Existing build warnings included CSS `:deep` syntax diagnostics, large chunks, and direct `eval` in vendored `vue3-pdf-app`; they did not fail the build and are outside this refactor's files. |
+| `wc -l` on all changed production modules | Passed, results below | Source-size inspection only. |
+
+## Size record
+
+The four original targets were 728, 1,302, 777, and 528 physical lines at
+baseline commit `488a33b3e`. The final facade modules are 157, 472, 472, and
+454 lines respectively. The focused leaves remain below the 500-line repository
+limit.
+
+| Module | Final lines |
+| --- | ---: |
+| `backend/utils/archives.py` | 157 |
+| `backend/utils/archive_classification.py` | 38 |
+| `backend/utils/archive_readers.py` | 155 |
+| `backend/utils/archive_members.py` | 383 |
+| `backend/utils/chd.py` | 48 |
+| `backend/handler/filesystem/roms_handler.py` | 472 |
+| `backend/handler/filesystem/rom_category.py` | 11 |
+| `backend/handler/filesystem/rom_scan.py` | 198 |
+| `backend/handler/filesystem/rom_scan_hashing.py` | 367 |
+| `backend/handler/filesystem/download_manifest_transfer.py` | 273 |
+| `backend/handler/filesystem/pc_rom_operations.py` | 176 |
+| `frontend/src/v2/lib/forms/ZAComboboxField/ZAComboboxField.vue` | 472 |
+| `frontend/src/v2/lib/forms/ZAComboboxField/useComboboxField.ts` | 111 |
+| `frontend/src/v2/lib/forms/ZAComboboxField/ZAComboboxFieldInput.vue` | 151 |
+| `frontend/src/v2/lib/forms/ZAComboboxField/ZAComboboxFieldSuggestions.vue` | 57 |
+| `frontend/src/v2/lib/data/ZATable/ZATable.vue` | 454 |
+| `frontend/src/v2/lib/data/ZATable/useZATable.ts` | 91 |
+
+## Unrun verification and remaining risks
+
+- No unit, integration, contract, regression, or Storybook test was run or
+  created. Existing tests and stories remain the relevant behavioral seams.
+- No browser, screenshot, gamepad, keyboard, theme, responsive, or live-service
+  verification was run. Those comparisons are explicitly human-owned in
+  `53-UAT.md`.
+- Static gates validate types, buildability, scoped linting and line sizes only.
+  They cannot prove preserved monkeypatch behavior, singleton identity,
+  async/context cleanup, archive streaming, storage-policy enforcement, or
+  visual and input parity.

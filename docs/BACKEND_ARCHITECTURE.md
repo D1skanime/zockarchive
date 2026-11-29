@@ -315,6 +315,30 @@ StorageRoot and PlatformStorageMapping in backend/models/storage.py model extern
 
 The mapping scan coordinator emits one immutable MappedScanCommand per active mapping, in mapping-id order. A catalog path resolves to exactly one owner, and the mixed scan excludes every mapped platform route plus persisted setup exclusions from legacy fallback. Consequently a physical direct Games folder is scanned at most once. The 0148 migration only removes a surviving historical platform-wide unique constraint after dialect inspection. It preserves rows and audit history on MariaDB, MySQL, and PostgreSQL, and its downgrade refuses to restore singular uniqueness while plural platform data exists. After completed setup, `GET /setup/folders/assignments` gives an authenticated administrator a bounded current-discovery projection of every direct-folder disposition, including a pending suggested or excluded state for a newly discovered child. A changed direct-child inventory never reopens setup for an enrolled administrator. `POST /setup/folders/assign` atomically writes the current complete set and deactivates only vanished direct mappings during that explicit save, preserving an audit trail and avoiding stale scan paths. An administrator may explicitly replace an active direct mapping with `excluded`; the transaction deactivates that mapping before creating the mutually exclusive exclusion, and a later explicit platform selection creates a new mapping. Changing one active platform directly to a different platform remains a conflict. It is not the unrelated config-file exclusion list. backend/handler/storage/read_context.py validates mapping revision and root health. backend/handler/filesystem/storage_policy.py permits only resolve/list/stat/read/scan/hash/stream/download on external roots; writes go to classified ZockArchive-owned roots.
 
+### Archive and filesystem implementation boundaries
+
+`utils.archives` is the compatibility facade for archive callers and legacy
+patch points. It re-exports the established archive exception, readers, member
+helpers and command bindings, then supplies its current subprocess, timeout,
+logger and streaming bindings to the command-backed leaf functions. The private
+leaves have one responsibility each: `archive_classification` detects archive
+formats, `archive_readers` reads native formats, `archive_members` enumerates
+and streams command-backed members, and `chd` parses CHD headers. Production
+callers therefore keep importing `utils.archives`; leaf modules do not become a
+second public archive API or capture independent command dependencies.
+
+`FSRomsHandler` in `handler/filesystem/roms_handler.py` remains the filesystem
+facade and singleton boundary. It owns the existing public methods, typed
+exports, archive-reader injection, storage-policy callbacks and transfer-limiter
+seams. `rom_category` contains pure category matching, while `rom_scan` and
+`rom_scan_hashing` perform scan discovery and archive-member hashing through
+facade-supplied dependencies. `download_manifest_transfer` owns immutable
+manifest evidence, verified source leases, revalidation and streaming cleanup.
+`pc_rom_operations` owns PC source validation, inventory and component work
+through authorized callbacks. These leaves import sibling modules directly and
+must not import the filesystem package initializer or bypass mapping revision,
+read-only storage policy, safe relative paths, or catalog authorization.
+
 Archive member enumeration uses a no-output interval per extractor, not a total
 byte-processing budget. A continuously streaming large 7z or RAR may therefore
 finish, while a stalled extractor fails closed. The affected ROM retains a raw
