@@ -32,8 +32,6 @@ temporary runtime environment, or live service was created or run.
 
 ## Public facade and consumers
 
-## Public facade and consumers
-
 `backend/utils/archives.py` is the compatibility entry point for archive
 classification, native readers, command-backed member enumeration and CHD
 helpers. Its production consumers are:
@@ -89,14 +87,14 @@ explicit scoped static check.
 | Command | Result | Notes |
 | --- | --- | --- |
 | `cd backend && trunk check utils/archives.py utils/archive_classification.py utils/archive_readers.py utils/archive_members.py utils/chd.py handler/filesystem/roms_handler.py handler/filesystem/rom_category.py handler/filesystem/rom_scan.py handler/filesystem/download_manifest_transfer.py handler/filesystem/pc_rom_operations.py` | Passed, `Checked 10 files`, `No issues` | Scoped backend check only. |
-| `cd frontend && npm run typecheck` | Passed, exit code 0 | Ran `vue-tsc --noEmit`; it emitted no diagnostics. |
-| `cd frontend && npm run build` | Passed, exit code 0, built in 15.28 s | Existing build warnings included CSS `:deep` syntax diagnostics, large chunks, and direct `eval` in vendored `vue3-pdf-app`; they did not fail the build and are outside this refactor's files. |
+| `cd frontend && npm run typecheck` | Passed, exit code 0 | Re-run after `3f7baf951`; `vue-tsc --noEmit` emitted no diagnostics. |
+| `cd frontend && npm run build` | Passed, exit code 0, built in 8.77 s | Re-run after `3f7baf951`; existing warnings included CSS `:deep` syntax diagnostics, large chunks, and direct `eval` in vendored `vue3-pdf-app`; they did not fail the build and are outside this refactor's files. |
 | `wc -l` on all changed production modules | Passed, results below | Source-size inspection only. |
 
 ## Size record
 
 The four original targets were 728, 1,302, 777, and 528 physical lines at
-baseline commit `488a33b3e`. The final facade modules are 157, 472, 472, and
+baseline commit `488a33b3e`. The final facade modules are 157, 475, 472, and
 454 lines respectively. The focused leaves remain below the 500-line repository
 limit.
 
@@ -107,7 +105,7 @@ limit.
 | `backend/utils/archive_readers.py` | 155 |
 | `backend/utils/archive_members.py` | 383 |
 | `backend/utils/chd.py` | 48 |
-| `backend/handler/filesystem/roms_handler.py` | 472 |
+| `backend/handler/filesystem/roms_handler.py` | 475 |
 | `backend/handler/filesystem/rom_category.py` | 11 |
 | `backend/handler/filesystem/rom_scan.py` | 198 |
 | `backend/handler/filesystem/rom_scan_hashing.py` | 367 |
@@ -115,7 +113,7 @@ limit.
 | `backend/handler/filesystem/pc_rom_operations.py` | 176 |
 | `frontend/src/v2/lib/forms/ZAComboboxField/ZAComboboxField.vue` | 472 |
 | `frontend/src/v2/lib/forms/ZAComboboxField/useComboboxField.ts` | 111 |
-| `frontend/src/v2/lib/forms/ZAComboboxField/ZAComboboxFieldInput.vue` | 151 |
+| `frontend/src/v2/lib/forms/ZAComboboxField/ZAComboboxFieldInput.vue` | 157 |
 | `frontend/src/v2/lib/forms/ZAComboboxField/ZAComboboxFieldSuggestions.vue` | 57 |
 | `frontend/src/v2/lib/data/ZATable/ZATable.vue` | 454 |
 | `frontend/src/v2/lib/data/ZATable/useZATable.ts` | 91 |
