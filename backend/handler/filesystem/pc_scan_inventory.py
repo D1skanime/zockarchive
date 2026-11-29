@@ -29,6 +29,8 @@ from handler.filesystem.storage_policy import StorageOperation
 from handler.scan_inventory_contracts import InventoryEntry, InventoryEvidence
 from models.rom import RomComponentKind
 
+from .rom_category import category_matches
+
 MAX_ENTRIES = 20_000
 MAX_DEPTH = 64
 DEADLINE_SECONDS = 2.0
@@ -203,7 +205,6 @@ class ComponentInventory:
 
 
 def classify_components(evidence: InventoryEvidence) -> tuple[ComponentInventory, ...]:
-    from handler.filesystem.roms_handler import category_matches
     from models.rom import RomFileCategory
 
     if not evidence.complete:
