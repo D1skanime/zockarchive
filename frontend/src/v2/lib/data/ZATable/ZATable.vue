@@ -24,16 +24,11 @@
 // Sort emits the new (key, dir) — toggling direction on the active
 // column or starting at "asc" on a new column. The store/composable
 // owns the actual sort state; ZATable is pure UI.
-import { computed, onBeforeUnmount, ref, watch } from "vue";
 import ZABtn from "../../primitives/ZABtn/ZABtn.vue";
 import ZAIcon from "../../primitives/ZAIcon/ZAIcon.vue";
 import ZASkeletonBlock from "../../primitives/ZASkeletonBlock/ZASkeletonBlock.vue";
-import type {
-  ZATableColumn,
-  ZATableProps,
-  ZATableSortDir,
-  ZATableSortPayload,
-} from "./types";
+import type { ZATableProps, ZATableSortPayload } from "./types";
+import { useZATable } from "./useZATable";
 
 defineOptions({ inheritAttrs: false });
 const props = withDefaults(defineProps<ZATableProps<T>>(), {
@@ -52,86 +47,17 @@ const emit = defineEmits<{
   (e: "update:sort", payload: ZATableSortPayload): void;
   (e: "row:click", row: T): void;
 }>();
-const gridTemplate = computed(() =>
-  props.columns.map((c) => c.width ?? "minmax(0, 1fr)").join(" "),
-);
-const gridStyle = computed(() => ({ gridTemplateColumns: gridTemplate.value }));
-
-// Optional horizontal-scroll floor. Without it columns shrink + ellipsis
-// to fit (current behaviour). With it, header + body keep this min-width
-// and the table scrolls horizontally below it — useful for many-column
-// tables on narrow / mobile viewports. Set e.g. `min-width="640px"`.
-const resolvedMinWidth = computed<string | undefined>(() => {
-  const w = props.minWidth;
-  if (w === undefined || w === null || w === "") return undefined;
-  return typeof w === "number" ? `${w}px` : w;
-});
-const scrollStyle = computed(() =>
-  resolvedMinWidth.value
-    ? { "--r-table-min-w": resolvedMinWidth.value }
-    : undefined,
-);
-
-// On phones a multi-column grid squashes every cell to an ellipsis. When no
-// horizontal-scroll floor is set, each row instead reflows into a stacked
-// card on `xs` (the column label becomes a per-cell caption — see <style>).
-// Setting `minWidth` opts back into the scrollable table for genuinely
-// tabular data (e.g. log lines) where the card treatment would hurt.
-const mobileStack = computed(() => resolvedMinWidth.value === undefined);
-
-function rowKey(row: T, idx: number): string | number {
-  const key = props.itemKey;
-  if (typeof key === "function") return key(row);
-  const v = (row as Record<string, unknown>)[key];
-  return (v as string | number | undefined) ?? idx;
-}
-
-function rowClassFor(row: T): string | undefined {
-  const c = props.rowClass;
-  return typeof c === "function" ? c(row) : c;
-}
-
-// Default cell renderer. Kept in the script (rather than inline in the
-// template) so the generic cast doesn't put `<...>` angle brackets inside
-// a mustache, which the HTML/Prettier parser misreads as tags.
-function cellValue(row: T, key: string): unknown {
-  return (row as Record<string, unknown>)[key] ?? "";
-}
-
-function handleSort(col: ZATableColumn) {
-  if (!col.sortable) return;
-  // Toggle direction when re-clicking the active column; new column
-  // starts at ascending (mirrors VDataTable behaviour).
-  const nextDir: ZATableSortDir =
-    props.sortKey === col.key && props.sortDir === "asc" ? "desc" : "asc";
-  emit("update:sort", { key: col.key, dir: nextDir });
-}
-
-const rowStyle = computed(() =>
-  props.rowHeight ? { height: props.rowHeight } : undefined,
-);
-
-// Entrance animation plays once: rows fade + rise in on first paint. After
-// it finishes we drop the `--enter` class so re-sorting (which moves — i.e.
-// re-inserts — the keyed DOM nodes, restarting CSS animations) doesn't
-// replay it. New rows added later simply appear without the flourish.
-const hasEntered = ref(false);
-let enterTimer: ReturnType<typeof setTimeout> | undefined;
-watch(
-  () => !props.loading && props.items.length > 0,
-  (showing) => {
-    if (showing && !hasEntered.value && enterTimer === undefined) {
-      // animation (≈320ms) + max stagger (12 × 24ms) with headroom.
-      enterTimer = setTimeout(() => {
-        hasEntered.value = true;
-      }, 700);
-    }
-  },
-  { immediate: true },
-);
-onBeforeUnmount(() => {
-  if (enterTimer !== undefined) clearTimeout(enterTimer);
-});
+const {
+  cellValue,
+  gridStyle,
+  handleSort,
+  hasEntered,
+  mobileStack,
+  rowClassFor,
+  rowKey,
+  rowStyle,
+  scrollStyle,
+} = useZATable(props, emit);
 </script>
 
 <template>
