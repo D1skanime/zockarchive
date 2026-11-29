@@ -1,9 +1,19 @@
 <script setup lang="ts">
+import type { ComponentPublicInstance } from "vue";
 import ZABtn from "../../primitives/ZABtn/ZABtn.vue";
 import ZATag from "../../primitives/ZATag/ZATag.vue";
 
 defineOptions({ inheritAttrs: false });
-defineProps<{
+defineEmits<{
+  (event: "focus"): void;
+  (event: "blur"): void;
+  (event: "input", value: Event): void;
+  (event: "keydown", value: KeyboardEvent): void;
+  (event: "remove", index: number): void;
+  (event: "clear"): void;
+}>();
+
+const props = defineProps<{
   chips: string[];
   query: string;
   inputId: string;
@@ -13,14 +23,10 @@ defineProps<{
   showClear: boolean;
   inputRef: (element: HTMLInputElement | null) => void;
 }>();
-defineEmits<{
-  (event: "focus"): void;
-  (event: "blur"): void;
-  (event: "input", value: Event): void;
-  (event: "keydown", value: KeyboardEvent): void;
-  (event: "remove", index: number): void;
-  (event: "clear"): void;
-}>();
+
+const bindInputRef = (element: Element | ComponentPublicInstance | null) => {
+  props.inputRef(element instanceof HTMLInputElement ? element : null);
+};
 </script>
 
 <template>
@@ -48,7 +54,7 @@ defineEmits<{
     </ZATag>
     <input
       :id="inputId"
-      :ref="inputRef"
+      :ref="bindInputRef"
       v-bind="$attrs"
       type="text"
       class="r-combobox-field__input"
