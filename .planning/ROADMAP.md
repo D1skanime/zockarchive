@@ -1387,3 +1387,26 @@ Plans:
 - [x] 52-06-PLAN.md — Preserve manual-match selections during one safe stale-version retry.
 - [x] 52-07-PLAN.md — Deliver standard folder selections as authorized path-preserving ZIPs.
 - [x] 52-08-PLAN.md — Wire browser delivery, branded placeholders, architecture notes, and UAT evidence.
+
+### Phase 53: ZA: Large-file decomposition without behavior changes
+
+**Goal:** Decompose the four named oversized production modules along coherent
+responsibility boundaries without changing behavior, public contracts, storage
+policy, or v2 presentation.
+**Requirements**: DEC-53-01, DEC-53-02, DEC-53-03, DEC-53-04, DEC-53-05, DOC-53-01, VERIFY-53-01
+**Depends on:** Phase 52
+**Plans:** 7 plans in 4 waves
+
+Plans:
+- [x] `53-01-PLAN.md` - Archive compatibility facade and format-specific helpers.
+- [x] `53-02-PLAN.md` - ROM scan/category boundary without import cycles.
+- [x] `53-03-PLAN.md` - ROM manifest and PC-source operation boundary.
+- [x] `53-04-PLAN.md` - Private ZAComboboxField state and presentation split.
+- [x] `53-05-PLAN.md` - Typed ZATable state composable split.
+- [x] `53-06-PLAN.md` - Architecture documentation and permitted static gates.
+- [x] `53-07-PLAN.md` - Independent final review, remediation and re-review gate.
+
+**Wave 1:** 53-01, 53-02, 53-04, 53-05
+**Wave 2:** 53-03
+**Wave 3:** 53-06
+**Wave 4:** 53-07

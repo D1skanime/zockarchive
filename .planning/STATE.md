@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
 status: executing
-stopped_at: Completed 52-08-PLAN.md
-last_updated: "2026-11-27T13:39:22.341Z"
-last_activity: "2026-11-27 - Completed quick task 261127-jki: repaired Phase 52 review findings without tests"
+stopped_at: Phase 53 technically complete; human UAT required before acceptance
+last_updated: "2026-11-29T10:00:00Z"
+last_activity: "2026-11-29 - Phase 53 implemented, statically verified, and independently re-reviewed; human UAT pending."
 progress:
-  total_phases: 52
+  total_phases: 53
   completed_phases: 42
-  total_plans: 363
-  completed_plans: 332
+  total_plans: 370
+  completed_plans: 339
   percent: 81
 ---
 
@@ -20,6 +20,7 @@ progress:
 
 ### Roadmap Evolution
 
+- Phase 53 added: ZA large-file decomposition without behavior changes (job 261129-008b).
 - Phase 52 added: ZA scan UX, serial-aware matching, clean catalog reimport, manual-match conflict recovery, standard Firefox folder downloads, and branded placeholders.
 - Phase 50 added: ZA: Gemeinsame PC-Dateiauswahl für große Spiele korrekt wiederverwenden.
 - Phase 51 added: ZA: Medien bei bestehender Zuordnung nachladen und bewusste Löschungen erhalten.
@@ -1287,6 +1288,7 @@ Recent decisions affecting current work:
 | 261128-gate-lint | Repair Phase 52 Quality Gate lint findings | 2026-11-28 | this commit | [Phase 52 lint repair](./quick/261128-gate-lint/) |
 | 261127-k59 | Restore Phase 52 changed-file line baselines through coherent extractions | 2026-11-27 | bf2a097e7, c60cc8b8d, 67c4ec75f, 927e397cd, e24aca324, a6a4bb62f, 9c6eddf78 | [Phase 52 line-limit correction](./quick/261127-k59-quality-gate-phase-52-zuw-chse-aus-bergr/) |
 | 261127-jki | Repair Phase 52 code review findings without tests | 2026-11-27 | 4285856bc, 0c33e36ea, 809bb3ce1 | [Phase 52 review repairs](./quick/261127-jki-phase-52-code-review-befunde-ohne-tests-/) |
+| 261129-dst | Restore ROM handler facade compatibility after Phase 53 review | 2026-11-29 | 7cf3ff987 | [Phase 53 review repair](./quick/261129-dst-review-fund-r-ckw-rtskompatibilit-t-der-/) |
 | 261127-ers | Repair regression test seams after match extraction | 2026-11-27 | 27dcd2ddd | [match-extraction regression repair](./quick/261127-ers-za-regressionstests-nach-match-extraktio/) |
 | 261127-bzz | Add post-UAT direct provider-media regression tests | 2026-11-27 | f662c5ab0 | [post-UAT provider-media tests](./quick/261127-bzz-za-post-uat-tests-fuer-medien-teilerfolg/) |
 | 261126-wi0 | Restore provider-media follow-up line-limit baseline | 2026-11-26 | b809d51d2, 553824470 | [provider-media line-limit decomposition](./quick/261126-wi0-za-quality-gate-zeilenlimit-mediennachla/) |
