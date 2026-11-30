@@ -506,6 +506,20 @@ a successful commit. Response schemas stay in
 `endpoints/responses/pc_component_media.py`; generic ROM handlers keep their
 existing parent-media and provider behavior.
 
+`DBRomsHandler` in `handler/database/roms_handler.py` composes its behavior
+from mixins rather than being one monolith: `ParentCoverMutationMixin`
+(cover selection), `PcComponentMediaMutationMixin` (component-scoped media)
+and `RomMediaMutationMixin` in `handler/database/roms_media.py` (ROM-level
+owned media, background-audio selection, placements, and the owned-media
+cleanup intent lifecycle). `_get_locked_owned_media_rom` and
+`_get_locked_local_background_audio_rom` stay defined directly on
+`DBRomsHandler` itself rather than in a mixin, because a class's own method
+always wins Python's MRO lookup over any mixin; the mixins that call them
+declare matching `raise NotImplementedError` stubs purely so their own
+methods type-check `self`. The remaining catalog-query/filter and PC
+component CRUD responsibilities are a documented follow-on extraction (see
+`.planning/phases/54-za-uat-expanded-large-production-module-decomposition/`).
+
 ### Background work, WebSockets and deployment
 
 RQ tasks are defined under backend/tasks/ and initialized by backend/startup.py, including scans, cleanup, provider updates, media cleanup, save-hash backfill and sync push/pull. /ws uses Socket.IO with Redis coordination for scan, activity, sync and admin log events; /netplay provides room, WebRTC and input relay events.
