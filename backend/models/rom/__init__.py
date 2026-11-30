@@ -6,14 +6,17 @@ definition, so mapper registration and class identity remain stable.
 
 The `from ._x import *` statements below are alphabetised by the formatter,
 not by dependency order. That is safe because the one real (non
-type-checking) cross-submodule dependency, `_aggregate` needing `_file` and
-`_shared` for `has_soundtrack`/`multi_file`/the incarnation-token wiring,
-and `_metadata` needing `_aggregate` for `METADATA_SOURCE_COLUMNS`, is
-expressed as a direct `from models.rom._x import Y` import inside that
-submodule, which loads `_x` immediately regardless of where this file's own
-wildcard import for `_x` happens to sit. Every other cross-class reference
-resolves through the SQLAlchemy declarative registry by name, the same way
-`Rom` already relates to `Save`/`Screenshot`/`State` in their own modules.
+type-checking) cross-submodule dependency, `_aggregate` needing
+`_aggregate_properties`/`_file`/`_shared` for `Rom`'s mixin, `has_soundtrack`,
+`multi_file` and the incarnation-token wiring, and `_metadata` needing
+`_aggregate` for `METADATA_SOURCE_COLUMNS`, is expressed as a direct
+`from models.rom._x import Y` import inside that submodule, which loads `_x`
+immediately regardless of where this file's own wildcard import for `_x`
+happens to sit. Every other cross-class reference resolves through the
+SQLAlchemy declarative registry by name, the same way `Rom` already relates
+to `Save`/`Screenshot`/`State` in their own modules. `_aggregate_properties`
+holds `Rom`'s derived properties/validators/`__repr__` (not a public ROM
+model), so it has no wildcard import of its own here.
 """
 
 import sys
@@ -24,6 +27,7 @@ _SUBMODULES = (
     "_component",
     "_owned_media",
     "_social",
+    "_aggregate_properties",
     "_aggregate",
     "_metadata",
 )

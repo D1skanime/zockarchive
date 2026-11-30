@@ -50,9 +50,17 @@ from handler.database.pc_component_media_mutations import (
     PcComponentMediaMutationMixin,
 )
 from handler.database.roms_components import RomComponentMutationMixin
-from handler.database.roms_media import (
+from handler.database.roms_components_media import RomComponentMediaMutationMixin
+from handler.database.roms_components_notes import RomComponentNoteMutationMixin
+from handler.database.roms_components_provider_media import (
+    RomComponentProviderMediaMixin,
+)
+from handler.database.roms_media import RomMediaMutationMixin
+from handler.database.roms_media_cleanup import RomMediaCleanupMixin
+from handler.database.roms_media_placements import RomMediaPlacementMixin
+from handler.database.roms_media_steam import (
     ReconciledSteamOwnedMediaInventory,
-    RomMediaMutationMixin,
+    RomMediaSteamMixin,
     SteamOwnedMediaInventoryItem,
 )
 from handler.database.za_roms_loading import with_details, with_simple_details
@@ -73,6 +81,7 @@ from models.rom import (
     RomComponentLocalMediaRole,
     RomComponentManifestMember,
     RomComponentMetadata,
+    RomComponentOwnedMedia,
     RomFacets,
     RomFile,
     RomFileCategory,
@@ -358,7 +367,13 @@ class DBRomsHandler(
     ParentCoverMutationMixin,
     PcComponentMediaMutationMixin,
     RomMediaMutationMixin,
+    RomMediaPlacementMixin,
+    RomMediaSteamMixin,
+    RomMediaCleanupMixin,
     RomComponentMutationMixin,
+    RomComponentMediaMutationMixin,
+    RomComponentProviderMediaMixin,
+    RomComponentNoteMutationMixin,
     DBBaseHandler,
 ):
     @staticmethod
@@ -396,6 +411,42 @@ class DBRomsHandler(
             )
             .where(Rom.id == rom_id, Rom.updated_at == expected_updated_at)
             .with_for_update(of=Rom)
+        )
+
+    def _get_pc_dlc_component(
+        self,
+        session: Session,
+        rom_id: int,
+        component_id: int,
+        expected_updated_at: datetime | None = None,
+        *,
+        with_owned_media: bool = False,
+        with_notes: bool = False,
+    ) -> RomComponent | None:
+        """Shared by the PC component media/notes mixins below.
+
+        Defined directly on the concrete handler for the same MRO reason as
+        `_get_locked_owned_media_rom` above: a method on the concrete class
+        always wins over any mixin's stub, regardless of mixin order.
+        """
+        options = []
+        if with_owned_media:
+            options.append(
+                selectinload(RomComponent.owned_media).selectinload(
+                    RomComponentOwnedMedia.placements
+                )
+            )
+        if with_notes:
+            options.append(selectinload(RomComponent.notes))
+        predicates = [
+            RomComponent.id == component_id,
+            RomComponent.rom_id == rom_id,
+            RomComponent.kind.in_((RomComponentKind.DLC, RomComponentKind.EXTRA)),
+        ]
+        if expected_updated_at is not None:
+            predicates.append(RomComponent.updated_at == expected_updated_at)
+        return session.scalar(
+            select(RomComponent).options(*options).where(and_(*predicates))
         )
 
     @begin_session

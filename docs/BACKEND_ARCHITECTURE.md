@@ -32,7 +32,7 @@ The backend owns catalog state and API shapes. The Vue frontend never accesses t
 
 ## Pattern Overview
 
-**Overall:** Layered service architecture with a shared ROM aggregate and explicit storage capabilities. `models.rom` is a compatibility package: the `Rom`/`RomFile`/`RomComponent`/`RomOwnedMedia`/... ORM classes are split by responsibility into private submodules (`_shared`, `_file`, `_component`, `_owned_media`, `_social`, `_aggregate`, `_metadata`), each imported once via `models/rom/__init__.py` so every class keeps one definition and a stable import path. Cross-family relationships (e.g. `Rom.components`, `RomFile.rom`) resolve through the shared SQLAlchemy declarative registry by class name instead of eager imports, the same mechanism already used between `Rom` and `Save`/`Screenshot`/`State` in `models/assets.py`. Only `_aggregate` (needs `RomFile` eagerly for `has_soundtrack`/`multi_file`/incarnation-token wiring) and `_metadata` (needs `Rom` eagerly to build `METADATA_SOURCE_COLUMNS`) import another submodule directly; the package `__init__.py` loads them in that dependency order, with a `__getattr__` fallback kept for resilience to import-order changes.
+**Overall:** Layered service architecture with a shared ROM aggregate and explicit storage capabilities. `models.rom` is a compatibility package: the `Rom`/`RomFile`/`RomComponent`/`RomOwnedMedia`/... ORM classes are split by responsibility into private submodules (`_shared`, `_file`, `_component`, `_owned_media`, `_social`, `_aggregate` plus `_aggregate_properties`, `_metadata`), each imported once via `models/rom/__init__.py` so every class keeps one definition and a stable import path. `_aggregate_properties.RomPropertiesMixin` holds `Rom`'s derived properties/validators (not a mapped class itself); `_aggregate.Rom(RomPropertiesMixin, BaseModel)` keeps the columns/relationships. Cross-family relationships (e.g. `Rom.components`, `RomFile.rom`) resolve through the shared SQLAlchemy declarative registry by class name instead of eager imports, the same mechanism already used between `Rom` and `Save`/`Screenshot`/`State` in `models/assets.py`. Only `_aggregate` (needs `RomFile` and `RomPropertiesMixin` eagerly for `has_soundtrack`/`multi_file`/incarnation-token wiring) and `_metadata` (needs `Rom` eagerly to build `METADATA_SOURCE_COLUMNS`) import another submodule directly; the package `__init__.py` loads them in that dependency order, with a `__getattr__` fallback kept for resilience to import-order changes.
 
 **Key Characteristics:**
 
@@ -509,20 +509,32 @@ existing parent-media and provider behavior.
 `DBRomsHandler` in `handler/database/roms_handler.py` composes its behavior
 from mixins rather than being one monolith: `ParentCoverMutationMixin`
 (cover selection), `PcComponentMediaMutationMixin` (legacy component-scoped
-media helpers), `RomMediaMutationMixin` in `handler/database/roms_media.py`
-(ROM-level owned media, background-audio selection, placements, and the
-owned-media cleanup intent lifecycle) and `RomComponentMutationMixin` in
-`handler/database/roms_components.py` (PC component metadata-candidate
-application, locally-reviewed and provider-sourced component media
-including scan-time dedup reconciliation, and component notes).
-`_get_locked_owned_media_rom` and `_get_locked_local_background_audio_rom`
-stay defined directly on `DBRomsHandler` itself rather than in a mixin,
-because a class's own method always wins Python's MRO lookup over any
-mixin; the mixins that call them declare matching
-`raise NotImplementedError` stubs purely so their own methods type-check
-`self`. The remaining catalog-query/filter responsibility (ROM listing,
-search, sorting and the filter-values cache) is a documented follow-on
-extraction (see
+media helpers), and two mixin groups split further to stay under the
+project's file-size gate:
+
+- ROM-level owned media: `RomMediaMutationMixin` in `roms_media.py` (ROM
+  owned-media upload/provider reconciliation, background-audio selection),
+  `RomMediaPlacementMixin` in `roms_media_placements.py` (gallery-surface
+  placement/deletion), `RomMediaSteamMixin` in `roms_media_steam.py`
+  (Steam scan-time inventory reconciliation), `RomMediaCleanupMixin` in
+  `roms_media_cleanup.py` (locked reference reads and the owned-media
+  cleanup intent lifecycle).
+- PC component mutation: `RomComponentMutationMixin` in
+  `roms_components.py` (metadata-candidate application, locally-reviewed
+  media, component lookup), `RomComponentMediaMutationMixin` in
+  `roms_components_media.py` (owned-media CRUD), `RomComponentProvider
+MediaMixin` in `roms_components_provider_media.py` (provider import and
+  scan-time dedup reconciliation), `RomComponentNoteMutationMixin` in
+  `roms_components_notes.py` (component notes).
+
+`_get_locked_owned_media_rom`, `_get_locked_local_background_audio_rom` and
+`_get_pc_dlc_component` stay defined directly on `DBRomsHandler` itself
+rather than in any mixin, because a class's own method always wins
+Python's MRO lookup over any mixin; the mixins that call them declare
+matching `raise NotImplementedError` stubs purely so their own methods
+type-check `self`. The remaining catalog-query/filter responsibility (ROM
+listing, search, sorting and the filter-values cache) is a documented
+follow-on extraction (see
 `.planning/phases/54-za-uat-expanded-large-production-module-decomposition/`).
 
 ### Background work, WebSockets and deployment
