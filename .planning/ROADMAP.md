@@ -1413,12 +1413,16 @@ Plans:
 
 ### Phase 54: ZA: UAT-expanded large production module decomposition
 
-**Goal:** Preserve the completed ROM model, loading-policy, TGDB and Hasheous decompositions and record the remaining large-file work as a follow-on.
+**Goal:** Decompose the 20-file expanded UAT inventory by coherent responsibility without changing behavior; record any remaining work as a follow-on.
 **Requirements**: REFAC-54
 **Depends on:** Phase 53
-**Plans:** 3 completed implementation cuts; follow-on inventory recorded in Phase 54 verification.
+**Plans:** 54-01 (ROM model package fully split; roms_handler.py 2/3 mixin extractions done), 54-03 (TGDB/Hasheous) complete. 54-02, 54-04, 54-05, 54-06, and the remaining roms_handler.py/scan_handler.py extractions are follow-on work, recorded in Phase 54 verification.
 
 Plans:
-- [x] `54-01-PLAN.md` - ROM aggregate facade and eager-loading policy.
+- [x] `54-01-PLAN.md` - ROM aggregate package split (Task 3, done for real this pass) and two of three `roms_handler.py` mixin extractions (`roms_media.py`, `roms_components.py`; Task 1). Catalog-query extraction (Task 1 remainder) and scan_handler.py (Task 2) are not done.
 - [x] `54-03-PLAN.md` - TGDB and Hasheous platform-data extraction.
-- [ ] Follow-on: remaining expanded UAT inventory, explicitly deferred by 30 November 2026 decision.
+- [ ] `54-02-PLAN.md` - IGDB adapter decomposition. Not started.
+- [ ] `54-04-PLAN.md` - IGDB/MobyGames/ScreenScraper handlers and ConfigManager. Not started.
+- [ ] `54-05-PLAN.md` - ROM API router and response schema. Not started.
+- [ ] `54-06-PLAN.md` - Storage/feeds/legacy-migration handler. Not started.
+- [ ] Follow-on: roms_handler.py catalog-query/filter extraction (~1200 of 3231 remaining lines), scan_handler.py, and the four frontend files from the expanded UAT inventory (no plan authored yet).
