@@ -508,16 +508,21 @@ existing parent-media and provider behavior.
 
 `DBRomsHandler` in `handler/database/roms_handler.py` composes its behavior
 from mixins rather than being one monolith: `ParentCoverMutationMixin`
-(cover selection), `PcComponentMediaMutationMixin` (component-scoped media)
-and `RomMediaMutationMixin` in `handler/database/roms_media.py` (ROM-level
-owned media, background-audio selection, placements, and the owned-media
-cleanup intent lifecycle). `_get_locked_owned_media_rom` and
-`_get_locked_local_background_audio_rom` stay defined directly on
-`DBRomsHandler` itself rather than in a mixin, because a class's own method
-always wins Python's MRO lookup over any mixin; the mixins that call them
-declare matching `raise NotImplementedError` stubs purely so their own
-methods type-check `self`. The remaining catalog-query/filter and PC
-component CRUD responsibilities are a documented follow-on extraction (see
+(cover selection), `PcComponentMediaMutationMixin` (legacy component-scoped
+media helpers), `RomMediaMutationMixin` in `handler/database/roms_media.py`
+(ROM-level owned media, background-audio selection, placements, and the
+owned-media cleanup intent lifecycle) and `RomComponentMutationMixin` in
+`handler/database/roms_components.py` (PC component metadata-candidate
+application, locally-reviewed and provider-sourced component media
+including scan-time dedup reconciliation, and component notes).
+`_get_locked_owned_media_rom` and `_get_locked_local_background_audio_rom`
+stay defined directly on `DBRomsHandler` itself rather than in a mixin,
+because a class's own method always wins Python's MRO lookup over any
+mixin; the mixins that call them declare matching
+`raise NotImplementedError` stubs purely so their own methods type-check
+`self`. The remaining catalog-query/filter responsibility (ROM listing,
+search, sorting and the filter-values cache) is a documented follow-on
+extraction (see
 `.planning/phases/54-za-uat-expanded-large-production-module-decomposition/`).
 
 ### Background work, WebSockets and deployment
