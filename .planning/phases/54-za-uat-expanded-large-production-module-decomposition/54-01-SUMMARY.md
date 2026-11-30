@@ -62,6 +62,41 @@ status: partial
 - No browser/UAT check was run (out of scope for this agent per the
   human's 30.11.2026 instruction).
 
+## Decomposition size review
+
+An independent review pass flagged that three new/touched files exceed the
+500-line review threshold and that `roms_handler.py` itself is still far
+over the 1000-line hard cap. Per CLAUDE.md's decomposition policy, each is
+addressed explicitly rather than left silent:
+
+- `models/rom/_aggregate.py` (616 lines): the `Rom` class itself plus its
+  incarnation-token event listeners and `multi_file`/`top_level_file_count`
+  column-property wiring. This is one coherent SQLAlchemy mapped class with
+  ~25 columns, ~15 relationships and ~20 properties/validators; splitting a
+  single class's own body across files is not a safe or real decomposition
+  (CLAUDE.md explicitly disallows splitting purely to satisfy a line count).
+  No further extraction boundary exists here beyond what Task 3 already
+  did (pulling every other ROM-family class into its own module).
+- `handler/database/roms_media.py` (777 lines) and
+  `handler/database/roms_components.py` (792 lines): each is one coherent
+  mixin responsibility (ROM-level owned media/background-audio mutation;
+  PC component metadata/media/notes mutation) matching the project's
+  established mixin-per-responsibility pattern (`ParentCoverMutationMixin`
+  at 162 lines, `PcComponentMediaMutationMixin` at 270 lines are smaller
+  instances of the same pattern, just narrower in scope). A further split
+  within either file would mean dividing a single mutation domain's CRUD
+  operations across multiple files for no coherence reason, which the size
+  policy also disallows. If either grows further, the natural follow-up
+  boundary is to split the Steam-inventory-reconciliation method pair out
+  of `roms_media.py` and the provider-media-dedup reconciliation out of
+  `roms_components.py`, since those are the largest single methods in each
+  file; neither needed splitting now to meet a coherent responsibility
+  boundary.
+- `handler/database/roms_handler.py` (3231 lines, down from 4700): the
+  follow-on boundary is already identified below (the catalog query/filter
+  surface, ~1200 lines) and in `54-VERIFICATION.md`. Not extracted in this
+  pass; tracked as explicit follow-on work, not a silent gap.
+
 ## Remaining work (follow-on, not claimed complete)
 
 - `roms_handler.py` is still 3231 lines. The remaining coherent extraction
