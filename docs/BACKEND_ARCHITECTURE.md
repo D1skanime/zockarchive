@@ -32,7 +32,7 @@ The backend owns catalog state and API shapes. The Vue frontend never accesses t
 
 ## Pattern Overview
 
-**Overall:** Layered service architecture with a shared ROM aggregate and explicit storage capabilities. `models.rom` is a compatibility package; ORM classes are defined once in `models.rom.za_models`, while the facade preserves existing imports and circular mapper lookups.
+**Overall:** Layered service architecture with a shared ROM aggregate and explicit storage capabilities. `models.rom` is a compatibility package: the `Rom`/`RomFile`/`RomComponent`/`RomOwnedMedia`/... ORM classes are split by responsibility into private submodules (`_shared`, `_file`, `_component`, `_owned_media`, `_social`, `_aggregate`, `_metadata`), each imported once via `models/rom/__init__.py` so every class keeps one definition and a stable import path. Cross-family relationships (e.g. `Rom.components`, `RomFile.rom`) resolve through the shared SQLAlchemy declarative registry by class name instead of eager imports, the same mechanism already used between `Rom` and `Save`/`Screenshot`/`State` in `models/assets.py`. Only `_aggregate` (needs `RomFile` eagerly for `has_soundtrack`/`multi_file`/incarnation-token wiring) and `_metadata` (needs `Rom` eagerly to build `METADATA_SOURCE_COLUMNS`) import another submodule directly; the package `__init__.py` loads them in that dependency order, with a `__getattr__` fallback kept for resilience to import-order changes.
 
 **Key Characteristics:**
 
@@ -94,7 +94,7 @@ from obscuring an interrupted operation and its supported resume action.
 
 ### Metadata, Localization and Media
 
-- Parent metadata is provider JSON plus roms_metadata and filter-oriented roms_facets in backend/models/rom.py.
+- Parent metadata is provider JSON plus roms_metadata and filter-oriented roms_facets in `backend/models/rom/_metadata.py`.
 - Components have RomComponentMetadata, preserving DLC/provider identity separately from the parent.
 - Manual descriptions remain in `manual_metadata.descriptions`. Steam PC/Windows and ScreenScraper console descriptions retain validated language/source variants. English may be collected alongside the requested language, but stays in its English slot. A ROM with an IGDB identity may expose its persisted IGDB English summary as an explicit IGDB fallback; unrelated scalar legacy summaries remain historical data and are not an active v2 description fallback.
 - `backend/config/scan_language.py` updates the existing shared language priority using administrative permission and compare-and-set checks. `backend/handler/metadata/metadata_locale.py` captures the effective locale into accepted scan commands; queued, scheduled and recovered work retains that snapshot.
@@ -224,7 +224,7 @@ conflicts.
 components and manifest members. PC-specific component metadata, media, and
 notes remain attached only to their appropriate install groups; a neutral folder
 group carries no PC classification and provides the shared folder-download
-capability. See backend/models/rom.py, backend/handler/scan_handler.py and
+capability. See `backend/models/rom/_component.py`, backend/handler/scan_handler.py and
 frontend/src/v2/components/GameDetails/PcComponents.vue.
 
 **Storage descriptors and grants:** Composition-owned immutable descriptors authorize operations before path opening. See backend/handler/filesystem/storage_composition.py, storage_access.py and storage_policy.py.
@@ -379,7 +379,7 @@ flow release the stale attempt safely.
 
 ### PC models, metadata, DLC and descriptions
 
-RomComponent and RomComponentManifestMember in backend/models/rom.py represent
+RomComponent and RomComponentManifestMember in `backend/models/rom/_component.py` represent
 base, update, DLC, hotfix, language_pack, extra, unresolved, and neutral folder
 groups with relative paths, size, SHA-256 and missing-file state. The neutral
 `folder` group exists solely when a scan has a complete folder inventory and is
