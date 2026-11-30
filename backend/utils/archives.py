@@ -13,8 +13,6 @@ from logger.logger import log
 from utils import archive_classification, archive_members, archive_readers, chd
 from utils.archive_streaming import stream_extractor_until_idle
 
-SEVEN_ZIP_PATH = archive_members.SEVEN_ZIP_PATH
-BSDTAR_PATH = archive_members.BSDTAR_PATH
 RAR_FILE_EXTENSIONS = archive_members.RAR_FILE_EXTENSIONS
 COMPRESSED_MIME_TYPES = archive_classification.COMPRESSED_MIME_TYPES
 CHD_SIGNATURE = chd.CHD_SIGNATURE
@@ -52,6 +50,18 @@ _bsdtar_member_pattern = archive_members.bsdtar_member_pattern
 _unescape_mtree_path = archive_members.unescape_mtree_path
 
 
+def __getattr__(name: str) -> str:
+    """Expose SEVEN_ZIP_PATH/BSDTAR_PATH as live reads of `archive_members`.
+
+    A plain module-level assignment would freeze a copy of the string at
+    import time, so a patch applied to either module after import would not
+    be visible through the other name.
+    """
+    if name in ("SEVEN_ZIP_PATH", "BSDTAR_PATH"):
+        return getattr(archive_members, name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
 def _command_dependencies() -> archive_members.ArchiveCommandDependencies:
     """Resolve command bindings from this facade at execution time.
 
@@ -77,7 +87,7 @@ def _process_largest_7z_member(
         log=log,
         timeout=SEVEN_ZIP_TIMEOUT,
         stream_extractor_until_idle=stream_extractor_until_idle,
-        seven_zip_path=SEVEN_ZIP_PATH,
+        seven_zip_path=archive_members.SEVEN_ZIP_PATH,
     )
 
 

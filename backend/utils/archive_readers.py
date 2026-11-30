@@ -47,11 +47,8 @@ def read_tar_file(
                 member for member in archive.getmembers() if member.isfile()
             ]
             largest_file = max(regular_files, key=lambda member: member.size)
-            member = archive.extractfile(largest_file)
-            assert member is not None
-            with member:
-                with member:
-                    yield from _iter_chunks(member)
+            with archive.extractfile(largest_file) as member:  # type: ignore[union-attr]
+                yield from _iter_chunks(member)
     except tarfile.ReadError:
         yield from read_basic_file(file_path)
 
