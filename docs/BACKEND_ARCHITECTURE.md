@@ -23,7 +23,7 @@ The backend owns catalog state and API shapes. The Vue frontend never accesses t
 | Application       | FastAPI composition, middleware, routers, WebSocket mounts            | backend/main.py                                                                                 |
 | Scan pipeline     | Filesystem scan, ROM/component reconciliation, provider enrichment    | backend/handler/scan_handler.py                                                                 |
 | API boundary      | Request validation, scopes, delegation and serialization              | backend/endpoints/                                                                              |
-| Catalog aggregate | ROM identity, metadata, files, PC components, media, saves and states | backend/models/rom.py                                                                           |
+| Catalog aggregate | ROM identity, metadata, files, PC components, media, saves and states | backend/models/rom/ (compatibility exports at `models.rom`)                                     |
 | Storage boundary  | External read-only versus ZockArchive-owned roots                     | backend/handler/filesystem/storage_composition.py, backend/handler/filesystem/storage_policy.py |
 | Metadata          | Provider clients, normalization, merge and priority                   | backend/handler/metadata/, backend/adapters/services/                                           |
 | PC automation     | Guarded unique decisions and review queue                             | backend/handler/metadata/pc_automation.py, backend/models/pc_automation.py                      |
@@ -32,7 +32,7 @@ The backend owns catalog state and API shapes. The Vue frontend never accesses t
 
 ## Pattern Overview
 
-**Overall:** Layered service architecture with a shared ROM aggregate and explicit storage capabilities.
+**Overall:** Layered service architecture with a shared ROM aggregate and explicit storage capabilities. `models.rom` is a compatibility package; ORM classes are defined once in `models.rom.za_models`, while the facade preserves existing imports and circular mapper lookups.
 
 **Key Characteristics:**
 
@@ -231,7 +231,7 @@ frontend/src/v2/components/GameDetails/PcComponents.vue.
 
 **Mapped PC downloads:** `endpoints/roms/files.py` resolves a catalog file against the platform-owned storage mapping before opening it. PC file rows are game-relative, so the resolver prefixes the ROM filesystem path for both ordinary game members and local `OST`/Soundtrack media; it then opens only the mapping-relative suffix through the existing descriptor and permission boundary.
 
-**Provider normalization:** Typed adapter, provider handler, merge/priority policy and response schema preserve raw evidence while exposing common/localized fields. See backend/handler/metadata/steam_merge.py, rom_media.py and backend/models/rom.py.
+**Provider normalization:** Typed adapter, provider handler, merge/priority policy and response schema preserve raw evidence while exposing common/localized fields. TheGamesDB and Hasheous platform maps live in `za_tgdb_platforms.py` and `za_hasheous_platforms.py`; their handlers retain the public typed API. See backend/handler/metadata/steam_merge.py, rom_media.py and backend/models/rom/.
 
 **Frontend v2 tiers:** Domain-free primitives live in frontend/src/v2/lib/, shared composites in frontend/src/v2/components/shared/, and feature composites in frontend/src/v2/components/GameDetails/ or another feature folder.
 

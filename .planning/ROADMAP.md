@@ -1413,15 +1413,12 @@ Plans:
 
 ### Phase 54: ZA: UAT-expanded large production module decomposition
 
-**Goal:** Decompose the authorized handwritten production modules above 1,000 lines while preserving all public behavior and compatibility seams.
+**Goal:** Preserve the completed ROM model, loading-policy, TGDB and Hasheous decompositions and record the remaining large-file work as a follow-on.
 **Requirements**: REFAC-54
 **Depends on:** Phase 53
-**Plans:** 6 plans
+**Plans:** 3 completed implementation cuts; follow-on inventory recorded in Phase 54 verification.
 
 Plans:
-- [ ] `54-01-PLAN.md` - Catalog, scan and ROM aggregate boundaries.
-- [ ] `54-02-PLAN.md` - IGDB adapter transport and platform data boundaries.
-- [ ] `54-03-PLAN.md` - TGDB and Hasheous provider boundaries.
-- [ ] `54-04-PLAN.md` - Remaining metadata providers and configuration boundaries.
-- [ ] `54-05-PLAN.md` - ROM routes and response-schema boundaries.
-- [ ] `54-06-PLAN.md` - Storage, feeds and legacy-migration boundaries.
+- [x] `54-01-PLAN.md` - ROM aggregate facade and eager-loading policy.
+- [x] `54-03-PLAN.md` - TGDB and Hasheous platform-data extraction.
+- [ ] Follow-on: remaining expanded UAT inventory, explicitly deferred by 30 November 2026 decision.
