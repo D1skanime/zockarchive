@@ -46,6 +46,8 @@ export interface ZASelectProps {
     "bottom" | "top" | "bottom start" | "bottom end" | "top start" | "top end";
   menuOffset?: number;
   maxVisibleChips?: number;
+  /** Allow selected chips to form readable rows instead of truncating them. */
+  wrapChips?: boolean;
   chipTone?:
     | "neutral"
     | "brand"

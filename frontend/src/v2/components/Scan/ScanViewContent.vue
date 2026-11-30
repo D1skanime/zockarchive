@@ -148,6 +148,8 @@ const {
                 clearable
                 hide-details
                 chips
+                wrap-chips
+                closable-chips
                 show-meta
                 mark-unscanned
                 :unscanned-label="t('scan.folder-not-scanned')"
@@ -189,6 +191,8 @@ const {
                     clearable
                     hide-details
                     chips
+                    wrap-chips
+                    closable-chips
                     chip-tone="plain"
                     show-all-option
                     @update:all-selected="generalAllSelected = $event"
@@ -270,6 +274,8 @@ const {
                     clearable
                     hide-details
                     chips
+                    wrap-chips
+                    closable-chips
                     chip-tone="plain"
                     show-all-option
                     @update:all-selected="specificAllSelected = $event"

@@ -86,11 +86,10 @@ interface Props {
   multiple?: boolean;
   searchable?: boolean;
   clearable?: boolean;
-  /** When `multiple`, render each selection as a small icon-only ZATag
-   *  with an automatic "+N" overflow pill. Defaults to `true` so the
-   *  visual is consistent across every multi-platform picker; pass
-   *  `:chips="false"` for the comma-separated title fallback. */
+  /** When `multiple`, render each selection as a named ZATag. */
   chips?: boolean;
+  /** Keep every selected platform readable on separate wrapped chip rows. */
+  wrapChips?: boolean;
   closableChips?: boolean;
   disabled?: boolean;
   loading?: boolean;
@@ -119,6 +118,7 @@ const props = withDefaults(defineProps<Props>(), {
   searchable: true,
   clearable: false,
   chips: true,
+  wrapChips: false,
   closableChips: false,
   disabled: false,
   loading: false,
@@ -183,6 +183,7 @@ function onUpdate(v: unknown) {
     :searchable="searchable"
     :clearable="clearable"
     :chips="chips"
+    :wrap-chips="wrapChips"
     chip-tone="plain"
     :closable-chips="closableChips"
     :disabled="disabled"
@@ -214,12 +215,7 @@ function onUpdate(v: unknown) {
       </slot>
     </template>
 
-    <!-- Chip — when `chips` is on (multi-select) the activator
-         collapses each selection into a small ZATag. PlatformSelect
-         renders just the platform icon inside the chip; ZASelect
-         keeps providing the "+N" overflow pill automatically. The
-         tooltip on ZAPlatformIcon serves the same role the title
-         text used to (hover the chip → see the platform name). -->
+    <!-- Chip selections retain both the platform icon and readable name. -->
     <template #chip="slotProps">
       <slot name="chip" v-bind="slotProps">
         <ZAPlatformIcon
@@ -231,7 +227,7 @@ function onUpdate(v: unknown) {
           :size="18"
           class="r-v2-platsel__chip-icon"
         />
-        <span v-else>{{ slotProps.item.title }}</span>
+        <span>{{ slotProps.item.title }}</span>
       </slot>
     </template>
 

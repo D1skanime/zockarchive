@@ -94,6 +94,15 @@
   padding: 0 var(--r-tf-pad-x);
   overflow: hidden;
 }
+.r-select--wrap-chips .r-select__field {
+  height: auto;
+  min-height: var(--r-tf-h);
+}
+.r-select__value--wrap {
+  flex-wrap: wrap;
+  overflow: visible;
+  padding-block: 6px;
+}
 .r-select__selection {
   display: flex;
   align-items: center;
@@ -117,6 +126,9 @@
 }
 .r-select__chip {
   flex-shrink: 0;
+}
+.r-select__value--wrap .r-select__chip {
+  max-width: 100%;
 }
 .r-select__chip-close,
 .r-select__clear {

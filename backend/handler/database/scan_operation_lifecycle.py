@@ -10,7 +10,7 @@ from uuid import uuid4
 from sqlalchemy import select, update
 
 from decorators.database import begin_session
-from models.scan_operation import ScanExecutionSlot, ScanOperation, ScanOperationItem
+from models.scan_operation import ScanOperation, ScanOperationItem
 
 
 class ScanOperationLifecycle:
@@ -43,8 +43,24 @@ class ScanOperationLifecycle:
 
     @begin_session
     def pending_execution(self, *, limit=32, session=None):
-        slot = session.get(ScanExecutionSlot, 1)
-        return [slot.active_operation_id] if slot and slot.active_operation_id else []
+        from handler.database.scan_operations_handler import _alive, _row, _slot
+
+        slot = _slot(session)
+        if slot.active_operation_id is None:
+            return []
+        row = _row(session, slot.active_operation_id)
+        if (
+            row.state == "blocked"
+            and not _alive(row.lease_expires_at)
+            and not _alive(row.dispatch_claim_until)
+        ):
+            # A blocked operation finalized scan work and released its lease
+            # and dispatch claim. Older rows can retain the slot from a
+            # pre-release bug; reconciliation repairs only that durable fence.
+            slot.active_operation_id = None
+            slot.version += 1
+            return []
+        return [slot.active_operation_id]
 
     @begin_session
     def dispatch_failed(self, identity, owner, *, session=None):

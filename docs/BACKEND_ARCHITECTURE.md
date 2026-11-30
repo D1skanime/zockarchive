@@ -88,9 +88,13 @@ proved that the previous attempt can no longer write. Recovery requires an
 idle owned-media verifier, a terminal RQ job state, and no RQ worker reporting
 that job as current. A process restart may leave terminal RQ metadata without
 an end timestamp, so that timestamp is never used as a substitute for the
-terminal-state and worker-ownership fence. Browser restoration first asks for
-the active slot, which prevents a completed operation saved in local storage
-from obscuring an interrupted operation and its supported resume action.
+terminal-state and worker-ownership fence. A blocked operation has finalized
+scan work and released its lease and dispatch claim, so its visible source
+cause remains available without preventing an independent new scan. An
+interrupted operation retains the slot until the worker-exit fence completes.
+Browser restoration first asks for the active slot, which prevents a completed
+operation saved in local storage from obscuring an interrupted operation and
+its supported resume action.
 
 ### Metadata, Localization and Media
 
@@ -370,12 +374,13 @@ owned-content timeout counter, keeps earlier results, and ends the durable
 operation as failed after later work has completed. Recovery retains the
 ambiguous owned-media receipt instead of publishing it.
 
-Scan lifecycle recovery never clears the active execution slot directly. It
-requires the owned-media verifier to be idle and every live RQ worker to deny
-ownership before recovering a terminal or restart-orphaned `STARTED` attempt.
-This distinguishes an RQ status record retained after a worker restart from a
-live writer, preserving the fencing boundary while letting the existing recovery
-flow release the stale attempt safely.
+Scan lifecycle recovery clears an active execution slot only after the durable
+row is blocked and both its worker lease and dispatch claim are absent. A
+blocked row finalizes its scan work, while an interrupted row remains fenced
+until the owned-media verifier and live-worker ownership checks permit
+recovery. This distinguishes an RQ status record retained after a worker
+restart from a live writer, preserving the fencing boundary while safely
+releasing stale blocked attempts for a new scan.
 
 ### PC models, metadata, DLC and descriptions
 

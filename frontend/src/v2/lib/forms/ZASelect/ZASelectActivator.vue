@@ -26,6 +26,7 @@ defineProps<{
   selectedItems: NormalisedItem[];
   visibleChips: NormalisedItem[];
   overflowCount: number;
+  wrapChips: boolean;
   isAllSelected: boolean;
   activatorRef: (element: Element | ComponentPublicInstance | null) => void;
   valueRef: (element: Element | ComponentPublicInstance | null) => void;
@@ -58,6 +59,7 @@ defineEmits<{
         'r-select--stacked': stackedLabelOn,
         'r-select--inline': inlineLabelOn,
         'r-select--multiple': props.multiple,
+        'r-select--wrap-chips': wrapChips,
       },
     ]"
     :style="{ '--r-tf-color': resolvedColor }"
@@ -93,7 +95,11 @@ defineEmits<{
             :icon="props.prependInnerIcon"
             size="x-small" /></slot
       ></span>
-      <span :ref="valueRef" class="r-select__value">
+      <span
+        :ref="valueRef"
+        class="r-select__value"
+        :class="{ 'r-select__value--wrap': wrapChips }"
+      >
         <span
           v-if="props.multiple && props.chips && hasSelection"
           :ref="measureRef"
@@ -126,7 +132,6 @@ defineEmits<{
               icon="mdi-close"
               size="x-small"
               class="r-select__chip-close"
-              tabindex="-1"
               aria-label="Remove"
               @mousedown.prevent
               @click.stop="$emit('clear-all')" /></template
@@ -154,7 +159,6 @@ defineEmits<{
                 icon="mdi-close"
                 size="x-small"
                 class="r-select__chip-close"
-                tabindex="-1"
                 aria-label="Remove"
                 @mousedown.prevent
                 @click.stop="$emit('remove', item.value)" /></template></ZATag
@@ -174,10 +178,7 @@ defineEmits<{
           ></span
         >
       </span>
-      <span
-        class="r-select__adornment r-select__adornment--append"
-        @click.stop
-        @mousedown.stop
+      <span class="r-select__adornment r-select__adornment--append"
         ><slot name="append-inner" /><ZAProgressCircular
           v-if="props.loading"
           :size="16"
@@ -189,7 +190,6 @@ defineEmits<{
           icon="mdi-close-circle"
           size="x-small"
           class="r-select__clear"
-          tabindex="-1"
           aria-label="Clear"
           @mousedown.prevent
           @click.stop="$emit('clear')" /><ZAIcon
