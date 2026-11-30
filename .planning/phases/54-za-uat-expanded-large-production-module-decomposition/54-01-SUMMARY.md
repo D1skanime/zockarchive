@@ -62,40 +62,39 @@ status: partial
 - No browser/UAT check was run (out of scope for this agent per the
   human's 30.11.2026 instruction).
 
-## Decomposition size review
+## Decomposition size review (superseded, see quick-task gate repair)
 
 An independent review pass flagged that three new/touched files exceed the
-500-line review threshold and that `roms_handler.py` itself is still far
-over the 1000-line hard cap. Per CLAUDE.md's decomposition policy, each is
-addressed explicitly rather than left silent:
+500-line review threshold. This section originally argued `_aggregate.py`,
+`roms_media.py` and `roms_components.py` needed no further split. The
+project's actual configured quality gate uses a stricter 450-line limit and
+failed on exactly those three files, which disproved that argument. Quick
+task `261130-phase54-linelimit-gate1` split each further along real
+responsibility boundaries instead of leaving the gate red:
 
-- `models/rom/_aggregate.py` (616 lines): the `Rom` class itself plus its
-  incarnation-token event listeners and `multi_file`/`top_level_file_count`
-  column-property wiring. This is one coherent SQLAlchemy mapped class with
-  ~25 columns, ~15 relationships and ~20 properties/validators; splitting a
-  single class's own body across files is not a safe or real decomposition
-  (CLAUDE.md explicitly disallows splitting purely to satisfy a line count).
-  No further extraction boundary exists here beyond what Task 3 already
-  did (pulling every other ROM-family class into its own module).
-- `handler/database/roms_media.py` (777 lines) and
-  `handler/database/roms_components.py` (792 lines): each is one coherent
-  mixin responsibility (ROM-level owned media/background-audio mutation;
-  PC component metadata/media/notes mutation) matching the project's
-  established mixin-per-responsibility pattern (`ParentCoverMutationMixin`
-  at 162 lines, `PcComponentMediaMutationMixin` at 270 lines are smaller
-  instances of the same pattern, just narrower in scope). A further split
-  within either file would mean dividing a single mutation domain's CRUD
-  operations across multiple files for no coherence reason, which the size
-  policy also disallows. If either grows further, the natural follow-up
-  boundary is to split the Steam-inventory-reconciliation method pair out
-  of `roms_media.py` and the provider-media-dedup reconciliation out of
-  `roms_components.py`, since those are the largest single methods in each
-  file; neither needed splitting now to meet a coherent responsibility
-  boundary.
-- `handler/database/roms_handler.py` (3231 lines, down from 4700): the
-  follow-on boundary is already identified below (the catalog query/filter
-  surface, ~1200 lines) and in `54-VERIFICATION.md`. Not extracted in this
-  pass; tracked as explicit follow-on work, not a silent gap.
+- `models/rom/_aggregate.py` (616 -> 397 lines): `Rom`'s derived
+  properties/validators/`__repr__` moved into `RomPropertiesMixin` in the
+  new `models/rom/_aggregate_properties.py` (282 lines); `_aggregate.py`
+  keeps columns, relationships and the event-listener/column-property
+  wiring. SQLAlchemy resolves `@validates`/`@declared_attr` from anywhere
+  in a mapped class's MRO, so this mixin split needed no ORM exception.
+- `handler/database/roms_media.py` (777 -> 254 lines): split into the core
+  module plus `roms_media_placements.py` (179), `roms_media_steam.py`
+  (229) and `roms_media_cleanup.py` (197).
+- `handler/database/roms_components.py` (792 -> 229 lines): split into the
+  core module plus `roms_components_media.py` (225),
+  `roms_components_provider_media.py` (252) and `roms_components_notes.py`
+  (144).
+- `_get_pc_dlc_component` (needed by three of the new component mixins)
+  moved onto the concrete `DBRomsHandler`, extending the same MRO-safety
+  pattern already used for `_get_locked_owned_media_rom`/`_get_locked_
+  local_background_audio_rom`.
+- `handler/database/roms_handler.py` (3231 lines, down from 4700, up
+  slightly to 3282 after `_get_pc_dlc_component`'s real implementation
+  moved there): the follow-on boundary is already identified below (the
+  catalog query/filter surface, ~1200 lines) and in `54-VERIFICATION.md`.
+  Not extracted in this pass; tracked as explicit follow-on work, not a
+  silent gap.
 
 ## Remaining work (follow-on, not claimed complete)
 
