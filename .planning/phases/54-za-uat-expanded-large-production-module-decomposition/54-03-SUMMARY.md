@@ -8,8 +8,8 @@ status: complete
 
 ## Completed work
 
-- TheGamesDB platform data was moved to `backend/handler/metadata/za_tgdb_platforms.py`; `TGDBHandler` remains the public typed facade.
-- Hasheous platform data was moved to `backend/handler/metadata/za_hasheous_platforms.py`; `HasheousHandler` retains its matching and provider APIs.
+- TheGamesDB platform data is loaded by `backend/handler/metadata/za_tgdb_platforms.py` from an adjacent JSON resource; `TGDBHandler` remains the public typed facade.
+- Hasheous platform data is loaded by `backend/handler/metadata/za_hasheous_platforms.py` from an adjacent JSON resource; `HasheousHandler` retains its matching and provider APIs.
 
 ## Verification
 
