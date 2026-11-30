@@ -53,7 +53,7 @@ from handler.database.provider_media_suppression import (
     is_suppressed,
     suppressed_candidates,
 )
-from handler.database.roms_loading import with_details, with_simple_details
+from handler.database.za_roms_loading import with_details, with_simple_details
 from handler.metadata.base_handler import UniversalPlatformSlug as UPS
 from handler.metadata.manual_description import set_manual_description
 from handler.redis_handler import sync_cache
