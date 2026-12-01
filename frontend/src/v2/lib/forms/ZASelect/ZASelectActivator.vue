@@ -60,6 +60,7 @@ defineEmits<{
         'r-select--inline': inlineLabelOn,
         'r-select--multiple': props.multiple,
         'r-select--wrap-chips': wrapChips,
+        'r-select--selected-list': props.selectedList,
       },
     ]"
     :style="{ '--r-tf-color': resolvedColor }"
@@ -134,6 +135,7 @@ defineEmits<{
               class="r-select__chip-close"
               aria-label="Remove"
               @mousedown.prevent
+              @keydown.stop
               @click.stop="$emit('clear-all')" /></template
         ></ZATag>
         <span
@@ -143,6 +145,29 @@ defineEmits<{
         ><span v-else-if="!hasSelection" class="r-select__placeholder"
           ><slot name="placeholder">{{ effectivePlaceholder }}</slot></span
         >
+        <template
+          v-else-if="props.multiple && props.chips && props.selectedList"
+          ><span class="r-select__selected-list" role="list"
+            ><span
+              v-for="(item, index) in selectedItems"
+              :key="`${index}-${String(item.value)}`"
+              class="r-select__selected-row"
+              role="listitem"
+              ><span class="r-select__selected-entry"
+                ><slot name="chip" :item="item" :index="index">{{
+                  item.title
+                }}</slot></span
+              ><ZABtn
+                v-if="props.closableChips"
+                type="button"
+                icon="mdi-close"
+                size="default"
+                class="r-select__selected-remove"
+                :aria-label="`Remove ${item.title}`"
+                @mousedown.prevent
+                @keydown.stop
+                @click.stop="$emit('remove', item.value)" /></span></span
+        ></template>
         <template v-else-if="props.multiple && props.chips"
           ><ZATag
             v-for="(item, index) in visibleChips"
@@ -161,6 +186,7 @@ defineEmits<{
                 class="r-select__chip-close"
                 aria-label="Remove"
                 @mousedown.prevent
+                @keydown.stop
                 @click.stop="$emit('remove', item.value)" /></template></ZATag
           ><ZATag
             v-if="overflowCount"
@@ -192,6 +218,7 @@ defineEmits<{
           class="r-select__clear"
           aria-label="Clear"
           @mousedown.prevent
+          @keydown.stop
           @click.stop="$emit('clear')" /><ZAIcon
           v-if="props.appendInnerIcon"
           :icon="props.appendInnerIcon"

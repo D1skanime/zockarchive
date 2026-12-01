@@ -98,10 +98,53 @@
   height: auto;
   min-height: var(--r-tf-h);
 }
+.r-select--selected-list .r-select__field {
+  height: auto;
+  min-height: var(--r-tf-h);
+  align-items: stretch;
+}
 .r-select__value--wrap {
   flex-wrap: wrap;
   overflow: visible;
   padding-block: 6px;
+}
+.r-select--selected-list .r-select__value {
+  align-self: stretch;
+  display: block;
+  padding-block: 4px;
+  overflow: visible;
+}
+.r-select__selected-list {
+  display: grid;
+  width: 100%;
+}
+.r-select__selected-row {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 40px;
+  gap: 8px;
+  padding: 4px 0;
+}
+.r-select__selected-row + .r-select__selected-row {
+  border-top: 1px solid var(--r-color-border);
+}
+.r-select__selected-entry {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  flex: 1 1 auto;
+  gap: 6px;
+  overflow: hidden;
+}
+.r-select__selected-entry > :last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.r-select__selected-remove {
+  flex: 0 0 auto;
 }
 .r-select__selection {
   display: flex;

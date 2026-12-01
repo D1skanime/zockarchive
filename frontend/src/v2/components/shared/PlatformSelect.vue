@@ -90,6 +90,8 @@ interface Props {
   chips?: boolean;
   /** Keep every selected platform readable on separate wrapped chip rows. */
   wrapChips?: boolean;
+  /** Use a separated, named row for every selected platform. */
+  selectedList?: boolean;
   closableChips?: boolean;
   disabled?: boolean;
   loading?: boolean;
@@ -119,6 +121,7 @@ const props = withDefaults(defineProps<Props>(), {
   clearable: false,
   chips: true,
   wrapChips: false,
+  selectedList: false,
   closableChips: false,
   disabled: false,
   loading: false,
@@ -184,6 +187,7 @@ function onUpdate(v: unknown) {
     :clearable="clearable"
     :chips="chips"
     :wrap-chips="wrapChips"
+    :selected-list="selectedList"
     chip-tone="plain"
     :closable-chips="closableChips"
     :disabled="disabled"

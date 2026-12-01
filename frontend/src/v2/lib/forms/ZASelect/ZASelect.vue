@@ -53,6 +53,7 @@ const props = withDefaults(defineProps<ZASelectProps>(), {
   menuOffset: 6,
   maxVisibleChips: Number.POSITIVE_INFINITY,
   wrapChips: false,
+  selectedList: false,
   chipTone: "brand",
   showAllOption: false,
   allOptionLabel: "All",

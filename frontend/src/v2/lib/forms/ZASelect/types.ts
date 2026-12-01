@@ -48,6 +48,8 @@ export interface ZASelectProps {
   maxVisibleChips?: number;
   /** Allow selected chips to form readable rows instead of truncating them. */
   wrapChips?: boolean;
+  /** Render multiple selections as individually removable, full-width rows. */
+  selectedList?: boolean;
   chipTone?:
     | "neutral"
     | "brand"
