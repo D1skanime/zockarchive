@@ -142,6 +142,7 @@ const {
                 :items="sortedPlatforms"
                 item-key="fs_slug"
                 :label="t('common.platforms')"
+                prefix-label="stacked"
                 prepend-inner-icon="mdi-controller"
                 :icon-size="32"
                 multiple
@@ -182,6 +183,7 @@ const {
                     v-model="metadataSources"
                     :items="generalProviders"
                     :label="t('scan.section-providers-general')"
+                    prefix-label="stacked"
                     item-title="name"
                     prepend-inner-icon="mdi-database-search"
                     variant="outlined"
@@ -264,6 +266,7 @@ const {
                     v-model="metadataSources"
                     :items="specificProviders"
                     :label="t('scan.section-providers-specific')"
+                    prefix-label="stacked"
                     item-title="name"
                     prepend-inner-icon="mdi-trophy-outline"
                     variant="outlined"
@@ -334,6 +337,7 @@ const {
                 v-model="scanType"
                 :items="scanOptions"
                 :label="t('scan.scan-options')"
+                prefix-label="stacked"
                 prepend-inner-icon="mdi-magnify-scan"
                 append-inner-icon="mdi-chevron-down"
                 hide-details

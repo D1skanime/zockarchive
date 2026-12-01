@@ -263,5 +263,4 @@ useZAFormRegistration({
     ></ZASelectMenu
   >
 </template>
-<style scoped src="./ZASelectField.css"></style>
 <style src="./ZASelectMenu.css"></style>

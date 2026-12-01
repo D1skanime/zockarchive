@@ -249,3 +249,4 @@ defineEmits<{
   white-space: nowrap;
 }
 </style>
+<style scoped src="./ZASelectField.css"></style>
