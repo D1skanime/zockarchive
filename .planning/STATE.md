@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
 status: executing
-stopped_at: Phase 53 technically complete; human UAT required before acceptance
-last_updated: "2026-11-29T10:00:00Z"
-last_activity: "2026-11-30 - Phase 54 continuation (Claude): ROM model package genuinely split into 7 submodules; roms_handler.py mixins roms_media.py and roms_components.py extracted (2 of 3 Task 1 cuts); two archive review-fix findings resolved. Catalog-query extraction, scan_handler.py and Plans 54-02/04/05/06 remain follow-on work."
+stopped_at: Phase 55 ready for human UAT; post-acceptance lifecycle regressions remain deferred by policy
+last_updated: "2026-12-01T00:00:00Z"
+last_activity: "2026-12-01 - Phase 55: cleanup intents are generation-bound across retained catalog reconnects. Scan identity lifecycle was inspected and retained as exact mapping-path or unique complete-hash authority; no automatic duplicate cleanup was performed. Static lint, frontend typecheck, and build passed. Human UAT is pending."
 progress:
   total_phases: 53
   completed_phases: 42
@@ -20,6 +20,7 @@ progress:
 
 ### Roadmap Evolution
 
+- Phase 55 added: ZA repeated catalog removal, owned-media cleanup, and catalog-duplicate lifecycle repair (job 261201-9250).
 - Phase 53 added: ZA large-file decomposition without behavior changes (job 261129-008b).
 - Phase 52 added: ZA scan UX, serial-aware matching, clean catalog reimport, manual-match conflict recovery, standard Firefox folder downloads, and branded placeholders.
 - Phase 50 added: ZA: Gemeinsame PC-Dateiauswahl für große Spiele korrekt wiederverwenden.
