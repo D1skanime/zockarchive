@@ -10,17 +10,13 @@ import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { ROUTES } from "@/plugins/router";
 import PcSubfolderScanDialog from "@/v2/components/Scan/PcSubfolderScanDialog.vue";
-import { useCoverArt } from "@/v2/composables/useCoverArt";
 import { useScanInventoryStatus } from "@/v2/composables/useScanInventoryStatus";
+import { useScanResultCoverArt } from "@/v2/composables/useScanResultCoverArt";
 import type { SimpleRom } from "@/v2/data/adapters/legacy/stores/roms";
 import type {
   ScanOperationItemResult,
   SubfolderScanRequest,
 } from "@/v2/data/contracts";
-import {
-  getMissingCoverImage,
-  getUnmatchedCoverImage,
-} from "@/v2/utils/covers";
 import { activeProviders } from "@/v2/utils/metadataProviders";
 
 defineOptions({ inheritAttrs: false });
@@ -60,8 +56,9 @@ const compactStatus = computed(() => {
 });
 
 const folderDialogOpen = ref(false);
-const art = useCoverArt(() => props.rom, { forceStyle: "cover_path" });
-const coverSource = ref<"primary" | "fallback" | "placeholder">("primary");
+const { coverFor, hasArtwork, onCoverError } = useScanResultCoverArt(
+  () => props.rom,
+);
 
 const canInspectFolder = computed(
   () => props.rom.platform_fs_slug === "win" && props.rom.fs_extension === "",
@@ -104,38 +101,10 @@ watch(
 function onCoverLoad() {
   // Only the resolved real artwork pops — not the procedural placeholder
   // shown while a ROM is still unidentified.
-  if (props.rom.is_identified && art.hasArtwork.value) {
+  if (props.rom.is_identified && hasArtwork.value) {
     coverPop.value = true;
   }
 }
-
-const coverFor = computed(() => {
-  if (coverSource.value === "primary" && art.coverUrl.value)
-    return art.coverUrl.value;
-  if (coverSource.value !== "placeholder" && art.fallbackUrl.value)
-    return art.fallbackUrl.value;
-  // Fallback procedural cover — distinct artwork for identified vs.
-  // unmatched ROMs so a glance at the row tells you whether scanning
-  // matched anything.
-  return props.rom.is_identified
-    ? getMissingCoverImage(props.rom.name || props.rom.fs_name)
-    : getUnmatchedCoverImage(props.rom.name || props.rom.fs_name);
-});
-
-function onCoverError() {
-  if (coverSource.value === "primary" && art.fallbackUrl.value) {
-    coverSource.value = "fallback";
-  } else {
-    coverSource.value = "placeholder";
-  }
-}
-
-watch(
-  () => [props.rom.id, art.coverUrl.value, art.fallbackUrl.value],
-  () => {
-    coverSource.value = "primary";
-  },
-);
 </script>
 
 <template>

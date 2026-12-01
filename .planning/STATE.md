@@ -1283,6 +1283,7 @@ Recent decisions affecting current work:
 | 261130-scan-start-recovery-and-selection-activator | Restore blocked scan-slot release and usable named Scan selectors after UAT rejection | 2026-11-30 | pending | [Scan start recovery and selection activator](./quick/261130-scan-start-recovery-and-selection-activator/) |
 | 261201-bpj | Repair scan-result cover rendering | 2026-12-01 | pending commit | [Scan-result cover rendering](./quick/261201-bpj-repair-scan-result-cover-rendering-so-li/) |
 | 261201-bwk | Repair Scan selector activation and per-item removal | 2026-12-01 | pending commit | [Scan selector activation and removal](./quick/261201-bwk-repair-scan-platform-metadata-provider-a/) |
+| 261201-c6c | Repair Quality Gate line limits | 2026-12-01 | pending commit | [Quality Gate line-limit repair](./quick/261201-c6c-repair-quality-gate-line-limit-findings-/) |
 | 261130-phase54-linelimit-gate1 | Repair quality-gate round 1 line-limit failures on this session's roms_media/roms_components/_aggregate cuts | 2026-11-30 | this commit | [Phase 54 line-limit gate 1 repair](./quick/261130-phase54-linelimit-gate1/) |
 | 261130-gwt | Repair Phase 54 line-limit findings through coherent responsibility extractions | 2026-11-30 | this commit | [Phase 54 line-limit repair](./quick/261130-gwt-repair-phase-54-line-limit-findings-thro/) |
 | 261130-gvk | Restore the missing Phase 54 Plan 06 summary and verify all Phase 54 plan artifacts | 2026-11-30 | this commit | [Phase 54 Plan 06 summary repair](./quick/261130-gvk-restore-the-missing-phase-54-plan-06-sum/) |
