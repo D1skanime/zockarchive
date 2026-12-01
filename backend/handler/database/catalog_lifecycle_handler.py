@@ -1,12 +1,15 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
 from datetime import timedelta
 
 from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from decorators.database import begin_session
+from handler.database.catalog_cleanup_intents import (
+    ClaimedCleanupIntent,
+    cleanup_deduplication_key,
+)
 from handler.database.catalog_scan_exclusions import (
     CatalogRemovalOutcome,
     persist_catalog_scan_exclusion,
@@ -34,28 +37,7 @@ CLEANUP_LEASE = timedelta(minutes=5)
 CLEANUP_SAFE_ERROR = "Owned cleanup could not be completed"
 
 
-@dataclass(frozen=True, slots=True)
-class ClaimedCleanupIntent:
-    id: int
-    version: int
-    kind: str
-    relative_path: str | None
-    file_name: str | None
-
-
 class CatalogLifecycleHandler:
-    @staticmethod
-    def _cleanup_deduplication_key(
-        retained: RetainedCatalogIdentity,
-        kind: OwnedCleanupKind,
-        *,
-        resource_id: int | None = None,
-    ) -> str:
-        """Bind one cleanup request to the retained identity removal generation."""
-        generation = retained.version
-        key = f"catalog:{retained.id}:generation:{generation}:{kind}"
-        return f"{key}:{resource_id}" if resource_id is not None else key
-
     def _before_reconnect_flush(
         self,
         *,
@@ -135,7 +117,7 @@ class CatalogLifecycleHandler:
                 retained_catalog_id=retained.id,
                 kind=OwnedCleanupKind.RESOURCE,
                 relative_path=rom.fs_resources_path,
-                deduplication_key=CatalogLifecycleHandler._cleanup_deduplication_key(
+                deduplication_key=cleanup_deduplication_key(
                     retained, OwnedCleanupKind.RESOURCE
                 ),
                 actor_user_id=actor_user_id,
@@ -158,7 +140,7 @@ class CatalogLifecycleHandler:
                 resource_id=screenshot.id,
                 relative_path=screenshot.file_path,
                 file_name=screenshot.file_name,
-                deduplication_key=CatalogLifecycleHandler._cleanup_deduplication_key(
+                deduplication_key=cleanup_deduplication_key(
                     retained,
                     OwnedCleanupKind.SCREENSHOT,
                     resource_id=screenshot.id,
