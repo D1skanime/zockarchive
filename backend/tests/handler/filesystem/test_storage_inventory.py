@@ -208,6 +208,28 @@ def test_discovered_mutation_symbols_exactly_match_inventory() -> None:
     assert _discovered_mutations() == registered - BOUNDARY_ONLY_MUTATIONS
 
 
+def test_archive_extraction_mutations_keep_the_owned_storage_boundary() -> None:
+    """Archive input remains read-only while extracted members stay owned."""
+    expected_symbols = {
+        "extract_member_to_dir",
+        "extract_largest_archive_member",
+    }
+    rows = {
+        row.symbol: row
+        for row in INVENTORY
+        if row.module == "utils.archive_members" and row.symbol in expected_symbols
+    }
+
+    assert set(rows) == expected_symbols
+    for row in rows.values():
+        assert row.kind is InventoryKind.MUTATION
+        assert row.source_class == "external_read_only"
+        assert row.destination_class == "romm_owned"
+        assert row.operations == ("CREATE",)
+        assert row.disposition is InventoryDisposition.POLICY_GOVERNED
+        assert row.enforcement == "handler.filesystem.storage_access:OwnedCreate"
+
+
 def test_phase6_external_mutations_remain_absent_or_policy_governed() -> None:
     forbidden = {
         "CREATE",
