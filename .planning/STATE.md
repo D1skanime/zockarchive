@@ -1290,6 +1290,7 @@ Recent decisions affecting current work:
 | 261201-jzj | Add post-UAT direct contract tests for accepted Scan selector and request behavior | 2026-12-01 | fa5d0a002 | [Post-UAT direct Scan contracts](./quick/261201-jzj-add-post-uat-direct-contract-tests-for-a/) |
 | 261201-lcv | Repair post-acceptance Scan and ROM decomposition regression test seams | 2026-12-01 | e73013d48 | [Post-acceptance regression repair](./quick/261201-lcv-repair-post-acceptance-regression-failur/) |
 | 261201-mow | Repair archive mutation inventory after helper extraction | 2026-12-01 | bbbd8852a | [Archive inventory repair](./quick/261201-mow-repair-the-phase-34-storage-mutation-inv/) |
+| 261201-mz4 | Add direct post-UAT archive extraction storage-boundary tests | 2026-12-01 | 651103472 | [Archive extraction post-UAT tests](./quick/261201-mz4-add-direct-post-uat-tests-for-the-accept/) |
 | 261130-phase54-linelimit-gate1 | Repair quality-gate round 1 line-limit failures on this session's roms_media/roms_components/_aggregate cuts | 2026-11-30 | this commit | [Phase 54 line-limit gate 1 repair](./quick/261130-phase54-linelimit-gate1/) |
 | 261130-gwt | Repair Phase 54 line-limit findings through coherent responsibility extractions | 2026-11-30 | this commit | [Phase 54 line-limit repair](./quick/261130-gwt-repair-phase-54-line-limit-findings-thro/) |
 | 261130-gvk | Restore the missing Phase 54 Plan 06 summary and verify all Phase 54 plan artifacts | 2026-11-30 | this commit | [Phase 54 Plan 06 summary repair](./quick/261130-gvk-restore-the-missing-phase-54-plan-06-sum/) |
