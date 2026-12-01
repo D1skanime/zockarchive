@@ -5,7 +5,7 @@ milestone_name: milestone
 status: executing
 stopped_at: Phase 55 ready for human UAT; post-acceptance lifecycle and streaming regressions remain deferred by policy
 last_updated: "2026-12-01T00:00:00Z"
-last_activity: "2026-12-01 - Phase 55: cleanup generations, scan identity evidence, bounded manifest ZIP64 streaming and corrected folder-download guidance are complete. Scoped Trunk, locale checks, frontend typecheck and build passed; no tests or browser work ran before human UAT."
+last_activity: "2026-12-01 - Quick 261201-vhf rejected a false scope-review finding with the binding streamed-ZIP extension evidence. No product change, test or browser run was warranted."
 progress:
   total_phases: 53
   completed_phases: 42
@@ -1281,6 +1281,7 @@ Recent decisions affecting current work:
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------ | ------------------------------------------------------------------------------------------------------------------- |
+| 261201-vhf | Review finding for 89f7d8e32 against the binding streaming ZIP order | 2026-12-01 | this commit | [Review scope evidence](./quick/261201-vhf-review-befund-zu-89f7d8e32-gegen-verbind/) |
 | 261201-uug | Reduce CatalogLifecycleHandler below the 450-line limit | 2026-12-01 | pending commit | [Catalog lifecycle line-limit repair](./quick/261201-uug-quality-gate-cataloglifecyclehandler-unt/) |
 | 261201-uso | Record Job 261201-9250 explicitly in the Phase 55 GSD context | 2026-12-01 | pending commit | [Phase 55 job binding](./quick/261201-uso-quality-gate-auftrag-261201-9250-explizi/) |
 | 261130-scan-start-recovery-and-selection-activator | Restore blocked scan-slot release and usable named Scan selectors after UAT rejection | 2026-11-30 | pending | [Scan start recovery and selection activator](./quick/261130-scan-start-recovery-and-selection-activator/) |
