@@ -15,6 +15,7 @@ from config import ZIP_CACHE_PATH
 from exceptions.storage_read import MappedReadError
 from handler.filesystem.storage_access import DownloadCapability, OwnedReplace
 from logger.logger import log
+from utils.zip_output import ensure_zipfile_writable
 
 if TYPE_CHECKING:
     from handler.storage.read_context import MappingReadContext
@@ -104,36 +105,6 @@ def get_cached_zip(namespace: str, cache_key: str) -> Path | None:
     return path if path.exists() else None
 
 
-def _ensure_zipfile_writable() -> None:
-    """Restore ``zipfile._get_compressor`` to a writable signature.
-
-    ``zipfile_inflate64`` (imported in ``handler/filesystem/roms_handler.py``
-    to support Enhanced Deflate) replaces ``zipfile._get_compressor`` with a
-    wrapper that only accepts ``compress_type``. CPython 3.13 calls it with
-    ``(compress_type, compresslevel)``, so ``ZipFile.write()``/``writestr()``
-    raise ``TypeError``. Wrap it once with a signature-compatible shim that
-    drops the extra arg, matching inflate64's own behavior (it already ignores
-    ``compresslevel``). Idempotent and safe to call from any thread.
-    """
-    current = zipfile._get_compressor  # type: ignore[attr-defined]
-    if getattr(current, "_romm_compresslevel_safe", False):
-        return
-
-    # Probe with two args: the stdlib accepts them, inflate64's wrapper does not.
-    try:
-        current(zipfile.ZIP_STORED, None)
-        return
-    except TypeError:
-        pass
-
-    @functools.wraps(current)
-    def _get_compressor(compress_type, compresslevel=None):
-        return current(compress_type)
-
-    _get_compressor._romm_compresslevel_safe = True  # type: ignore[attr-defined]
-    zipfile._get_compressor = _get_compressor  # type: ignore[attr-defined,assignment]
-
-
 def build_cached_zip(
     sources: list[AuthorizedZipSource],
     m3u_content: bytes | None,
@@ -146,7 +117,7 @@ def build_cached_zip(
     ):
         raise TypeError("ZIP building requires download inputs and owned output")
     with destination.binary_file() as output:
-        _ensure_zipfile_writable()
+        ensure_zipfile_writable()
         with zipfile.ZipFile(output, "w") as zf:
             for source in sources:
                 source.context.boundary()

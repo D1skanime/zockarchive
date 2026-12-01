@@ -199,7 +199,7 @@
   "download-session-failed": "ZockArchive 無法啟動下載工作階段。請檢查網路連線後重試。",
   "download-source-changed": "Source changed. Prepare the download again.",
   "download-stale": "Source changed. Prepare the download again.",
-  "download-standard-description": "Your browser will handle each file. ZockArchive cannot confirm that a file finished or matches its checksum.",
+  "download-standard-description": "瀏覽器會下載保留資料夾結構的 ZIP 壓縮檔。下載後請解壓縮。ZockArchive 無法確認下載是否完成或總和檢查是否相符。",
   "download-start": "Start download",
   "download-state-downloading": "Downloading",
   "download-state-paused": "Paused",

@@ -199,7 +199,7 @@
   "download-session-failed": "ZockArchive не удалось запустить сеанс загрузки. Проверьте подключение и повторите попытку.",
   "download-source-changed": "Source changed. Prepare the download again.",
   "download-stale": "Source changed. Prepare the download again.",
-  "download-standard-description": "Your browser will handle each file. ZockArchive cannot confirm that a file finished or matches its checksum.",
+  "download-standard-description": "Браузер скачивает ZIP-архив, сохраняющий структуру папок. Распакуйте его после скачивания. ZockArchive не может подтвердить завершение скачивания или совпадение контрольной суммы.",
   "download-start": "Start download",
   "download-state-downloading": "Downloading",
   "download-state-paused": "Paused",

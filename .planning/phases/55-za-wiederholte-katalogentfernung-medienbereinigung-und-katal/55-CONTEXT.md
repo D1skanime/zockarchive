@@ -10,6 +10,44 @@
 **Phase directory:** `.planning/phases/55-za-wiederholte-katalogentfernung-medienbereinigung-und-katal`
 **Binding manifest:** `.planning/ki-run/261201-9250.json`
 
+## 2026-12-01 scope extension: streamed standard ZIP delivery
+
+Job `261201-9250` additionally requires the existing standard browser-download
+path to stream one ZIP or ZIP64 attachment for folder-backed manifest
+selections. The existing attachment route preflights authorized manifest
+members, builds a complete `ZIP_STORED` archive in ZA-owned cache, and returns
+an internal Nginx redirect. That is a full pre-copy, not a compression issue,
+and is unsuitable for a 21-GB source.
+
+The implementation must retain the existing manifest, mapping revision,
+capability, snapshot and descriptor lifecycle. It must not create a second
+queue, resolver, downloader, or platform-specific delivery path. Folder
+sources remain ZIP attachments even for a one-member selection; genuine
+single-file sources remain direct manifest-member downloads. The output must
+retain persisted manifest destination paths, including PS3 directories.
+
+The selected design is a reusable bounded streaming ZIP writer. It writes
+standard-library ZIP64 records to a small blocking queue while the HTTP
+response consumes chunks. The bounded queue supplies backpressure and avoids
+both a complete cache file and a complete in-memory archive. Source access is
+closed after normal completion, source failure, or client cancellation.
+Preflight failures are still mapped before response headers. A source failure
+after headers terminates the response and cannot be reported as a completed
+download. Streaming archives have no fixed length or resumable byte ranges;
+their route rejects a `Range` request before preflight. Direct raw members
+retain their established range support.
+
+The Nginx API proxy already disables request and response buffering. The
+configuration will explicitly retain a downstream send timeout suitable for a
+long-lived streamed response. UI text must state that normal folder downloads
+are ZIP files preserving their folder structure and must be unpacked, while
+honestly retaining the lack of browser completion/checksum confirmation.
+
+The requested large synthetic archive, browser, abort, and source-change
+proofs are post-UAT regression work under the job's explicit no-test and
+no-browser-pre-UAT policy. No production data, NAS, or real download source
+will be accessed by this phase.
+
 <domain>
 ## Phase Boundary
 

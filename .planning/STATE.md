@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
 status: executing
-stopped_at: Phase 55 ready for human UAT; post-acceptance lifecycle regressions remain deferred by policy
+stopped_at: Phase 55 ready for human UAT; post-acceptance lifecycle and streaming regressions remain deferred by policy
 last_updated: "2026-12-01T00:00:00Z"
-last_activity: "2026-12-01 - Phase 55: cleanup intents are generation-bound across retained catalog reconnects. Scan identity lifecycle was inspected and retained as exact mapping-path or unique complete-hash authority; no automatic duplicate cleanup was performed. Static lint, frontend typecheck, and build passed. Human UAT is pending."
+last_activity: "2026-12-01 - Phase 55: cleanup generations, scan identity evidence, bounded manifest ZIP64 streaming and corrected folder-download guidance are complete. Scoped Trunk, locale checks, frontend typecheck and build passed; no tests or browser work ran before human UAT."
 progress:
   total_phases: 53
   completed_phases: 42

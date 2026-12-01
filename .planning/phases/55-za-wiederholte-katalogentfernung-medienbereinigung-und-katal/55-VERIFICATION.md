@@ -23,6 +23,16 @@ this verification document are the required GSD lifecycle evidence.
   serial.
 - The frontend already removes only committed response items and treats any
   failed item as failure feedback. No UI contract change was required.
+- Standard folder-download attachments now stream one ZIP64 response from the
+  existing manifest preflight capabilities. The producer queue is bounded to
+  eight 256-KiB chunks, retains mapping boundary checks and writes no full
+  archive file to cache or RAM.
+- Folder-source selections, including one selected member, retain their stored
+  relative destinations. Genuine single-file components remain on their direct
+  raw member route. Streaming attachments reject range requests because there
+  is no fixed archive length; raw member ranges are unchanged.
+- API proxy response buffering remains disabled, and every locale accurately
+  says the standard folder ZIP preserves paths and must be extracted.
 
 ## Permitted checks
 
@@ -30,7 +40,8 @@ this verification document are the required GSD lifecycle evidence.
 | --- | --- |
 | `trunk fmt` and `trunk check` on changed backend/doc files | Passed |
 | `frontend/npm run typecheck` | Passed |
-| `frontend/npm run build` | Passed with pre-existing warnings |
+| `frontend/npm run build` | Passed with pre-existing CSS/dependency warnings |
+| Locale parity and ordering checks | Passed |
 | Browser/manual UAT | Not run, reserved for the human dev environment |
 | Automated tests | Not added or run, deferred by pre-UAT policy |
 
@@ -45,10 +56,16 @@ this verification document are the required GSD lifecycle evidence.
 - Exact scan exclusion remains transactional and optional.
 - Ambiguous catalog entries are not auto-merged. Existing production duplicates
   need a separate evidence-backed preview before any operator action.
+- Streaming ZIP output has no whole-archive server cache, full-memory buffer,
+  content-length claim or resumable range promise. Existing descriptor access
+  is closed after successful delivery, failure or client cancellation.
 
 ## Post-UAT regression work
 
 After explicit human acceptance, add and run focused isolated lifecycle cases
 for pending, processing, completed, failed, retry, concurrent removal, stale
-worker fencing, and rename/rescan identity retention. Full regression remains
-the responsibility of the ki-run acceptance workflow.
+worker fencing, and rename/rescan identity retention. Also add and run the
+requested isolated sparse >4-GB folder ZIP proof, extraction/hash/path checks,
+first-byte while source reading continues, client abort, source change,
+permissions, expired manifest, partial selection and raw single-file cases.
+Full regression remains the responsibility of the ki-run acceptance workflow.
