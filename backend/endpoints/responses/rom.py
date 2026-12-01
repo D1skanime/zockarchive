@@ -1,5 +1,11 @@
 """Compatibility facade for ROM response schemas."""
 
+from .pc_component_media import (
+    OwnedCoverSelectionRequest,
+    PcComponentManualSchema,
+    PcComponentOwnedMediaPlacementMutationRequest,
+    PcComponentOwnedMediaPlacementSchema,
+)
 from .rom_detail import (
     DetailedRomSchema,
     RomFiltersDict,
@@ -78,6 +84,7 @@ __all__ = [
     "ManualMetadata",
     "MetadataCompanyRoleSchema",
     "MetadataFacetOptionSchema",
+    "OwnedCoverSelectionRequest",
     "PcAutomationBatchItemRequest",
     "PcAutomationBatchRequest",
     "PcAutomationBatchResponse",
@@ -86,6 +93,7 @@ __all__ = [
     "PcAutomationReviewActionRequest",
     "PcAutomationReviewActionResponse",
     "PcComponentLocalMediaSchema",
+    "PcComponentManualSchema",
     "PcComponentManifestMemberSchema",
     "PcComponentMetadataSchema",
     "PcComponentMetadataSelectionResponse",
@@ -93,6 +101,8 @@ __all__ = [
     "PcComponentNoteSchema",
     "PcComponentNoteUpdateRequest",
     "PcComponentOwnedMediaCreateRequest",
+    "PcComponentOwnedMediaPlacementMutationRequest",
+    "PcComponentOwnedMediaPlacementSchema",
     "PcComponentOwnedMediaSchema",
     "PcComponentOwnedMediaUpdateRequest",
     "PcComponentSchema",
