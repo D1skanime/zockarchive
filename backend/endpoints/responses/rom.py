@@ -873,6 +873,29 @@ def _visible_siblings(db_rom: Rom, request: Request) -> list[Rom]:
 class SimpleRomSchema(RomSchema):
     screenshot_path: str | None = None
 
+    @staticmethod
+    def _active_owned_cover_content_url(db_rom: Rom) -> str | None:
+        """Return the selected, readable owned cover without exposing its path."""
+        selected_id = db_rom.active_owned_cover_media_id
+        if selected_id is None:
+            return None
+        selected = next(
+            (
+                media
+                for media in db_rom.owned_media
+                if media.id == selected_id
+                and media.role is RomOwnedMediaRole.COVER
+                and media.state is RomOwnedMediaState.ACTIVE
+                and media.owned_path
+            ),
+            None,
+        )
+        return (
+            f"/api/roms/{db_rom.id}/media/{selected.id}/content"
+            if selected is not None
+            else None
+        )
+
     @classmethod
     def from_orm_with_request(
         cls,
@@ -917,7 +940,20 @@ class SimpleRomSchema(RomSchema):
         db_rom.included_sibling_roms = []  # type: ignore[assignment]
         db_rom.has_notes = False  # type: ignore[assignment]
         db_rom.screenshot_path = None  # type: ignore[assignment]
-        return cls.model_validate(db_rom)
+        response = cls.model_validate(db_rom)
+        active_cover_url = cls._active_owned_cover_content_url(db_rom)
+        # Scan sockets use this lightweight factory. Keep the selected cover
+        # behind its permission-checked content route, rather than leaking an
+        # owned storage path or falling back to a stale legacy thumbnail.
+        if active_cover_url is None:
+            return response
+        return response.model_copy(
+            update={
+                "path_cover_large": None,
+                "path_cover_small": None,
+                "url_cover": active_cover_url,
+            }
+        )
 
 
 class UserCollectionSchema(BaseModel):
