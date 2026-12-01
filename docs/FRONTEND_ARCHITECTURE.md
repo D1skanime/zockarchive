@@ -226,6 +226,12 @@ grandfathered Phase 39 hierarchy exception and remains at that exact location.
 It retains its asset, controls, reduced-motion contract, and login-card
 behavior.
 
+`Im Einsatz/Scan/Auswahlfelder` composes the live `PlatformSelect`,
+`ScanProviderChip`, and `ZASelect` contracts. Its regular and compact stories
+keep review focused on the shared field boundary, keyboard-capable activator,
+readable selected rows, and targeted removal behavior without creating a
+second Scan selector implementation.
+
 `frontend/scripts/check-storybook-catalog.ts` also inventories every static
 visible text candidate emitted from v2 story sources. The ledger in
 `frontend/scripts/storybook-language-decisions.json` records its file, source

@@ -13457,5 +13457,178 @@
     "location": "Zeile 99",
     "text": "Handbuch hochladen",
     "status": "german"
+  },
+  {
+    "category": "story-name",
+    "file": "src/v2/lib/forms/ZASelect/ZASelect.stories.ts",
+    "location": "Zeile 225",
+    "text": "Mehrfachauswahl · Auswahlzeilen",
+    "status": "german"
+  },
+  {
+    "category": "template-attribute",
+    "file": "src/v2/lib/forms/ZASelect/ZASelect.stories.ts",
+    "location": "Zeile 229",
+    "text": "Plattformen",
+    "status": "german"
+  },
+  {
+    "category": "story-data",
+    "file": "src/v2/components/Scan/ScanSelectors.stories.ts",
+    "location": "Zeile 34",
+    "text": "Schnellscan",
+    "status": "german"
+  },
+  {
+    "category": "story-data",
+    "file": "src/v2/components/Scan/ScanSelectors.stories.ts",
+    "location": "Zeile 35",
+    "text": "Neue und geänderte Spiele prüfen",
+    "status": "german"
+  },
+  {
+    "category": "story-data",
+    "file": "src/v2/components/Scan/ScanSelectors.stories.ts",
+    "location": "Zeile 39",
+    "text": "Neue Plattformen",
+    "status": "german"
+  },
+  {
+    "category": "story-data",
+    "file": "src/v2/components/Scan/ScanSelectors.stories.ts",
+    "location": "Zeile 40",
+    "text": "Nur bisher unbekannte Plattformen prüfen",
+    "status": "german"
+  },
+  {
+    "category": "story-data",
+    "file": "src/v2/components/Scan/ScanSelectors.stories.ts",
+    "location": "Zeile 44",
+    "text": "Nicht zugeordnete Spiele",
+    "status": "german"
+  },
+  {
+    "category": "story-data",
+    "file": "src/v2/components/Scan/ScanSelectors.stories.ts",
+    "location": "Zeile 45",
+    "text": "Vorhandene Spiele ohne Metadaten erneut prüfen",
+    "status": "german"
+  },
+  {
+    "category": "story-data",
+    "file": "src/v2/components/Scan/ScanSelectors.stories.ts",
+    "location": "Zeile 161",
+    "text": "Im Einsatz/Scan/Auswahlfelder",
+    "status": "german"
+  },
+  {
+    "category": "story-name",
+    "file": "src/v2/components/Scan/ScanSelectors.stories.ts",
+    "location": "Zeile 171",
+    "text": "Auswahlfelder · benannte Auswahlzeilen",
+    "status": "german"
+  },
+  {
+    "category": "story-name",
+    "file": "src/v2/components/Scan/ScanSelectors.stories.ts",
+    "location": "Zeile 184",
+    "text": "Auswahlfelder · kompakte Breite",
+    "status": "german"
+  },
+  {
+    "category": "docs-description",
+    "file": "src/v2/components/Scan/ScanSelectors.stories.ts",
+    "location": "Zeile 175",
+    "text": "Die Feldfläche öffnet jeweils das vorhandene Menü. Entfernen wirkt nur auf die zugehörige benannte Zeile und öffnet das Menü nicht. Fokus und Tastatur verwenden denselben Aktivator wie Pointer und Touch.",
+    "status": "german"
+  },
+  {
+    "category": "docs-description",
+    "file": "src/v2/components/Scan/ScanSelectors.stories.ts",
+    "location": "Zeile 188",
+    "text": "Die gleiche Zusammensetzung in einer schmalen Breite. Alle gewählten Namen bleiben als getrennte Zeilen lesbar.",
+    "status": "german"
+  },
+  {
+    "category": "story-data",
+    "file": "src/v2/components/Scan/ScanSelectors.stories.ts",
+    "location": "Zeile 89",
+    "text": "ps3",
+    "status": "proper-name",
+    "reason": "Platform filesystem identifier rendered through the selected platform fixture."
+  },
+  {
+    "category": "story-data",
+    "file": "src/v2/components/Scan/ScanSelectors.stories.ts",
+    "location": "Zeile 89",
+    "text": "switch",
+    "status": "proper-name",
+    "reason": "Platform filesystem identifier rendered through the selected platform fixture."
+  },
+  {
+    "category": "story-data",
+    "file": "src/v2/components/Scan/ScanSelectors.stories.ts",
+    "location": "Zeile 89",
+    "text": "windows",
+    "status": "proper-name",
+    "reason": "Platform filesystem identifier rendered through the selected platform fixture."
+  },
+  {
+    "category": "story-data",
+    "file": "src/v2/components/Scan/ScanSelectors.stories.ts",
+    "location": "Zeile 89",
+    "text": "snes",
+    "status": "proper-name",
+    "reason": "Platform filesystem identifier rendered through the selected platform fixture."
+  },
+  {
+    "category": "story-data",
+    "file": "src/v2/components/Scan/ScanSelectors.stories.ts",
+    "location": "Zeile 89",
+    "text": "gba",
+    "status": "proper-name",
+    "reason": "Platform filesystem identifier rendered through the selected platform fixture."
+  },
+  {
+    "category": "template-attribute",
+    "file": "src/v2/components/Scan/ScanSelectors.stories.ts",
+    "location": "Zeile 101",
+    "text": "Plattformen",
+    "status": "german"
+  },
+  {
+    "category": "template-attribute",
+    "file": "src/v2/components/Scan/ScanSelectors.stories.ts",
+    "location": "Zeile 114",
+    "text": "Metadatenanbieter",
+    "status": "german"
+  },
+  {
+    "category": "template-attribute",
+    "file": "src/v2/components/Scan/ScanSelectors.stories.ts",
+    "location": "Zeile 139",
+    "text": "Scan-Typ",
+    "status": "german"
+  },
+  {
+    "category": "template-interpolation",
+    "file": "src/v2/components/Scan/ScanSelectors.stories.ts",
+    "location": "Zeile 132",
+    "text": "{{ item.raw.name }}",
+    "status": "german"
+  },
+  {
+    "category": "template-interpolation",
+    "file": "src/v2/components/Scan/ScanSelectors.stories.ts",
+    "location": "Zeile 149",
+    "text": "{{ item.title }}",
+    "status": "german"
+  },
+  {
+    "category": "template-interpolation",
+    "file": "src/v2/components/Scan/ScanSelectors.stories.ts",
+    "location": "Zeile 150",
+    "text": "{{ item.raw.subtitle }}",
+    "status": "german"
   }
 ]

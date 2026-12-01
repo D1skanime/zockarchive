@@ -222,11 +222,11 @@ export const Clearable: Story = {
 // ── Multiple ───────────────────────────────────────────────────────
 
 export const Multiple: Story = {
-  name: "Mehrfachauswahl (Chips)",
+  name: "Mehrfachauswahl · Auswahlzeilen",
   render: () => ({
     components: { ZASelect },
     setup: () => ({ value: ref(["psx", "snes"]), items: PLATFORMS }),
-    template: `<div style="width:480px"><ZASelect v-model="value" :items="items" multiple chips closable-chips placeholder="Plattformen auswählen" /></div>`,
+    template: `<div style="width:480px"><ZASelect v-model="value" :items="items" label="Plattformen" prefix-label="stacked" variant="outlined" multiple chips selected-list closable-chips placeholder="Plattformen auswählen" /></div>`,
   }),
 };
 
