@@ -142,12 +142,14 @@ const {
                 :items="sortedPlatforms"
                 item-key="fs_slug"
                 :label="t('common.platforms')"
+                prefix-label="stacked"
                 prepend-inner-icon="mdi-controller"
                 :icon-size="32"
                 multiple
-                clearable
                 hide-details
                 chips
+                selected-list
+                closable-chips
                 show-meta
                 mark-unscanned
                 :unscanned-label="t('scan.folder-not-scanned')"
@@ -181,14 +183,16 @@ const {
                     v-model="metadataSources"
                     :items="generalProviders"
                     :label="t('scan.section-providers-general')"
+                    prefix-label="stacked"
                     item-title="name"
                     prepend-inner-icon="mdi-database-search"
                     variant="outlined"
                     multiple
                     return-object
-                    clearable
                     hide-details
                     chips
+                    selected-list
+                    closable-chips
                     chip-tone="plain"
                     show-all-option
                     @update:all-selected="generalAllSelected = $event"
@@ -262,14 +266,16 @@ const {
                     v-model="metadataSources"
                     :items="specificProviders"
                     :label="t('scan.section-providers-specific')"
+                    prefix-label="stacked"
                     item-title="name"
                     prepend-inner-icon="mdi-trophy-outline"
                     variant="outlined"
                     multiple
                     return-object
-                    clearable
                     hide-details
                     chips
+                    selected-list
+                    closable-chips
                     chip-tone="plain"
                     show-all-option
                     @update:all-selected="specificAllSelected = $event"
@@ -326,31 +332,32 @@ const {
               <h3 class="r-v2-scan-card__section-title">
                 {{ t("scan.section-scan-type") }}
               </h3>
-              <div class="r-v2-scan-card__type-select">
-                <ZASelect
-                  v-model="scanType"
-                  :items="scanOptions"
-                  :label="t('scan.scan-options')"
-                  prepend-inner-icon="mdi-magnify-scan"
-                  append-inner-icon="mdi-chevron-down"
-                  hide-details
-                  variant="outlined"
-                >
-                  <template #item="{ props: itemProps, item }">
-                    <li v-bind="itemProps">
-                      <div class="r-select__item-stack">
-                        <div class="r-select__item-title">{{ item.title }}</div>
-                        <div
-                          v-if="item.raw.subtitle"
-                          class="r-select__item-subtitle"
-                        >
-                          {{ item.raw.subtitle }}
-                        </div>
+              <ZASelect
+                class="r-v2-scan-card__type-select"
+                v-model="scanType"
+                :items="scanOptions"
+                :label="t('scan.scan-options')"
+                prefix-label="stacked"
+                prepend-inner-icon="mdi-magnify-scan"
+                append-inner-icon="mdi-chevron-down"
+                hide-details
+                variant="outlined"
+                density="default"
+              >
+                <template #item="{ props: itemProps, item }">
+                  <li v-bind="itemProps">
+                    <div class="r-select__item-stack">
+                      <div class="r-select__item-title">{{ item.title }}</div>
+                      <div
+                        v-if="item.raw.subtitle"
+                        class="r-select__item-subtitle"
+                      >
+                        {{ item.raw.subtitle }}
                       </div>
-                    </li>
-                  </template>
-                </ZASelect>
-              </div>
+                    </div>
+                  </li>
+                </template>
+              </ZASelect>
             </section>
           </div>
           <ScanCardFooter />

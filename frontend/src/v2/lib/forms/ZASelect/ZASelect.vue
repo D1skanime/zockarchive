@@ -52,6 +52,8 @@ const props = withDefaults(defineProps<ZASelectProps>(), {
   menuLocation: "bottom",
   menuOffset: 6,
   maxVisibleChips: Number.POSITIVE_INFINITY,
+  wrapChips: false,
+  selectedList: false,
   chipTone: "brand",
   showAllOption: false,
   allOptionLabel: "All",
@@ -213,6 +215,7 @@ useZAFormRegistration({
     :selected-items="items.selectedItems.value"
     :visible-chips="items.visibleChips.value"
     :overflow-count="items.overflowCount.value"
+    :wrap-chips="props.wrapChips"
     :is-all-selected="selection.isAllSelected.value"
     :activator-ref="setActivatorRef"
     :value-ref="setValueRef"
@@ -260,5 +263,4 @@ useZAFormRegistration({
     ></ZASelectMenu
   >
 </template>
-<style scoped src="./ZASelectField.css"></style>
 <style src="./ZASelectMenu.css"></style>

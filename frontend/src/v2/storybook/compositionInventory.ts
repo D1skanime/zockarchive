@@ -47,6 +47,9 @@ export const compositionInventory = {
   "components/shared/AssetStrip.stories.ts": {
     primitives: ["ZABtn", "ZACard"],
   },
+  "components/Scan/ScanSelectors.stories.ts": {
+    primitives: ["ZAAvatar", "ZASelect"],
+  },
   "lib/data/ZATable/ZATable.stories.ts": {
     primitives: ["ZABtn", "ZAIcon", "ZASkeletonBlock"],
   },

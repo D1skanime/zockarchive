@@ -78,6 +78,8 @@ def _cas(session, row, version, attempt=_UNSET, **changes):
 
 
 def _release(slot, row):
-    if slot.active_operation_id == row.id and row.state in TERMINAL:
+    # A blocked operation has finalized scan work and released its lease and
+    # dispatch claim. It cannot retain the single-start fence.
+    if slot.active_operation_id == row.id and row.state in (TERMINAL | {"blocked"}):
         slot.active_operation_id = None
         slot.version += 1

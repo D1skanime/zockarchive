@@ -46,6 +46,10 @@ export interface ZASelectProps {
     "bottom" | "top" | "bottom start" | "bottom end" | "top start" | "top end";
   menuOffset?: number;
   maxVisibleChips?: number;
+  /** Allow selected chips to form readable rows instead of truncating them. */
+  wrapChips?: boolean;
+  /** Render multiple selections as individually removable, full-width rows. */
+  selectedList?: boolean;
   chipTone?:
     | "neutral"
     | "brand"

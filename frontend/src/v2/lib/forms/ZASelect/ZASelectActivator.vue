@@ -26,6 +26,7 @@ defineProps<{
   selectedItems: NormalisedItem[];
   visibleChips: NormalisedItem[];
   overflowCount: number;
+  wrapChips: boolean;
   isAllSelected: boolean;
   activatorRef: (element: Element | ComponentPublicInstance | null) => void;
   valueRef: (element: Element | ComponentPublicInstance | null) => void;
@@ -58,6 +59,8 @@ defineEmits<{
         'r-select--stacked': stackedLabelOn,
         'r-select--inline': inlineLabelOn,
         'r-select--multiple': props.multiple,
+        'r-select--wrap-chips': wrapChips,
+        'r-select--selected-list': props.selectedList,
       },
     ]"
     :style="{ '--r-tf-color': resolvedColor }"
@@ -93,7 +96,11 @@ defineEmits<{
             :icon="props.prependInnerIcon"
             size="x-small" /></slot
       ></span>
-      <span :ref="valueRef" class="r-select__value">
+      <span
+        :ref="valueRef"
+        class="r-select__value"
+        :class="{ 'r-select__value--wrap': wrapChips }"
+      >
         <span
           v-if="props.multiple && props.chips && hasSelection"
           :ref="measureRef"
@@ -126,9 +133,9 @@ defineEmits<{
               icon="mdi-close"
               size="x-small"
               class="r-select__chip-close"
-              tabindex="-1"
               aria-label="Remove"
               @mousedown.prevent
+              @keydown.stop
               @click.stop="$emit('clear-all')" /></template
         ></ZATag>
         <span
@@ -138,6 +145,29 @@ defineEmits<{
         ><span v-else-if="!hasSelection" class="r-select__placeholder"
           ><slot name="placeholder">{{ effectivePlaceholder }}</slot></span
         >
+        <template
+          v-else-if="props.multiple && props.chips && props.selectedList"
+          ><span class="r-select__selected-list" role="list"
+            ><span
+              v-for="(item, index) in selectedItems"
+              :key="`${index}-${String(item.value)}`"
+              class="r-select__selected-row"
+              role="listitem"
+              ><span class="r-select__selected-entry"
+                ><slot name="chip" :item="item" :index="index">{{
+                  item.title
+                }}</slot></span
+              ><ZABtn
+                v-if="props.closableChips"
+                type="button"
+                icon="mdi-close"
+                size="default"
+                class="r-select__selected-remove"
+                :aria-label="`Remove ${item.title}`"
+                @mousedown.prevent
+                @keydown.stop
+                @click.stop="$emit('remove', item.value)" /></span></span
+        ></template>
         <template v-else-if="props.multiple && props.chips"
           ><ZATag
             v-for="(item, index) in visibleChips"
@@ -154,9 +184,9 @@ defineEmits<{
                 icon="mdi-close"
                 size="x-small"
                 class="r-select__chip-close"
-                tabindex="-1"
                 aria-label="Remove"
                 @mousedown.prevent
+                @keydown.stop
                 @click.stop="$emit('remove', item.value)" /></template></ZATag
           ><ZATag
             v-if="overflowCount"
@@ -174,10 +204,7 @@ defineEmits<{
           ></span
         >
       </span>
-      <span
-        class="r-select__adornment r-select__adornment--append"
-        @click.stop
-        @mousedown.stop
+      <span class="r-select__adornment r-select__adornment--append"
         ><slot name="append-inner" /><ZAProgressCircular
           v-if="props.loading"
           :size="16"
@@ -189,9 +216,9 @@ defineEmits<{
           icon="mdi-close-circle"
           size="x-small"
           class="r-select__clear"
-          tabindex="-1"
           aria-label="Clear"
           @mousedown.prevent
+          @keydown.stop
           @click.stop="$emit('clear')" /><ZAIcon
           v-if="props.appendInnerIcon"
           :icon="props.appendInnerIcon"
@@ -222,3 +249,4 @@ defineEmits<{
   white-space: nowrap;
 }
 </style>
+<style scoped src="./ZASelectField.css"></style>

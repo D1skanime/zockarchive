@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
 status: executing
-stopped_at: Completed 52-08-PLAN.md
-last_updated: "2026-11-27T13:39:22.341Z"
-last_activity: "2026-11-27 - Completed quick task 261127-jki: repaired Phase 52 review findings without tests"
+stopped_at: Phase 53 technically complete; human UAT required before acceptance
+last_updated: "2026-11-29T10:00:00Z"
+last_activity: "2026-11-30 - Phase 54 continuation (Claude): ROM model package genuinely split into 7 submodules; roms_handler.py mixins roms_media.py and roms_components.py extracted (2 of 3 Task 1 cuts); two archive review-fix findings resolved. Catalog-query extraction, scan_handler.py and Plans 54-02/04/05/06 remain follow-on work."
 progress:
-  total_phases: 52
+  total_phases: 53
   completed_phases: 42
-  total_plans: 363
-  completed_plans: 332
+  total_plans: 370
+  completed_plans: 339
   percent: 81
 ---
 
@@ -20,6 +20,7 @@ progress:
 
 ### Roadmap Evolution
 
+- Phase 53 added: ZA large-file decomposition without behavior changes (job 261129-008b).
 - Phase 52 added: ZA scan UX, serial-aware matching, clean catalog reimport, manual-match conflict recovery, standard Firefox folder downloads, and branded placeholders.
 - Phase 50 added: ZA: Gemeinsame PC-Dateiauswahl für große Spiele korrekt wiederverwenden.
 - Phase 51 added: ZA: Medien bei bestehender Zuordnung nachladen und bewusste Löschungen erhalten.
@@ -745,7 +746,7 @@ See: .planning/PROJECT.md (updated 2026-08-31)
 Phase: 48 (Technical description notice removal and cross-platform shared downloader) — EXECUTING
 Plan: 3 of 3
 Status: Ready to execute
-Last activity: 2026-11-27 - Completed quick task 261127-jki: repaired Phase 52 review findings without tests
+Last activity: 2026-12-01 - Completed quick task 261201-jzj: added post-UAT direct Scan contract tests
 
 Phase40 belongs to ki-run job 261103-4b37. It retains the existing media implementation commits, corrects the exact Storybook language ledger, records the PC-component manual endpoint as owned-resource mutation authority, and refreshes stale DLC navigation source expectations. Targeted technical checks passed: catalog, focused behavior tests, 1,760 frontend tests through the prescribed targeted command, typecheck, temporary-output production build, Storybook build and 369 Storybook interactions. The final isolated MariaDB selection passed 350 tests with 0 failures, 0 errors, and 1 expected permission skip after the runner began copying and read-only mounting the canonical committed PC fixture. The deterministic gate's reproducing MariaDB CI shard 5 then passed 728 tests with 0 failures, errors, or skips after Config persistence rollback restored the original singleton state on serialization/replacement failures. Wave 8 decomposed component-only response, ORM, and database-mutation boundaries: its isolated MariaDB selection passed 20 tests with zero failures/errors/skips, and the prescribed backend targeted check passed 373 tests with one expected skip. Independent review correction Wave 9 moved main-game artwork and soundtrack upload to the documented media composites, filters local tracks by supported audio extension, adds the DLC gallery empty-state contract and repairs visible translations across all 18 locales. Wave 10 replaces the duplicate background Storybook fixture with distinct bright/dark art, adds fallback-only and interactively verified art-to-fallback states, and supplies the localized carousel close label for main-game artwork and DLC media. Its 29 focused tests, typecheck, scoped Trunk, Storybook build, and the 127-test frontend quick selection passed. The normal `frontend/dist` remains an unrelated non-writable generated directory, so the production build used `/tmp/za-261103-4b37-vite-build`; no generated project output was changed. Human UAT still needs `/rom/24?tab=media`, `/rom/24/dlc/20?tab=media`, and the Storybook media/background groups.
 
@@ -1279,6 +1280,22 @@ Recent decisions affecting current work:
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------ | ------------------------------------------------------------------------------------------------------------------- |
+| 261130-scan-start-recovery-and-selection-activator | Restore blocked scan-slot release and usable named Scan selectors after UAT rejection | 2026-11-30 | pending | [Scan start recovery and selection activator](./quick/261130-scan-start-recovery-and-selection-activator/) |
+| 261201-bpj | Repair scan-result cover rendering | 2026-12-01 | pending commit | [Scan-result cover rendering](./quick/261201-bpj-repair-scan-result-cover-rendering-so-li/) |
+| 261201-bwk | Repair Scan selector activation and per-item removal | 2026-12-01 | pending commit | [Scan selector activation and removal](./quick/261201-bwk-repair-scan-platform-metadata-provider-a/) |
+| 261201-c6c | Repair Quality Gate line limits | 2026-12-01 | pending commit | [Quality Gate line-limit repair](./quick/261201-c6c-repair-quality-gate-line-limit-findings-/) |
+| 261201-lib | Restore Dev library after response facade startup failure | 2026-12-01 | pending commit | [Dev library restore](./quick/261201-lib-restore-dev-library/) |
+| 261201-jcq | Restore Scan selector field visibility after live UAT rejection | 2026-12-01 | this commit | [Scan selector field restore](./quick/261201-jcq-restore-the-scan-page-s-full-visible-sel/) |
+| 261201-jpy | Update existing Storybook coverage for accepted Scan selectors | 2026-12-01 | 8a3c9dea0 | [Scan selector Storybook coverage](./quick/261201-jpy-update-existing-storybook-coverage-for-t/) |
+| 261201-jzj | Add post-UAT direct contract tests for accepted Scan selector and request behavior | 2026-12-01 | fa5d0a002 | [Post-UAT direct Scan contracts](./quick/261201-jzj-add-post-uat-direct-contract-tests-for-a/) |
+| 261201-lcv | Repair post-acceptance Scan and ROM decomposition regression test seams | 2026-12-01 | e73013d48 | [Post-acceptance regression repair](./quick/261201-lcv-repair-post-acceptance-regression-failur/) |
+| 261201-mow | Repair archive mutation inventory after helper extraction | 2026-12-01 | bbbd8852a | [Archive inventory repair](./quick/261201-mow-repair-the-phase-34-storage-mutation-inv/) |
+| 261201-mz4 | Add direct post-UAT archive extraction storage-boundary tests | 2026-12-01 | 651103472 | [Archive extraction post-UAT tests](./quick/261201-mz4-add-direct-post-uat-tests-for-the-accept/) |
+| 261130-phase54-linelimit-gate1 | Repair quality-gate round 1 line-limit failures on this session's roms_media/roms_components/_aggregate cuts | 2026-11-30 | this commit | [Phase 54 line-limit gate 1 repair](./quick/261130-phase54-linelimit-gate1/) |
+| 261130-gwt | Repair Phase 54 line-limit findings through coherent responsibility extractions | 2026-11-30 | this commit | [Phase 54 line-limit repair](./quick/261130-gwt-repair-phase-54-line-limit-findings-thro/) |
+| 261130-gvk | Restore the missing Phase 54 Plan 06 summary and verify all Phase 54 plan artifacts | 2026-11-30 | this commit | [Phase 54 Plan 06 summary repair](./quick/261130-gvk-restore-the-missing-phase-54-plan-06-sum/) |
+| 261130-g0q | Restore the missing Phase 54 Plan 05 summary | 2026-11-30 | this commit | [Phase 54 Plan 05 summary repair](./quick/261130-g0q-restore-the-missing-phase-54-plan-05-sum/) |
+| 261130-fzk | Restore the missing Phase 54 Plan 04 summary | 2026-11-30 | this commit | [Phase 54 Plan 04 summary repair](./quick/261130-fzk-restore-the-missing-phase-54-plan-04-sum/) |
 | 261128-tl7 | Add post-UAT catalog-removal legacy request rejection | 2026-11-28 | this commit | [Post-UAT catalog-removal contract test](./quick/261128-tl7-post-uat-catalog-removal-contract-test/) |
 | 261128-tfi | Repair Gate 10 detached-save request contract | 2026-11-28 | this commit | [Gate 10 detached-save test repair](./quick/261128-tfi-gate10-detached-save-request-contract/) |
 | 261128-szj | Repair Gate 10 catalog-removal test request contract | 2026-11-28 | this commit | [Gate 10 catalog-removal test repair](./quick/261128-szj-gate10-catalog-removal-test-contract/) |
@@ -1287,6 +1304,7 @@ Recent decisions affecting current work:
 | 261128-gate-lint | Repair Phase 52 Quality Gate lint findings | 2026-11-28 | this commit | [Phase 52 lint repair](./quick/261128-gate-lint/) |
 | 261127-k59 | Restore Phase 52 changed-file line baselines through coherent extractions | 2026-11-27 | bf2a097e7, c60cc8b8d, 67c4ec75f, 927e397cd, e24aca324, a6a4bb62f, 9c6eddf78 | [Phase 52 line-limit correction](./quick/261127-k59-quality-gate-phase-52-zuw-chse-aus-bergr/) |
 | 261127-jki | Repair Phase 52 code review findings without tests | 2026-11-27 | 4285856bc, 0c33e36ea, 809bb3ce1 | [Phase 52 review repairs](./quick/261127-jki-phase-52-code-review-befunde-ohne-tests-/) |
+| 261129-dst | Restore ROM handler facade compatibility after Phase 53 review | 2026-11-29 | 7cf3ff987 | [Phase 53 review repair](./quick/261129-dst-review-fund-r-ckw-rtskompatibilit-t-der-/) |
 | 261127-ers | Repair regression test seams after match extraction | 2026-11-27 | 27dcd2ddd | [match-extraction regression repair](./quick/261127-ers-za-regressionstests-nach-match-extraktio/) |
 | 261127-bzz | Add post-UAT direct provider-media regression tests | 2026-11-27 | f662c5ab0 | [post-UAT provider-media tests](./quick/261127-bzz-za-post-uat-tests-fuer-medien-teilerfolg/) |
 | 261126-wi0 | Restore provider-media follow-up line-limit baseline | 2026-11-26 | b809d51d2, 553824470 | [provider-media line-limit decomposition](./quick/261126-wi0-za-quality-gate-zeilenlimit-mediennachla/) |

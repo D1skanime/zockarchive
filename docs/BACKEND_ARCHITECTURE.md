@@ -23,7 +23,7 @@ The backend owns catalog state and API shapes. The Vue frontend never accesses t
 | Application       | FastAPI composition, middleware, routers, WebSocket mounts            | backend/main.py                                                                                 |
 | Scan pipeline     | Filesystem scan, ROM/component reconciliation, provider enrichment    | backend/handler/scan_handler.py                                                                 |
 | API boundary      | Request validation, scopes, delegation and serialization              | backend/endpoints/                                                                              |
-| Catalog aggregate | ROM identity, metadata, files, PC components, media, saves and states | backend/models/rom.py                                                                           |
+| Catalog aggregate | ROM identity, metadata, files, PC components, media, saves and states | backend/models/rom/ (compatibility exports at `models.rom`)                                     |
 | Storage boundary  | External read-only versus ZockArchive-owned roots                     | backend/handler/filesystem/storage_composition.py, backend/handler/filesystem/storage_policy.py |
 | Metadata          | Provider clients, normalization, merge and priority                   | backend/handler/metadata/, backend/adapters/services/                                           |
 | PC automation     | Guarded unique decisions and review queue                             | backend/handler/metadata/pc_automation.py, backend/models/pc_automation.py                      |
@@ -32,7 +32,7 @@ The backend owns catalog state and API shapes. The Vue frontend never accesses t
 
 ## Pattern Overview
 
-**Overall:** Layered service architecture with a shared ROM aggregate and explicit storage capabilities.
+**Overall:** Layered service architecture with a shared ROM aggregate and explicit storage capabilities. `models.rom` is a compatibility package: the `Rom`/`RomFile`/`RomComponent`/`RomOwnedMedia`/... ORM classes are split by responsibility into private submodules (`_shared`, `_file`, `_component`, `_owned_media`, `_social`, `_aggregate` plus `_aggregate_properties`, `_metadata`), each imported once via `models/rom/__init__.py` so every class keeps one definition and a stable import path. `_aggregate_properties.RomPropertiesMixin` holds `Rom`'s derived properties/validators (not a mapped class itself); `_aggregate.Rom(RomPropertiesMixin, BaseModel)` keeps the columns/relationships. Cross-family relationships (e.g. `Rom.components`, `RomFile.rom`) resolve through the shared SQLAlchemy declarative registry by class name instead of eager imports, the same mechanism already used between `Rom` and `Save`/`Screenshot`/`State` in `models/assets.py`. Only `_aggregate` (needs `RomFile` and `RomPropertiesMixin` eagerly for `has_soundtrack`/`multi_file`/incarnation-token wiring) and `_metadata` (needs `Rom` eagerly to build `METADATA_SOURCE_COLUMNS`) import another submodule directly; the package `__init__.py` loads them in that dependency order, with a `__getattr__` fallback kept for resilience to import-order changes.
 
 **Key Characteristics:**
 
@@ -88,13 +88,17 @@ proved that the previous attempt can no longer write. Recovery requires an
 idle owned-media verifier, a terminal RQ job state, and no RQ worker reporting
 that job as current. A process restart may leave terminal RQ metadata without
 an end timestamp, so that timestamp is never used as a substitute for the
-terminal-state and worker-ownership fence. Browser restoration first asks for
-the active slot, which prevents a completed operation saved in local storage
-from obscuring an interrupted operation and its supported resume action.
+terminal-state and worker-ownership fence. A blocked operation has finalized
+scan work and released its lease and dispatch claim, so its visible source
+cause remains available without preventing an independent new scan. An
+interrupted operation retains the slot until the worker-exit fence completes.
+Browser restoration first asks for the active slot, which prevents a completed
+operation saved in local storage from obscuring an interrupted operation and
+its supported resume action.
 
 ### Metadata, Localization and Media
 
-- Parent metadata is provider JSON plus roms_metadata and filter-oriented roms_facets in backend/models/rom.py.
+- Parent metadata is provider JSON plus roms_metadata and filter-oriented roms_facets in `backend/models/rom/_metadata.py`.
 - Components have RomComponentMetadata, preserving DLC/provider identity separately from the parent.
 - Manual descriptions remain in `manual_metadata.descriptions`. Steam PC/Windows and ScreenScraper console descriptions retain validated language/source variants. English may be collected alongside the requested language, but stays in its English slot. A ROM with an IGDB identity may expose its persisted IGDB English summary as an explicit IGDB fallback; unrelated scalar legacy summaries remain historical data and are not an active v2 description fallback.
 - `backend/config/scan_language.py` updates the existing shared language priority using administrative permission and compare-and-set checks. `backend/handler/metadata/metadata_locale.py` captures the effective locale into accepted scan commands; queued, scheduled and recovered work retains that snapshot.
@@ -102,7 +106,7 @@ from obscuring an interrupted operation and its supported resume action.
 - `backend/handler/database/description_state.py` applies narrow provider-text patches with current identity, version/digest and execution-authority checks. Partial provider replies preserve valid variants and all stored manual text. Existing interactive matching and refresh paths use `backend/handler/metadata/manual_description_refresh.py` and the same provider/merge owners.
 - PS3 provider lookups in IGDB, MobyGames and ScreenScraper remove only documented Sony disc and PSN serials: `BCAS`, `BCES`, `BCJS`, `BCKS`, `BCUS`, `BLAS`, `BLES`, `BLJM`, `BLJS`, `BLKS`, `BLUS`, `NPEA`, `NPEB`, `NPHA`, `NPHB`, `NPJA`, `NPJB`, `NPJG`, `NPJJ`, `NPJU`, `NPUB`, `NPUA`, and `NPUH`, each with a compact or hyphenated five-digit suffix. This provider-only preparation never changes source names, preserves unknown title tokens, and retains the original term if removal would leave an empty query.
 - Library images are RomComponentLocalMedia; uploaded/provider media is copied to owned resources as RomOwnedMedia or RomComponentOwnedMedia, with roles and placements. Manual IGDB matching retains the selected cover, screenshot and artwork inventory in IGDB metadata before legacy paths are generated. `handler/metadata/rom_media.py` then uses the same suppression-aware owned-media publisher to populate and later refresh the managed catalog.
-- backend/endpoints/roms/media.py and backend/endpoints/roms/pc_component_resources.py expose owned media. The v2 detail view selects overview, background and audio placements. A normal parent `pc-metadata-selection` downloads one selected provider or scraper Cover through the bounded HTTPS owned-image store, preserving its verified GIF, WebP, JPEG, or PNG bytes and MIME as a parent-owned `cover` candidate. It then selects that exact row with the existing version-checked parent Cover mutation. The active hero reads `/api/roms/{rom_id}/media/{media_id}/content`, not a generated `path_cover_*` derivative. Component selection retains the corresponding component-owned candidate, and its detail hero reads `/api/roms/{rom_id}/pc-components/{component_id}/media/{media_id}/content`; neither flow can substitute a sibling or parent row. The separate legacy provider/scraper cover downloader preserves an `image/gif` or `image/webp` large cover as validated raw bytes at a matching `.gif` or `.webp` resource path, so its assets-backed hero receives the real MIME and can animate. Its small preview and other static cover inputs retain the existing generated derivatives. Header and decoded-image formats must agree before publication. Generated static thumbnails remain valid for legacy/list use, but do not replace an active owned hero source. Migration 0146 records an existing current cover only for rows whose original-source fields were all absent, preserving recoverable legacy media without creating assets or changing selected candidates. A legacy static derivative without a retained original URL or path is irrecoverable and must not be advertised as an original.
+- backend/endpoints/roms/media.py and backend/endpoints/roms/pc_component_resources.py expose owned media. `endpoints.responses.rom` remains the compatibility import facade, while `rom_requests`, `rom_types`, `rom_media`, `rom_schema`, and `rom_detail` own respectively request payloads, shared metadata types, file/media types, common ROM projection, and detailed/simple projections. This keeps Pydantic class identities and existing public imports intact. The v2 detail view selects overview, background and audio placements. A normal parent `pc-metadata-selection` downloads one selected provider or scraper Cover through the bounded HTTPS owned-image store, preserving its verified GIF, WebP, JPEG, or PNG bytes and MIME as a parent-owned `cover` candidate. It then selects that exact row with the existing version-checked parent Cover mutation. The active hero reads `/api/roms/{rom_id}/media/{media_id}/content`, not a generated `path_cover_*` derivative. The lightweight `SimpleRomSchema` factory uses that same endpoint for an eligible selected parent Cover, including scan socket payloads, without exposing the owned path. Component selection retains the corresponding component-owned candidate, and its detail hero reads `/api/roms/{rom_id}/pc-components/{component_id}/media/{media_id}/content`; neither flow can substitute a sibling or parent row. The separate legacy provider/scraper cover downloader preserves an `image/gif` or `image/webp` large cover as validated raw bytes at a matching `.gif` or `.webp` resource path, so its assets-backed hero receives the real MIME and can animate. Its small preview and other static cover inputs retain the existing generated derivatives. Header and decoded-image formats must agree before publication. Generated static thumbnails remain valid for legacy/list use, but do not replace an active owned hero source. Migration 0146 records an existing current cover only for rows whose original-source fields were all absent, preserving recoverable legacy media without creating assets or changing selected candidates. A legacy static derivative without a retained original URL or path is irrecoverable and must not be advertised as an original.
 
 ### Provider image deletion and placement
 
@@ -224,14 +228,14 @@ conflicts.
 components and manifest members. PC-specific component metadata, media, and
 notes remain attached only to their appropriate install groups; a neutral folder
 group carries no PC classification and provides the shared folder-download
-capability. See backend/models/rom.py, backend/handler/scan_handler.py and
+capability. See `backend/models/rom/_component.py`, backend/handler/scan_handler.py and
 frontend/src/v2/components/GameDetails/PcComponents.vue.
 
 **Storage descriptors and grants:** Composition-owned immutable descriptors authorize operations before path opening. See backend/handler/filesystem/storage_composition.py, storage_access.py and storage_policy.py.
 
 **Mapped PC downloads:** `endpoints/roms/files.py` resolves a catalog file against the platform-owned storage mapping before opening it. PC file rows are game-relative, so the resolver prefixes the ROM filesystem path for both ordinary game members and local `OST`/Soundtrack media; it then opens only the mapping-relative suffix through the existing descriptor and permission boundary.
 
-**Provider normalization:** Typed adapter, provider handler, merge/priority policy and response schema preserve raw evidence while exposing common/localized fields. See backend/handler/metadata/steam_merge.py, rom_media.py and backend/models/rom.py.
+**Provider normalization:** Typed adapter, provider handler, merge/priority policy and response schema preserve raw evidence while exposing common/localized fields. TheGamesDB and Hasheous platform maps use typed loaders in `za_tgdb_platforms.py` and `za_hasheous_platforms.py` over adjacent JSON data resources; their handlers retain the public typed API. See backend/handler/metadata/steam_merge.py, rom_media.py and backend/models/rom/.
 
 **Frontend v2 tiers:** Domain-free primitives live in frontend/src/v2/lib/, shared composites in frontend/src/v2/components/shared/, and feature composites in frontend/src/v2/components/GameDetails/ or another feature folder.
 
@@ -315,6 +319,36 @@ StorageRoot and PlatformStorageMapping in backend/models/storage.py model extern
 
 The mapping scan coordinator emits one immutable MappedScanCommand per active mapping, in mapping-id order. A catalog path resolves to exactly one owner, and the mixed scan excludes every mapped platform route plus persisted setup exclusions from legacy fallback. Consequently a physical direct Games folder is scanned at most once. The 0148 migration only removes a surviving historical platform-wide unique constraint after dialect inspection. It preserves rows and audit history on MariaDB, MySQL, and PostgreSQL, and its downgrade refuses to restore singular uniqueness while plural platform data exists. After completed setup, `GET /setup/folders/assignments` gives an authenticated administrator a bounded current-discovery projection of every direct-folder disposition, including a pending suggested or excluded state for a newly discovered child. A changed direct-child inventory never reopens setup for an enrolled administrator. `POST /setup/folders/assign` atomically writes the current complete set and deactivates only vanished direct mappings during that explicit save, preserving an audit trail and avoiding stale scan paths. An administrator may explicitly replace an active direct mapping with `excluded`; the transaction deactivates that mapping before creating the mutually exclusive exclusion, and a later explicit platform selection creates a new mapping. Changing one active platform directly to a different platform remains a conflict. It is not the unrelated config-file exclusion list. backend/handler/storage/read_context.py validates mapping revision and root health. backend/handler/filesystem/storage_policy.py permits only resolve/list/stat/read/scan/hash/stream/download on external roots; writes go to classified ZockArchive-owned roots.
 
+### Archive and filesystem implementation boundaries
+
+`utils.archives` is the compatibility facade for archive callers and legacy
+patch points. It re-exports the established archive exception, readers, member
+helpers and command bindings, then supplies its current subprocess, timeout,
+logger and streaming bindings to the command-backed leaf functions. The private
+leaves have one responsibility each: `archive_classification` detects archive
+formats, `archive_readers` reads native formats, `archive_members` enumerates
+and streams command-backed members, and `chd` parses CHD headers. Production
+callers therefore keep importing `utils.archives`; leaf modules do not become a
+second public archive API or capture independent command dependencies.
+
+The storage mutation inventory records archive extraction against
+`utils.archive_members`, the implementation boundary that creates and removes
+owned temporary members. The `utils.archives` facade remains an import and
+patch boundary only, so policy discovery continues to inspect the code that
+performs the filesystem mutation.
+
+`FSRomsHandler` in `handler/filesystem/roms_handler.py` remains the filesystem
+facade and singleton boundary. It owns the existing public methods, typed
+exports, archive-reader injection, storage-policy callbacks and transfer-limiter
+seams. `rom_category` contains pure category matching, while `rom_scan` and
+`rom_scan_hashing` perform scan discovery and archive-member hashing through
+facade-supplied dependencies. `download_manifest_transfer` owns immutable
+manifest evidence, verified source leases, revalidation and streaming cleanup.
+`pc_rom_operations` owns PC source validation, inventory and component work
+through authorized callbacks. These leaves import sibling modules directly and
+must not import the filesystem package initializer or bypass mapping revision,
+read-only storage policy, safe relative paths, or catalog authorization.
+
 Archive member enumeration uses a no-output interval per extractor, not a total
 byte-processing budget. A continuously streaming large 7z or RAR may therefore
 finish, while a stalled extractor fails closed. The affected ROM retains a raw
@@ -346,16 +380,17 @@ owned-content timeout counter, keeps earlier results, and ends the durable
 operation as failed after later work has completed. Recovery retains the
 ambiguous owned-media receipt instead of publishing it.
 
-Scan lifecycle recovery never clears the active execution slot directly. It
-requires the owned-media verifier to be idle and every live RQ worker to deny
-ownership before recovering a terminal or restart-orphaned `STARTED` attempt.
-This distinguishes an RQ status record retained after a worker restart from a
-live writer, preserving the fencing boundary while letting the existing recovery
-flow release the stale attempt safely.
+Scan lifecycle recovery clears an active execution slot only after the durable
+row is blocked and both its worker lease and dispatch claim are absent. A
+blocked row finalizes its scan work, while an interrupted row remains fenced
+until the owned-media verifier and live-worker ownership checks permit
+recovery. This distinguishes an RQ status record retained after a worker
+restart from a live writer, preserving the fencing boundary while safely
+releasing stale blocked attempts for a new scan.
 
 ### PC models, metadata, DLC and descriptions
 
-RomComponent and RomComponentManifestMember in backend/models/rom.py represent
+RomComponent and RomComponentManifestMember in `backend/models/rom/_component.py` represent
 base, update, DLC, hotfix, language_pack, extra, unresolved, and neutral folder
 groups with relative paths, size, SHA-256 and missing-file state. The neutral
 `folder` group exists solely when a scan has a complete folder inventory and is
@@ -481,6 +516,37 @@ when the guarded database mutation fails and removes replaced files only after
 a successful commit. Response schemas stay in
 `endpoints/responses/pc_component_media.py`; generic ROM handlers keep their
 existing parent-media and provider behavior.
+
+`DBRomsHandler` in `handler/database/roms_handler.py` composes its behavior
+from mixins rather than being one monolith: `ParentCoverMutationMixin`
+(cover selection), `PcComponentMediaMutationMixin` (legacy component-scoped
+media helpers), and two mixin groups split further to stay under the
+project's file-size gate:
+
+- ROM-level owned media: `RomMediaMutationMixin` in `roms_media.py` (ROM
+  owned-media upload/provider reconciliation, background-audio selection),
+  `RomMediaPlacementMixin` in `roms_media_placements.py` (gallery-surface
+  placement/deletion), `RomMediaSteamMixin` in `roms_media_steam.py`
+  (Steam scan-time inventory reconciliation), `RomMediaCleanupMixin` in
+  `roms_media_cleanup.py` (locked reference reads and the owned-media
+  cleanup intent lifecycle).
+- PC component mutation: `RomComponentMutationMixin` in
+  `roms_components.py` (metadata-candidate application, locally-reviewed
+  media, component lookup), `RomComponentMediaMutationMixin` in
+  `roms_components_media.py` (owned-media CRUD), `RomComponentProvider
+MediaMixin` in `roms_components_provider_media.py` (provider import and
+  scan-time dedup reconciliation), `RomComponentNoteMutationMixin` in
+  `roms_components_notes.py` (component notes).
+
+`_get_locked_owned_media_rom`, `_get_locked_local_background_audio_rom` and
+`_get_pc_dlc_component` stay defined directly on `DBRomsHandler` itself
+rather than in any mixin, because a class's own method always wins
+Python's MRO lookup over any mixin; the mixins that call them declare
+matching `raise NotImplementedError` stubs purely so their own methods
+type-check `self`. The remaining catalog-query/filter responsibility (ROM
+listing, search, sorting and the filter-values cache) is a documented
+follow-on extraction (see
+`.planning/phases/54-za-uat-expanded-large-production-module-decomposition/`).
 
 ### Background work, WebSockets and deployment
 

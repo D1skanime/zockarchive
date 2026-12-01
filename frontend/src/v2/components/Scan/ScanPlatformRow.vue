@@ -11,16 +11,12 @@ import { useI18n } from "vue-i18n";
 import { ROUTES } from "@/plugins/router";
 import PcSubfolderScanDialog from "@/v2/components/Scan/PcSubfolderScanDialog.vue";
 import { useScanInventoryStatus } from "@/v2/composables/useScanInventoryStatus";
-import { useWebpSupport } from "@/v2/composables/useWebpSupport";
+import { useScanResultCoverArt } from "@/v2/composables/useScanResultCoverArt";
 import type { SimpleRom } from "@/v2/data/adapters/legacy/stores/roms";
 import type {
   ScanOperationItemResult,
   SubfolderScanRequest,
 } from "@/v2/data/contracts";
-import {
-  getMissingCoverImage,
-  getUnmatchedCoverImage,
-} from "@/v2/utils/covers";
 import { activeProviders } from "@/v2/utils/metadataProviders";
 
 defineOptions({ inheritAttrs: false });
@@ -59,8 +55,10 @@ const compactStatus = computed(() => {
     : undefined;
 });
 
-const { toWebp } = useWebpSupport();
 const folderDialogOpen = ref(false);
+const { coverFor, hasArtwork, onCoverError } = useScanResultCoverArt(
+  () => props.rom,
+);
 
 const canInspectFolder = computed(
   () => props.rom.platform_fs_slug === "win" && props.rom.fs_extension === "",
@@ -103,19 +101,9 @@ watch(
 function onCoverLoad() {
   // Only the resolved real artwork pops — not the procedural placeholder
   // shown while a ROM is still unidentified.
-  if (props.rom.is_identified && props.rom.path_cover_small) {
+  if (props.rom.is_identified && hasArtwork.value) {
     coverPop.value = true;
   }
-}
-
-function coverFor(rom: SimpleRom): string {
-  if (rom.path_cover_small) return toWebp(rom.path_cover_small);
-  // Fallback procedural cover — distinct artwork for identified vs.
-  // unmatched ROMs so a glance at the row tells you whether scanning
-  // matched anything.
-  return rom.is_identified
-    ? getMissingCoverImage(rom.name || rom.fs_name)
-    : getUnmatchedCoverImage(rom.name || rom.fs_name);
 }
 </script>
 
@@ -129,7 +117,7 @@ function coverFor(rom: SimpleRom): string {
       class="r-v2-scan-platform__rom-link"
     >
       <ZAImg
-        :src="coverFor(props.rom)"
+        :src="coverFor"
         :alt="displayName"
         :width="36"
         :height="48"
@@ -137,6 +125,7 @@ function coverFor(rom: SimpleRom): string {
         class="r-v2-scan-platform__cover"
         :class="{ 'r-v2-scan-platform__cover--reveal': coverPop && !item }"
         @load="onCoverLoad"
+        @error="onCoverError"
       />
       <div class="r-v2-scan-platform__rom-text">
         <div

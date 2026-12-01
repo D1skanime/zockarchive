@@ -7,6 +7,7 @@ type ViewScanType = ReturnType<typeof useScanView>["scanType"]["value"];
 
 const api = vi.hoisted(() => ({
   start: vi.fn().mockResolvedValue(undefined),
+  snackbarError: vi.fn(),
   providers: ["igdb"],
   snapshot: null as object | null,
   scanning: false,
@@ -25,7 +26,7 @@ vi.mock("@/v2/composables/useCan", () => ({
   useCan: () => ref(true),
 }));
 vi.mock("@/v2/composables/useSnackbar", () => ({
-  useSnackbar: () => ({ error: vi.fn() }),
+  useSnackbar: () => ({ error: api.snackbarError }),
 }));
 vi.mock("@/v2/composables/useLibraryOperation", () => ({
   useLibraryOperation: () => ({
@@ -104,8 +105,10 @@ async function mountScanView() {
 describe("Scan collection selection request", () => {
   beforeEach(() => {
     api.start.mockClear();
+    api.snackbarError.mockClear();
     api.snapshot = null;
     api.scanning = false;
+    api.providers = ["igdb"];
     api.scanningPlatforms = [{ id: 3, roms: [{ id: 41 }] }];
     uuid.createUuid.mockReset().mockReturnValue("fallback-uuid");
     api.getDirectFolderMappingReadiness.mockReset().mockResolvedValue({
@@ -170,6 +173,39 @@ describe("Scan collection selection request", () => {
         relativePaths: { win: "Game/Disc 1" },
       },
     });
+    wrapper.unmount();
+  });
+
+  it("submits exactly one selected platform as one filesystem scope", async () => {
+    const { wrapper, view } = await mountScanView();
+    view.platformsToScan.value = ["win"];
+
+    view.scan();
+    await flushPromises();
+
+    expect(api.start).toHaveBeenCalledOnce();
+    expect(api.start).toHaveBeenCalledWith(
+      expect.objectContaining({
+        kind: "discovery",
+        scanType: "quick",
+        scope: { kind: "filesystem", platformFsSlugs: ["win"] },
+      }),
+    );
+    wrapper.unmount();
+  });
+
+  it("does not submit a media scan with an unknown selected platform", async () => {
+    const { wrapper, view } = await mountScanView();
+    view.scanType.value = "media";
+    view.platformsToScan.value = ["missing-platform"];
+
+    view.scan();
+    await flushPromises();
+
+    expect(api.start).not.toHaveBeenCalled();
+    expect(api.snackbarError).toHaveBeenCalledWith(
+      "scan.media-only-existing-platforms",
+    );
     wrapper.unmount();
   });
 

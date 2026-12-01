@@ -1,5 +1,6 @@
 import { flushPromises, mount } from "@vue/test-utils";
-import { describe, expect, it, vi } from "vitest";
+import { createPinia, setActivePinia } from "pinia";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SimpleRom } from "@/v2/data/adapters/legacy/stores/roms";
 import type { ScanningPlatform } from "@/v2/data/adapters/legacy/stores/scanning";
 import PcSubfolderScanDialog from "./PcSubfolderScanDialog.vue";
@@ -14,7 +15,10 @@ vi.mock("@/v2/data/adapters/legacy/services/api/storage", () => ({
   default: api,
 }));
 vi.mock("@/v2/composables/useWebpSupport", () => ({
-  useWebpSupport: () => ({ toWebp: (value: string) => value }),
+  useWebpSupport: () => ({
+    supportsWebp: { value: true },
+    toWebp: (value: string) => value,
+  }),
 }));
 vi.mock("vue-i18n", () => ({ useI18n: () => ({ t: (key: string) => key }) }));
 vi.mock("@v2/lib", () => ({
@@ -30,6 +34,10 @@ vi.mock("@v2/lib", () => ({
     template: "<div><slot v-for='item in items' :item='item' /></div>",
   },
 }));
+
+beforeEach(() => {
+  setActivePinia(createPinia());
+});
 
 describe("PC child folder scan scope", () => {
   it.each([

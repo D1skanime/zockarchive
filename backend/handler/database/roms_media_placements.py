@@ -1,0 +1,179 @@
+"""Gallery-surface placement and deletion of ROM-level owned media.
+
+Placement selects which active owned-media rows appear on a given gallery
+surface (overview, background, soundtrack); deletion tombstones
+provider-sourced media (so a later scan can resurrect or re-suppress it)
+but hard-deletes uploads.
+"""
+
+from datetime import datetime, timezone
+
+from sqlalchemy.orm import Session
+
+from decorators.database import begin_session
+from handler.database.roms_media import AppliedOwnedMedia
+from models.rom import (
+    Rom,
+    RomOwnedMediaOrigin,
+    RomOwnedMediaPlacement,
+    RomOwnedMediaRole,
+    RomOwnedMediaState,
+    RomOwnedMediaSurface,
+)
+
+
+class RomMediaPlacementMixin:
+    def _get_locked_owned_media_rom(
+        self,
+        session: Session,
+        rom_id: int,
+        expected_updated_at: datetime | None = None,
+    ) -> Rom | None:
+        raise NotImplementedError
+
+    @staticmethod
+    def _is_owned_media_surface_compatible(
+        role: RomOwnedMediaRole, surface: RomOwnedMediaSurface
+    ) -> bool:
+        if surface == RomOwnedMediaSurface.SOUNDTRACK:
+            return role == RomOwnedMediaRole.SOUNDTRACK
+        return role in {RomOwnedMediaRole.SCREENSHOT, RomOwnedMediaRole.ARTWORK}
+
+    @begin_session
+    def set_owned_media_placement(
+        self,
+        rom_id: int,
+        media_id: int,
+        expected_updated_at: datetime,
+        surface: RomOwnedMediaSurface,
+        selected: bool,
+        session: Session = None,  # type: ignore
+    ) -> Rom | None:
+        rom = self._get_locked_owned_media_rom(session, rom_id, expected_updated_at)
+        if rom is None:
+            return None
+        media = next(
+            (
+                item
+                for item in rom.owned_media
+                if item.id == media_id and item.state == RomOwnedMediaState.ACTIVE
+            ),
+            None,
+        )
+        if media is None:
+            return None
+        if not self._is_owned_media_surface_compatible(media.role, surface):
+            return None
+        current = [
+            item for item in rom.owned_media_placements if item.surface == surface
+        ]
+        placement = next((item for item in current if item.media_id == media_id), None)
+        if selected and placement is None:
+            session.add(
+                RomOwnedMediaPlacement(
+                    rom_id=rom.id,
+                    media_id=media.id,
+                    surface=surface,
+                    position=len(current),
+                )
+            )
+        elif not selected and placement is not None:
+            session.delete(placement)
+            session.flush()
+            for position, item in enumerate(
+                sorted(
+                    (item for item in current if item.id != placement.id),
+                    key=lambda item: item.position,
+                )
+            ):
+                item.position = position
+        else:
+            return rom
+        rom.updated_at = datetime.now(timezone.utc)
+        session.flush()
+        return rom
+
+    @begin_session
+    def replace_owned_media_placements(
+        self,
+        rom_id: int,
+        expected_updated_at: datetime,
+        surface: RomOwnedMediaSurface,
+        media_ids: list[int],
+        session: Session = None,  # type: ignore
+    ) -> Rom | None:
+        rom = self._get_locked_owned_media_rom(session, rom_id, expected_updated_at)
+        if rom is None or len(media_ids) != len(set(media_ids)):
+            return None
+        current = [
+            item for item in rom.owned_media_placements if item.surface == surface
+        ]
+        current_ids = {item.media_id for item in current}
+        requested_ids = set(media_ids)
+        if current_ids != requested_ids:
+            return None
+        valid_ids = {
+            item.id
+            for item in rom.owned_media
+            if item.state == RomOwnedMediaState.ACTIVE
+        }
+        if not requested_ids.issubset(valid_ids):
+            return None
+        roles_by_id = {item.id: item.role for item in rom.owned_media}
+        if not all(
+            self._is_owned_media_surface_compatible(roles_by_id[media_id], surface)
+            for media_id in media_ids
+        ):
+            return None
+        for item in current:
+            session.delete(item)
+        session.flush()
+        session.add_all(
+            RomOwnedMediaPlacement(
+                rom_id=rom.id, media_id=media_id, surface=surface, position=position
+            )
+            for position, media_id in enumerate(media_ids)
+        )
+        rom.updated_at = datetime.now(timezone.utc)
+        session.flush()
+        return rom
+
+    @begin_session
+    def delete_owned_media(
+        self,
+        rom_id: int,
+        media_id: int,
+        expected_updated_at: datetime,
+        session: Session = None,  # type: ignore
+    ) -> AppliedOwnedMedia | None:
+        rom = self._get_locked_owned_media_rom(session, rom_id, expected_updated_at)
+        if rom is None:
+            return None
+        media = next(
+            (
+                item
+                for item in rom.owned_media
+                if item.id == media_id and item.state == RomOwnedMediaState.ACTIVE
+            ),
+            None,
+        )
+        if media is None:
+            return None
+        if rom.active_owned_cover_media_id == media_id:
+            rom.active_owned_cover_media_id = None
+            rom.path_cover_l = rom.original_cover_path_l
+            rom.path_cover_s = rom.original_cover_path_s
+            rom.url_cover = rom.original_cover_url
+        owned_paths = [media.owned_path] if media.owned_path else []
+        if media.origin == RomOwnedMediaOrigin.PROVIDER:
+            for placement in list(media.placements):
+                session.delete(placement)
+            media.placements.clear()
+            media.owned_path = None
+            media.state = RomOwnedMediaState.TOMBSTONED
+            media.operator_suppressed = True
+        else:
+            session.delete(media)
+        rom.updated_at = datetime.now(timezone.utc)
+        session.flush()
+        return AppliedOwnedMedia(rom, media, owned_paths)

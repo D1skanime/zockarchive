@@ -1,5 +1,6 @@
 import { mount } from "@vue/test-utils";
-import { describe, expect, it, vi } from "vitest";
+import { createPinia, setActivePinia } from "pinia";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ScanningPlatform } from "@/stores/scanning";
 import type { SimpleRom } from "@/v2/data/adapters/legacy/stores/roms";
 import type { ScanOperationItemResult } from "@/v2/data/contracts";
@@ -7,11 +8,18 @@ import ScanPlatform from "./ScanPlatform.vue";
 import ScanPlatformRow from "./ScanPlatformRow.vue";
 
 vi.mock("@/v2/composables/useWebpSupport", () => ({
-  useWebpSupport: () => ({ toWebp: (url: string) => url }),
+  useWebpSupport: () => ({
+    supportsWebp: { value: true },
+    toWebp: (url: string) => url,
+  }),
 }));
 vi.mock("vue-i18n", () => ({
   useI18n: () => ({ t: (key: string) => key }),
 }));
+
+beforeEach(() => {
+  setActivePinia(createPinia());
+});
 
 function mountPlatform(overrides: Partial<ScanningPlatform> = {}) {
   const platform: ScanningPlatform = {

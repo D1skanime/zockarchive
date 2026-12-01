@@ -138,11 +138,9 @@ export function useLibraryOperation() {
       ? "stopping"
       : (server.snapshot.value?.state ?? result.value?.status ?? "queued"),
   );
-  const holdsSlot = computed(
-    () =>
-      server.active.value ||
-      ["blocked", "interrupted"].includes(server.snapshot.value?.state ?? ""),
-  );
+  // A restored blocked result remains visible for its cause and recovery
+  // details, but only the server-confirmed active state may fence a new scan.
+  const holdsSlot = computed(() => server.active.value);
   const busy = computed(
     () =>
       checking.value ||

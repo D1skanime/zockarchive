@@ -85,16 +85,20 @@ export function useZASelectItems(
   const containerWidth = ref(0);
   const fitChipCount = ref(Number.POSITIVE_INFINITY);
   const visibleChips = computed(() =>
-    selectedItems.value.slice(
-      0,
-      Math.min(
-        fitChipCount.value,
-        props.maxVisibleChips ?? Number.POSITIVE_INFINITY,
-      ),
-    ),
+    props.wrapChips
+      ? selectedItems.value
+      : selectedItems.value.slice(
+          0,
+          Math.min(
+            fitChipCount.value,
+            props.maxVisibleChips ?? Number.POSITIVE_INFINITY,
+          ),
+        ),
   );
   const overflowCount = computed(() =>
-    Math.max(0, selectedItems.value.length - visibleChips.value.length),
+    props.wrapChips
+      ? 0
+      : Math.max(0, selectedItems.value.length - visibleChips.value.length),
   );
   let resizeObserver: ResizeObserver | null = null;
   const recomputeFit = () => {
