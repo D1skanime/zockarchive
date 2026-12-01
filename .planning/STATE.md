@@ -1281,6 +1281,7 @@ Recent decisions affecting current work:
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------ | ------------------------------------------------------------------------------------------------------------------- |
+| 261201-uso | Record Job 261201-9250 explicitly in the Phase 55 GSD context | 2026-12-01 | pending commit | [Phase 55 job binding](./quick/261201-uso-quality-gate-auftrag-261201-9250-explizi/) |
 | 261130-scan-start-recovery-and-selection-activator | Restore blocked scan-slot release and usable named Scan selectors after UAT rejection | 2026-11-30 | pending | [Scan start recovery and selection activator](./quick/261130-scan-start-recovery-and-selection-activator/) |
 | 261201-bpj | Repair scan-result cover rendering | 2026-12-01 | pending commit | [Scan-result cover rendering](./quick/261201-bpj-repair-scan-result-cover-rendering-so-li/) |
 | 261201-bwk | Repair Scan selector activation and per-item removal | 2026-12-01 | pending commit | [Scan selector activation and removal](./quick/261201-bwk-repair-scan-platform-metadata-provider-a/) |

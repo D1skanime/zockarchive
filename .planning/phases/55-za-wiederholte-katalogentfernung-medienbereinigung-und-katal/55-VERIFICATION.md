@@ -3,6 +3,13 @@
 **Verified:** 2026-12-01
 **Status:** Ready for human UAT
 
+## Job binding
+
+This verification belongs to **Job ID `261201-9250`**. Its authoritative
+mapping is `.planning/ki-run/261201-9250.json`, which binds the job to this
+Phase 55 directory. The Phase Context, wave plans, per-plan summaries, and
+this verification document are the required GSD lifecycle evidence.
+
 ## Implementation evidence
 
 - The cleanup key now scopes each owned cleanup intent to a retained identity

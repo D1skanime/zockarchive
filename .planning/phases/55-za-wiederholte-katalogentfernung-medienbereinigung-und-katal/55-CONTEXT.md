@@ -4,6 +4,12 @@
 **Status:** Ready for planning
 **Mode:** Autonomous, human requirements supplied in the job brief
 
+## Job binding
+
+**Job ID:** `261201-9250`
+**Phase directory:** `.planning/phases/55-za-wiederholte-katalogentfernung-medienbereinigung-und-katal`
+**Binding manifest:** `.planning/ki-run/261201-9250.json`
+
 <domain>
 ## Phase Boundary
 
