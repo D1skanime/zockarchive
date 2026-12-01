@@ -481,8 +481,8 @@ _ADDITIONAL_SEAMS = (
     ),
     (
         "archive",
-        "utils.archives",
-        "_extract_member_to_dir",
+        "utils.archive_members",
+        "extract_member_to_dir",
         _EXTERNAL,
         _OWNED,
         ("CREATE",),
@@ -495,7 +495,7 @@ _ADDITIONAL_SEAMS = (
     ),
     (
         "archive",
-        "utils.archives",
+        "utils.archive_members",
         "extract_largest_archive_member",
         _EXTERNAL,
         _OWNED,

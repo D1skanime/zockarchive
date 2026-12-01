@@ -331,6 +331,12 @@ and streams command-backed members, and `chd` parses CHD headers. Production
 callers therefore keep importing `utils.archives`; leaf modules do not become a
 second public archive API or capture independent command dependencies.
 
+The storage mutation inventory records archive extraction against
+`utils.archive_members`, the implementation boundary that creates and removes
+owned temporary members. The `utils.archives` facade remains an import and
+patch boundary only, so policy discovery continues to inspect the code that
+performs the filesystem mutation.
+
 `FSRomsHandler` in `handler/filesystem/roms_handler.py` remains the filesystem
 facade and singleton boundary. It owns the existing public methods, typed
 exports, archive-reader injection, storage-policy callbacks and transfer-limiter
