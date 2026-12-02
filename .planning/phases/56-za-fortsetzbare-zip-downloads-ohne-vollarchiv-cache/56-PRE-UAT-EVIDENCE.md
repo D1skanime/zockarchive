@@ -17,7 +17,7 @@ The fixture contained `PS3_DISC.SFB`, `PS3_GAME/USRDIR`, nested small non-zero f
 | Attachment bytes | 4,296,040,639 |
 | Client temporary disk growth | 8,592,392,192 bytes |
 | Client temporary attachment/extraction | removed after comparison |
-| Server archive cache | no archive output path configured; no durable server archive retained |
+| Server archive cache | The disposable app ZIP-cache and upload-temp locations plus disposable proxy cache and proxy-temp locations each measured 0 files and 0 bytes before and after protocol traffic; no retained archive artifact was accepted. |
 | Cleanup | root and Compose volumes removed |
 
 The fixture ZIP64 extraction passed only after correcting the deterministic stream so central-directory records are emitted at their calculated offsets, after all local data records.
@@ -49,11 +49,11 @@ The successful disposable receipt recorded every D-11 observation below. It cont
 | Migration setup | All required fresh migrations passed before the receipt scenarios. |
 | Exact resume request | `Range: bytes=4294967296-4294967551` returned `206`. The raw source trace had exactly one read, beginning at member-relative offset `4294966870` with length `256`; no traced source read began before that intersecting interval. |
 | Client abort | The started attachment stream returned controlled `206`; the descriptor count returned to baseline `11`. |
-| Source change | A changed source produced `manifest_source_changed`; the attempted resume returned `409` and mixed-byte count was `0`. |
+| Source change | After the started `206` stream saved its original strong ETag, a real resume-shaped request with `Range: bytes=4294967296-4294967551` and that ETag in `If-Range` returned `409` with `manifest_source_changed`; mixed-byte count was `0`. |
 | Manifest expiry | The protected attachment request returned `410`. |
 | Concurrent ranges | Four bounded concurrent requests each returned `206`; descriptor count returned to baseline `11`. |
-| Backend RSS | Baseline, peak, and post-run RSS were each `32612` KiB. |
-| Disk and cache | Client attachment/extraction storage was temporary and removed; the server retained no archive cache or durable archive output. |
+| Backend RSS | Baseline, active-window peak, and post-run RSS were each `28940` KiB. The active-window peak is the maximum of four samples taken while all four streams remained open. |
+| Disk and cache | Client attachment/extraction storage was temporary and removed. The disposable app ZIP-cache, app upload-temp, proxy cache, and proxy-temp locations were each inspected before and after traffic, with 0 files and 0 bytes in every location and no retained archive artifact. |
 | Cleanup | Each scenario returned descriptors to its baseline, then the disposable root, Compose volumes, and other owned resources were removed. |
 
 The same receipt retained the exact 50-member source/extraction hash comparison, including the non-zero 4,296,015,872-byte member, and it passed. These are isolated protocol observations, not browser evidence.

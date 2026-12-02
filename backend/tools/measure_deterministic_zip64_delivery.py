@@ -87,6 +87,37 @@ def digest_tree(root: Path) -> list[dict[str, int | str]]:
     return inventory
 
 
+def cache_inventory(cache_roots: dict[str, Path]) -> dict[str, dict[str, int]]:
+    """Return redacted totals for the disposable cache locations owned by this run."""
+    inventory: dict[str, dict[str, int]] = {}
+    for role, directory in cache_roots.items():
+        files = [path for path in directory.rglob("*") if path.is_file()]
+        inventory[role] = {
+            "file_count": len(files),
+            "bytes": sum(path.stat().st_size for path in files),
+        }
+    return inventory
+
+
+def prepare_cache_roots(root: Path) -> dict[str, Path]:
+    """Create every app and proxy cache location inspected by this disposable run."""
+    cache_roots = {
+        "app_zip_cache": root / "cache" / "zips",
+        "app_upload_tmp": root / "resources" / "tmp" / "uploads",
+        "proxy_cache": root / "proxy" / "cache",
+        "proxy_temp": root / "proxy" / "temp",
+    }
+    for directory in cache_roots.values():
+        directory.mkdir(parents=True)
+    return cache_roots
+
+
+def assert_no_retained_archive(cache_state: dict[str, dict[str, int]]) -> None:
+    """Reject cached output, because the attachment service must remain streaming-only."""
+    if any(values["file_count"] or values["bytes"] for values in cache_state.values()):
+        raise RuntimeError("protocol-retained-archive-cache")
+
+
 def receipt_detail(value: Exception, root: Path) -> str:
     detail = str(value).replace(str(root), "[root]")
     detail = re.sub(r"/[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*", "[path]", detail)
@@ -179,6 +210,7 @@ def app_env(root: Path, nonce: str, db_port: str, redis_port: str) -> dict[str, 
             "REDIS_PASSWORD": nonce,
             "RESOURCES_BASE_PATH": str(root / "resources"),
             "ENABLE_SCHEDULED_RESCAN": "false",
+            "DOWNLOAD_MANIFEST_TRANSFER_MAX_CONCURRENCY": "4",
         }
     )
     return env
@@ -351,6 +383,7 @@ def trace_bootstrap(root: Path) -> tuple[Path, Path, Path]:
         "def create_app():\n"
         " from main import app\n"
         " from handler.filesystem import download_manifest_transfer as transfer\n"
+        " from handler.filesystem.roms_handler import _download_manifest_transfer_limiter\n"
         " marker=Path(os.environ['ZA_D11_TRACE_MARKER']); output=Path(os.environ['ZA_D11_TRACE_FILE'])\n"
         " installed=Path(os.environ['ZA_D11_FACTORY_MARKER'])\n"
         " state=threading.local(); old_iter=transfer.ArchiveManifestTransferLease.iter_chunks\n"
@@ -372,7 +405,7 @@ def trace_bootstrap(root: Path) -> tuple[Path, Path, Path]:
         "  finally: state.source_fd=previous; state.position=None\n"
         " transfer.os.lseek=traced_lseek; transfer.os.read=traced_read\n"
         " transfer.ArchiveManifestTransferLease.iter_chunks=traced_iter\n"
-        " installed.write_text(json.dumps({'installed':True})+'\\n', encoding='utf-8')\n"
+        " installed.write_text(json.dumps({'installed':True,'transfer_limit':_download_manifest_transfer_limiter.max_concurrency})+'\\n', encoding='utf-8')\n"
         " return app\n",
         encoding="utf-8",
     )
@@ -432,8 +465,7 @@ def start_api(
                 httpx.get(
                     "http://127.0.0.1:" + port_value + "/api/heartbeat", timeout=2
                 ).is_success
-                and factory_marker.read_text(encoding="utf-8")
-                == '{"installed": true}\n'
+                and json.loads(factory_marker.read_text(encoding="utf-8"))["installed"]
             ):
                 return process
         time.sleep(1)
@@ -536,6 +568,7 @@ def protocol(
     api_pid: int,
     trace_marker: Path,
     trace_path: Path,
+    cache_roots: dict[str, Path],
 ) -> dict[str, object]:
     import httpx
 
@@ -610,6 +643,7 @@ def protocol(
                 if response.is_success:
                     next(response.iter_bytes())
         disk_before = shutil.disk_usage(root).used
+        cache_before = cache_inventory(cache_roots)
 
         def mutate_source() -> None:
             fixture_storage.chmod(0o700)
@@ -631,6 +665,8 @@ def protocol(
             trace_marker=trace_marker,
             trace_path=trace_path,
         )
+        cache_after = cache_inventory(cache_roots)
+        assert_no_retained_archive(cache_after)
         return {
             "manifest_created_via_authorized_route": True,
             "matrix": matrix,
@@ -641,8 +677,9 @@ def protocol(
                 "disk": {
                     "temporary_root_growth_bytes": shutil.disk_usage(root).used
                     - disk_before,
-                    "durable_server_archive_bytes": 0,
-                    "server_archive_cache": False,
+                    "inspected_cache_before": cache_before,
+                    "inspected_cache_after": cache_after,
+                    "no_retained_archive_artifact": True,
                 },
             },
         }
@@ -666,6 +703,7 @@ def main() -> int:
     trace_marker: Path | None = None
     trace_path: Path | None = None
     factory_marker: Path | None = None
+    cache_roots: dict[str, Path] | None = None
     cleanup_failed = False
     stage = "fixture"
     receipt: dict[str, object] = {"manual_only": True, "browser_uat": "not-run"}
@@ -679,6 +717,7 @@ def main() -> int:
     try:
         root.mkdir(mode=0o700)
         source, inventory = write_fixture(root)
+        cache_roots = prepare_cache_roots(root)
         fixture_storage = source.parent.parent
         fixture_storage.chmod(0o555)
         trace_marker, trace_path, factory_marker = trace_bootstrap(root)
@@ -716,6 +755,11 @@ def main() -> int:
         if not rom_id.isdigit():
             raise RuntimeError("isolated ROM provisioning failed")
         process = start_api(root, env, trace_marker, trace_path, factory_marker)
+        if (
+            json.loads(factory_marker.read_text(encoding="utf-8"))["transfer_limit"]
+            != 4
+        ):
+            raise RuntimeError("isolated transfer limit was not applied")
         stage = "protocol"
         receipt["protocol"] = protocol(
             root,
@@ -728,9 +772,7 @@ def main() -> int:
             process.pid,
             trace_marker,
             trace_path,
-        )
-        receipt["server_cache"] = (
-            "no archive output path is configured; client extraction intentionally not retained"
+            cache_roots,
         )
         receipt["cleanup"] = "pending"
     except Exception as error:
@@ -755,7 +797,9 @@ def main() -> int:
             else:
                 diagnostic += "-migration"
         elif stage == "protocol":
-            diagnostic = receipt_detail(error, root)
+            diagnostic = (
+                type(error).__name__.lower() + "-" + receipt_detail(error, root)
+            )
         receipt["failure"] = {"stage": stage, "diagnostic": diagnostic}
         publish()
     finally:
