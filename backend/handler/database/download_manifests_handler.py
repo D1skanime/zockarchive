@@ -1,41 +1,28 @@
 from __future__ import annotations
 
-import hashlib
 from collections.abc import Sequence
 from datetime import datetime, timedelta, timezone
-from typing import Any
 from uuid import uuid4
 
 from sqlalchemy import select, update
-from sqlalchemy.orm import Session, joinedload, selectinload
+from sqlalchemy.orm import Session, selectinload
 
 from config import DOWNLOAD_MANIFEST_TTL_SECONDS
 from decorators.database import begin_session
 from handler.download_manifest_mapping import filesystem_for_manifest_rom
-from handler.filesystem.download_manifest_transfer import (
-    DOWNLOAD_MANIFEST_BLOCK_HASH_ALGORITHM,
-    DOWNLOAD_MANIFEST_BLOCK_HASH_REVISION,
-    DOWNLOAD_MANIFEST_BLOCK_SIZE_BYTES,
-)
 from models.download_archive_set import DownloadArchiveSet, DownloadArchiveSetMember
 from models.download_manifest import (
     DownloadManifest,
-    DownloadManifestArchiveEntry,
-    DownloadManifestBlockDigest,
     DownloadManifestComponent,
     DownloadManifestMember,
     DownloadManifestStatus,
 )
 from models.rom import Rom, RomComponent, RomComponentKind, RomComponentManifestMember
 from utils.datetime import to_utc
-from utils.deterministic_zip64 import (
-    ARCHIVE_FORMAT_REVISION,
-    DeterministicZipEntry,
-    DeterministicZipLayout,
-    archive_etag,
-)
 
 from .base_handler import DBBaseHandler
+from .download_manifest_access import transfer_manifest_member
+from .download_manifest_archive_evidence import persist_archive_representation
 from .download_manifest_preflight import (
     ManifestFilesystem,
     preflight_archive_manifest_members,
@@ -360,66 +347,9 @@ class DBDownloadManifestsHandler(DBBaseHandler):
                 captured_members.append((pending_member, evidence))
         session.add(manifest)
         session.flush()
-        if not all(
-            _has_complete_block_evidence(pending_member.size_bytes, evidence)
-            for pending_member, evidence in captured_members
-        ):
+        if not persist_archive_representation(session, manifest, captured_members):
             session.flush()
             return manifest
-        manifest.block_hash_algorithm = DOWNLOAD_MANIFEST_BLOCK_HASH_ALGORITHM
-        manifest.block_hash_revision = DOWNLOAD_MANIFEST_BLOCK_HASH_REVISION
-        manifest.block_size_bytes = DOWNLOAD_MANIFEST_BLOCK_SIZE_BYTES
-        generation_binding = _block_index_binding(captured_members)
-        layout = DeterministicZipLayout.from_entries(
-            ARCHIVE_FORMAT_REVISION,
-            [
-                DeterministicZipEntry(
-                    ordinal=ordinal,
-                    destination=pending_member.destination,
-                    size_bytes=pending_member.size_bytes,
-                    crc32=evidence.crc32,
-                )
-                for ordinal, (pending_member, evidence) in enumerate(captured_members)
-            ],
-        )
-        manifest.archive_format_revision = layout.revision
-        manifest.archive_member_count = len(layout.entries)
-        manifest.archive_total_size_bytes = layout.content_length
-        manifest.archive_generation_binding = generation_binding
-        manifest.archive_etag = archive_etag(layout, generation_binding)
-        for (pending_member, evidence), entry_layout in zip(
-            captured_members, layout.entries, strict=True
-        ):
-            if (
-                pending_member.id is None
-                or pending_member.download_manifest_component_id is None
-            ):
-                raise ValueError("manifest archive evidence is unavailable")
-            session.add(
-                DownloadManifestArchiveEntry(
-                    manifest_id=manifest.id,
-                    download_manifest_component_id=(
-                        pending_member.download_manifest_component_id
-                    ),
-                    download_manifest_member_id=pending_member.id,
-                    ordinal=entry_layout.entry.ordinal,
-                    crc32=evidence.crc32,
-                    local_header_offset=entry_layout.local_header_offset,
-                    data_offset=entry_layout.data_offset,
-                    data_length=entry_layout.data_length,
-                    central_directory_offset=entry_layout.central_directory_offset,
-                    central_directory_length=len(entry_layout.central_record),
-                )
-            )
-            for block in evidence.block_digests:
-                session.add(
-                    DownloadManifestBlockDigest(
-                        download_manifest_member_id=pending_member.id,
-                        ordinal=block.ordinal,
-                        byte_length=block.byte_length,
-                        sha256=block.sha256,
-                    )
-                )
         for pending_member, _evidence in captured_members:
             if (
                 filesystem.light_revalidate_download_manifest_member(
@@ -484,34 +414,7 @@ class DBDownloadManifestsHandler(DBBaseHandler):
         public_id: str,
         session: Session = None,  # type: ignore
     ) -> DownloadManifestMember | None:
-        member = session.scalar(
-            select(DownloadManifestMember)
-            .join(DownloadManifestMember.component)
-            .join(DownloadManifestComponent.manifest)
-            .options(
-                joinedload(DownloadManifestMember.manifest_member),
-                joinedload(DownloadManifestMember.component)
-                .joinedload(DownloadManifestComponent.component)
-                .joinedload(RomComponent.rom),
-                joinedload(DownloadManifestMember.component)
-                .joinedload(DownloadManifestComponent.manifest)
-                .joinedload(DownloadManifest.rom),
-            )
-            .where(
-                DownloadManifest.id == manifest_id,
-                DownloadManifest.user_id == user_id,
-                DownloadManifestMember.public_id == public_id,
-            )
-        )
-        if member is None:
-            return None
-
-        manifest = member.component.manifest
-        if manifest.status is DownloadManifestStatus.VALID and datetime.now(
-            timezone.utc
-        ) >= to_utc(manifest.expires_at):
-            manifest.status = DownloadManifestStatus.EXPIRED
-        return member
+        return transfer_manifest_member(session, manifest_id, user_id, public_id)
 
     @begin_session
     def revoke_manifest(
@@ -534,46 +437,3 @@ class DBDownloadManifestsHandler(DBBaseHandler):
     def invalidate_archive_representation(self, manifest_id: str, user_id: int) -> bool:
         """Invalidate a representation when an in-flight source lease changes."""
         return self.revoke_manifest(manifest_id, user_id)
-
-
-def _has_complete_block_evidence(size_bytes: int, evidence: object) -> bool:
-    """Accept only the contiguous fixed-size index emitted by the capture scan."""
-    block_digests = getattr(evidence, "block_digests", ())
-    expected_count = (size_bytes + DOWNLOAD_MANIFEST_BLOCK_SIZE_BYTES - 1) // (
-        DOWNLOAD_MANIFEST_BLOCK_SIZE_BYTES
-    )
-    if len(block_digests) != expected_count:
-        return False
-    for ordinal, block in enumerate(block_digests):
-        expected_length = min(
-            DOWNLOAD_MANIFEST_BLOCK_SIZE_BYTES,
-            size_bytes - ordinal * DOWNLOAD_MANIFEST_BLOCK_SIZE_BYTES,
-        )
-        if (
-            block.ordinal != ordinal
-            or block.byte_length != expected_length
-            or len(block.sha256) != 64
-            or any(character not in "0123456789abcdef" for character in block.sha256)
-        ):
-            return False
-    return True
-
-
-def _block_index_binding(
-    captured_members: list[tuple[DownloadManifestMember, Any]],
-) -> str:
-    """Commit the archive ETag to the ordered persisted logical-version index."""
-    digest = hashlib.sha256()
-    digest.update(DOWNLOAD_MANIFEST_BLOCK_HASH_ALGORITHM.encode())
-    digest.update(b"\0")
-    digest.update(DOWNLOAD_MANIFEST_BLOCK_HASH_REVISION.encode())
-    digest.update(b"\0")
-    digest.update(DOWNLOAD_MANIFEST_BLOCK_SIZE_BYTES.to_bytes(8, "big"))
-    for pending_member, evidence in captured_members:
-        digest.update(b"\0")
-        digest.update(pending_member.destination.encode("utf-8"))
-        for block in evidence.block_digests:
-            digest.update(block.ordinal.to_bytes(8, "big"))
-            digest.update(block.byte_length.to_bytes(8, "big"))
-            digest.update(bytes.fromhex(block.sha256))
-    return digest.hexdigest()
