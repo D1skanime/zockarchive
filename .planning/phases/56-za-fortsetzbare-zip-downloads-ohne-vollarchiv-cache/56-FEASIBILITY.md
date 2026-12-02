@@ -156,8 +156,14 @@ the preparation flow applies the same boundary through
 before whole-folder creation. This plan changes none of those call sites or the
 PC/PS3 exception behavior, and it cannot bypass the predicate.
 
-## Decision required
+## Recorded decision
 
-Select `persisted-capture` to authorize the one verified source pass and
-persistence described above. Select `retain-nonresumable` to stop this route and
-retain the Phase 55 streaming attachment without resume claims.
+**2026-12-02, job-owner decision: `persisted-capture`.** The job owner approved
+one verified mapping-bound source pass at manifest creation to capture CRC32 and
+persist the complete representation contract. Subsequent plans may add only this
+contract and its deterministic interval delivery. They must fail closed if capture,
+persistence, lifecycle validation, or source identity validation cannot complete.
+
+`retain-nonresumable` was not selected. The current Phase 55 forward-only
+attachment remains the required controlled fallback for unavailable or invalid
+representation evidence.
