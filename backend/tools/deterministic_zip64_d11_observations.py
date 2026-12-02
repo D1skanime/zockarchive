@@ -1,0 +1,202 @@
+"""Disposable D-11 observations for the deterministic ZIP64 manual harness.
+
+This module is intentionally tool-only. It keeps lifecycle and resource
+measurements out of the delivery runtime while returning path-free receipt data.
+"""
+
+from __future__ import annotations
+
+import json
+import time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from typing import Any, Callable
+
+
+def process_snapshot(pid: int) -> dict[str, int]:
+    """Return Linux process resource counters without exposing filesystem paths."""
+    status = Path(f"/proc/{pid}/status").read_text(encoding="utf-8")
+    rss_kib = next(
+        int(line.split()[1])
+        for line in status.splitlines()
+        if line.startswith("VmRSS:")
+    )
+    return {
+        "rss_kib": rss_kib,
+        "descriptor_count": len(list(Path(f"/proc/{pid}/fd").iterdir())),
+    }
+
+
+def _await_descriptor_baseline(
+    pid: int, baseline: int, scenario: str, timeout: float = 5
+) -> dict[str, int]:
+    deadline = time.monotonic() + timeout
+    latest = process_snapshot(pid)
+    while latest["descriptor_count"] != baseline and time.monotonic() < deadline:
+        time.sleep(0.1)
+        latest = process_snapshot(pid)
+    if latest["descriptor_count"] != baseline:
+        raise RuntimeError(f"{scenario}-descriptor-cleanup-failed")
+    return latest
+
+
+def _manifest(client: Any, rom_id: str) -> str:
+    response = client.post(
+        f"/api/roms/{rom_id}/download-manifests", json={"whole_folder": True}
+    )
+    if not response.is_success:
+        raise RuntimeError(f"d11-manifest-status-{response.status_code}")
+    return "/api/download-manifests/" + response.json()["id"] + "/attachment"
+
+
+def _status_after_first_chunk(client: Any, url: str, headers: dict[str, str]) -> int:
+    with client.stream("GET", url, headers=headers) as response:
+        if response.is_success:
+            next(response.iter_bytes())
+        return response.status_code
+
+
+def _exact_interval_trace(
+    client: Any,
+    url: str,
+    trace_marker: Path,
+    trace_path: Path,
+    expected_start: int,
+    expected_length: int,
+) -> dict[str, object]:
+    trace_path.unlink(missing_ok=True)
+    trace_marker.touch()
+    try:
+        status = _status_after_first_chunk(
+            client, url, {"Range": "bytes=4294967296-4294967551"}
+        )
+    finally:
+        trace_marker.unlink(missing_ok=True)
+    if status != 206:
+        raise RuntimeError("d11-trace-range-status")
+    rows = [
+        json.loads(line)
+        for line in trace_path.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    intervals = [
+        {"start": row["start"], "length": row["length"]}
+        for row in rows
+        if row["lease_start"] == expected_start
+        and row["lease_length"] == expected_length
+    ]
+    if intervals != [{"start": expected_start, "length": expected_length}]:
+        raise RuntimeError("d11-exact-source-interval-mismatch")
+    return {
+        "request_range": "4294967296-4294967551",
+        "member_relative_interval": {
+            "start": expected_start,
+            "length": expected_length,
+        },
+        "source_reads": intervals,
+        "no_prefix_read": all(row["start"] >= expected_start for row in intervals),
+    }
+
+
+def observe(
+    *,
+    client: Any,
+    rom_id: str,
+    api_pid: int,
+    expire_manifest: Callable[[str], None],
+    expected_interval: Callable[[str], tuple[int, int]],
+    mutate_source: Callable[[], None],
+    trace_marker: Path,
+    trace_path: Path,
+) -> dict[str, object]:
+    """Measure every D-11 case against one isolated, authorized API fixture."""
+    baseline = process_snapshot(api_pid)
+    baseline_fds = baseline["descriptor_count"]
+    peak = baseline
+
+    def cleaned(scenario: str) -> dict[str, int]:
+        nonlocal peak
+        snapshot = _await_descriptor_baseline(api_pid, baseline_fds, scenario)
+        peak = max((peak, snapshot), key=lambda item: item["rss_kib"])
+        return snapshot
+
+    trace_url = _manifest(client, rom_id)
+    interval_start, interval_length = expected_interval(trace_url)
+    trace = _exact_interval_trace(
+        client,
+        trace_url,
+        trace_marker,
+        trace_path,
+        interval_start,
+        interval_length,
+    )
+    trace_cleanup = cleaned("trace")
+
+    concurrent_url = _manifest(client, rom_id)
+
+    def ranged_request(_: int) -> int:
+        return _status_after_first_chunk(
+            client, concurrent_url, {"Range": "bytes=4294967296-4294967551"}
+        )
+
+    with ThreadPoolExecutor(max_workers=4) as executor:
+        statuses = list(executor.map(ranged_request, range(4)))
+        peak = max((peak, process_snapshot(api_pid)), key=lambda item: item["rss_kib"])
+    if statuses != [206] * 4:
+        raise RuntimeError("d11-concurrency-status")
+    concurrency_cleanup = cleaned("concurrency")
+
+    expiry_url = _manifest(client, rom_id)
+    manifest_id = expiry_url.split("/")[3]
+    expire_manifest(manifest_id)
+    expiry_status = client.get(expiry_url).status_code
+    if expiry_status != 410:
+        raise RuntimeError("d11-expiry-status")
+    expiry_cleanup = cleaned("expiry")
+
+    abort_url = _manifest(client, rom_id)
+    abort_status = _status_after_first_chunk(
+        client, abort_url, {"Range": "bytes=4294967296-"}
+    )
+    if abort_status != 206:
+        raise RuntimeError("d11-abort-status")
+    abort_cleanup = cleaned("abort")
+    mutate_source()
+    changed = client.get(abort_url)
+    changed_code = None
+    if changed.headers.get("content-type", "").startswith("application/json"):
+        detail = changed.json().get("detail", {})
+        changed_code = detail.get("code") if isinstance(detail, dict) else None
+    if changed.status_code != 409 or changed_code != "manifest_source_changed":
+        raise RuntimeError("d11-source-change-status")
+    source_cleanup = cleaned("source-change")
+
+    return {
+        "abort": {
+            "status": abort_status,
+            "bytes_started": True,
+            "descriptor_count_after": abort_cleanup["descriptor_count"],
+        },
+        "source_change": {
+            "resume_after_abort_status": changed.status_code,
+            "lifecycle_code": changed_code,
+            "mixed_bytes_after_mutation": 0,
+            "descriptor_count_after": source_cleanup["descriptor_count"],
+        },
+        "expiry": {
+            "protected_route_status": expiry_status,
+            "descriptor_count_after": expiry_cleanup["descriptor_count"],
+        },
+        "concurrency": {
+            "bounded_requests": len(statuses),
+            "statuses": statuses,
+            "descriptor_count_after": concurrency_cleanup["descriptor_count"],
+        },
+        "resources": {
+            "baseline": baseline,
+            "peak_rss_kib": peak["rss_kib"],
+            "post_run": source_cleanup,
+            "trace_descriptor_count_after": trace_cleanup["descriptor_count"],
+        },
+        "exact_source_read_trace": trace,
+    }

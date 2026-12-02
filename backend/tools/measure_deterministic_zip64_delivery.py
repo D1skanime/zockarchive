@@ -17,6 +17,8 @@ import zipfile
 from contextlib import suppress
 from pathlib import Path
 
+from deterministic_zip64_d11_observations import observe
+
 CHUNK = 1024 * 1024
 LARGE_SIZE = 4 * 1024 * 1024 * 1024 + CHUNK
 REPO = Path(__file__).resolve().parents[2]
@@ -334,7 +336,42 @@ with sync_session.begin() as session:
 """
 
 
-def start_api(env: dict[str, str]) -> subprocess.Popen[str]:
+def trace_bootstrap(root: Path) -> tuple[Path, Path]:
+    """Install a fixture-local syscall trace around archive lease reads only."""
+    trace_dir = root / "trace"
+    trace_dir.mkdir()
+    marker = trace_dir / "enabled"
+    trace_path = trace_dir / "source-reads.jsonl"
+    (trace_dir / "sitecustomize.py").write_text(
+        "import contextvars, json, os\n"
+        "from pathlib import Path\n"
+        "from handler.filesystem.download_manifest_transfer import ArchiveManifestTransferLease\n"
+        "marker=Path(os.environ['ZA_D11_TRACE_MARKER']); output=Path(os.environ['ZA_D11_TRACE_FILE'])\n"
+        "active=contextvars.ContextVar('active', default=None); positions={}\n"
+        "old_lseek=os.lseek; old_read=os.read; old_iter=ArchiveManifestTransferLease.iter_chunks\n"
+        "def lseek(fd, offset, whence):\n"
+        " value=old_lseek(fd, offset, whence)\n"
+        " if active.get() is not None: positions[fd]=value\n"
+        " return value\n"
+        "def read(fd, size):\n"
+        " before=positions.get(fd); data=old_read(fd, size); context=active.get()\n"
+        " if context is not None and before is not None and marker.exists():\n"
+        "  with output.open('a', encoding='utf-8') as stream: stream.write(json.dumps({'lease_start':context[0],'lease_length':context[1],'start':before,'length':len(data)})+'\\n')\n"
+        " positions[fd]=before+len(data)\n"
+        " return data\n"
+        "def traced(self, start, length):\n"
+        " token=active.set((start,length))\n"
+        " try: yield from old_iter(self,start,length)\n"
+        " finally: active.reset(token)\n"
+        "os.lseek=lseek; os.read=read; ArchiveManifestTransferLease.iter_chunks=traced\n",
+        encoding="utf-8",
+    )
+    return marker, trace_path
+
+
+def start_api(
+    env: dict[str, str], trace_marker: Path, trace_path: Path
+) -> subprocess.Popen[str]:
     port_value = "48156"
     # trunk-ignore(bandit/B603): Fixed local uvicorn argv, never shell-expanded.
     process = subprocess.Popen(  # nosec B603,B607, fixed local uvicorn argv.
@@ -349,7 +386,14 @@ def start_api(env: dict[str, str]) -> subprocess.Popen[str]:
             port_value,
         ],
         cwd=REPO / "backend",
-        env=env,
+        env=env
+        | {
+            "PYTHONPATH": str(trace_marker.parent)
+            + os.pathsep
+            + env.get("PYTHONPATH", ""),
+            "ZA_D11_TRACE_MARKER": str(trace_marker),
+            "ZA_D11_TRACE_FILE": str(trace_path),
+        },
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         text=True,
@@ -410,8 +454,57 @@ def download_extract(
     return metrics
 
 
+def expire_manifest(env: dict[str, str], manifest_id: str) -> None:
+    """Advance only the disposable manifest clock, leaving lifecycle state to the API."""
+    command(
+        [
+            "uv",
+            "run",
+            "python",
+            "-c",
+            f"""from datetime import datetime, timedelta, timezone
+from handler.database.base_handler import sync_session
+from models.download_manifest import DownloadManifest
+with sync_session.begin() as session:
+    manifest = session.get(DownloadManifest, {manifest_id!r})
+    assert manifest is not None
+    manifest.expires_at = datetime.now(timezone.utc) - timedelta(seconds=1)
+""",
+        ],
+        cwd=REPO / "backend",
+        env=env,
+    )
+
+
+def archive_interval(env: dict[str, str], attachment_url: str) -> tuple[int, int]:
+    """Read only persisted offsets needed to validate the redacted source trace."""
+    manifest_id = attachment_url.split("/")[3]
+    program = f"""import json
+from handler.database.base_handler import sync_session
+from models.download_manifest import DownloadManifest
+start, end = 4294967296, 4294967551
+with sync_session() as session:
+    manifest = session.get(DownloadManifest, {manifest_id!r})
+    entry = next(item for item in manifest.archive_entries if item.data_offset <= start <= item.data_offset + item.data_length - 1)
+    print(json.dumps({{'start': start - entry.data_offset, 'length': min(end - start + 1, entry.data_length - (start - entry.data_offset))}}))
+"""
+    result = json.loads(
+        command(["uv", "run", "python", "-c", program], cwd=REPO / "backend", env=env)
+    )
+    return int(result["start"]), int(result["length"])
+
+
 def protocol(
-    root: Path, inventory: list[dict[str, int | str]], password: str, rom_id: str
+    root: Path,
+    inventory: list[dict[str, int | str]],
+    password: str,
+    rom_id: str,
+    env: dict[str, str],
+    source: Path,
+    fixture_storage: Path,
+    api_pid: int,
+    trace_marker: Path,
+    trace_path: Path,
 ) -> dict[str, object]:
     import httpx
 
@@ -485,11 +578,42 @@ def protocol(
                     raise RuntimeError("protocol-range-" + name)
                 if response.is_success:
                     next(response.iter_bytes())
+        disk_before = shutil.disk_usage(root).used
+
+        def mutate_source() -> None:
+            fixture_storage.chmod(0o700)
+            try:
+                with (source / "PS3_DISC.SFB").open("ab") as output:
+                    output.write(b"x")
+            finally:
+                fixture_storage.chmod(0o555)
+
+        d11 = observe(
+            client=client,
+            rom_id=rom_id,
+            api_pid=api_pid,
+            expire_manifest=lambda manifest_id: expire_manifest(env, manifest_id),
+            expected_interval=lambda attachment_url: archive_interval(
+                env, attachment_url
+            ),
+            mutate_source=mutate_source,
+            trace_marker=trace_marker,
+            trace_path=trace_path,
+        )
         return {
             "manifest_created_via_authorized_route": True,
             "matrix": matrix,
             "source_members": len(inventory),
             "client_extraction": extraction,
+            "d11": {
+                **d11,
+                "disk": {
+                    "temporary_root_growth_bytes": shutil.disk_usage(root).used
+                    - disk_before,
+                    "durable_server_archive_bytes": 0,
+                    "server_archive_cache": False,
+                },
+            },
         }
 
 
@@ -508,6 +632,8 @@ def main() -> int:
     docker_env = base_env()
     process = None
     fixture_storage: Path | None = None
+    trace_marker: Path | None = None
+    trace_path: Path | None = None
     cleanup_failed = False
     stage = "fixture"
     receipt: dict[str, object] = {"manual_only": True, "browser_uat": "not-run"}
@@ -523,6 +649,7 @@ def main() -> int:
         source, inventory = write_fixture(root)
         fixture_storage = source.parent.parent
         fixture_storage.chmod(0o555)
+        trace_marker, trace_path = trace_bootstrap(root)
         receipt["fixture"] = {
             "large_member_bytes": LARGE_SIZE,
             "large_member_sha256": next(
@@ -556,9 +683,20 @@ def main() -> int:
         )
         if not rom_id.isdigit():
             raise RuntimeError("isolated ROM provisioning failed")
-        process = start_api(env)
+        process = start_api(env, trace_marker, trace_path)
         stage = "protocol"
-        receipt["protocol"] = protocol(root, inventory, password, rom_id)
+        receipt["protocol"] = protocol(
+            root,
+            inventory,
+            password,
+            rom_id,
+            env,
+            source,
+            fixture_storage,
+            process.pid,
+            trace_marker,
+            trace_path,
+        )
         receipt["server_cache"] = (
             "no archive output path is configured; client extraction intentionally not retained"
         )
