@@ -500,10 +500,20 @@ def main() -> int:
         diagnostic = "failed"
         if stage == "migrations":
             diagnostic = (
-                "postgresql-failed"
-                if str(error).startswith("postgresql ")
-                else "mariadb-failed"
+                "postgresql" if str(error).startswith("postgresql ") else "mariadb"
             )
+            message = str(error).lower()
+            for marker, category in (
+                ("lost connection", "handshake"),
+                ("access denied", "credentials"),
+                ("unknown database", "database"),
+                ("permission denied", "permissions"),
+            ):
+                if marker in message:
+                    diagnostic += "-" + category
+                    break
+            else:
+                diagnostic += "-migration"
         receipt["failure"] = {"stage": stage, "diagnostic": diagnostic}
         publish()
     finally:
