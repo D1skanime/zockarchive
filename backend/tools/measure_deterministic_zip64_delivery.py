@@ -395,11 +395,15 @@ def download_extract(
     ]
     if actual != expected:
         raise RuntimeError("extracted-inventory-mismatch")
+    large_source = next(row for row in inventory if row["size_bytes"] == LARGE_SIZE)
+    large_extracted = next(row for row in actual if row["size_bytes"] == LARGE_SIZE)
     metrics: dict[str, object] = {
         "ttfb_ms": round(((first or time.monotonic()) - started) * 1000, 2),
         "client_attachment_bytes": archive.stat().st_size,
         "temporary_disk_growth": shutil.disk_usage(root).used - before,
         "extraction_hash_match": True,
+        "source_large_sha256": large_source["sha256"],
+        "extracted_large_sha256": large_extracted["sha256"],
     }
     shutil.rmtree(client_root)
     metrics["client_attachment_removed"] = not client_root.exists()
@@ -521,6 +525,9 @@ def main() -> int:
         fixture_storage.chmod(0o555)
         receipt["fixture"] = {
             "large_member_bytes": LARGE_SIZE,
+            "large_member_sha256": next(
+                row["sha256"] for row in inventory if row["size_bytes"] == LARGE_SIZE
+            ),
             "member_count": len(inventory),
             "nonzero_verified": True,
         }
