@@ -252,6 +252,7 @@ def migrations(env: dict[str, str], postgres_port: str, nonce: str) -> dict[str,
         if driver == "postgresql":
             dialect_env |= {"DB_USER": "za56", "DB_PASSWD": nonce}
         try:
+            operation = "upgrade"
             for attempt in range(5):
                 try:
                     command(
@@ -265,6 +266,7 @@ def migrations(env: dict[str, str], postgres_port: str, nonce: str) -> dict[str,
                     if attempt == 4:
                         raise
                     time.sleep(2)
+            operation = "downgrade"
             command(
                 ["uv", "run", "alembic", "downgrade", "-1"],
                 cwd=REPO / "backend",
@@ -272,7 +274,9 @@ def migrations(env: dict[str, str], postgres_port: str, nonce: str) -> dict[str,
                 timeout=300,
             )
         except RuntimeError as error:
-            raise RuntimeError(driver + " migration failed: " + str(error)) from error
+            raise RuntimeError(
+                driver + " " + operation + " failed: " + str(error)
+            ) from error
         results[driver] = "upgrade-head-and-downgrade-1: pass"
     return results
 
@@ -503,6 +507,9 @@ def main() -> int:
                 "postgresql" if str(error).startswith("postgresql ") else "mariadb"
             )
             message = str(error).lower()
+            diagnostic += (
+                "-downgrade" if " downgrade failed:" in message else "-upgrade"
+            )
             for marker, category in (
                 ("lost connection", "handshake"),
                 ("access denied", "credentials"),
