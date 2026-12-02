@@ -1,12 +1,4 @@
 #!/usr/bin/env python3
-"""Manually measure Phase 56 ZIP64 delivery in a disposable local topology.
-
-This is deliberately not a test runner.  It refuses every target except a new
-directory directly below ``$TMPDIR`` and removes that directory after a
-successful measurement.  The compact JSON printed at the end contains no
-credential, token, raw source path, or manifest identifier.
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -36,7 +28,11 @@ def command(
         args, cwd=cwd, env=env, capture_output=True, text=True, timeout=timeout
     )
     if result.returncode:
-        raise RuntimeError("command failed: " + " ".join(args[:3]))
+        detail = (result.stderr or result.stdout)[-600:].replace("\n", " ")
+        for value in env.values():
+            if len(value) >= 8:
+                detail = detail.replace(value, "[redacted]")
+        raise RuntimeError("command failed: " + " ".join(args[:3]) + ": " + detail)
     return result.stdout
 
 
@@ -103,7 +99,7 @@ def write_fixture(root: Path) -> tuple[Path, list[dict[str, int | str]]]:
     return source, digest_tree(source)
 
 
-def compose_file(root: Path, project: str, nonce: str) -> Path:
+def compose_file(root: Path, project: str, nonce: str) -> None:
     path = root / "compose.yaml"
     path.write_text(
         "services:\n"
@@ -117,7 +113,6 @@ def compose_file(root: Path, project: str, nonce: str) -> Path:
         f"    command: ['redis-server', '--requirepass', '{nonce}']\n    ports: ['127.0.0.1::6379']\n",
         encoding="utf-8",
     )
-    return path
 
 
 def port(
@@ -162,6 +157,7 @@ def app_env(root: Path, nonce: str, db_port: str, redis_port: str) -> dict[str, 
             "DB_USER": "za56",
             "DB_PASSWD": nonce,
             "ROMM_AUTH_SECRET_KEY": secrets.token_urlsafe(48),
+            "ROMM_BASE_PATH": str(root),
             "REDIS_HOST": "127.0.0.1",
             "REDIS_PORT": redis_port,
             "REDIS_PASSWORD": nonce,
@@ -212,12 +208,19 @@ def migrations(env: dict[str, str], postgres_port: str, nonce: str) -> dict[str,
         if driver == "postgresql":
             dialect_env |= {"DB_USER": "za56", "DB_PASSWD": nonce}
         try:
-            command(
-                ["uv", "run", "alembic", "upgrade", "head"],
-                cwd=REPO / "backend",
-                env=dialect_env,
-                timeout=300,
-            )
+            for attempt in range(5):
+                try:
+                    command(
+                        ["uv", "run", "alembic", "upgrade", "head"],
+                        cwd=REPO / "backend",
+                        env=dialect_env,
+                        timeout=300,
+                    )
+                    break
+                except RuntimeError:
+                    if attempt == 4:
+                        raise
+                    time.sleep(2)
             command(
                 ["uv", "run", "alembic", "downgrade", "-1"],
                 cwd=REPO / "backend",
@@ -225,7 +228,7 @@ def migrations(env: dict[str, str], postgres_port: str, nonce: str) -> dict[str,
                 timeout=300,
             )
         except RuntimeError as error:
-            raise RuntimeError(driver + " migration failed") from error
+            raise RuntimeError(driver + " migration failed: " + str(error)) from error
         results[driver] = "upgrade-head-and-downgrade-1: pass"
     return results
 
@@ -331,7 +334,6 @@ def download_extract(
 def protocol(
     root: Path, inventory: list[dict[str, int | str]], password: str
 ) -> dict[str, object]:
-    """Use normal token auth and the protected route, retaining no opaque ID."""
     import httpx
 
     base = "http://127.0.0.1:48156"
@@ -380,7 +382,6 @@ def protocol(
                     next(response.iter_bytes())
         return {
             "manifest_created_via_authorized_route": True,
-            "opaque_id_retained": True,
             "matrix": matrix,
             "source_members": len(inventory),
             "client_extraction": extraction,
