@@ -39,6 +39,18 @@ class DownloadManifestTransferState(StrEnum):
     SOURCE_CHANGED = "source_changed"
 
 
+class ArchiveManifestSourceChanged(ValueError):
+    """Stop an archive interval when its immutable descriptor evidence changes."""
+
+
+@dataclass(frozen=True)
+class _DescriptorIdentity:
+    size_bytes: int
+    mtime_ns: int
+    device: int | None
+    inode: int | None
+
+
 @dataclass
 class DownloadManifestTransferLease:
     """Own a verified source descriptor and its transfer slot until streaming ends."""
@@ -79,10 +91,73 @@ class DownloadManifestTransferLease:
             self.close()
 
 
+@dataclass
+class ArchiveManifestTransferLease:
+    """Own one archive interval descriptor and verify it again before release."""
+
+    size_bytes: int
+    snapshot: str
+    _source: Any
+    _limiter: ConcurrencyLimiter
+    _persisted_identity: _DescriptorIdentity
+    _opened_identity: _DescriptorIdentity
+    _closed: bool = False
+
+    def close(self) -> None:
+        if self._closed:
+            return
+        self._closed = True
+        try:
+            self._source.close()
+        finally:
+            self._limiter.release()
+
+    def iter_chunks(self, start: int, length: int) -> Iterator[bytes]:
+        """Yield an exact interval, never seeking or reading an earlier prefix."""
+        _validate_range(start, length, self.size_bytes)
+        completed = False
+        try:
+            os.lseek(self._source.fileno(), start, os.SEEK_SET)
+            remaining = length
+            while remaining:
+                chunk = os.read(self._source.fileno(), min(1024 * 1024, remaining))
+                if not chunk:
+                    raise ArchiveManifestSourceChanged(
+                        "manifest archive source ended during interval read"
+                    )
+                remaining -= len(chunk)
+                yield chunk
+            completed = True
+        finally:
+            try:
+                if completed:
+                    self._verify_post_stream_identity()
+            finally:
+                self.close()
+
+    def _verify_post_stream_identity(self) -> None:
+        try:
+            current = _descriptor_identity(self._source)
+        except OSError as exc:
+            raise ArchiveManifestSourceChanged(
+                "manifest archive source became unavailable"
+            ) from exc
+        if current != self._opened_identity or current != self._persisted_identity:
+            raise ArchiveManifestSourceChanged("manifest archive source changed")
+
+
 @dataclass(frozen=True)
 class DownloadManifestTransferResult:
     state: DownloadManifestTransferState
     lease: DownloadManifestTransferLease | None = None
+
+
+@dataclass(frozen=True)
+class ArchiveManifestTransferResult:
+    """Archive-specific result that retains descriptor identity until completion."""
+
+    state: DownloadManifestTransferState
+    lease: ArchiveManifestTransferLease | None = None
 
 
 def download_manifest_snapshot(
@@ -244,6 +319,101 @@ async def open_verified_download_manifest_member(
                     source.close()
             finally:
                 limiter.release()
+
+
+async def open_verified_archive_manifest_member(
+    rom: Rom,
+    persisted_member: DownloadManifestMember,
+    *,
+    open_source: Callable[[Rom, DownloadManifestMember], tuple[Any, int, str]],
+    limiter: ConcurrencyLimiter,
+) -> ArchiveManifestTransferResult:
+    """Open one approved member for an archive data intersection.
+
+    The caller supplies the existing mapping-bound opener. This leaf adds no
+    resolver and opens a descriptor only when the layout requests that member.
+    """
+    await limiter.acquire()
+    source = None
+    lease_transferred = False
+    verification = asyncio.create_task(
+        asyncio.to_thread(open_source, rom, persisted_member)
+    )
+    try:
+        source, size_bytes, snapshot = await asyncio.shield(verification)
+        identity = _descriptor_identity(source)
+        expected = _persisted_descriptor_identity(persisted_member)
+        if (
+            size_bytes != persisted_member.size_bytes
+            or snapshot != persisted_member.snapshot
+            or identity != expected
+        ):
+            raise ArchiveManifestSourceChanged("manifest archive source changed")
+        lease = ArchiveManifestTransferLease(
+            size_bytes=size_bytes,
+            snapshot=snapshot,
+            _source=source,
+            _limiter=limiter,
+            _persisted_identity=expected,
+            _opened_identity=identity,
+        )
+        lease_transferred = True
+        return ArchiveManifestTransferResult(
+            state=DownloadManifestTransferState.READY,
+            lease=lease,
+        )
+    except asyncio.CancelledError:
+        try:
+            source, _, _ = await verification
+        except Exception:
+            source = None
+        else:
+            source.close()
+            source = None
+        raise
+    except Exception:
+        return ArchiveManifestTransferResult(
+            state=DownloadManifestTransferState.SOURCE_CHANGED
+        )
+    finally:
+        if not lease_transferred:
+            try:
+                if source is not None:
+                    source.close()
+            finally:
+                limiter.release()
+
+
+def _validate_range(start: int, length: int, size_bytes: int) -> None:
+    if type(start) is not int or type(length) is not int:
+        raise ValueError("Download range bounds must be integers")
+    if start < 0 or length < 0 or start > size_bytes:
+        raise ValueError("Download range bounds are invalid")
+    if length > size_bytes - start:
+        raise ValueError("Download range exceeds verified source size")
+
+
+def _descriptor_identity(source: Any) -> _DescriptorIdentity:
+    current = os.fstat(source.fileno())
+    return _DescriptorIdentity(
+        size_bytes=current.st_size,
+        mtime_ns=current.st_mtime_ns,
+        device=current.st_dev if hasattr(current, "st_dev") else None,
+        inode=current.st_ino if hasattr(current, "st_ino") else None,
+    )
+
+
+def _persisted_descriptor_identity(
+    persisted_member: DownloadManifestMember,
+) -> _DescriptorIdentity:
+    if persisted_member.device is None or persisted_member.inode is None:
+        raise ArchiveManifestSourceChanged("manifest archive source is incomplete")
+    return _DescriptorIdentity(
+        size_bytes=persisted_member.size_bytes,
+        mtime_ns=persisted_member.mtime_ns,
+        device=persisted_member.device,
+        inode=persisted_member.inode,
+    )
 
 
 def light_revalidate_download_manifest_member(
