@@ -40,6 +40,24 @@ The completed attachment first-byte observation was 721.09 ms. The range case st
 
 MariaDB and PostgreSQL both passed `fresh-0150-upgrade-downgrade-1-and-heads-upgrade`. The targeted fresh `0150_persist_download_manifest_zip_layout` upgrade/downgrade avoids globally downgrading the unrelated `0144_rom_scan_version_transitions` Alembic head; `upgrade heads` was recorded separately afterward.
 
-## Limits and browser UAT
+## D-11 isolated lifecycle and resource receipt
 
-Not measured in this non-browser run: Firefox/Chromium behavior, controlled aborted stream, source-change/expiry lifecycle mutation, concurrency, process RSS, descriptor counts and detailed source-interval trace. They remain live-UAT or follow-up technical observations; this record makes no browser-success claim.
+The successful disposable receipt recorded every D-11 observation below. It contains offsets and counts only, with no source path, credential, manifest identifier, or other secret.
+
+| Observation | Actual value |
+| --- | --- |
+| Migration setup | All required fresh migrations passed before the receipt scenarios. |
+| Exact resume request | `Range: bytes=4294967296-4294967551` returned `206`. The raw source trace had exactly one read, beginning at member-relative offset `4294966870` with length `256`; no traced source read began before that intersecting interval. |
+| Client abort | The started attachment stream returned controlled `206`; the descriptor count returned to baseline `11`. |
+| Source change | A changed source produced `manifest_source_changed`; the attempted resume returned `409` and mixed-byte count was `0`. |
+| Manifest expiry | The protected attachment request returned `410`. |
+| Concurrent ranges | Four bounded concurrent requests each returned `206`; descriptor count returned to baseline `11`. |
+| Backend RSS | Baseline, peak, and post-run RSS were each `32612` KiB. |
+| Disk and cache | Client attachment/extraction storage was temporary and removed; the server retained no archive cache or durable archive output. |
+| Cleanup | Each scenario returned descriptors to its baseline, then the disposable root, Compose volumes, and other owned resources were removed. |
+
+The same receipt retained the exact 50-member source/extraction hash comparison, including the non-zero 4,296,015,872-byte member, and it passed. These are isolated protocol observations, not browser evidence.
+
+## Browser UAT remains pending
+
+Firefox and Chromium behavior was not run. No browser-success claim is made; the browser-specific procedures in `56-UAT.md` remain the authority for that separate human acceptance work.

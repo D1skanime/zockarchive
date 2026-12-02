@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
 status: verifying
-stopped_at: Completed 56-06-PLAN.md; browser UAT pending
-last_updated: "2026-12-02T13:05:09.700Z"
+stopped_at: Quick 261202-ick published D-11 technical evidence; browser UAT remains pending
+last_updated: "2026-12-02T14:43:59.684Z"
 last_activity: 2026-12-02
 progress:
   total_phases: 56
@@ -1267,6 +1267,7 @@ Recent decisions affecting current work:
 - [Phase 56]: Legacy manifests retain the Phase 55 forward-only attachment fallback. — Manifests without complete persisted evidence cannot safely expose a resumable representation.
 - [Phase 56]: Only the central end-of-phase UAT may change Firefox and Chromium browser-result rows. — HTTP protocol evidence does not prove navigated browser download-manager behavior.
 - [Phase 56]: An unavailable or declined browser resume remains a documented limitation or failure, never a fabricated pass. — HTTP protocol evidence does not prove navigated browser download-manager behavior.
+- [Phase 56]: D-11 uses only the successful isolated receipt; browser acceptance remains independent. — The receipt records lifecycle, resource, cleanup, and no-prefix-read facts without browser claims.
 
 ### Blockers/Concerns
 
@@ -1461,8 +1462,8 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-Last session: 2026-12-02T13:04:55.618Z
-Stopped at: Completed 56-06-PLAN.md; browser UAT pending
+Last session: 2026-12-02T14:43:59.403Z
+Stopped at: Quick 261202-ick published D-11 technical evidence; browser UAT remains pending
 Resume file: None
 
 ## Quick Task 261105-mnt
