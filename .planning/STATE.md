@@ -1299,6 +1299,7 @@ Recent decisions affecting current work:
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------ | ------------------------------------------------------------------------------------------------------------------- |
+| 261202-wy9 | Document fresh Phase 56 harness evidence | 2026-12-02 | this commit | [Phase 56 fresh harness evidence](./quick/261202-wy9-phase-56-frischen-harness-nachweis-dokum/) |
 | 261202-wt1 | Repair Phase 56 manifest subprocess import ordering | 2026-12-02 | this commit | [Phase 56 manifest subprocess import diagnosis](./quick/261202-wt1-phase-56-manifest-subprozess-import-diag/) |
 | 261202-wgo | Diagnose and correct Phase 56 manifest If-Range match | 2026-12-02 | this commit | [Phase 56 If-Range diagnosis](./quick/261202-wgo-phase-56-if-range-match-im-manifest-down/) |
 | 261202-w5w | Classify and repair Phase 56 harness API startup | 2026-12-02 | this commit | [Phase 56 harness API-start repair](./quick/261202-w5w-phase-56-harness-api-start-nach-provisio/) |

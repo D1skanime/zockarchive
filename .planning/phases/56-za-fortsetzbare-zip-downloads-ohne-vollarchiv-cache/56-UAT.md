@@ -11,11 +11,10 @@ credential, or opaque identifier. Keep captures redacted. The fixture must
 contain `PS3_DISC.SFB`, `PS3_GAME/USRDIR`, nested non-empty files, and one
 member larger than 4 GiB. Run bounded, isolated requests only.
 
-Historical receipts do not establish protocol observations for the current
-verified-block implementation. Before either browser protocol begins, retain a
-fresh isolated current-code HTTP receipt. It must record the actual attachment
-response and any Range or conditional behavior without treating it as browser
-download-manager evidence. Do not infer a browser pass from an HTTP receipt.
+`56-PRE-UAT-EVIDENCE.md` now records a fresh isolated current-code HTTP
+receipt, including the response matrix and over-4-GiB interval. It does not
+establish browser download-manager behavior. Do not infer a browser pass from
+that HTTP receipt.
 
 ## Evidence to retain for each browser
 
