@@ -31,8 +31,8 @@ The following evidence is **NOT RUN** for the current verified-block code:
 - descriptor peak with thousands of selected members during sequential
   off-loop archive admission, including cancellation while a worker is active;
 - slow-source responsiveness for a concurrent authorized request, complete
-  preparation click-to-first-byte from selection through first response byte,
-  and configured preparation deadline/retry behavior;
+  preparation-plus-first-byte time from selection through the first response
+  byte, with attachment-only latency reported separately;
 - index retention/cleanup and 21 GiB scalability for the corrected
   persisted-capture contract.
 

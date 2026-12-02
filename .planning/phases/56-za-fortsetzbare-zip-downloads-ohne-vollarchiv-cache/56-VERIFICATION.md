@@ -10,7 +10,6 @@ re_verification:
     - "Archive preflight no longer keeps all selected member descriptors open and now runs off the request event loop before headers."
   gaps_remaining:
     - "Fresh verified-block runtime receipt for the isolated over-4-GiB fixture is absent."
-    - "Manifest preparation has no implemented bounded, retryable preparation contract."
   regressions: []
 gaps:
   - truth: "Isolated synthetic technical evidence covers the current verified-block implementation."
@@ -21,19 +20,9 @@ gaps:
         issue: "No successful current-code receipt exists."
     missing:
       - "One fresh isolated receipt for the current block-index implementation, including the required >4-GiB PS3 fixture, integrity, Range, failure, resource and cache observations."
-  - truth: "Manifest preparation has a bounded, controlled preparation contract before a multi-gigabyte capture pass holds the create request open."
-    status: failed
-    reason: "create_manifest synchronously scans every selected member in its worker-thread call path. No byte/file deadline, persisted preparation state, progress result or controlled retryable timeout exists."
-    artifacts:
-      - path: "backend/handler/database/download_manifests_handler.py"
-        issue: "The capture loop has no preparation budget or timeout outcome."
-      - path: "backend/endpoints/download_manifests.py"
-        issue: "The endpoint only offloads the unbounded operation with asyncio.to_thread."
-    missing:
-      - "An implemented bounded preparation policy, either a persisted pollable preparation lifecycle or explicit configured limits with a controlled retryable result, followed by fresh timing evidence."
   - truth: "Browser UAT material does not describe stale protocol observations as current verified-block evidence."
-    status: partial
-    reason: "56-UAT.md still says its pre-UAT record establishes 206 and If-Range observations, while the authoritative current evidence explicitly says application protocol behavior was NOT RUN."
+    status: verified
+    reason: "56-UAT.md now requires a fresh isolated current-code HTTP receipt before either browser protocol. Historical receipts remain historical only."
     artifacts:
       - path: ".planning/phases/56-za-fortsetzbare-zip-downloads-ohne-vollarchiv-cache/56-UAT.md"
         issue: "Its introductory evidence statement conflicts with the fresh-only NOT RUN record."
@@ -75,7 +64,7 @@ human_verification:
 | `backend/handler/filesystem/download_manifest_transfer.py` | Verified bounded block reader | VERIFIED (static) | `_read_verified_archive_block` opens, reads the complete indexed block, checks SHA-256 and closes in `finally`; `iter_verified_chunks` exposes only a slice of that verified buffer through a one-slot async queue. |
 | `backend/handler/download_manifest_delivery.py` | Existing attachment route wired to deterministic intervals | VERIFIED (static) | The persisted layout is selected before headers; source intervals call the archive lease. Preflight is now one shielded `asyncio.to_thread` worker, with each member descriptor closed before the next. |
 | `backend/tools/measure_deterministic_zip64_delivery.py` and `56-PRE-UAT-EVIDENCE.md` | Fresh isolated technical evidence | FAILED | The tool exists, but the only current attempts stopped at disposable-service readiness. No current execution receipt exists. |
-| `56-UAT.md` | Accurate browser handoff | PARTIAL | It correctly leaves browser observation pending, but wrongly describes stale pre-UAT HTTP observations as established. |
+| `56-UAT.md` | Accurate browser handoff | VERIFIED | It requires fresh current-code HTTP evidence before browser work, preserves the pending browser boundary, and makes no historical protocol-success claim. |
 
 ### Key Link Verification
 
@@ -97,7 +86,7 @@ No runtime spot-check was run by this verifier. The task rules prohibit new test
 
 ### Review Follow-up
 
-The interim review's descriptor-leak and event-loop findings are statically addressed by `4d36b7612`: admission is sequential, descriptors close per member, and the blocking admission call is shielded in a worker before headers. The remaining WR-01 finding is still real: manifest creation scans all selected members without a configured bound, lifecycle state or retryable timeout. Documentation alone does not close that product gap.
+The interim review's descriptor-leak and event-loop findings are statically addressed by `4d36b7612`: admission is sequential, descriptors close per member, and the blocking admission call is shielded in a worker before headers. The selected contract keeps one complete authorized capture pass synchronous. It does not invent a whole-capture deadline for a steadily advancing local or NAS source, nor does it claim that cancellation can interrupt a kernel or NAS read already in progress. Capture failures remain controlled rejections and must be measured with the fresh receipt.
 
 ### Requirements Coverage
 
@@ -113,7 +102,7 @@ After the fresh isolated receipt exists, execute the separate Firefox and Chromi
 
 ## Gaps Summary
 
-The static delivery architecture is substantially implemented: deterministic ZIP64 layout, persisted block index, range wiring, block-before-output verification, sequential descriptor-safe admission, and off-loop source work are all present and connected. It is nevertheless not phase-complete. The required fresh current-code runtime receipt does not exist, preparation can still hold a manifest-create request for an unbounded full source scan, and the browser handoff references protocol observations that the authoritative current evidence says were not run. These must be corrected before Phase 56 can be presented for live UAT as technically ready.
+The static delivery architecture is substantially implemented: deterministic ZIP64 layout, persisted block index, range wiring, block-before-output verification, sequential descriptor-safe admission, and off-loop source work are all present and connected. It is nevertheless not phase-complete. The required fresh current-code runtime receipt does not exist, including preparation-plus-first-byte and current failure/resource measurements. Browser handoff now correctly waits for that receipt and then for separate Firefox, Chromium and handheld observations before live UAT can be presented as technically ready.
 
 ---
 

@@ -11,10 +11,11 @@ credential, or opaque identifier. Keep captures redacted. The fixture must
 contain `PS3_DISC.SFB`, `PS3_GAME/USRDIR`, nested non-empty files, and one
 member larger than 4 GiB. Run bounded, isolated requests only.
 
-The pre-UAT record establishes protocol observations, including a `206` range
-starting at byte 4,294,967,296, matching `If-Range` returning `206`, and a
-non-matching `If-Range` returning full `200`. It does not establish browser
-download-manager behavior. Do not infer a browser pass from those observations.
+Historical receipts do not establish protocol observations for the current
+verified-block implementation. Before either browser protocol begins, retain a
+fresh isolated current-code HTTP receipt. It must record the actual attachment
+response and any Range or conditional behavior without treating it as browser
+download-manager evidence. Do not infer a browser pass from an HTTP receipt.
 
 ## Evidence to retain for each browser
 
@@ -47,7 +48,8 @@ or a successful resume on the browser's behalf.
 3. Ask Firefox to resume through its normal download manager. Capture the next
    request and response and compare the ETag with the initial one. A valid
    browser-driven resume must retain the same strong ETag and use a valid range
-   with `If-Range` behavior consistent with the recorded HTTP contract.
+   with `If-Range` behavior consistent with the fresh current-code HTTP
+   contract.
 4. Change or expire the isolated source after interruption, then repeat the
    resume attempt. Confirm the result fails in a controlled way rather than
    joining bytes from revisions. Record the response without source paths.

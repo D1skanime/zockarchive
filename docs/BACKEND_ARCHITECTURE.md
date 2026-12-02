@@ -226,31 +226,37 @@ conflicts.
   source-library path or enumerate persisted member rows.
 - `GET /api/download-manifests/{manifest_id}/attachment` reuses the same
   authorization, visibility, mapping-bound source preflight and safe persisted
-  member destinations to deliver one standard browser ZIP64 attachment. A
-  manifest may expose its versioned persisted layout only when every member has
-  an opaque, storage-issued immutable-generation handle that the mapping can
-  reopen after a service restart. Capture-time SHA-256, CRC32, size, timestamp,
-  device and inode remain capture evidence, not proof that a later mutable read
-  is the same bytes. Without that capability, the attachment deliberately stays
-  on the forward-only no-range path, rather than emitting a strong ETag for a
-  potentially replaced source. A generation-bound layout exposes its known
-  length, quoted strong ETag and exactly one `bytes=start-end` or `bytes=start-`
-  range. A
-  current range receives `206`; a mismatched or weak `If-Range` receives a new
-  full `200`; stale `If-Match`, lifecycle, mapping or source evidence receives
-  a path-free `412`; malformed, suffix, multi or unsatisfiable ranges receive
-  `416`. The interval composer reads only intersecting source bytes through
-  bounded mapping-bound leases, does not materialize a ZIP or replay a prefix,
-  and invalidates the representation before terminating a changed in-flight
-  lease. Legacy manifests without representation evidence retain the Phase 55
-  forward-only no-range stream. This standard attachment remains separate from
-  the capability-detected enhanced direct-folder downloader.
+  member destinations to deliver one standard browser ZIP64 attachment. Creating
+  a previously uncaptured manifest is one synchronous, authorized complete source
+  pass in the existing request path. That preparation records SHA-256, CRC32 and
+  4 MiB block digests from the same bytes, and it completes before a ready
+  manifest or attachment byte exists. It is part of click-to-first-byte, not a
+  queued job, polling workflow, second downloader or ZIP cache. A steadily
+  advancing local or NAS read has no invented whole-capture deadline. Read,
+  mapping, identity or hashing failures reject the manifest rather than exposing
+  a partial ready archive.
+
+  The persisted layout and block index define a verified logical download
+  version, not an atomic mutable-storage snapshot. Capture-time SHA-256, CRC32,
+  size, timestamp, device and inode are evidence, not proof that a later mutable
+  read is unchanged. A versioned layout exposes its known length, quoted strong
+  ETag and exactly one `bytes=start-end` or `bytes=start-` range. A current range
+  receives `206`; a mismatched or weak `If-Range` receives a new full `200`;
+  stale `If-Match`, lifecycle, mapping or source evidence receives a path-free
+  `412`; malformed, suffix, multi or unsatisfiable ranges receive `416`. The
+  interval composer reads only intersecting source bytes through bounded
+  mapping-bound leases, does not materialize a ZIP or replay a prefix, and
+  invalidates the representation before terminating a changed in-flight lease.
+  A missing, changed or vanished old block cannot be recovered without a copy and
+  fails closed. This standard attachment remains separate from the
+  capability-detected enhanced direct-folder downloader.
   The response is `Cache-Control: no-store` and `X-Accel-Buffering: no`; no
   application-side archive path or durable full-archive cache is part of this
   contract. The proxy template must retain disabled response buffering and
   bounded continuous-transfer timeouts. Direct API evidence does not measure a
   proxy; a proxy buffering/cache claim requires a separately started and
   inspected proxy.
+
 - Resumable transfer attempts, item states and event lineage live in backend/models/download_transfer.py; endpoints are backend/endpoints/download_manifests.py and backend/endpoints/download_transfers.py.
 - Source changes invalidate manifests/transfers. The frontend consumes them via frontend/src/v2/data/adapters/legacy/services/api/downloadTransfers.ts.
 
@@ -338,7 +344,7 @@ The REST routers are included under /api in backend/main.py. Current central are
 
 Range-capable manifest ZIPs use a manifest-owned logical version, not a local or NAS snapshot. During the existing authorized capture scan, each member records CRC32, whole-member SHA-256 and contiguous 4 MiB SHA-256 block digests from the same bytes. The versioned algorithm, index revision, block size, ordered block lengths and digests contribute to the archive ETag with the persisted ZIP64 layout. A missing, malformed, reordered or incomplete index keeps an attachment on the forward-only ZIP path.
 
-The block table belongs to the manifest and cascades on manifest expiry, revocation or deletion. It is not a game cache or a ZIP copy. Its storage cost is `ceil(member_size / block_size)` digest rows plus database row and index overhead. Creating a previously uncaptured manifest performs one complete authorized source read before the first attachment byte. That preparation is part of click-to-first-byte, separate from attachment-only latency. A later delivery reads each requested source block into a bounded buffer, verifies the persisted digest and emits only that verified buffer slice. A changed or removed old block cannot be recovered without a copy and fails safely.
+The block table belongs to the manifest and cascades on manifest expiry, revocation or deletion. It is not a game cache or a ZIP copy. Its storage cost is `ceil(member_size / block_size)` digest rows plus database row and index overhead. Creating a previously uncaptured manifest performs one complete authorized source read before the first attachment byte. That synchronous preparation is part of click-to-first-byte, separate from attachment-only latency. It is not durable background work and a client disconnect or task cancellation cannot promise to interrupt a kernel or NAS read already in progress. A read, mapping, identity or hash failure follows the controlled manifest-create rejection and never exposes a partial ready archive. A later delivery reads each requested source block into a bounded buffer, verifies the persisted digest and emits only that verified buffer slice. A changed or removed old block cannot be recovered without a copy and fails safely.
 
 Before a range-capable response publishes headers, archive admission validates the stored representation and mapping revision sequentially for each selected member. Each mapping open, `fstat` and close executes in a blocking worker and closes before the next member, so admission retains scalar validation facts rather than one descriptor per member. Cancellation waits for a started admission worker to finish descriptor cleanup before the request releases. This avoids blocking the request event loop and leaves no attachment body or range headers when admission fails or is cancelled.
 
