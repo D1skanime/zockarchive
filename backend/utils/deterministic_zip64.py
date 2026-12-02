@@ -192,6 +192,8 @@ def iter_archive_interval_segments(
                 data_start - entry_layout.data_offset,
                 data_end - data_start + 1,
             )
+
+    for entry_layout in layout.entries:
         yield from _fixed_intersection(
             entry_layout.central_record,
             entry_layout.central_directory_offset,
