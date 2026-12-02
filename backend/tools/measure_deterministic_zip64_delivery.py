@@ -256,7 +256,7 @@ def migrations(env: dict[str, str], postgres_port: str, nonce: str) -> dict[str,
             for attempt in range(5):
                 try:
                     command(
-                        ["uv", "run", "alembic", "upgrade", "head"],
+                        ["uv", "run", "alembic", "upgrade", "heads"],
                         cwd=REPO / "backend",
                         env=dialect_env,
                         timeout=300,
@@ -268,7 +268,13 @@ def migrations(env: dict[str, str], postgres_port: str, nonce: str) -> dict[str,
                     time.sleep(2)
             operation = "downgrade"
             command(
-                ["uv", "run", "alembic", "downgrade", "-1"],
+                [
+                    "uv",
+                    "run",
+                    "alembic",
+                    "downgrade",
+                    "0149_folder_download_component_kind",
+                ],
                 cwd=REPO / "backend",
                 env=dialect_env,
                 timeout=300,
@@ -277,7 +283,7 @@ def migrations(env: dict[str, str], postgres_port: str, nonce: str) -> dict[str,
             raise RuntimeError(
                 driver + " " + operation + " failed: " + str(error)
             ) from error
-        results[driver] = "upgrade-head-and-downgrade-1: pass"
+        results[driver] = "upgrade-heads-and-downgrade-0149: pass"
     return results
 
 
