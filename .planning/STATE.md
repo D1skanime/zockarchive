@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
 status: executing
-stopped_at: Completed 56-03-PLAN.md
-last_updated: "2026-12-02T11:32:00.531Z"
+stopped_at: Completed 56-04-PLAN.md
+last_updated: "2026-12-02T11:43:41.596Z"
 last_activity: 2026-12-02
 progress:
   total_phases: 56
   completed_phases: 45
   total_plans: 389
-  completed_plans: 355
+  completed_plans: 356
   percent: 80
 ---
 
@@ -746,7 +746,7 @@ See: .planning/PROJECT.md (updated 2026-08-31)
 ## Current Position
 
 Phase: 48 (Technical description notice removal and cross-platform shared downloader) — EXECUTING
-Plan: 4 of 6
+Plan: 5 of 6
 Status: Ready to execute
 Last activity: 2026-12-02
 
@@ -966,6 +966,7 @@ _Updated after each plan completion_
 | Phase 56 P01 | 12min | 2 tasks | 3 files |
 | Phase 56 P02 | 3min | 2 tasks | 2 files |
 | Phase 56 P03 | 10min | 2 tasks | 6 files |
+| Phase 56 P04 | 1min | 2 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -1261,6 +1262,8 @@ Recent decisions affecting current work:
 - [Phase 56]: Archive sources open only for the requested intersection and validate descriptor identity before and after streaming. — This prevents archive-prefix reads and mixing bytes from changed snapshots.
 - [Phase 56]: Persist ZIP64 layout facts in manifest-owned entries, not in a ZIP cache or source-path registry.
 - [Phase 56]: Capture SHA-256 and CRC32 in the same mapping-bound source pass, then revalidate before final flush.
+- [Phase 56]: Conditional attachment ranges use one persisted ZIP64 representation with a quoted strong ETag. — Prevents range bytes from separate snapshot revisions from being joined.
+- [Phase 56]: Legacy manifests retain the Phase 55 forward-only attachment fallback. — Manifests without complete persisted evidence cannot safely expose a resumable representation.
 
 ### Blockers/Concerns
 
@@ -1455,8 +1458,8 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-Last session: 2026-12-02T11:32:00.516Z
-Stopped at: Completed 56-03-PLAN.md
+Last session: 2026-12-02T11:43:41.574Z
+Stopped at: Completed 56-04-PLAN.md
 Resume file: None
 
 ## Quick Task 261105-mnt
