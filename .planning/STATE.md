@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
-status: executing
-stopped_at: Completed 56-04-PLAN.md
-last_updated: "2026-12-02T12:58:16.745Z"
+status: verifying
+stopped_at: Completed 56-06-PLAN.md; browser UAT pending
+last_updated: "2026-12-02T13:05:09.700Z"
 last_activity: 2026-12-02
 progress:
   total_phases: 56
-  completed_phases: 45
+  completed_phases: 46
   total_plans: 389
-  completed_plans: 357
-  percent: 80
+  completed_plans: 358
+  percent: 82
 ---
 
 # Project State
@@ -747,7 +747,7 @@ See: .planning/PROJECT.md (updated 2026-08-31)
 
 Phase: 48 (Technical description notice removal and cross-platform shared downloader) — EXECUTING
 Plan: 6 of 6
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-12-02
 
 Phase40 belongs to ki-run job 261103-4b37. It retains the existing media implementation commits, corrects the exact Storybook language ledger, records the PC-component manual endpoint as owned-resource mutation authority, and refreshes stale DLC navigation source expectations. Targeted technical checks passed: catalog, focused behavior tests, 1,760 frontend tests through the prescribed targeted command, typecheck, temporary-output production build, Storybook build and 369 Storybook interactions. The final isolated MariaDB selection passed 350 tests with 0 failures, 0 errors, and 1 expected permission skip after the runner began copying and read-only mounting the canonical committed PC fixture. The deterministic gate's reproducing MariaDB CI shard 5 then passed 728 tests with 0 failures, errors, or skips after Config persistence rollback restored the original singleton state on serialization/replacement failures. Wave 8 decomposed component-only response, ORM, and database-mutation boundaries: its isolated MariaDB selection passed 20 tests with zero failures/errors/skips, and the prescribed backend targeted check passed 373 tests with one expected skip. Independent review correction Wave 9 moved main-game artwork and soundtrack upload to the documented media composites, filters local tracks by supported audio extension, adds the DLC gallery empty-state contract and repairs visible translations across all 18 locales. Wave 10 replaces the duplicate background Storybook fixture with distinct bright/dark art, adds fallback-only and interactively verified art-to-fallback states, and supplies the localized carousel close label for main-game artwork and DLC media. Its 29 focused tests, typecheck, scoped Trunk, Storybook build, and the 127-test frontend quick selection passed. The normal `frontend/dist` remains an unrelated non-writable generated directory, so the production build used `/tmp/za-261103-4b37-vite-build`; no generated project output was changed. Human UAT still needs `/rom/24?tab=media`, `/rom/24/dlc/20?tab=media`, and the Storybook media/background groups.
@@ -967,6 +967,7 @@ _Updated after each plan completion_
 | Phase 56 P02 | 3min | 2 tasks | 2 files |
 | Phase 56 P03 | 10min | 2 tasks | 6 files |
 | Phase 56 P04 | 1min | 2 tasks | 7 files |
+| Phase 56 P06 | 1min | 1 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -1264,6 +1265,8 @@ Recent decisions affecting current work:
 - [Phase 56]: Capture SHA-256 and CRC32 in the same mapping-bound source pass, then revalidate before final flush.
 - [Phase 56]: Conditional attachment ranges use one persisted ZIP64 representation with a quoted strong ETag. — Prevents range bytes from separate snapshot revisions from being joined.
 - [Phase 56]: Legacy manifests retain the Phase 55 forward-only attachment fallback. — Manifests without complete persisted evidence cannot safely expose a resumable representation.
+- [Phase 56]: Only the central end-of-phase UAT may change Firefox and Chromium browser-result rows. — HTTP protocol evidence does not prove navigated browser download-manager behavior.
+- [Phase 56]: An unavailable or declined browser resume remains a documented limitation or failure, never a fabricated pass. — HTTP protocol evidence does not prove navigated browser download-manager behavior.
 
 ### Blockers/Concerns
 
@@ -1458,8 +1461,8 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-Last session: 2026-12-02T12:58:16.722Z
-Stopped at: Completed 56-04-PLAN.md
+Last session: 2026-12-02T13:04:55.618Z
+Stopped at: Completed 56-06-PLAN.md; browser UAT pending
 Resume file: None
 
 ## Quick Task 261105-mnt
