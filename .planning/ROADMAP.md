@@ -125,7 +125,7 @@ Plans:
 4. Unauthenticated callers cannot enumerate library structure, non-administrators cannot mutate mappings, and missing mappings never fall back silently.
 5. Mapping changes produce an audit record with actor, timestamp, platform, action, and old/new relative values without leaking host or unrelated filesystem paths.
 
-**Plans:** 6/6 plans complete
+**Plans:** 6/8 plans complete
 
 Plans:
 
@@ -1472,3 +1472,5 @@ Plans:
 - [ ] `56-04-PLAN.md` - Extend the existing attachment endpoint with strict HTTP ranges
 - [ ] `56-05-PLAN.md` - Produce isolated technical evidence and update architecture documentation
 - [ ] `56-06-PLAN.md` - Prepare separate end-of-phase Firefox and Chromium human UAT
+- [ ] `56-07-PLAN.md` - Verify mutable local/NAS source chunks, bound descriptors and isolate blocking I/O
+- [ ] `56-08-PLAN.md` - Replace historical receipts with fresh post-change isolated runtime evidence
