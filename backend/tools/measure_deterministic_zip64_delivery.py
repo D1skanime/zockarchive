@@ -137,16 +137,23 @@ def port(
     return value.rsplit(":", 1)[1]
 
 
+def base_env() -> dict[str, str]:
+    return {
+        key: os.environ[key]
+        for key in (
+            "PATH",
+            "HOME",
+            "DOCKER_HOST",
+            "DOCKER_CONTEXT",
+            "DOCKER_CONFIG",
+            "XDG_RUNTIME_DIR",
+        )
+        if key in os.environ
+    }
+
+
 def app_env(root: Path, nonce: str, db_port: str, redis_port: str) -> dict[str, str]:
-    keys = (
-        "PATH",
-        "HOME",
-        "DOCKER_HOST",
-        "DOCKER_CONTEXT",
-        "DOCKER_CONFIG",
-        "XDG_RUNTIME_DIR",
-    )
-    env = {key: os.environ[key] for key in keys if key in os.environ}
+    env = base_env()
     env.update(
         {
             "ROMM_DB_DRIVER": "mariadb",
@@ -195,6 +202,44 @@ def wait_services(root: Path, project: str, nonce: str, env: dict[str, str]) -> 
             return
         time.sleep(1)
     raise RuntimeError("disposable services did not become ready")
+
+
+def wait_database_ready(env: dict[str, str], postgres_port: str) -> None:
+    query = (
+        "from config.config_manager import ConfigManager; "
+        "from sqlalchemy import create_engine, text; "
+        "engine=create_engine(ConfigManager.get_db_engine()); "
+        "connection=engine.connect(); connection.execute(text('SELECT 1')); "
+        "connection.close(); engine.dispose()"
+    )
+    redis_ping = (
+        "from redis import Redis; import os; "
+        "Redis(host=os.environ['REDIS_HOST'], port=int(os.environ['REDIS_PORT']), "
+        "password=os.environ['REDIS_PASSWORD']).ping()"
+    )
+    checks = (
+        ("mariadb", env, query),
+        (
+            "postgresql",
+            env | {"ROMM_DB_DRIVER": "postgresql", "DB_PORT": postgres_port},
+            query,
+        ),
+        ("redis", env, redis_ping),
+    )
+    for name, check_env, program in checks:
+        for attempt in range(45):
+            try:
+                command(
+                    ["uv", "run", "python", "-c", program],
+                    cwd=REPO / "backend",
+                    env=check_env,
+                    timeout=15,
+                )
+                break
+            except RuntimeError:
+                if attempt == 44:
+                    raise RuntimeError(name + " readiness failed") from None
+                time.sleep(1)
 
 
 def migrations(env: dict[str, str], postgres_port: str, nonce: str) -> dict[str, str]:
@@ -399,19 +444,7 @@ def main() -> int:
         raise ValueError("--receipt must differ from --root")
     nonce = uuid.uuid4().hex[:12]
     project = "za-p56-" + nonce
-    docker_env = {
-        key: os.environ[key]
-        for key in os.environ
-        if key
-        in {
-            "PATH",
-            "HOME",
-            "DOCKER_HOST",
-            "DOCKER_CONTEXT",
-            "DOCKER_CONFIG",
-            "XDG_RUNTIME_DIR",
-        }
-    }
+    docker_env = base_env()
     process = None
     cleanup_failed = False
     stage = "fixture"
@@ -439,6 +472,7 @@ def main() -> int:
         postgres_port = port(root, project, "postgres", 5432, docker_env)
         redis_port = port(root, project, "redis", 6379, docker_env)
         env = app_env(root, nonce, mariadb_port, redis_port)
+        wait_database_ready(env, postgres_port)
         stage = "migrations"
         receipt["migrations"] = migrations(env, postgres_port, nonce)
         publish()
