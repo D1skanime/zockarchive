@@ -20,6 +20,7 @@ import subprocess  # nosec B404, this manual tool uses explicit local argv.
 import tempfile
 import time
 import uuid
+import zipfile
 from contextlib import suppress
 from pathlib import Path
 
@@ -281,7 +282,47 @@ def start_api(env: dict[str, str]) -> subprocess.Popen[str]:
     raise RuntimeError("isolated API did not become ready")
 
 
-def protocol(inventory: list[dict[str, int | str]], password: str) -> dict[str, object]:
+def download_extract(
+    client, url: str, root: Path, inventory: list[dict[str, int | str]]
+) -> dict[str, object]:
+    """Keep the permitted attachment only in the root-local client area."""
+    client_root = root / "client"
+    archive = client_root / "attachment.zip"
+    extracted = client_root / "extracted"
+    client_root.mkdir()
+    before = shutil.disk_usage(root).used
+    started = time.monotonic()
+    first = None
+    with client.stream("GET", url) as response:
+        response.raise_for_status()
+        with archive.open("wb") as output:
+            for chunk in response.iter_bytes(CHUNK):
+                if first is None:
+                    first = time.monotonic()
+                output.write(chunk)
+    with zipfile.ZipFile(archive) as bundle:
+        bundle.extractall(extracted)
+    actual = digest_tree(extracted)
+    expected = [
+        {**row, "relative_path": "SyntheticPS3/" + str(row["relative_path"])}
+        for row in inventory
+    ]
+    if actual != expected:
+        raise RuntimeError("extracted inventory differs from source")
+    metrics: dict[str, object] = {
+        "ttfb_ms": round(((first or time.monotonic()) - started) * 1000, 2),
+        "client_attachment_bytes": archive.stat().st_size,
+        "temporary_disk_growth": shutil.disk_usage(root).used - before,
+        "extraction_hash_match": True,
+    }
+    shutil.rmtree(client_root)
+    metrics["client_attachment_removed"] = not client_root.exists()
+    return metrics
+
+
+def protocol(
+    root: Path, inventory: list[dict[str, int | str]], password: str
+) -> dict[str, object]:
     """Use normal token auth and the protected route, retaining no opaque ID."""
     import httpx
 
@@ -308,6 +349,7 @@ def protocol(inventory: list[dict[str, int | str]], password: str) -> dict[str, 
             first.raise_for_status()
             etag = first.headers["etag"]
             next(first.iter_bytes())
+        extraction = download_extract(client, url, root, inventory)
         for name, headers, expected in (
             ("full", {}, 200),
             ("range", {"Range": "bytes=4294967296-4294967551"}, 206),
@@ -333,6 +375,7 @@ def protocol(inventory: list[dict[str, int | str]], password: str) -> dict[str, 
             "opaque_id_retained": True,
             "matrix": matrix,
             "source_members": len(inventory),
+            "client_extraction": extraction,
         }
 
 
@@ -396,7 +439,7 @@ def main() -> int:
         if not rom_id.isdigit():
             raise RuntimeError("isolated ROM provisioning failed")
         process = start_api(env)
-        receipt["protocol"] = protocol(inventory, password)
+        receipt["protocol"] = protocol(root, inventory, password)
         receipt["server_cache"] = (
             "no archive output path is configured; client extraction intentionally not retained"
         )
