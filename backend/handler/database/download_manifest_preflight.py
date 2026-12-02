@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Callable
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Protocol
 
@@ -33,6 +34,13 @@ class ManifestFilesystem(Protocol):
     async def open_verified_download_manifest_member(
         self, rom: Rom, persisted_member: DownloadManifestMember
     ) -> DownloadManifestTransferResult: ...
+
+    async def open_verified_archive_manifest_member(
+        self,
+        rom: Rom,
+        persisted_member: DownloadManifestMember,
+        invalidate_representation: Callable[[], None],
+    ) -> object: ...
 
 
 def preflight_manifest_members(

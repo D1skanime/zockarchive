@@ -491,3 +491,7 @@ class DBDownloadManifestsHandler(DBBaseHandler):
             .values(status=DownloadManifestStatus.REVOKED)
         )
         return result.rowcount == 1
+
+    def invalidate_archive_representation(self, manifest_id: str, user_id: int) -> bool:
+        """Invalidate a representation when an in-flight source lease changes."""
+        return self.revoke_manifest(manifest_id, user_id)

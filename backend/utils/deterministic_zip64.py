@@ -140,6 +140,7 @@ class DeterministicZipLayout:
 
 
 SourceIntervalReader = Callable[[DeterministicZipEntry, int, int], Iterator[bytes]]
+ArchiveIntervalSegment = bytes | tuple[DeterministicZipEntry, int, int]
 
 
 def iter_archive_interval(
@@ -152,6 +153,24 @@ def iter_archive_interval(
 
     ``read_source`` receives a member-relative start and exact length only for a
     requested source-data intersection. It is never called for fixed ZIP bytes.
+    """
+    for segment in iter_archive_interval_segments(layout, start, end):
+        if isinstance(segment, bytes):
+            yield segment
+            continue
+        entry, relative_start, length = segment
+        yield from _bounded_source_chunks(
+            read_source(entry, relative_start, length), length
+        )
+
+
+def iter_archive_interval_segments(
+    layout: DeterministicZipLayout, start: int, end: int
+) -> Iterator[ArchiveIntervalSegment]:
+    """Plan fixed and source segments for one inclusive archive interval.
+
+    Async HTTP adapters use these same persisted intersections to await a
+    mapping-bound lease without buffering the interval or replaying a prefix.
     """
     if type(start) is not int or type(end) is not int:
         raise ValueError("Archive interval bounds must be integers")
@@ -168,10 +187,10 @@ def iter_archive_interval(
         data_start = max(start, entry_layout.data_offset)
         data_end = min(end, entry_layout.end_offset - 1)
         if data_start <= data_end:
-            relative_start = data_start - entry_layout.data_offset
-            length = data_end - data_start + 1
-            yield from _bounded_source_chunks(
-                read_source(entry_layout.entry, relative_start, length), length
+            yield (
+                entry_layout.entry,
+                data_start - entry_layout.data_offset,
+                data_end - data_start + 1,
             )
         yield from _fixed_intersection(
             entry_layout.central_record,

@@ -2,6 +2,7 @@ import binascii
 import hashlib
 import os
 import zipfile
+from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, NotRequired, TypedDict
 
@@ -42,10 +43,12 @@ from .base_handler import (
 )
 from .catalog_scan_exclusions import filter_catalog_scan_candidates
 from .download_manifest_transfer import (
+    ArchiveManifestTransferResult,
     DownloadManifestMemberEvidence,
     DownloadManifestTransferResult,
     capture_download_manifest_member,
     light_revalidate_download_manifest_member,
+    open_verified_archive_manifest_member,
     open_verified_download_manifest_member,
     open_verified_download_manifest_member_source,
 )
@@ -209,6 +212,21 @@ class FSRomsHandler(ExternalFSHandler):
             persisted_member,
             open_source=self._open_verified_download_manifest_member_source,
             limiter=_download_manifest_transfer_limiter,
+        )
+
+    async def open_verified_archive_manifest_member(
+        self,
+        rom: Rom,
+        persisted_member: DownloadManifestMember,
+        invalidate_representation: Callable[[], None],
+    ) -> ArchiveManifestTransferResult:
+        """Open one deterministic archive interval through the mapped read boundary."""
+        return await open_verified_archive_manifest_member(
+            rom,
+            persisted_member,
+            open_source=self._open_verified_download_manifest_member_source,
+            limiter=_download_manifest_transfer_limiter,
+            invalidate_representation=invalidate_representation,
         )
 
     def light_revalidate_download_manifest_member(
