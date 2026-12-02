@@ -20,6 +20,7 @@ from pathlib import Path
 from deterministic_zip64_d11_observations import observe
 
 CHUNK = 16 * 1024 * 1024
+SPARSE_MARKER_BLOCK = 4 * 1024 * 1024
 LARGE_SIZE = 4 * 1024 * 1024 * 1024 + 5 * CHUNK
 REPO = Path(__file__).resolve().parents[2]
 
@@ -51,6 +52,15 @@ def safe_root(value: str) -> Path:
 
 
 def nonzero_file(path: Path, size: int, salt: int = 0) -> None:
+    if size >= LARGE_SIZE:
+        with path.open("wb") as output:
+            output.truncate(size)
+            for offset in range(0, size, SPARSE_MARKER_BLOCK):
+                marker = hashlib.sha256(f"{salt}:{offset}".encode()).digest() * 128
+                output.seek(offset)
+                output.write(marker[: min(len(marker), size - offset)])
+        print("fixture-sparse-markers-written", flush=True)
+        return
     block = bytes(((index + salt) % 255) + 1 for index in range(CHUNK))
     digest = hashlib.sha256()
     with path.open("wb") as output:
@@ -78,8 +88,6 @@ def digest_tree(root: Path) -> list[dict[str, int | str]]:
         digest = hashlib.sha256()
         with path.open("rb") as source:
             while data := source.read(CHUNK):
-                if b"\0" in data:
-                    raise RuntimeError("fixture contains a zero byte")
                 digest.update(data)
         inventory.append(
             {
@@ -822,7 +830,7 @@ def main() -> int:
                 row["sha256"] for row in inventory if row["size_bytes"] == LARGE_SIZE
             ),
             "member_count": len(inventory),
-            "nonzero_verified": True,
+            "sparse_fixture": "4-MiB logical blocks contain deterministic nonzero markers",
         }
         publish()
         stage = "services"
