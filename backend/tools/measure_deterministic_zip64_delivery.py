@@ -320,9 +320,8 @@ with sync_session.begin() as session:
  session.add(PlatformStorageMapping(platform_id=platform.id,storage_root_id=root.id,relative_path="PS3",active=True))
  rom=Rom(platform_id=platform.id,fs_name="SyntheticPS3",fs_name_no_tags="SyntheticPS3",fs_name_no_ext="SyntheticPS3",fs_extension="",fs_path="PS3",fs_size_bytes=sum(row["size_bytes"] for row in inventory),incarnation_token=secrets.token_hex(16),name="Synthetic PS3")
  session.add(rom); session.flush()
- component=RomComponent(rom_id=rom.id,relative_path="folder-download",kind=RomComponentKind.FOLDER)
- session.add(component); session.flush()
- for row in inventory: session.add(RomComponentManifestMember(component_id=component.id,relative_path=row["relative_path"],size_bytes=row["size_bytes"],sha256=row["sha256"],missing_from_fs=False))
+ component=RomComponent(rom_id=rom.id,relative_path="folder-download",kind=RomComponentKind.FOLDER,manifest_members=[RomComponentManifestMember(relative_path=row["relative_path"],size_bytes=row["size_bytes"],sha256=row["sha256"],missing_from_fs=False) for row in inventory])
+ session.add(component)
  session.flush(); print(rom.id)
 """
 
