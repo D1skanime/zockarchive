@@ -722,8 +722,8 @@ def main() -> int:
                     break
             else:
                 diagnostic += "-migration"
-        elif stage == "protocol" and str(error).startswith(("protocol-", "d11-")):
-            diagnostic = str(error)[:120]
+        elif stage == "protocol":
+            diagnostic = receipt_detail(error, root)
         receipt["failure"] = {"stage": stage, "diagnostic": diagnostic}
         publish()
     finally:
