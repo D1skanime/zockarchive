@@ -281,7 +281,9 @@ async def get_download_manifest_attachment(
         manifest,
         db_download_manifest_handler,
         _mapped_http_error,
-        request.headers.get("range"),
+        range_header=request.headers.get("range"),
+        if_range=request.headers.get("if-range"),
+        if_match=request.headers.get("if-match"),
     )
 
 
