@@ -273,7 +273,7 @@ def migrations(env: dict[str, str], postgres_port: str, nonce: str) -> dict[str,
                     "run",
                     "alembic",
                     "downgrade",
-                    "0149_folder_download_component_kind",
+                    "0150_persist_download_manifest_zip_layout-1",
                 ],
                 cwd=REPO / "backend",
                 env=dialect_env,
@@ -283,7 +283,7 @@ def migrations(env: dict[str, str], postgres_port: str, nonce: str) -> dict[str,
             raise RuntimeError(
                 driver + " " + operation + " failed: " + str(error)
             ) from error
-        results[driver] = "upgrade-heads-and-downgrade-0149: pass"
+        results[driver] = "upgrade-heads-and-downgrade-0150-minus-1: pass"
     return results
 
 
