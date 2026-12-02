@@ -371,7 +371,8 @@ def download_extract(
     started = time.monotonic()
     first = None
     with client.stream("GET", url) as response:
-        response.raise_for_status()
+        if not response.is_success:
+            raise RuntimeError("attachment-status-" + str(response.status_code))
         with archive.open("wb") as output:
             for chunk in response.iter_bytes(CHUNK):
                 if first is None:
@@ -385,7 +386,7 @@ def download_extract(
         for row in inventory
     ]
     if actual != expected:
-        raise RuntimeError("extracted inventory differs from source")
+        raise RuntimeError("extracted-inventory-mismatch")
     metrics: dict[str, object] = {
         "ttfb_ms": round(((first or time.monotonic()) - started) * 1000, 2),
         "client_attachment_bytes": archive.stat().st_size,
@@ -441,6 +442,11 @@ def protocol(
         try:
             extraction = download_extract(client, url, root, inventory)
         except Exception as error:
+            detail = str(error)
+            if detail.startswith(
+                ("attachment-status-", "extracted-inventory-mismatch")
+            ):
+                raise RuntimeError("protocol-extraction-" + detail) from error
             raise RuntimeError("protocol-extraction") from error
         for name, headers, expected in (
             ("full", {}, 200),
