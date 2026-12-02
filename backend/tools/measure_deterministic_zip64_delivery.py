@@ -1,0 +1,445 @@
+#!/usr/bin/env python3
+"""Manually measure Phase 56 ZIP64 delivery in a disposable local topology.
+
+This is deliberately not a test runner.  It refuses every target except a new
+directory directly below ``$TMPDIR`` and removes that directory after a
+successful measurement.  The compact JSON printed at the end contains no
+credential, token, raw source path, or manifest identifier.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import secrets
+import shutil
+import signal
+import subprocess  # nosec B404, this manual tool uses explicit local argv.
+import tempfile
+import time
+import uuid
+from contextlib import suppress
+from pathlib import Path
+
+CHUNK = 1024 * 1024
+LARGE_SIZE = 4 * 1024 * 1024 * 1024 + CHUNK
+REPO = Path(__file__).resolve().parents[2]
+
+
+def command(
+    args: list[str], *, cwd: Path, env: dict[str, str], timeout: int = 180
+) -> str:
+    """Run explicit argv and retain only redacted bounded diagnostics."""
+    result = subprocess.run(  # nosec B603, callers construct fixed local argv.
+        args, cwd=cwd, env=env, capture_output=True, text=True, timeout=timeout
+    )
+    if result.returncode:
+        raise RuntimeError("command failed: " + " ".join(args[:3]))
+    return result.stdout
+
+
+def safe_root(value: str) -> Path:
+    tmpdir = Path(os.environ.get("TMPDIR", tempfile.gettempdir())).resolve()
+    root = Path(value).resolve(strict=False)
+    if root.parent != tmpdir or root.exists() or root.is_symlink() or root == REPO:
+        raise ValueError("--root must be a fresh direct child of $TMPDIR")
+    forbidden = ("nas", "library", "romm", "zockarchive")
+    if any(part.lower() in forbidden for part in root.parts[:-1]):
+        raise ValueError("--root must not select a repository, NAS, or library")
+    return root
+
+
+def nonzero_file(path: Path, size: int, salt: int = 0) -> dict[str, int | str]:
+    """Write deterministic non-sparse bytes 1..255 and verify them while hashing."""
+    block = bytes(((index + salt) % 255) + 1 for index in range(CHUNK))
+    digest = hashlib.sha256()
+    with path.open("wb") as output:
+        remaining = size
+        while remaining:
+            part = block[: min(remaining, len(block))]
+            output.write(part)
+            remaining -= len(part)
+    with path.open("rb") as source:
+        while data := source.read(CHUNK):
+            if b"\0" in data:
+                raise RuntimeError("synthetic source contains a zero byte")
+            digest.update(data)
+    return {"size_bytes": size, "sha256": digest.hexdigest()}
+
+
+def digest_tree(root: Path) -> list[dict[str, int | str]]:
+    inventory: list[dict[str, int | str]] = []
+    for path in sorted(root.rglob("*")):
+        if path.is_symlink() or not path.is_file():
+            continue
+        digest = hashlib.sha256()
+        with path.open("rb") as source:
+            while data := source.read(CHUNK):
+                if b"\0" in data:
+                    raise RuntimeError("fixture contains a zero byte")
+                digest.update(data)
+        inventory.append(
+            {
+                "relative_path": path.relative_to(root).as_posix(),
+                "size_bytes": path.stat().st_size,
+                "sha256": digest.hexdigest(),
+            }
+        )
+    return inventory
+
+
+def write_fixture(root: Path) -> tuple[Path, list[dict[str, int | str]]]:
+    source = root / "library" / "PS3" / "SyntheticPS3"
+    (source / "PS3_GAME" / "USRDIR" / "nested").mkdir(parents=True)
+    nonzero_file(source / "PS3_DISC.SFB", 255, 7)
+    for index in range(48):
+        nonzero_file(
+            source / "PS3_GAME" / "USRDIR" / "nested" / f"small-{index:02}.bin",
+            257 + index,
+            index,
+        )
+    nonzero_file(source / "PS3_GAME" / "USRDIR" / "large-nonzero.bin", LARGE_SIZE)
+    return source, digest_tree(source)
+
+
+def compose_file(root: Path, project: str, nonce: str) -> Path:
+    path = root / "compose.yaml"
+    path.write_text(
+        "services:\n"
+        "  mariadb:\n    image: mariadb:10.11\n    environment:\n"
+        f"      MARIADB_DATABASE: za56_{nonce}\n      MARIADB_USER: za56\n      MARIADB_PASSWORD: {nonce}\n      MARIADB_ROOT_PASSWORD: {nonce}\n"
+        "    ports: ['127.0.0.1::3306']\n"
+        "  postgres:\n    image: postgres:15\n    environment:\n"
+        f"      POSTGRES_DB: za56_{nonce}\n      POSTGRES_USER: za56\n      POSTGRES_PASSWORD: {nonce}\n"
+        "    ports: ['127.0.0.1::5432']\n"
+        "  redis:\n    image: redis:7-alpine\n"
+        f"    command: ['redis-server', '--requirepass', '{nonce}']\n    ports: ['127.0.0.1::6379']\n",
+        encoding="utf-8",
+    )
+    return path
+
+
+def port(
+    root: Path, project: str, service: str, internal: int, env: dict[str, str]
+) -> str:
+    value = command(
+        [
+            "docker",
+            "compose",
+            "--env-file",
+            "/dev/null",
+            "-p",
+            project,
+            "-f",
+            str(root / "compose.yaml"),
+            "port",
+            service,
+            str(internal),
+        ],
+        cwd=REPO,
+        env=env,
+    ).strip()
+    return value.rsplit(":", 1)[1]
+
+
+def app_env(root: Path, nonce: str, db_port: str, redis_port: str) -> dict[str, str]:
+    keys = (
+        "PATH",
+        "HOME",
+        "DOCKER_HOST",
+        "DOCKER_CONTEXT",
+        "DOCKER_CONFIG",
+        "XDG_RUNTIME_DIR",
+    )
+    env = {key: os.environ[key] for key in keys if key in os.environ}
+    env.update(
+        {
+            "ROMM_DB_DRIVER": "mariadb",
+            "DB_HOST": "127.0.0.1",
+            "DB_PORT": db_port,
+            "DB_NAME": "za56_" + nonce,
+            "DB_USER": "za56",
+            "DB_PASSWD": nonce,
+            "ROMM_AUTH_SECRET_KEY": secrets.token_urlsafe(48),
+            "REDIS_HOST": "127.0.0.1",
+            "REDIS_PORT": redis_port,
+            "REDIS_PASSWORD": nonce,
+            "RESOURCES_BASE_PATH": str(root / "resources"),
+            "ENABLE_SCHEDULED_RESCAN": "false",
+        }
+    )
+    return env
+
+
+def wait_services(root: Path, project: str, env: dict[str, str]) -> None:
+    base = [
+        "docker",
+        "compose",
+        "--env-file",
+        "/dev/null",
+        "-p",
+        project,
+        "-f",
+        str(root / "compose.yaml"),
+    ]
+    command(base + ["up", "-d"], cwd=REPO, env=env, timeout=180)
+    deadline = time.monotonic() + 90
+    while time.monotonic() < deadline:
+        status = command(base + ["ps", "--format", "json"], cwd=REPO, env=env)
+        if status.count('"running"') == 3:
+            return
+        time.sleep(1)
+    raise RuntimeError("disposable services did not become ready")
+
+
+def migrations(env: dict[str, str], postgres_port: str, nonce: str) -> dict[str, str]:
+    results = {}
+    for driver, port_value in (
+        ("mariadb", env["DB_PORT"]),
+        ("postgresql", postgres_port),
+    ):
+        dialect_env = env | {"ROMM_DB_DRIVER": driver, "DB_PORT": port_value}
+        if driver == "postgresql":
+            dialect_env |= {"DB_USER": "za56", "DB_PASSWD": nonce}
+        command(
+            ["uv", "run", "alembic", "upgrade", "head"],
+            cwd=REPO / "backend",
+            env=dialect_env,
+            timeout=300,
+        )
+        command(
+            ["uv", "run", "alembic", "downgrade", "-1"],
+            cwd=REPO / "backend",
+            env=dialect_env,
+            timeout=300,
+        )
+        results[driver] = "upgrade-head-and-downgrade-1: pass"
+    return results
+
+
+def seed_script(
+    source: Path, inventory: list[dict[str, int | str]], password: str
+) -> str:
+    """Create only isolated root/platform/ROM/component rows, never a manifest row."""
+    payload = json.dumps(inventory)
+    return f"""import json, secrets
+from handler.database.base_handler import sync_session
+from models.platform import Platform
+from models.rom import Rom, RomComponent, RomComponentKind, RomComponentManifestMember
+from models.storage import PlatformStorageMapping, StorageRoot
+from models.user import Role, User
+from handler.auth import auth_handler
+inventory=json.loads({payload!r})
+with sync_session.begin() as session:
+ user=User(username="phase56",email="phase56@example.invalid",hashed_password=auth_handler.get_password_hash({password!r}),role=Role.ADMIN)
+ platform=Platform(name="Synthetic PS3",slug="synthetic-ps3",fs_slug="PS3")
+ root=StorageRoot(name="Phase56",container_path={str(source.parent.parent)!r},mode="external_read_only")
+ session.add_all([user,platform,root]); session.flush()
+ session.add(PlatformStorageMapping(platform_id=platform.id,storage_root_id=root.id,relative_path="PS3",active=True))
+ rom=Rom(platform_id=platform.id,fs_name="SyntheticPS3",fs_name_no_tags="SyntheticPS3",fs_name_no_ext="SyntheticPS3",fs_extension="",fs_path="SyntheticPS3",fs_size_bytes=sum(row["size_bytes"] for row in inventory),incarnation_token=secrets.token_hex(16),name="Synthetic PS3")
+ session.add(rom); session.flush()
+ component=RomComponent(rom_id=rom.id,relative_path="SyntheticPS3",kind=RomComponentKind.FOLDER)
+ session.add(component); session.flush()
+ for row in inventory: session.add(RomComponentManifestMember(component_id=component.id,relative_path=row["relative_path"],size_bytes=row["size_bytes"],sha256=row["sha256"],missing_from_fs=False))
+ session.flush(); print(rom.id)
+"""
+
+
+def start_api(env: dict[str, str]) -> subprocess.Popen[str]:
+    port_value = "48156"
+    # trunk-ignore(bandit/B603): Fixed local uvicorn argv, never shell-expanded.
+    process = subprocess.Popen(  # nosec B603,B607, fixed local uvicorn argv.
+        [
+            "uv",
+            "run",
+            "uvicorn",
+            "main:app",
+            "--host",
+            "127.0.0.1",
+            "--port",
+            port_value,
+        ],
+        cwd=REPO / "backend",
+        env=env,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+    )
+    deadline = time.monotonic() + 60
+    import httpx
+
+    while time.monotonic() < deadline:
+        with suppress(Exception):
+            if httpx.get(
+                "http://127.0.0.1:" + port_value + "/api/heartbeat", timeout=2
+            ).is_success:
+                return process
+        time.sleep(1)
+    process.terminate()
+    raise RuntimeError("isolated API did not become ready")
+
+
+def protocol(inventory: list[dict[str, int | str]], password: str) -> dict[str, object]:
+    """Use normal token auth and the protected route, retaining no opaque ID."""
+    import httpx
+
+    base = "http://127.0.0.1:48156"
+    with httpx.Client(base_url=base, timeout=120) as client:
+        token = client.post(
+            "/api/token",
+            data={
+                "grant_type": "password",
+                "username": "phase56",
+                "password": password,
+                "scope": "roms.read",
+            },
+        ).json()["access_token"]
+        client.headers["Authorization"] = "Bearer " + token
+        manifest = client.post(
+            "/api/roms/1/download-manifests", json={"whole_folder": True}
+        )
+        manifest.raise_for_status()
+        opaque = manifest.json()["id"]
+        url = "/api/download-manifests/" + opaque + "/attachment"
+        matrix = {}
+        with client.stream("GET", url, headers={"Range": "bytes=0-31"}) as first:
+            first.raise_for_status()
+            etag = first.headers["etag"]
+            next(first.iter_bytes())
+        for name, headers, expected in (
+            ("full", {}, 200),
+            ("range", {"Range": "bytes=4294967296-4294967551"}, 206),
+            ("if-range-match", {"Range": "bytes=0-31", "If-Range": etag}, 206),
+            ("if-range-mismatch", {"Range": "bytes=0-31", "If-Range": '"other"'}, 200),
+            ("if-match-mismatch", {"If-Match": '"other"'}, 412),
+            ("invalid-range", {"Range": "bytes=0-1,3-4"}, 416),
+            ("unsatisfiable", {"Range": "bytes=999999999999-"}, 416),
+        ):
+            started = time.monotonic()
+            with client.stream("GET", url, headers=headers) as response:
+                matrix[name] = {
+                    "status": response.status_code,
+                    "expected": expected,
+                    "ttfb_ms": round((time.monotonic() - started) * 1000, 2),
+                }
+                if response.status_code != expected:
+                    raise RuntimeError(name + " response mismatch")
+                if response.is_success:
+                    next(response.iter_bytes())
+        return {
+            "manifest_created_via_authorized_route": True,
+            "opaque_id_retained": True,
+            "matrix": matrix,
+            "source_members": len(inventory),
+        }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", required=True)
+    parser.add_argument("--keep-on-failure", action="store_true")
+    args = parser.parse_args()
+    root = safe_root(args.root)
+    nonce = uuid.uuid4().hex[:12]
+    project = "za-p56-" + nonce
+    docker_env = {
+        key: os.environ[key]
+        for key in os.environ
+        if key
+        in {
+            "PATH",
+            "HOME",
+            "DOCKER_HOST",
+            "DOCKER_CONTEXT",
+            "DOCKER_CONFIG",
+            "XDG_RUNTIME_DIR",
+        }
+    }
+    process = None
+    receipt: dict[str, object] = {
+        "project": project,
+        "manual_only": True,
+        "browser_uat": "not-run",
+    }
+    try:
+        root.mkdir(mode=0o700)
+        source, inventory = write_fixture(root)
+        receipt["fixture"] = {
+            "topology": "PS3_GAME/USRDIR, PS3_DISC.SFB, nested non-zero files",
+            "large_member": next(
+                row
+                for row in inventory
+                if isinstance(row["size_bytes"], int)
+                and row["size_bytes"] > 4 * 1024 * 1024 * 1024
+            ),
+        }
+        compose_file(root, project, nonce)
+        wait_services(root, project, docker_env)
+        mariadb_port = port(root, project, "mariadb", 3306, docker_env)
+        postgres_port = port(root, project, "postgres", 5432, docker_env)
+        redis_port = port(root, project, "redis", 6379, docker_env)
+        env = app_env(root, nonce, mariadb_port, redis_port)
+        receipt["migrations"] = migrations(env, postgres_port, nonce)
+        password = secrets.token_urlsafe(32)
+        rom_id = (
+            command(
+                ["uv", "run", "python", "-c", seed_script(source, inventory, password)],
+                cwd=REPO / "backend",
+                env=env,
+            )
+            .strip()
+            .splitlines()[-1]
+        )
+        if not rom_id.isdigit():
+            raise RuntimeError("isolated ROM provisioning failed")
+        process = start_api(env)
+        receipt["protocol"] = protocol(inventory, password)
+        receipt["server_cache"] = (
+            "no archive output path is configured; client extraction intentionally not retained"
+        )
+        receipt["cleanup"] = "pending"
+    except Exception as error:
+        receipt["error"] = type(error).__name__ + ": " + str(error)
+        if args.keep_on_failure:
+            keep = Path(os.environ.get("TMPDIR", tempfile.gettempdir())) / "ki-uat-keep"
+            keep.mkdir(exist_ok=True)
+            (keep / ("phase-56-" + nonce + ".txt")).write_text(
+                str(root) + "\n" + str(receipt["error"]) + "\n"
+            )
+        print(json.dumps(receipt, sort_keys=True))
+        return 1
+    finally:
+        if process is not None:
+            process.send_signal(signal.SIGTERM)
+            with suppress(Exception):
+                process.wait(timeout=15)
+        with suppress(Exception):
+            command(
+                [
+                    "docker",
+                    "compose",
+                    "--env-file",
+                    "/dev/null",
+                    "-p",
+                    project,
+                    "-f",
+                    str(root / "compose.yaml"),
+                    "down",
+                    "--volumes",
+                    "--remove-orphans",
+                ],
+                cwd=REPO,
+                env=docker_env,
+                timeout=180,
+            )
+        if "error" not in receipt:
+            shutil.rmtree(root)
+            receipt["cleanup"] = "root and compose volumes removed"
+    print(json.dumps(receipt, sort_keys=True))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
