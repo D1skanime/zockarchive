@@ -358,6 +358,7 @@ def main() -> int:
         }
     }
     process = None
+    cleanup_failed = False
     receipt: dict[str, object] = {
         "project": project,
         "manual_only": True,
@@ -402,20 +403,12 @@ def main() -> int:
         receipt["cleanup"] = "pending"
     except Exception as error:
         receipt["error"] = type(error).__name__ + ": " + str(error)
-        if args.keep_on_failure:
-            keep = Path(os.environ.get("TMPDIR", tempfile.gettempdir())) / "ki-uat-keep"
-            keep.mkdir(exist_ok=True)
-            (keep / ("phase-56-" + nonce + ".txt")).write_text(
-                str(root) + "\n" + str(receipt["error"]) + "\n"
-            )
-        print(json.dumps(receipt, sort_keys=True))
-        return 1
     finally:
         if process is not None:
             process.send_signal(signal.SIGTERM)
             with suppress(Exception):
                 process.wait(timeout=15)
-        with suppress(Exception):
+        try:
             command(
                 [
                     "docker",
@@ -434,11 +427,21 @@ def main() -> int:
                 env=docker_env,
                 timeout=180,
             )
-        if "error" not in receipt:
+        except Exception as error:
+            cleanup_failed = True
+            receipt["cleanup_error"] = type(error).__name__ + ": " + str(error)
+        if not cleanup_failed and not ("error" in receipt and args.keep_on_failure):
             shutil.rmtree(root)
             receipt["cleanup"] = "root and compose volumes removed"
+        else:
+            keep = Path(os.environ.get("TMPDIR", tempfile.gettempdir())) / "ki-uat-keep"
+            keep.mkdir(exist_ok=True)
+            reason = receipt.get("cleanup_error", receipt.get("error", "preserved"))
+            (keep / ("phase-56-" + nonce + ".txt")).write_text(
+                str(root) + "\n" + str(reason) + "\n"
+            )
     print(json.dumps(receipt, sort_keys=True))
-    return 0
+    return 1 if "error" in receipt or cleanup_failed else 0
 
 
 if __name__ == "__main__":
