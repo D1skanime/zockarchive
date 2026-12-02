@@ -252,11 +252,17 @@ def migrations(env: dict[str, str], postgres_port: str, nonce: str) -> dict[str,
         if driver == "postgresql":
             dialect_env |= {"DB_USER": "za56", "DB_PASSWD": nonce}
         try:
-            operation = "upgrade"
+            operation = "targeted-upgrade"
             for attempt in range(5):
                 try:
                     command(
-                        ["uv", "run", "alembic", "upgrade", "heads"],
+                        [
+                            "uv",
+                            "run",
+                            "alembic",
+                            "upgrade",
+                            "0150_persist_download_manifest_zip_layout",
+                        ],
                         cwd=REPO / "backend",
                         env=dialect_env,
                         timeout=300,
@@ -273,8 +279,15 @@ def migrations(env: dict[str, str], postgres_port: str, nonce: str) -> dict[str,
                     "run",
                     "alembic",
                     "downgrade",
-                    "0150_persist_download_manifest_zip_layout-1",
+                    "-1",
                 ],
+                cwd=REPO / "backend",
+                env=dialect_env,
+                timeout=300,
+            )
+            operation = "heads-upgrade"
+            command(
+                ["uv", "run", "alembic", "upgrade", "heads"],
                 cwd=REPO / "backend",
                 env=dialect_env,
                 timeout=300,
@@ -283,7 +296,7 @@ def migrations(env: dict[str, str], postgres_port: str, nonce: str) -> dict[str,
             raise RuntimeError(
                 driver + " " + operation + " failed: " + str(error)
             ) from error
-        results[driver] = "upgrade-heads-and-downgrade-0150-minus-1: pass"
+        results[driver] = "fresh-0150-upgrade-downgrade-1-and-heads-upgrade: pass"
     return results
 
 
