@@ -1,6 +1,6 @@
 ---
 phase: 56-za-fortsetzbare-zip-downloads-ohne-vollarchiv-cache
-verified: 2026-12-02T22:29:05Z
+verified: 2026-12-02T22:45:23Z
 status: gaps_found
 score: 3/4 roadmap success criteria verified
 re_verification:
@@ -10,6 +10,7 @@ re_verification:
     - "Archive preflight no longer keeps all selected member descriptors open and now runs off the request event loop before headers."
   gaps_remaining:
     - "Fresh verified-block runtime receipt for the isolated over-4-GiB fixture is absent."
+    - "External Firefox, Chromium and handheld UAT remains pending after the fresh HTTP receipt."
   regressions: []
 gaps:
   - truth: "Isolated synthetic technical evidence covers the current verified-block implementation."
@@ -20,14 +21,6 @@ gaps:
         issue: "No successful current-code receipt exists."
     missing:
       - "One fresh isolated receipt for the current block-index implementation, including the required >4-GiB PS3 fixture, integrity, Range, failure, resource and cache observations."
-  - truth: "Browser UAT material does not describe stale protocol observations as current verified-block evidence."
-    status: verified
-    reason: "56-UAT.md now requires a fresh isolated current-code HTTP receipt before either browser protocol. Historical receipts remain historical only."
-    artifacts:
-      - path: ".planning/phases/56-za-fortsetzbare-zip-downloads-ohne-vollarchiv-cache/56-UAT.md"
-        issue: "Its introductory evidence statement conflicts with the fresh-only NOT RUN record."
-    missing:
-      - "Correct the UAT protocol to require fresh current-code HTTP evidence before browser execution, without carrying forward historical receipt success."
 human_verification:
   - test: "Run Firefox and Chromium separately against a fresh isolated >4-GiB fixture after the technical receipt is available."
     expected: "Each browser's real download manager either resumes with the recorded ETag and a safe Range/If-Range response, or its limitation is recorded; extraction hashes and no-server-archive inspection are recorded."
@@ -38,7 +31,7 @@ human_verification:
 
 **Phase Goal:** Extend the existing immutable manifest and standard browser ZIP delivery path with a deterministic, range-addressable ZIP/ZIP64 representation, so interrupted downloads can safely resume without materializing a whole archive or replaying its prefix. Preserve existing downloader selection and the inclusive large-game eligibility gate, and keep browser behavior claims limited to evidence actually obtained.
 
-**Verified:** 2026-12-02T22:29:05Z
+**Verified:** 2026-12-02T22:45:23Z
 **Status:** gaps_found
 **Re-verification:** Yes, after the block-index and preflight changes through `4d36b7612`.
 
@@ -94,7 +87,7 @@ The interim review's descriptor-leak and event-loop findings are statically addr
 
 ### Anti-Patterns Found
 
-No `TODO`, `FIXME` or `XXX` debt marker was found in the principal changed production files. The decisive issues are missing runtime evidence, an unimplemented bounded preparation contract, and stale evidence wording, not a placeholder implementation.
+No `TODO`, `FIXME` or `XXX` debt marker was found in the principal changed production files. The decisive issue is missing current-code runtime evidence, not a placeholder implementation. The synchronous capture contract and the stale-evidence wording are now documented accurately.
 
 ### Human Verification Required
 
@@ -106,5 +99,5 @@ The static delivery architecture is substantially implemented: deterministic ZIP
 
 ---
 
-_Verified: 2026-12-02T22:29:05Z_
+_Verified: 2026-12-02T22:45:23Z_
 _Verifier: gsd-verifier_
