@@ -11,6 +11,7 @@ from sqlalchemy import (
     Enum,
     ForeignKey,
     ForeignKeyConstraint,
+    Index,
     Integer,
     String,
     UniqueConstraint,
@@ -34,6 +35,16 @@ class DownloadManifestStatus(enum.StrEnum):
 
 class DownloadManifest(BaseModel):
     __tablename__ = "download_manifests"
+    __table_args__ = (
+        CheckConstraint(
+            "archive_member_count IS NULL OR archive_member_count > 0",
+            name="ck_download_manifests_archive_member_count",
+        ),
+        CheckConstraint(
+            "archive_total_size_bytes IS NULL OR archive_total_size_bytes >= 0",
+            name="ck_download_manifests_archive_total_size",
+        ),
+    )
 
     id: Mapped[str] = mapped_column(
         String(length=36), primary_key=True, default=lambda: str(uuid.uuid4())
@@ -53,6 +64,14 @@ class DownloadManifest(BaseModel):
         default=DownloadManifestStatus.VALID,
         nullable=False,
     )
+    archive_format_revision: Mapped[str | None] = mapped_column(
+        String(length=64), nullable=True
+    )
+    archive_etag: Mapped[str | None] = mapped_column(String(length=64), nullable=True)
+    archive_member_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    archive_total_size_bytes: Mapped[int | None] = mapped_column(
+        BigInteger, nullable=True
+    )
 
     user: Mapped[User] = relationship(lazy="joined")
     rom: Mapped[Rom] = relationship(lazy="joined")
@@ -60,6 +79,12 @@ class DownloadManifest(BaseModel):
         back_populates="manifest",
         cascade="all, delete-orphan",
         lazy="selectin",
+    )
+    archive_entries: Mapped[list[DownloadManifestArchiveEntry]] = relationship(
+        back_populates="manifest",
+        cascade="all, delete-orphan",
+        lazy="selectin",
+        order_by="DownloadManifestArchiveEntry.ordinal",
     )
 
 
@@ -75,6 +100,11 @@ class DownloadManifestComponent(BaseModel):
             "id",
             "component_id",
             name="uq_download_manifest_components_id_component",
+        ),
+        UniqueConstraint(
+            "id",
+            "manifest_id",
+            name="uq_download_manifest_components_id_manifest",
         ),
     )
 
@@ -103,6 +133,11 @@ class DownloadManifestMember(BaseModel):
             "download_manifest_component_id",
             "manifest_member_id",
             name="uq_download_manifest_members_manifest_member",
+        ),
+        UniqueConstraint(
+            "id",
+            "download_manifest_component_id",
+            name="uq_download_manifest_members_id_component",
         ),
         UniqueConstraint(
             "download_manifest_component_id",
@@ -160,6 +195,12 @@ class DownloadManifestMember(BaseModel):
         lazy="joined",
         foreign_keys=lambda: [DownloadManifestMember.manifest_member_id],
     )
+    archive_entry: Mapped[DownloadManifestArchiveEntry | None] = relationship(
+        back_populates="member",
+        lazy="selectin",
+        uselist=False,
+        foreign_keys="DownloadManifestArchiveEntry.download_manifest_member_id",
+    )
 
     @validates("sha256")
     def validate_sha256(self, _key: str, value: str) -> str:
@@ -176,6 +217,81 @@ class DownloadManifestMember(BaseModel):
         if len(value) < 2 or not (value.startswith('"') and value.endswith('"')):
             raise ValueError("snapshot must be a quoted strong validator")
         return value
+
+
+class DownloadManifestArchiveEntry(BaseModel):
+    """Persisted ZIP64 record boundaries for one immutable manifest member."""
+
+    __tablename__ = "download_manifest_archive_entries"
+    __table_args__ = (
+        UniqueConstraint(
+            "manifest_id",
+            "ordinal",
+            name="uq_download_manifest_archive_entries_manifest_ordinal",
+        ),
+        UniqueConstraint(
+            "manifest_id",
+            "download_manifest_member_id",
+            name="uq_download_manifest_archive_entries_manifest_member",
+        ),
+        CheckConstraint(
+            "ordinal >= 0", name="ck_download_manifest_archive_entries_ordinal"
+        ),
+        CheckConstraint(
+            "crc32 >= 0 AND crc32 <= 4294967295",
+            name="ck_download_manifest_archive_entries_crc32",
+        ),
+        CheckConstraint(
+            "data_length >= 0", name="ck_download_manifest_archive_entries_length"
+        ),
+        ForeignKeyConstraint(
+            ["manifest_id"],
+            ["download_manifests.id"],
+            name="fk_download_manifest_archive_entries_manifest",
+            ondelete="CASCADE",
+        ),
+        ForeignKeyConstraint(
+            ["download_manifest_component_id", "manifest_id"],
+            [
+                "download_manifest_components.id",
+                "download_manifest_components.manifest_id",
+            ],
+            name="fk_download_manifest_archive_entries_component",
+            ondelete="RESTRICT",
+        ),
+        ForeignKeyConstraint(
+            ["download_manifest_member_id", "download_manifest_component_id"],
+            [
+                "download_manifest_members.id",
+                "download_manifest_members.download_manifest_component_id",
+            ],
+            name="fk_download_manifest_archive_entries_member",
+            ondelete="RESTRICT",
+        ),
+        Index(
+            "ix_download_manifest_archive_entries_manifest_ordinal",
+            "manifest_id",
+            "ordinal",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    manifest_id: Mapped[str] = mapped_column(String(length=36), nullable=False)
+    download_manifest_component_id: Mapped[int] = mapped_column(Integer, nullable=False)
+    download_manifest_member_id: Mapped[int] = mapped_column(Integer, nullable=False)
+    ordinal: Mapped[int] = mapped_column(Integer, nullable=False)
+    crc32: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    local_header_offset: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    data_offset: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    data_length: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    central_directory_offset: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    central_directory_length: Mapped[int] = mapped_column(BigInteger, nullable=False)
+
+    manifest: Mapped[DownloadManifest] = relationship(back_populates="archive_entries")
+    member: Mapped[DownloadManifestMember] = relationship(
+        back_populates="archive_entry",
+        foreign_keys=[download_manifest_member_id],
+    )
 
 
 @event.listens_for(DownloadManifestMember, "before_insert")
