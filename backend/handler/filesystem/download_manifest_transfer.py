@@ -101,6 +101,7 @@ class ArchiveManifestTransferLease:
     _limiter: ConcurrencyLimiter
     _persisted_identity: _DescriptorIdentity
     _opened_identity: _DescriptorIdentity
+    _invalidate_representation: Callable[[], None]
     _closed: bool = False
 
     def close(self) -> None:
@@ -120,7 +121,12 @@ class ArchiveManifestTransferLease:
             os.lseek(self._source.fileno(), start, os.SEEK_SET)
             remaining = length
             while remaining:
-                chunk = os.read(self._source.fileno(), min(1024 * 1024, remaining))
+                try:
+                    chunk = os.read(self._source.fileno(), min(1024 * 1024, remaining))
+                except OSError as exc:
+                    raise ArchiveManifestSourceChanged(
+                        "manifest archive source read failed"
+                    ) from exc
                 if not chunk:
                     raise ArchiveManifestSourceChanged(
                         "manifest archive source ended during interval read"
@@ -128,10 +134,17 @@ class ArchiveManifestTransferLease:
                 remaining -= len(chunk)
                 yield chunk
             completed = True
+        except ArchiveManifestSourceChanged:
+            self._invalidate_representation()
+            raise
         finally:
             try:
                 if completed:
-                    self._verify_post_stream_identity()
+                    try:
+                        self._verify_post_stream_identity()
+                    except ArchiveManifestSourceChanged:
+                        self._invalidate_representation()
+                        raise
             finally:
                 self.close()
 
@@ -327,6 +340,7 @@ async def open_verified_archive_manifest_member(
     *,
     open_source: Callable[[Rom, DownloadManifestMember], tuple[Any, int, str]],
     limiter: ConcurrencyLimiter,
+    invalidate_representation: Callable[[], None],
 ) -> ArchiveManifestTransferResult:
     """Open one approved member for an archive data intersection.
 
@@ -356,6 +370,7 @@ async def open_verified_archive_manifest_member(
             _limiter=limiter,
             _persisted_identity=expected,
             _opened_identity=identity,
+            _invalidate_representation=invalidate_representation,
         )
         lease_transferred = True
         return ArchiveManifestTransferResult(
@@ -372,6 +387,7 @@ async def open_verified_archive_manifest_member(
             source = None
         raise
     except Exception:
+        invalidate_representation()
         return ArchiveManifestTransferResult(
             state=DownloadManifestTransferState.SOURCE_CHANGED
         )
