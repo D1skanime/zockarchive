@@ -34,6 +34,7 @@ class DownloadManifestMemberEvidence:
     device: int | None
     inode: int | None
     crc32: int
+    immutable_generation: str | None = None
 
 
 class DownloadManifestTransferState(StrEnum):
@@ -86,7 +87,9 @@ class DownloadManifestTransferLease:
             while remaining:
                 chunk = os.read(self._source.fileno(), min(1024 * 1024, remaining))
                 if not chunk:
-                    break
+                    raise ArchiveManifestSourceChanged(
+                        "manifest source ended during interval read"
+                    )
                 remaining -= len(chunk)
                 yield chunk
         finally:
@@ -198,6 +201,9 @@ def capture_download_manifest_member(
     *,
     source_path_for_member: Callable[[Rom, RomComponentManifestMember], str],
     open_rom_hash: Callable[[str], Any],
+    immutable_generation_for_member: Callable[
+        [Rom, RomComponentManifestMember], str | None
+    ],
 ) -> DownloadManifestMemberEvidence:
     """Fully verify one persisted source member through a HASH capability."""
     destination = download_manifest_destination(rom, member)
@@ -235,6 +241,7 @@ def capture_download_manifest_member(
         device=before.st_dev if hasattr(before, "st_dev") else None,
         inode=before.st_ino if hasattr(before, "st_ino") else None,
         crc32=crc32,
+        immutable_generation=immutable_generation_for_member(rom, member),
     )
 
 

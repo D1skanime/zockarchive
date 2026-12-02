@@ -227,8 +227,15 @@ conflicts.
 - `GET /api/download-manifests/{manifest_id}/attachment` reuses the same
   authorization, visibility, mapping-bound source preflight and safe persisted
   member destinations to deliver one standard browser ZIP64 attachment. A
-  manifest with its versioned persisted layout exposes its known length, quoted
-  strong ETag and exactly one `bytes=start-end` or `bytes=start-` range. A
+  manifest may expose its versioned persisted layout only when every member has
+  an opaque, storage-issued immutable-generation handle that the mapping can
+  reopen after a service restart. Capture-time SHA-256, CRC32, size, timestamp,
+  device and inode remain capture evidence, not proof that a later mutable read
+  is the same bytes. Without that capability, the attachment deliberately stays
+  on the forward-only no-range path, rather than emitting a strong ETag for a
+  potentially replaced source. A generation-bound layout exposes its known
+  length, quoted strong ETag and exactly one `bytes=start-end` or `bytes=start-`
+  range. A
   current range receives `206`; a mismatched or weak `If-Range` receives a new
   full `200`; stale `If-Match`, lifecycle, mapping or source evidence receives
   a path-free `412`; malformed, suffix, multi or unsatisfiable ranges receive
@@ -241,7 +248,9 @@ conflicts.
   The response is `Cache-Control: no-store` and `X-Accel-Buffering: no`; no
   application-side archive path or durable full-archive cache is part of this
   contract. The proxy template must retain disabled response buffering and
-  bounded continuous-transfer timeouts.
+  bounded continuous-transfer timeouts. Direct API evidence does not measure a
+  proxy; a proxy buffering/cache claim requires a separately started and
+  inspected proxy.
 - Resumable transfer attempts, item states and event lineage live in backend/models/download_transfer.py; endpoints are backend/endpoints/download_manifests.py and backend/endpoints/download_transfers.py.
 - Source changes invalidate manifests/transfers. The frontend consumes them via frontend/src/v2/data/adapters/legacy/services/api/downloadTransfers.ts.
 

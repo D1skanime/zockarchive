@@ -6,7 +6,20 @@ Manual measurement on 2026-12-02 with `backend/tools/measure_deterministic_zip64
 
 The fixture contained `PS3_DISC.SFB`, `PS3_GAME/USRDIR`, nested small non-zero files and one deterministic repeating-`1..255` member. The physical storage root was `0555` during the API measurement.
 
-## Successful receipt
+## Superseded receipt and current safe limitation
+
+The earlier successful deterministic-resume receipt is superseded. Review found
+that a regular mapped filesystem cannot reopen a storage-enforced immutable
+generation, so size, mtime, inode and capture hashes cannot safely bind a later
+Range request to the original bytes. Phase 56 now fails closed: it retains the
+existing forward-only ZIP attachment and refuses deterministic Range/ETag
+admission until a storage backend supplies an opaque reopenable generation.
+
+The next isolated receipt must record that controlled unavailable outcome. It
+must not be represented as a completed Range-resume, extraction, early-EOF or
+proxy-buffering proof.
+
+## Historical receipt, not current acceptance evidence
 
 | Observation | Actual value |
 | --- | --- |
@@ -17,7 +30,7 @@ The fixture contained `PS3_DISC.SFB`, `PS3_GAME/USRDIR`, nested small non-zero f
 | Attachment bytes | 4,296,040,639 |
 | Client temporary disk growth | 8,592,392,192 bytes |
 | Client temporary attachment/extraction | removed after comparison |
-| Server archive cache | The disposable app ZIP-cache and upload-temp locations plus disposable proxy cache and proxy-temp locations each measured 0 files and 0 bytes before and after protocol traffic; no retained archive artifact was accepted. |
+| Server archive cache | Superseded. The direct isolated API can inspect application-owned temporary locations only. It does not inspect a proxy. |
 | Cleanup | root and Compose volumes removed |
 
 The fixture ZIP64 extraction passed only after correcting the deterministic stream so central-directory records are emitted at their calculated offsets, after all local data records.
@@ -40,7 +53,7 @@ The completed attachment first-byte observation was 721.09 ms. The range case st
 
 MariaDB and PostgreSQL both passed `fresh-0150-upgrade-downgrade-1-and-heads-upgrade`. The targeted fresh `0150_persist_download_manifest_zip_layout` upgrade/downgrade avoids globally downgrading the unrelated `0144_rom_scan_version_transitions` Alembic head; `upgrade heads` was recorded separately afterward.
 
-## D-11 isolated lifecycle and resource receipt
+## Historical D-11 receipt, not current acceptance evidence
 
 The successful disposable receipt recorded every D-11 observation below. It contains offsets and counts only, with no source path, credential, manifest identifier, or other secret.
 
@@ -53,7 +66,7 @@ The successful disposable receipt recorded every D-11 observation below. It cont
 | Manifest expiry | The protected attachment request returned `410`. |
 | Concurrent ranges | Four bounded concurrent requests each returned `206`; descriptor count returned to baseline `11`. |
 | Backend RSS | Baseline, active-window peak, and post-run RSS were each `28940` KiB. The active-window peak is the maximum of four samples taken while all four streams remained open. |
-| Disk and cache | Client attachment/extraction storage was temporary and removed. The disposable app ZIP-cache, app upload-temp, proxy cache, and proxy-temp locations were each inspected before and after traffic, with 0 files and 0 bytes in every location and no retained archive artifact. |
+| Disk and cache | Superseded. Only application-owned temporary locations can be measured by a direct API run. No proxy is started or inspected. |
 | Cleanup | Each scenario returned descriptors to its baseline, then the disposable root, Compose volumes, and other owned resources were removed. |
 
 The same receipt retained the exact 50-member source/extraction hash comparison, including the non-zero 4,296,015,872-byte member, and it passed. These are isolated protocol observations, not browser evidence.

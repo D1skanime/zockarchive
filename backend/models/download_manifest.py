@@ -72,6 +72,9 @@ class DownloadManifest(BaseModel):
     archive_total_size_bytes: Mapped[int | None] = mapped_column(
         BigInteger, nullable=True
     )
+    archive_generation_binding: Mapped[str | None] = mapped_column(
+        String(length=64), nullable=True
+    )
 
     user: Mapped[User] = relationship(lazy="joined")
     rom: Mapped[Rom] = relationship(lazy="joined")
@@ -186,6 +189,9 @@ class DownloadManifestMember(BaseModel):
     mtime_ns: Mapped[int] = mapped_column(BigInteger, nullable=False)
     device: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     inode: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    immutable_generation: Mapped[str | None] = mapped_column(
+        String(length=512), nullable=True
+    )
 
     component: Mapped[DownloadManifestComponent] = relationship(
         back_populates="members",

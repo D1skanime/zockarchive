@@ -205,12 +205,14 @@ def iter_archive_interval_segments(
     yield from _fixed_intersection(layout.tail, tail_offset, start, end)
 
 
-def archive_etag(layout: DeterministicZipLayout) -> str:
+def archive_etag(layout: DeterministicZipLayout, generation_binding: str = "") -> str:
     """Hash the persisted facts that define one deterministic archive stream."""
     digest = hashlib.sha256()
     digest.update(layout.revision.encode())
     digest.update(b"\0")
     digest.update(str(layout.content_length).encode())
+    digest.update(b"\0")
+    digest.update(generation_binding.encode("ascii"))
     for entry in layout.entries:
         digest.update(b"\0")
         digest.update(entry.entry.ordinal.to_bytes(8, "big"))

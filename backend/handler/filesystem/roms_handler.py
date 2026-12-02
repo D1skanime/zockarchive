@@ -192,7 +192,19 @@ class FSRomsHandler(ExternalFSHandler):
             public_id,
             source_path_for_member=self.pc_component_member_path,
             open_rom_hash=self.open_rom_hash,
+            immutable_generation_for_member=self.immutable_download_generation,
         )
+
+    def immutable_download_generation(
+        self, _rom: Rom, _member: RomComponentManifestMember
+    ) -> str | None:
+        """Return no generation until this mapped filesystem can reopen one.
+
+        A regular mapped filesystem descriptor is mutable storage, even when its
+        size, inode and timestamp have not changed.  It cannot issue a durable
+        snapshot handle, so deterministic Range ZIP delivery must fail closed.
+        """
+        return None
 
     def _open_verified_download_manifest_member_source(
         self, rom: Rom, persisted_member: DownloadManifestMember

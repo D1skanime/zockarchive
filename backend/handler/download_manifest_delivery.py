@@ -156,6 +156,7 @@ def _persisted_archive_layout(
         not manifest.archive_etag
         or manifest.archive_total_size_bytes is None
         or manifest.archive_member_count is None
+        or not manifest.archive_generation_binding
     ):
         raise ValueError("manifest archive representation is unavailable")
     members = {
@@ -183,7 +184,8 @@ def _persisted_archive_layout(
         raise ValueError("manifest archive representation is unavailable") from error
     if (
         layout.content_length != manifest.archive_total_size_bytes
-        or archive_etag(layout) != manifest.archive_etag
+        or archive_etag(layout, manifest.archive_generation_binding)
+        != manifest.archive_etag
         or any(
             entry.data_length != planned.data_length
             or entry.local_header_offset != planned.local_header_offset
@@ -324,12 +326,20 @@ def lease_manifest_chunks(
     start: int,
     length: int,
     on_complete: Callable[[], None] | None = None,
+    on_incomplete: Callable[[], None] | None = None,
 ) -> Iterator[bytes]:
     """Close a manifest lease and mark a completed full transfer once."""
     completed = False
     try:
         yield from lease.iter_chunks(start, length)
         completed = True
+    except ArchiveManifestSourceChanged:
+        if on_incomplete is not None:
+            try:
+                on_incomplete()
+            except ValueError:
+                pass
+        raise
     finally:
         lease.close()
         if completed and on_complete is not None:

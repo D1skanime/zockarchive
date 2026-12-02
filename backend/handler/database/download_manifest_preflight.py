@@ -77,6 +77,7 @@ def _validate_archive_contract(manifest: DownloadManifest) -> None:
         manifest.archive_etag,
         manifest.archive_member_count,
         manifest.archive_total_size_bytes,
+        manifest.archive_generation_binding,
     )
     if all(value is None for value in representation):
         return
@@ -86,6 +87,7 @@ def _validate_archive_contract(manifest: DownloadManifest) -> None:
         or not manifest.archive_etag
         or manifest.archive_member_count is None
         or manifest.archive_total_size_bytes is None
+        or not manifest.archive_generation_binding
     ):
         raise ValueError("manifest archive representation is unavailable")
     entries = manifest.archive_entries
@@ -108,6 +110,8 @@ def _validate_archive_contract(manifest: DownloadManifest) -> None:
         or entry.central_directory_length < 0
         for entry in entries
     ):
+        raise ValueError("manifest archive representation is unavailable")
+    if any(not member.immutable_generation for member in members):
         raise ValueError("manifest archive representation is unavailable")
 
 

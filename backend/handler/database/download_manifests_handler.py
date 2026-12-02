@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 from collections.abc import Sequence
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
@@ -334,6 +335,7 @@ class DBDownloadManifestsHandler(DBBaseHandler):
                 pending_member.mtime_ns = evidence.mtime_ns
                 pending_member.device = evidence.device
                 pending_member.inode = evidence.inode
+                pending_member.immutable_generation = evidence.immutable_generation
                 if (
                     filesystem.light_revalidate_download_manifest_member(
                         rom, member, pending_member
@@ -344,6 +346,17 @@ class DBDownloadManifestsHandler(DBBaseHandler):
                 captured_members.append((pending_member, evidence))
         session.add(manifest)
         session.flush()
+        # Size, timestamps, inode and capture hashes cannot prove that a later
+        # read still returns the same bytes.  Without a storage-issued immutable
+        # generation, this manifest remains a forward-only legacy attachment.
+        if any(not member.immutable_generation for member, _ in captured_members):
+            session.flush()
+            return manifest
+        generation_binding = hashlib.sha256(
+            "\0".join(
+                str(member.immutable_generation) for member, _ in captured_members
+            ).encode()
+        ).hexdigest()
         layout = DeterministicZipLayout.from_entries(
             ARCHIVE_FORMAT_REVISION,
             [
@@ -359,7 +372,8 @@ class DBDownloadManifestsHandler(DBBaseHandler):
         manifest.archive_format_revision = layout.revision
         manifest.archive_member_count = len(layout.entries)
         manifest.archive_total_size_bytes = layout.content_length
-        manifest.archive_etag = archive_etag(layout)
+        manifest.archive_generation_binding = generation_binding
+        manifest.archive_etag = archive_etag(layout, generation_binding)
         for (pending_member, evidence), entry_layout in zip(
             captured_members, layout.entries, strict=True
         ):

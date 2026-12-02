@@ -100,12 +100,10 @@ def cache_inventory(cache_roots: dict[str, Path]) -> dict[str, dict[str, int]]:
 
 
 def prepare_cache_roots(root: Path) -> dict[str, Path]:
-    """Create every app and proxy cache location inspected by this disposable run."""
+    """Create only application-owned locations inspected by this run."""
     cache_roots = {
         "app_zip_cache": root / "cache" / "zips",
         "app_upload_tmp": root / "resources" / "tmp" / "uploads",
-        "proxy_cache": root / "proxy" / "cache",
-        "proxy_temp": root / "proxy" / "temp",
     }
     for directory in cache_roots.values():
         directory.mkdir(parents=True)
@@ -603,7 +601,28 @@ def protocol(
         opaque = manifest.json()["id"]
         url = "/api/download-manifests/" + opaque + "/attachment"
         matrix = {}
+        cache_before = cache_inventory(cache_roots)
         with client.stream("GET", url, headers={"Range": "bytes=0-31"}) as first:
+            # The isolated mapped filesystem cannot reopen a storage-issued
+            # immutable generation.  Range admission is therefore deliberately
+            # unavailable instead of assigning the prior ETag to mutable bytes.
+            if first.status_code == 416:
+                cache_after = cache_inventory(cache_roots)
+                assert_no_retained_archive(cache_after)
+                return {
+                    "manifest_created_via_authorized_route": True,
+                    "immutable_generation": "unavailable_fail_closed",
+                    "range_admission": {
+                        "status": first.status_code,
+                        "accept_ranges": first.headers.get("accept-ranges", "absent"),
+                    },
+                    "application_cache": {
+                        "inspected_before": cache_before,
+                        "inspected_after": cache_after,
+                        "no_retained_archive_artifact": True,
+                    },
+                    "proxy_cache": "unmeasured_no_proxy_started",
+                }
             if not first.is_success:
                 raise RuntimeError("protocol-initial-range")
             etag = first.headers["etag"]
