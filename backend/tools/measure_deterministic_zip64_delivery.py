@@ -722,8 +722,8 @@ def main() -> int:
                     break
             else:
                 diagnostic += "-migration"
-        elif stage == "protocol" and str(error).startswith("protocol-"):
-            diagnostic = str(error)
+        elif stage == "protocol" and str(error).startswith(("protocol-", "d11-")):
+            diagnostic = str(error)[:120]
         receipt["failure"] = {"stage": stage, "diagnostic": diagnostic}
         publish()
     finally:
@@ -755,7 +755,7 @@ def main() -> int:
         except Exception as error:
             cleanup_failed = True
             receipt["cleanup_error"] = type(error).__name__ + ": " + str(error)
-        if not cleanup_failed and not ("error" in receipt and args.keep_on_failure):
+        if not cleanup_failed and not (args.keep_on_failure and "failure" in receipt):
             shutil.rmtree(root)
             receipt["cleanup"] = "root and compose volumes removed"
         else:
