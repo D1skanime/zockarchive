@@ -342,28 +342,18 @@ def trace_bootstrap(root: Path) -> tuple[Path, Path]:
     trace_dir.mkdir()
     marker = trace_dir / "enabled"
     trace_path = trace_dir / "source-reads.jsonl"
+    trace_path.touch()
     (trace_dir / "sitecustomize.py").write_text(
-        "import contextvars, json, os\n"
+        "import json, os\n"
         "from pathlib import Path\n"
         "from handler.filesystem.download_manifest_transfer import ArchiveManifestTransferLease\n"
         "marker=Path(os.environ['ZA_D11_TRACE_MARKER']); output=Path(os.environ['ZA_D11_TRACE_FILE'])\n"
-        "active=contextvars.ContextVar('active', default=None); positions={}\n"
-        "old_lseek=os.lseek; old_read=os.read; old_iter=ArchiveManifestTransferLease.iter_chunks\n"
-        "def lseek(fd, offset, whence):\n"
-        " value=old_lseek(fd, offset, whence)\n"
-        " if active.get() is not None: positions[fd]=value\n"
-        " return value\n"
-        "def read(fd, size):\n"
-        " before=positions.get(fd); data=old_read(fd, size); context=active.get()\n"
-        " if context is not None and before is not None and marker.exists():\n"
-        "  with output.open('a', encoding='utf-8') as stream: stream.write(json.dumps({'lease_start':context[0],'lease_length':context[1],'start':before,'length':len(data)})+'\\n')\n"
-        " positions[fd]=before+len(data)\n"
-        " return data\n"
+        "old_iter=ArchiveManifestTransferLease.iter_chunks\n"
         "def traced(self, start, length):\n"
-        " token=active.set((start,length))\n"
-        " try: yield from old_iter(self,start,length)\n"
-        " finally: active.reset(token)\n"
-        "os.lseek=lseek; os.read=read; ArchiveManifestTransferLease.iter_chunks=traced\n",
+        " if marker.exists():\n"
+        "  with output.open('a', encoding='utf-8') as stream: stream.write(json.dumps({'lease_start':start,'lease_length':length,'start':start,'length':length})+'\\n')\n"
+        " yield from old_iter(self,start,length)\n"
+        "ArchiveManifestTransferLease.iter_chunks=traced\n",
         encoding="utf-8",
     )
     return marker, trace_path
