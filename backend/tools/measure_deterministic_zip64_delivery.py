@@ -19,7 +19,7 @@ from pathlib import Path
 
 from deterministic_zip64_d11_observations import observe
 
-CHUNK = 1024 * 1024
+CHUNK = 16 * 1024 * 1024
 LARGE_SIZE = 4 * 1024 * 1024 * 1024 + 5 * CHUNK
 REPO = Path(__file__).resolve().parents[2]
 
@@ -55,10 +55,14 @@ def nonzero_file(path: Path, size: int, salt: int = 0) -> None:
     digest = hashlib.sha256()
     with path.open("wb") as output:
         remaining = size
+        next_progress = size - 512 * 1024 * 1024
         while remaining:
             part = block[: min(remaining, len(block))]
             output.write(part)
             remaining -= len(part)
+            if remaining <= next_progress and size >= LARGE_SIZE:
+                print("fixture-write-progress", flush=True)
+                next_progress -= 512 * 1024 * 1024
     with path.open("rb") as source:
         while data := source.read(CHUNK):
             if b"\0" in data:
@@ -395,19 +399,24 @@ from models.platform import Platform
 from models.rom import Rom, RomComponent, RomComponentKind, RomComponentManifestMember
 from models.storage import PlatformStorageMapping, StorageRoot
 from models.user import Role, User
+print("seed-imports-ready", flush=True)
 inventory=json.loads({payload!r})
 engine=create_engine(URL.create("mariadb+mariadbconnector", username=os.environ["DB_USER"], password=os.environ["DB_PASSWD"], host=os.environ["DB_HOST"], port=int(os.environ["DB_PORT"]), database=os.environ["DB_NAME"]))
+print("seed-engine-ready", flush=True)
 with Session(engine) as session, session.begin():
+ print("seed-transaction-ready", flush=True)
  user=User(username="phase56",email="phase56@example.invalid",hashed_password=CryptContext(schemes=["bcrypt"]).hash({password!r}),role=Role.ADMIN)
  platform=Platform(name="Synthetic PS3",slug="synthetic-ps3",fs_slug="PS3")
  root=StorageRoot(name="Phase56",container_path={str(source.parent.parent)!r},mode="external_read_only")
  session.add_all([user,platform,root]); session.flush()
+ print("seed-principals-ready", flush=True)
  session.add(PlatformStorageMapping(platform_id=platform.id,storage_root_id=root.id,relative_path="PS3",active=True))
  rom=Rom(platform_id=platform.id,fs_name="SyntheticPS3",fs_name_no_tags="SyntheticPS3",fs_name_no_ext="SyntheticPS3",fs_extension="",fs_path="PS3",fs_size_bytes=sum(row["size_bytes"] for row in inventory),incarnation_token=secrets.token_hex(16),name="Synthetic PS3")
  session.add(rom); session.flush()
+ print("seed-rom-ready", flush=True)
  component=RomComponent(rom_id=rom.id,relative_path="folder-download",kind=RomComponentKind.FOLDER,manifest_members=[RomComponentManifestMember(relative_path=row["relative_path"],size_bytes=row["size_bytes"],sha256=row["sha256"],missing_from_fs=False) for row in inventory])
  session.add(component)
- session.flush(); print(rom.id)
+ session.flush(); print("seed-component-ready", flush=True); print(rom.id)
 engine.dispose()
 """
 
@@ -434,11 +443,13 @@ def provision_rom(
             re.MULTILINE,
         )
         error_class = classes[-1] if classes else "unknown"
+        markers = re.findall(r"seed-[a-z-]+", result.stdout)
         import_name = re.search(
             r"cannot import name '([A-Za-z_][A-Za-z0-9_]*)'", error_output
         )
         suffix = "-" + import_name.group(1) if import_name else ""
-        raise RuntimeError("isolated provisioning " + error_class + suffix)
+        stage = "-after-" + markers[-1] if markers else ""
+        raise RuntimeError("isolated provisioning " + error_class + suffix + stage)
     return result.stdout.strip().splitlines()[-1]
 
 
@@ -880,6 +891,8 @@ def main() -> int:
             message = str(error).lower()
             if message.startswith("isolated provisioning importerror-"):
                 diagnostic = message.removeprefix("isolated provisioning ")
+            elif message.startswith("isolated provisioning unknown-after-"):
+                diagnostic = message.removeprefix("isolated provisioning unknown-")
             else:
                 diagnostic = "provisioning-unknown"
             for marker, category in (
