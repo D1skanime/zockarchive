@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
 status: executing
-stopped_at: Completed 56-02-PLAN.md
-last_updated: "2026-12-02T11:19:16.553Z"
-last_activity: "2026-12-01 - Completed quick task 261201-jzj: added post-UAT direct Scan contract tests"
+stopped_at: Completed 56-03-PLAN.md
+last_updated: "2026-12-02T11:32:00.531Z"
+last_activity: 2026-12-02
 progress:
   total_phases: 56
   completed_phases: 45
   total_plans: 389
-  completed_plans: 354
+  completed_plans: 355
   percent: 80
 ---
 
@@ -746,9 +746,9 @@ See: .planning/PROJECT.md (updated 2026-08-31)
 ## Current Position
 
 Phase: 48 (Technical description notice removal and cross-platform shared downloader) — EXECUTING
-Plan: 3 of 3
+Plan: 4 of 6
 Status: Ready to execute
-Last activity: 2026-12-01 - Completed quick task 261201-jzj: added post-UAT direct Scan contract tests
+Last activity: 2026-12-02
 
 Phase40 belongs to ki-run job 261103-4b37. It retains the existing media implementation commits, corrects the exact Storybook language ledger, records the PC-component manual endpoint as owned-resource mutation authority, and refreshes stale DLC navigation source expectations. Targeted technical checks passed: catalog, focused behavior tests, 1,760 frontend tests through the prescribed targeted command, typecheck, temporary-output production build, Storybook build and 369 Storybook interactions. The final isolated MariaDB selection passed 350 tests with 0 failures, 0 errors, and 1 expected permission skip after the runner began copying and read-only mounting the canonical committed PC fixture. The deterministic gate's reproducing MariaDB CI shard 5 then passed 728 tests with 0 failures, errors, or skips after Config persistence rollback restored the original singleton state on serialization/replacement failures. Wave 8 decomposed component-only response, ORM, and database-mutation boundaries: its isolated MariaDB selection passed 20 tests with zero failures/errors/skips, and the prescribed backend targeted check passed 373 tests with one expected skip. Independent review correction Wave 9 moved main-game artwork and soundtrack upload to the documented media composites, filters local tracks by supported audio extension, adds the DLC gallery empty-state contract and repairs visible translations across all 18 locales. Wave 10 replaces the duplicate background Storybook fixture with distinct bright/dark art, adds fallback-only and interactively verified art-to-fallback states, and supplies the localized carousel close label for main-game artwork and DLC media. Its 29 focused tests, typecheck, scoped Trunk, Storybook build, and the 127-test frontend quick selection passed. The normal `frontend/dist` remains an unrelated non-writable generated directory, so the production build used `/tmp/za-261103-4b37-vite-build`; no generated project output was changed. Human UAT still needs `/rom/24?tab=media`, `/rom/24/dlc/20?tab=media`, and the Storybook media/background groups.
 
@@ -965,6 +965,7 @@ _Updated after each plan completion_
 | Phase 48 P03 | 12min | 2 tasks | 6 files |
 | Phase 56 P01 | 12min | 2 tasks | 3 files |
 | Phase 56 P02 | 3min | 2 tasks | 2 files |
+| Phase 56 P03 | 10min | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -1258,6 +1259,8 @@ Recent decisions affecting current work:
 - [Phase 56]: Persist verified CRC32 and deterministic ZIP64 layout evidence at manifest creation — The owner selected persisted-capture; Phase 55 streaming remains the fail-closed fallback.
 - [Phase 56]: ZIP64 v1 always uses sentinel fields and matching extras for stable byte offsets. — One ZIP64 form prevents byte-affecting layout changes between small and large entries.
 - [Phase 56]: Archive sources open only for the requested intersection and validate descriptor identity before and after streaming. — This prevents archive-prefix reads and mixing bytes from changed snapshots.
+- [Phase 56]: Persist ZIP64 layout facts in manifest-owned entries, not in a ZIP cache or source-path registry.
+- [Phase 56]: Capture SHA-256 and CRC32 in the same mapping-bound source pass, then revalidate before final flush.
 
 ### Blockers/Concerns
 
@@ -1452,8 +1455,8 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-Last session: 2026-12-02T11:19:16.473Z
-Stopped at: Completed 56-02-PLAN.md
+Last session: 2026-12-02T11:32:00.516Z
+Stopped at: Completed 56-03-PLAN.md
 Resume file: None
 
 ## Quick Task 261105-mnt
