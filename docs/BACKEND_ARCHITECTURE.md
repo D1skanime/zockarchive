@@ -238,6 +238,10 @@ conflicts.
   lease. Legacy manifests without representation evidence retain the Phase 55
   forward-only no-range stream. This standard attachment remains separate from
   the capability-detected enhanced direct-folder downloader.
+  The response is `Cache-Control: no-store` and `X-Accel-Buffering: no`; no
+  application-side archive path or durable full-archive cache is part of this
+  contract. The proxy template must retain disabled response buffering and
+  bounded continuous-transfer timeouts.
 - Resumable transfer attempts, item states and event lineage live in backend/models/download_transfer.py; endpoints are backend/endpoints/download_manifests.py and backend/endpoints/download_transfers.py.
 - Source changes invalidate manifests/transfers. The frontend consumes them via frontend/src/v2/data/adapters/legacy/services/api/downloadTransfers.ts.
 
