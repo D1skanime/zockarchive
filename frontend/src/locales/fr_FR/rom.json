@@ -199,7 +199,7 @@
   "download-session-failed": "ZockArchive n’a pas pu démarrer la session de téléchargement. Vérifiez votre connexion et réessayez.",
   "download-source-changed": "La source a changé. Préparez à nouveau le téléchargement.",
   "download-stale": "La source a changé. Préparez à nouveau le téléchargement.",
-  "download-standard-description": "Votre navigateur gérera chaque fichier. ZockArchive ne peut pas confirmer qu’un fichier est terminé ou que son empreinte correspond.",
+  "download-standard-description": "Votre navigateur télécharge une archive ZIP qui préserve la structure des dossiers. Extrayez-la après le téléchargement. ZockArchive ne peut pas confirmer que le téléchargement est terminé ou que son empreinte correspond.",
   "download-start": "Commencer le téléchargement",
   "download-state-downloading": "Téléchargement en cours",
   "download-state-paused": "En pause",

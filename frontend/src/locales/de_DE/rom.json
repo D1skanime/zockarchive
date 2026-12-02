@@ -199,7 +199,7 @@
   "download-session-failed": "ZockArchive konnte die Download-Sitzung nicht starten. Prüfen Sie die Verbindung und versuchen Sie es erneut.",
   "download-source-changed": "Quelle geändert. Bereiten Sie den Download erneut vor.",
   "download-stale": "Quelle geändert. Bereiten Sie den Download erneut vor.",
-  "download-standard-description": "Ihr Browser erhält jede Datei einzeln und bewahrt die Ordnerstruktur möglicherweise nicht. ZockArchive kann nicht bestätigen, dass eine Datei fertiggestellt wurde oder ihre Prüfsumme übereinstimmt.",
+  "download-standard-description": "Ihr Browser lädt ein ZIP-Archiv herunter, das die Ordnerstruktur bewahrt. Entpacken Sie es nach dem Download. ZockArchive kann nicht bestätigen, dass der Download fertiggestellt wurde oder seine Prüfsumme übereinstimmt.",
   "download-start": "Download starten",
   "download-state-downloading": "Wird heruntergeladen",
   "download-state-paused": "Pausiert",

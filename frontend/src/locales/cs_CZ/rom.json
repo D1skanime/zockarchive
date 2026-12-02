@@ -199,7 +199,7 @@
   "download-session-failed": "ZockArchive nemohl spustit relaci stahování. Zkontrolujte připojení a zkuste to znovu.",
   "download-source-changed": "Zdroj se změnil. Připravte stahování znovu.",
   "download-stale": "Zdroj se změnil. Připravte stahování znovu.",
-  "download-standard-description": "Každý soubor zpracuje váš prohlížeč. ZockArchive nemůže potvrdit, že se soubor dokončil nebo odpovídá kontrolnímu součtu.",
+  "download-standard-description": "Váš prohlížeč stáhne archiv ZIP, který zachová strukturu složek. Po stažení jej rozbalte. ZockArchive nemůže potvrdit dokončení stahování ani shodu kontrolního součtu.",
   "download-start": "Zahájit stahování",
   "download-state-downloading": "Stahování",
   "download-state-paused": "Pozastaveno",

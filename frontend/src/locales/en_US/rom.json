@@ -199,7 +199,7 @@
   "download-session-failed": "ZockArchive could not start the download session. Check your connection and retry.",
   "download-source-changed": "Source changed. Prepare the download again.",
   "download-stale": "Source changed. Prepare the download again.",
-  "download-standard-description": "Your browser receives each file separately and may not preserve folder structure. ZockArchive cannot confirm that a file finished or matches its checksum.",
+  "download-standard-description": "Your browser downloads a ZIP archive that preserves the folder structure. Extract it after downloading. ZockArchive cannot confirm that the download finished or matches its checksum.",
   "download-start": "Start download",
   "download-state-downloading": "Downloading",
   "download-state-paused": "Paused",

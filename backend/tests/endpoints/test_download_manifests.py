@@ -514,8 +514,9 @@ def test_standard_delivery_exposes_one_manifest_attachment_and_delegates_safely(
 
     delegated: list[str] = []
 
-    async def deliver(manifest, preflight, mapped_error):
+    async def deliver(manifest, preflight, mapped_error, range_header):
         delegated.extend([manifest.id, type(preflight).__name__, mapped_error.__name__])
+        assert range_header is None
         return Response(status_code=status.HTTP_204_NO_CONTENT)
 
     monkeypatch.setattr(

@@ -171,10 +171,22 @@ identity prevents only that exact logical candidate from returning in later
 scans. With exclusion disabled, `CatalogLifecycleHandler` removes active
 metadata, provider associations, and ZA-owned media references while retaining
 save, state, and play-session identity. It records generation-safe cleanup
-intents, so physical owned-resource cleanup remains asynchronous and is never
-reported as complete by the request. `FSRomsHandler` applies the persisted
+intents: their unique key includes the locked retained identity and its current
+removal generation. A later reconnect and removal therefore creates distinct
+work without rewriting an earlier intent. Claim leases and intent versions
+still fence stale workers, so physical owned-resource cleanup remains
+asynchronous and is never reported as complete by the request. `FSRomsHandler` applies the persisted
 catalog exclusion after configured filters in both `get_roms` and `count_roms`,
 including nested candidates.
+
+The scan lifecycle never treats a display title, normalized title, or provider
+serial as catalog identity. Before identification it snapshots the complete
+filesystem inventory and marks absent catalog identities missing. It then
+retains an exact mapping-aware logical-path match, or reassociates only one
+missing candidate with a complete unique hash tuple. This preserves a renamed
+source's existing catalog value and prevents it from becoming an additional
+catalog row. Ambiguous paths or hash candidates remain separate records for
+operator review rather than being merged automatically.
 
 `RomVersionTransition` records an append-only scan-originated ROM transition in
 the same persistence boundary as a scan replacement. The ROM endpoint exposes
@@ -213,8 +225,15 @@ conflicts.
   evidence, and safe relative-path resolution. The browser cannot supply a
   source-library path or enumerate persisted member rows.
 - `GET /api/download-manifests/{manifest_id}/attachment` reuses the same
-  authorization, visibility, mapping-bound source preflight, ZIP cache, ZIP64,
-  and safe persisted member destinations to deliver one standard browser ZIP.
+  authorization, visibility, mapping-bound source preflight and safe persisted
+  member destinations to deliver one standard browser ZIP64 stream. Its bounded
+  producer queue applies backpressure between the authorized source descriptors
+  and the HTTP client, so it neither materializes a full archive in the owned
+  cache nor buffers one in memory. Source capabilities remain open until the
+  stream completes, fails, or is cancelled. A preflight failure is returned
+  before headers; a later source failure terminates the response. Streaming
+  attachments have no content length or byte-range/resume contract and reject
+  `Range` requests, while direct manifest-member streams retain byte ranges.
   It is the path-preserving standard counterpart to individual member streams;
   the browser does not construct folders or ZIPs itself.
 - Resumable transfer attempts, item states and event lineage live in backend/models/download_transfer.py; endpoints are backend/endpoints/download_manifests.py and backend/endpoints/download_transfers.py.

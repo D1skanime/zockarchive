@@ -1,32 +1,19 @@
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator
-from contextlib import ExitStack
-from pathlib import Path
-from typing import Literal, Protocol, cast
+from collections.abc import AsyncIterator, Callable, Iterator
+from typing import Literal, Protocol
 from urllib.parse import quote
 
 from fastapi import HTTPException, Response, status
+from fastapi.responses import StreamingResponse
+from starlette.background import BackgroundTask
 
 from exceptions.storage_exceptions import StorageResolutionError
 from exceptions.storage_read import MappedReadError
-from handler.filesystem import storage_composition
-from handler.filesystem.storage_access import (
-    OwnedDirectory,
-    OwnedReplace,
-    open_owned_access,
-)
-from handler.filesystem.storage_policy import OwnedStorageKind, StorageOperation
 from models.download_manifest import DownloadManifest
 from models.rom import RomComponentKind
-from utils.nginx import FileRedirectResponse
-from utils.zip_cache import (
-    AuthorizedZipSource,
-    get_cache_key,
-    get_cached_zip,
-    get_zip_redirect_path,
-    resolve_cached_zip,
-)
+from utils.streaming_zip import stream_authorized_zip
+from utils.zip_cache import AuthorizedZipSource
 
 
 class ManifestZipPreflight(Protocol):
@@ -62,8 +49,14 @@ async def manifest_attachment_response(
     manifest: DownloadManifest,
     preflight: ManifestZipPreflight,
     mapped_http_error: Callable[[MappedReadError], HTTPException],
+    range_header: str | None = None,
 ) -> Response:
-    """Map ZIP source failures and delivery outcomes to the established response."""
+    """Stream one authorized ZIP attachment after its manifest preflight."""
+    if range_header is not None:
+        raise HTTPException(
+            status_code=status.HTTP_416_REQUESTED_RANGE_NOT_SATISFIABLE,
+            detail={"code": "streamed_archive_range_unsupported"},
+        )
     try:
         sources = preflight.preflight_manifest_members(manifest)
     except MappedReadError as error:
@@ -73,66 +66,32 @@ async def manifest_attachment_response(
             status_code=status.HTTP_412_PRECONDITION_FAILED,
             detail={"code": "source_changed"},
         ) from None
-    redirect_path = await resolve_manifest_attachment(manifest, sources)
-    if redirect_path is None:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail={"code": "zip_generation_failed"},
-        )
-    return FileRedirectResponse(
-        download_path=redirect_path,
-        filename=f"{manifest.rom.fs_name}.zip",
+    return StreamingResponse(
+        manifest_attachment_stream(sources),
+        media_type="application/zip",
+        headers={
+            "Content-Disposition": manifest_attachment_disposition(
+                f"{manifest.rom.fs_name}.zip"
+            ),
+            "Accept-Ranges": "none",
+            "Cache-Control": "no-store",
+            "X-Accel-Buffering": "no",
+        },
+        background=BackgroundTask(close_manifest_sources, sources),
     )
 
 
-async def resolve_manifest_attachment(
-    manifest: DownloadManifest, sources: list[AuthorizedZipSource]
-) -> Path | None:
-    """Resolve a manifest ZIP while retaining ownership of opened sources."""
-    try:
-        return await _resolve_manifest_cached_zip(
-            f"manifest-{manifest.id}",
-            sources,
-            log_label=f"download manifest {manifest.id}",
-        )
-    finally:
-        for source in sources:
-            source.access.close()
+def manifest_attachment_stream(
+    sources: list[AuthorizedZipSource],
+) -> AsyncIterator[bytes]:
+    """Keep preflight capabilities open until the ZIP response is exhausted."""
+    return stream_authorized_zip(sources)
 
 
-async def _resolve_manifest_cached_zip(
-    namespace: str, sources: list[AuthorizedZipSource], *, log_label: str
-) -> Path | None:
-    entries = [source.entry for source in sources]
-    cache = storage_composition.owned[OwnedStorageKind.CACHE]
-    try:
-        with cast(
-            OwnedDirectory,
-            open_owned_access(cache, StorageOperation.MKDIR, namespace),
-        ) as directory:
-            directory.mkdir()
-    except Exception:  # nosec B110
-        pass
-    cache_key = get_cache_key(namespace, entries)
-    if get_cached_zip(namespace, cache_key) is not None:
-        return get_zip_redirect_path(namespace, cache_key)
-    with ExitStack() as stack:
-        destination = cast(
-            OwnedReplace,
-            stack.enter_context(
-                open_owned_access(
-                    cache,
-                    StorageOperation.OVERWRITE,
-                    f"{namespace}/{cache_key}.zip",
-                )
-            ),
-        )
-        return await resolve_cached_zip(
-            namespace,
-            sources,
-            destination,
-            log_label=log_label,
-        )
+def close_manifest_sources(sources: list[AuthorizedZipSource]) -> None:
+    """Release preflight capabilities if response setup or streaming terminates."""
+    for source in sources:
+        source.access.close()
 
 
 def manifest_attachment_disposition(destination: str) -> str:

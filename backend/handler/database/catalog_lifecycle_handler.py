@@ -1,12 +1,15 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
 from datetime import timedelta
 
 from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from decorators.database import begin_session
+from handler.database.catalog_cleanup_intents import (
+    ClaimedCleanupIntent,
+    cleanup_deduplication_key,
+)
 from handler.database.catalog_scan_exclusions import (
     CatalogRemovalOutcome,
     persist_catalog_scan_exclusion,
@@ -32,15 +35,6 @@ from models.rom import (
 
 CLEANUP_LEASE = timedelta(minutes=5)
 CLEANUP_SAFE_ERROR = "Owned cleanup could not be completed"
-
-
-@dataclass(frozen=True, slots=True)
-class ClaimedCleanupIntent:
-    id: int
-    version: int
-    kind: str
-    relative_path: str | None
-    file_name: str | None
 
 
 class CatalogLifecycleHandler:
@@ -123,7 +117,9 @@ class CatalogLifecycleHandler:
                 retained_catalog_id=retained.id,
                 kind=OwnedCleanupKind.RESOURCE,
                 relative_path=rom.fs_resources_path,
-                deduplication_key=f"catalog:{retained.id}:resource",
+                deduplication_key=cleanup_deduplication_key(
+                    retained, OwnedCleanupKind.RESOURCE
+                ),
                 actor_user_id=actor_user_id,
                 exact_manifest=exact_cleanup_manifest,
                 exact_progress=(
@@ -144,7 +140,11 @@ class CatalogLifecycleHandler:
                 resource_id=screenshot.id,
                 relative_path=screenshot.file_path,
                 file_name=screenshot.file_name,
-                deduplication_key=(f"catalog:{retained.id}:screenshot:{screenshot.id}"),
+                deduplication_key=cleanup_deduplication_key(
+                    retained,
+                    OwnedCleanupKind.SCREENSHOT,
+                    resource_id=screenshot.id,
+                ),
                 actor_user_id=actor_user_id,
             )
             for screenshot in screenshots

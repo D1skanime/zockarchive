@@ -199,7 +199,7 @@
   "download-session-failed": "ZockArchive 无法启动下载会话。请检查网络连接后重试。",
   "download-source-changed": "Source changed. Prepare the download again.",
   "download-stale": "Source changed. Prepare the download again.",
-  "download-standard-description": "Your browser will handle each file. ZockArchive cannot confirm that a file finished or matches its checksum.",
+  "download-standard-description": "浏览器会下载一个保留文件夹结构的 ZIP 压缩包。下载后请解压。ZockArchive 无法确认下载是否完成或校验和是否匹配。",
   "download-start": "Start download",
   "download-state-downloading": "Downloading",
   "download-state-paused": "Paused",

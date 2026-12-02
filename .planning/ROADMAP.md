@@ -1426,3 +1426,27 @@ Plans:
 - [ ] `54-05-PLAN.md` - ROM API router and response schema. Not started.
 - [ ] `54-06-PLAN.md` - Storage/feeds/legacy-migration handler. Not started.
 - [ ] Follow-on: roms_handler.py catalog-query/filter extraction (~1200 of 3231 remaining lines), scan_handler.py, and the four frontend files from the expanded UAT inventory (no plan authored yet).
+
+### Phase 55: ZA: Wiederholte Katalogentfernung, Medienbereinigung und Katalog-Dubletten sicher reparieren
+
+**Goal:** Make repeated catalog removal safe across reconnect generations, establish evidence that the existing scan identity lifecycle does not create catalog duplicates when a single mapped source is renamed or rescanned, and stream standard folder-download ZIPs without materializing full archives on the server.
+**Requirements**: CLEANUP-55, SCAN-IDENTITY-55, STREAM-ZIP-55, DOWNLOAD-UX-55, DOC-55, VERIFY-55
+**Depends on:** Phase 52, Phase 54
+**Plans:** 7/7 plans complete
+
+Plans:
+- [x] `55-01-PLAN.md` - Record lifecycle evidence, invariants, and the bounded generation-key design.
+- [x] `55-02-PLAN.md` - Make cleanup intent deduplication generation-aware without changing cleanup ownership or fencing.
+- [x] `55-03-PLAN.md` - Update architecture documentation and perform permitted static verification for the repaired lifecycle.
+- [x] `55-04-PLAN.md` - Record the manifest-cache delivery evidence and bounded streaming ZIP design.
+- [x] `55-05-PLAN.md` - Stream authorized manifest ZIP64 attachments without cache materialization.
+- [x] `55-06-PLAN.md` - Preserve streaming behavior through the proxy and correct standard-download guidance.
+- [x] `55-07-PLAN.md` - Update architecture evidence and run only permitted pre-UAT static verification.
+
+**Wave 1:** 55-01
+**Wave 2:** 55-02
+**Wave 3:** 55-03
+**Wave 4:** 55-04
+**Wave 5:** 55-05
+**Wave 6:** 55-06
+**Wave 7:** 55-07

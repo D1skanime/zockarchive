@@ -199,7 +199,7 @@
   "download-session-failed": "ZockArchive indirme oturumunu başlatamadı. Bağlantınızı kontrol edip yeniden deneyin.",
   "download-source-changed": "Source changed. Prepare the download again.",
   "download-stale": "Source changed. Prepare the download again.",
-  "download-standard-description": "Your browser will handle each file. ZockArchive cannot confirm that a file finished or matches its checksum.",
+  "download-standard-description": "Tarayıcınız klasör yapısını koruyan bir ZIP arşivi indirir. İndirdikten sonra arşivi çıkarın. ZockArchive, indirmenin tamamlandığını veya sağlama toplamıyla eşleştiğini onaylayamaz.",
   "download-start": "Start download",
   "download-state-downloading": "Downloading",
   "download-state-paused": "Paused",
