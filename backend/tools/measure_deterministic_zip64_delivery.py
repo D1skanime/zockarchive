@@ -403,10 +403,14 @@ from passlib.context import CryptContext
 from sqlalchemy import create_engine
 from sqlalchemy.engine import URL
 from sqlalchemy.orm import Session
+# The ASGI import registers the complete mapped model graph before this
+# standalone provisioner instantiates its first ORM row.
+from main import app
 from models.platform import Platform
 from models.rom import Rom, RomComponent, RomComponentKind, RomComponentManifestMember
 from models.storage import PlatformStorageMapping, StorageRoot
 from models.user import Role, User
+assert app is not None
 print("seed-imports-ready", flush=True)
 inventory=json.loads({payload!r})
 engine=create_engine(URL.create("mariadb+mariadbconnector", username=os.environ["DB_USER"], password=os.environ["DB_PASSWD"], host=os.environ["DB_HOST"], port=int(os.environ["DB_PORT"]), database=os.environ["DB_NAME"]))
@@ -446,11 +450,11 @@ def provision_rom(
     if result.returncode:
         error_output = result.stderr + "\n" + result.stdout
         classes = re.findall(
-            r"^([A-Za-z_][A-Za-z0-9_]*(?:Error|Exception)):",
+            r"^(?:[A-Za-z_][A-Za-z0-9_]*\.)*([A-Za-z_][A-Za-z0-9_]*(?:Error|Exception)):",
             error_output,
             re.MULTILINE,
         )
-        error_class = classes[-1] if classes else "unknown"
+        error_class = classes[-1] if classes else "exit-" + str(result.returncode)
         markers = re.findall(r"seed-[a-z-]+", result.stdout)
         import_name = re.search(
             r"cannot import name '([A-Za-z_][A-Za-z0-9_]*)'", error_output
@@ -899,8 +903,8 @@ def main() -> int:
             message = str(error).lower()
             if message.startswith("isolated provisioning importerror-"):
                 diagnostic = message.removeprefix("isolated provisioning ")
-            elif message.startswith("isolated provisioning unknown-after-"):
-                diagnostic = message.removeprefix("isolated provisioning unknown-")
+            elif message.startswith("isolated provisioning "):
+                diagnostic = message.removeprefix("isolated ")
             else:
                 diagnostic = "provisioning-unknown"
             for marker, category in (

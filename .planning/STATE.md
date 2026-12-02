@@ -1299,6 +1299,7 @@ Recent decisions affecting current work:
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------ | ------------------------------------------------------------------------------------------------------------------- |
+| 261202-vqs | Classify and repair the Phase 56 harness provisioning failure | 2026-12-02 | this commit | [Phase 56 harness provisioning repair](./quick/261202-vqs-phase-56-harness-provisioningfehler-klas/) |
 | 261202-vb7 | Correct Phase 56 synchronous preparation contract and evidence | 2026-12-02 | this commit | [Phase 56 preparation contract and evidence correction](./quick/261202-vb7-phase-56-verification-follow-up-make-blo/) |
 | 261202-a9k | Repair Phase 55 localized download-description digest baseline | 2026-12-02 | this commit | [Locale digest regression repair](./quick/261202-a9k-aktualisiere-die-genehmigten-locale-dige/) |
 | 261202-8st | Add post-UAT direct regressions for Phase 55 cleanup generations and manifest ZIP streaming | 2026-12-02 | this commit | [Phase 55 post-UAT regressions](./quick/261202-8st-post-uat-direktregressionen-f-r-phase-55/) |
