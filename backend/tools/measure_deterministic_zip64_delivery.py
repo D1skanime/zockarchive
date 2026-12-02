@@ -403,14 +403,40 @@ from passlib.context import CryptContext
 from sqlalchemy import create_engine
 from sqlalchemy.engine import URL
 from sqlalchemy.orm import Session
-# The ASGI import registers the complete mapped model graph before this
-# standalone provisioner instantiates its first ORM row.
-from main import app
+# Register the complete ORM graph without coupling provisioning to ASGI,
+# routers or filesystem-handler startup.
+import models.rom
+import models.assets
+import models.catalog_lifecycle
+import models.client_token
+import models.collection
+import models.device
+import models.device_save_sync
+import models.download_archive_set
+import models.download_manifest
+import models.download_transfer
+import models.firmware
+import models.mapping_preview
+import models.music
+import models.owned_media_cleanup
+import models.pc_automation
+import models.pc_component_owned_media_placement
+import models.permission
+import models.platform
+import models.play_session
+import models.rom_version_transition
+import models.save_backup
+import models.scan_collection
+import models.scan_inventory
+import models.scan_operation
+import models.setup_folder_exclusion
+import models.storage
+import models.sync_session
+import models.user
 from models.platform import Platform
 from models.rom import Rom, RomComponent, RomComponentKind, RomComponentManifestMember
 from models.storage import PlatformStorageMapping, StorageRoot
 from models.user import Role, User
-assert app is not None
 print("seed-imports-ready", flush=True)
 inventory=json.loads({payload!r})
 engine=create_engine(URL.create("mariadb+mariadbconnector", username=os.environ["DB_USER"], password=os.environ["DB_PASSWD"], host=os.environ["DB_HOST"], port=int(os.environ["DB_PORT"]), database=os.environ["DB_NAME"]))
