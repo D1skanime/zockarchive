@@ -344,18 +344,29 @@ def trace_bootstrap(root: Path) -> tuple[Path, Path]:
     trace_path = trace_dir / "source-reads.jsonl"
     trace_path.touch()
     (trace_dir / "sitecustomize.py").write_text(
-        "import json, os\n"
+        "import json, os, threading\n"
         "from pathlib import Path\n"
-        "from handler import download_manifest_delivery as delivery\n"
+        "from handler.filesystem import download_manifest_transfer as transfer\n"
         "marker=Path(os.environ['ZA_D11_TRACE_MARKER']); output=Path(os.environ['ZA_D11_TRACE_FILE'])\n"
-        "old_iter=delivery.iter_archive_interval_segments\n"
-        "def traced(layout, start, end):\n"
-        " for segment in old_iter(layout, start, end):\n"
-        "  if marker.exists() and not isinstance(segment, bytes):\n"
-        "   _, offset, length=segment\n"
-        "   with output.open('a', encoding='utf-8') as stream: stream.write(json.dumps({'lease_start':offset,'lease_length':length,'start':offset,'length':length})+'\\n')\n"
-        "  yield segment\n"
-        "delivery.iter_archive_interval_segments=traced\n",
+        "state=threading.local(); old_iter=transfer.ArchiveManifestTransferLease.iter_chunks\n"
+        "old_lseek=transfer.os.lseek; old_read=transfer.os.read\n"
+        "def record(start, length):\n"
+        " with output.open('a', encoding='utf-8') as stream: stream.write(json.dumps({'start':start,'length':length})+'\\n')\n"
+        "def traced_lseek(fd, offset, whence):\n"
+        " position=old_lseek(fd, offset, whence)\n"
+        " if marker.exists() and getattr(state, 'source_fd', None) == fd: state.position=position\n"
+        " return position\n"
+        "def traced_read(fd, length):\n"
+        " chunk=old_read(fd, length)\n"
+        " if marker.exists() and getattr(state, 'source_fd', None) == fd:\n"
+        "  record(state.position, len(chunk)); state.position += len(chunk)\n"
+        " return chunk\n"
+        "def traced_iter(self, start, length):\n"
+        " previous=getattr(state, 'source_fd', None); state.source_fd=self._source.fileno()\n"
+        " try: yield from old_iter(self, start, length)\n"
+        " finally: state.source_fd=previous; state.position=None\n"
+        "transfer.os.lseek=traced_lseek; transfer.os.read=traced_read\n"
+        "transfer.ArchiveManifestTransferLease.iter_chunks=traced_iter\n",
         encoding="utf-8",
     )
     return marker, trace_path

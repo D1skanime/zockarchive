@@ -79,13 +79,17 @@ def _exact_interval_trace(
         for line in trace_path.read_text(encoding="utf-8").splitlines()
         if line.strip()
     ]
-    intervals = [
-        {"start": row["start"], "length": row["length"]}
-        for row in rows
-        if row["lease_start"] == expected_start
-        and row["lease_length"] == expected_length
-    ]
-    if intervals != [{"start": expected_start, "length": expected_length}]:
+    intervals = [{"start": row["start"], "length": row["length"]} for row in rows]
+    expected_end = expected_start + expected_length
+    if (
+        not intervals
+        or any(
+            row["start"] < expected_start or row["start"] + row["length"] > expected_end
+            for row in intervals
+        )
+        or sum(row["length"] for row in intervals) != expected_length
+        or min(row["start"] for row in intervals) != expected_start
+    ):
         raise RuntimeError("d11-exact-source-interval-mismatch")
     return {
         "request_range": "4294967296-4294967551",
@@ -93,8 +97,9 @@ def _exact_interval_trace(
             "start": expected_start,
             "length": expected_length,
         },
-        "source_reads": intervals,
-        "no_prefix_read": all(row["start"] >= expected_start for row in intervals),
+        "raw_source_reads": intervals,
+        "source_read_bytes": sum(row["length"] for row in intervals),
+        "no_prefix_read": min(row["start"] for row in intervals) == expected_start,
     }
 
 
