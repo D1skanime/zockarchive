@@ -27,7 +27,7 @@ patterns-established:
   - "Archive source leases compare descriptor identity before and after an interval."
 requirements-completed: [D-04, D-05, D-08]
 metrics:
-  duration: 3min
+  duration: 6min
   completed: 2026-12-02
 ---
 
@@ -37,7 +37,7 @@ metrics:
 
 ## Performance
 
-- **Duration:** 3 min
+- **Duration:** 6 min
 - **Started:** 2026-12-02T11:12:51Z
 - **Completed:** 2026-12-02T11:15:03Z
 - **Tasks:** 2/2
@@ -56,7 +56,7 @@ metrics:
 ## Task Commits
 
 1. **Task 1: Encode the versioned deterministic stored ZIP64 layout** - `a18f31a72` (feat)
-2. **Task 2: Provide bounded multi-source lease reads for interval composition** - `5897ac658` (feat)
+2. **Task 2: Provide bounded multi-source lease reads for interval composition** - `5897ac658`, `3cd69f52c` (feat, fix)
 
 ## Files Created/Modified
 
@@ -86,10 +86,18 @@ metrics:
 - **Verification:** Both planned modules compiled successfully and scoped Trunk checks passed.
 - **Committed in:** N/A (environment-only verification adjustment)
 
+**2. [Rule 2 - Missing Critical] Connected archive lease failures to lifecycle invalidation**
+- **Found during:** Task 2 verification review
+- **Issue:** The first archive lease exposed an identity failure but did not require its caller to invalidate the manifest representation at the lifecycle boundary.
+- **Fix:** Required an invalidation callback and invoked it for descriptor-open, read, and post-stream identity failures before terminating the interval.
+- **Files modified:** `backend/handler/filesystem/download_manifest_transfer.py`
+- **Verification:** Scoped compilation and Trunk validation passed after the correction.
+- **Committed in:** `3cd69f52c` (follow-up to Task 2)
+
 ---
 
-**Total deviations:** 1 auto-fixed (1 blocking)
-**Impact on plan:** No product behavior or repository file changed outside the planned task files.
+**Total deviations:** 2 auto-fixed (1 blocking, 1 missing critical)
+**Impact on plan:** The lease now has the required lifecycle handoff. No scope expanded beyond the planned task files.
 
 ## Issues Encountered
 
@@ -113,7 +121,7 @@ forward-only Phase 55 writer or creating a second downloader.
 ## Self-Check: PASSED
 
 - `backend/utils/deterministic_zip64.py` exists.
-- Task commits `a18f31a72` and `5897ac658` exist in Git history.
+- Task commits `a18f31a72`, `5897ac658`, and `3cd69f52c` exist in Git history.
 - Scoped `compileall` (with an external bytecode cache) and `trunk check` passed for both files.
 
 ---
