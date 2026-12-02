@@ -685,7 +685,8 @@ def expire_manifest(env: dict[str, str], manifest_id: str) -> None:
             "run",
             "python",
             "-c",
-            f"""from datetime import datetime, timedelta, timezone
+            f"""import handler.metadata
+from datetime import datetime, timedelta, timezone
 from handler.database.base_handler import sync_session
 from models.download_manifest import DownloadManifest
 with sync_session.begin() as session:
@@ -702,7 +703,8 @@ with sync_session.begin() as session:
 def archive_interval(env: dict[str, str], attachment_url: str) -> tuple[int, int]:
     """Read only persisted offsets needed to validate the redacted source trace."""
     manifest_id = attachment_url.split("/")[3]
-    program = f"""import json
+    program = f"""import handler.metadata
+import json
 from handler.database.base_handler import sync_session
 from models.download_manifest import DownloadManifest
 start, end = 4296015872, 4296016127
