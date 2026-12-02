@@ -20,7 +20,7 @@ from pathlib import Path
 from deterministic_zip64_d11_observations import observe
 
 CHUNK = 1024 * 1024
-LARGE_SIZE = 4 * 1024 * 1024 * 1024 + CHUNK
+LARGE_SIZE = 4 * 1024 * 1024 * 1024 + 5 * CHUNK
 REPO = Path(__file__).resolve().parents[2]
 
 
@@ -384,25 +384,14 @@ def trace_bootstrap(root: Path) -> tuple[Path, Path, Path]:
         " from handler.filesystem.roms_handler import _download_manifest_transfer_limiter\n"
         " marker=Path(os.environ['ZA_D11_TRACE_MARKER']); output=Path(os.environ['ZA_D11_TRACE_FILE'])\n"
         " installed=Path(os.environ['ZA_D11_FACTORY_MARKER'])\n"
-        " state=threading.local(); old_iter=transfer.ArchiveManifestTransferLease.iter_chunks\n"
-        " old_lseek=transfer.os.lseek; old_read=transfer.os.read\n"
+        " old_read_block=transfer._read_verified_archive_block\n"
         " def record(start, length):\n"
         "  with output.open('a', encoding='utf-8') as stream: stream.write(json.dumps({'start':start,'length':length})+'\\n')\n"
-        " def traced_lseek(fd, offset, whence):\n"
-        "  position=old_lseek(fd, offset, whence)\n"
-        "  if marker.exists() and getattr(state, 'source_fd', None) == fd: state.position=position\n"
-        "  return position\n"
-        " def traced_read(fd, length):\n"
-        "  chunk=old_read(fd, length)\n"
-        "  if marker.exists() and getattr(state, 'source_fd', None) == fd:\n"
-        "   record(state.position, len(chunk)); state.position += len(chunk)\n"
-        "  return chunk\n"
-        " def traced_iter(self, start, length):\n"
-        "  previous=getattr(state, 'source_fd', None); state.source_fd=self._source.fileno()\n"
-        "  try: yield from old_iter(self, start, length)\n"
-        "  finally: state.source_fd=previous; state.position=None\n"
-        " transfer.os.lseek=traced_lseek; transfer.os.read=traced_read\n"
-        " transfer.ArchiveManifestTransferLease.iter_chunks=traced_iter\n"
+        " def traced_read_block(open_source, rom, member, block):\n"
+        "  data=old_read_block(open_source, rom, member, block)\n"
+        "  if marker.exists(): record(block.ordinal * transfer.DOWNLOAD_MANIFEST_BLOCK_SIZE_BYTES, len(data))\n"
+        "  return data\n"
+        " transfer._read_verified_archive_block=traced_read_block\n"
         " installed.write_text(json.dumps({'installed':True,'transfer_limit':_download_manifest_transfer_limiter.max_concurrency})+'\\n', encoding='utf-8')\n"
         " return app\n",
         encoding="utf-8",
@@ -543,7 +532,7 @@ def archive_interval(env: dict[str, str], attachment_url: str) -> tuple[int, int
     program = f"""import json
 from handler.database.base_handler import sync_session
 from models.download_manifest import DownloadManifest
-start, end = 4294967296, 4294967551
+start, end = 4296015872, 4296016127
 with sync_session() as session:
     manifest = session.get(DownloadManifest, {manifest_id!r})
     entry = next(item for item in manifest.archive_entries if item.data_offset <= start <= item.data_offset + item.data_length - 1)
@@ -816,6 +805,10 @@ def main() -> int:
             else:
                 diagnostic += "-migration"
         elif stage == "protocol":
+            diagnostic = (
+                type(error).__name__.lower() + "-" + receipt_detail(error, root)
+            )
+        else:
             diagnostic = (
                 type(error).__name__.lower() + "-" + receipt_detail(error, root)
             )

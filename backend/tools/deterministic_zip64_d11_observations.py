@@ -65,7 +65,7 @@ def _started_stream(client: Any, url: str, headers: dict[str, str]) -> tuple[int
         return response.status_code, response.headers.get("etag", "")
 
 
-def _exact_interval_trace(
+def _verified_block_trace(
     client: Any,
     url: str,
     trace_marker: Path,
@@ -77,7 +77,7 @@ def _exact_interval_trace(
     trace_marker.touch()
     try:
         status = _status_after_first_chunk(
-            client, url, {"Range": "bytes=4294967296-4294967551"}
+            client, url, {"Range": "bytes=4296015872-4296016127"}
         )
     finally:
         trace_marker.unlink(missing_ok=True)
@@ -89,31 +89,34 @@ def _exact_interval_trace(
         if line.strip()
     ]
     intervals = [{"start": row["start"], "length": row["length"]} for row in rows]
-    expected_end = expected_start + expected_length
-    if (
-        not intervals
-        or any(
-            row["start"] < expected_start or row["start"] + row["length"] > expected_end
-            for row in intervals
-        )
-        or sum(row["length"] for row in intervals) != expected_length
-        or min(row["start"] for row in intervals) != expected_start
+    block_size = 4 * 1024 * 1024
+    expected_block_start = (expected_start // block_size) * block_size
+    expected_block_length = block_size
+    if not intervals or any(
+        row["start"] != expected_block_start or row["length"] != expected_block_length
+        for row in intervals
     ):
         raw_rows = [[row["start"], row["length"]] for row in intervals]
         raise RuntimeError(
-            "d11-exact-source-interval-mismatch"
-            f" expected_start={expected_start} expected_length={expected_length}"
+            "d11-verified-source-block-mismatch"
+            f" expected_block_start={expected_block_start}"
+            f" expected_block_length={expected_block_length}"
             f" raw_intervals={json.dumps(raw_rows, separators=(',', ':'))}"
         )
     return {
-        "request_range": "4294967296-4294967551",
+        "request_range": "4296015872-4296016127",
         "member_relative_interval": {
             "start": expected_start,
             "length": expected_length,
         },
+        "verified_block": {
+            "start": expected_block_start,
+            "length": expected_block_length,
+        },
         "raw_source_reads": intervals,
         "source_read_bytes": sum(row["length"] for row in intervals),
-        "no_prefix_read": min(row["start"] for row in intervals) == expected_start,
+        "no_prefix_read_before_verified_block": min(row["start"] for row in intervals)
+        == expected_block_start,
     }
 
 
@@ -138,7 +141,7 @@ def observe(
 
     trace_url = _manifest(client, rom_id)
     interval_start, interval_length = expected_interval(trace_url)
-    trace = _exact_interval_trace(
+    trace = _verified_block_trace(
         client,
         trace_url,
         trace_marker,
