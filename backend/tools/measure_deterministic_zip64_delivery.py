@@ -344,8 +344,9 @@ def trace_bootstrap(root: Path) -> tuple[Path, Path]:
     trace_path = trace_dir / "source-reads.jsonl"
     trace_path.touch()
     (trace_dir / "sitecustomize.py").write_text(
-        "import json, os, threading\n"
+        "import json, os, sys, threading\n"
         "from pathlib import Path\n"
+        "sys.path.insert(0, os.getcwd())\n"
         "from handler.filesystem import download_manifest_transfer as transfer\n"
         "marker=Path(os.environ['ZA_D11_TRACE_MARKER']); output=Path(os.environ['ZA_D11_TRACE_FILE'])\n"
         "state=threading.local(); old_iter=transfer.ArchiveManifestTransferLease.iter_chunks\n"
