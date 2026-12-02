@@ -422,6 +422,14 @@ def protocol(
             "/api/roms/" + rom_id + "/download-manifests", json={"whole_folder": True}
         )
         if not manifest.is_success:
+            detail = manifest.json().get("detail", {})
+            code = detail.get("code") if isinstance(detail, dict) else None
+            if code in {
+                "manifest_folder_inventory_unavailable",
+                "manifest_source_changed",
+                "manifest_unavailable",
+            }:
+                raise RuntimeError("protocol-manifest-" + str(code))
             raise RuntimeError("protocol-manifest-" + str(manifest.status_code))
         opaque = manifest.json()["id"]
         url = "/api/download-manifests/" + opaque + "/attachment"
