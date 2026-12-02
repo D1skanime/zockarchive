@@ -143,9 +143,11 @@ def compose_file(root: Path, nonce: str) -> None:
         "services:\n"
         "  mariadb:\n    image: mariadb:10.11\n    environment:\n"
         f"      MARIADB_DATABASE: za56_{nonce}\n      MARIADB_USER: za56\n      MARIADB_PASSWORD: {nonce}\n      MARIADB_ROOT_PASSWORD: {nonce}\n"
+        "    tmpfs: /var/lib/mysql\n"
         "    ports: ['127.0.0.1::3306']\n"
         "  postgres:\n    image: postgres:15\n    environment:\n"
         f"      POSTGRES_DB: za56_{nonce}\n      POSTGRES_USER: za56\n      POSTGRES_PASSWORD: {nonce}\n"
+        "    tmpfs: /var/lib/postgresql/data\n"
         "    ports: ['127.0.0.1::5432']\n"
         "  redis:\n    image: redis:7-alpine\n"
         f"    command: ['redis-server', '--requirepass', '{nonce}']\n    ports: ['127.0.0.1::6379']\n",
@@ -241,7 +243,47 @@ def wait_services(root: Path, project: str, nonce: str, env: dict[str, str]) -> 
         ):
             return
         time.sleep(1)
-    raise RuntimeError("disposable services did not become ready")
+    status_result = subprocess.run(  # nosec B603, fixed local compose argv.
+        base + ["ps", "--all", "--format", "json"],
+        cwd=REPO,
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    states: list[str] = []
+    for line in status_result.stdout.splitlines():
+        with suppress(json.JSONDecodeError):
+            row = json.loads(line)
+            states.append(
+                ":".join(
+                    str(row.get(key, "unknown"))
+                    for key in ("Service", "State", "Health")
+                )
+            )
+    detail = ",".join(states) if states else "no-service-status"
+    logs = subprocess.run(  # nosec B603, fixed local compose argv.
+        base + ["logs", "--no-color", "--tail", "20", "mariadb", "postgres"],
+        cwd=REPO,
+        env=env,
+        capture_output=True,
+        text=True,
+    ).stdout.lower()
+    error_class = "unknown"
+    for marker, category in (
+        ("permission denied", "permission"),
+        ("no space left", "disk"),
+        ("cannot allocate memory", "memory"),
+        ("out of memory", "memory"),
+        ("invalid", "configuration"),
+        ("database files are incompatible", "database"),
+        ("fatal", "startup"),
+    ):
+        if marker in logs:
+            error_class = category
+            break
+    raise RuntimeError(
+        "disposable services did not become ready: " + detail + ":" + error_class
+    )
 
 
 def wait_database_ready(env: dict[str, str], postgres_port: str) -> None:
@@ -344,16 +386,19 @@ def seed_script(
     source: Path, inventory: list[dict[str, int | str]], password: str
 ) -> str:
     payload = json.dumps(inventory)
-    return f"""import json, secrets
-from handler.database.base_handler import sync_session
+    return f"""import json, os, secrets
+from passlib.context import CryptContext
+from sqlalchemy import create_engine
+from sqlalchemy.engine import URL
+from sqlalchemy.orm import Session
 from models.platform import Platform
 from models.rom import Rom, RomComponent, RomComponentKind, RomComponentManifestMember
 from models.storage import PlatformStorageMapping, StorageRoot
 from models.user import Role, User
-from handler.auth import auth_handler
 inventory=json.loads({payload!r})
-with sync_session.begin() as session:
- user=User(username="phase56",email="phase56@example.invalid",hashed_password=auth_handler.get_password_hash({password!r}),role=Role.ADMIN)
+engine=create_engine(URL.create("mariadb+mariadbconnector", username=os.environ["DB_USER"], password=os.environ["DB_PASSWD"], host=os.environ["DB_HOST"], port=int(os.environ["DB_PORT"]), database=os.environ["DB_NAME"]))
+with Session(engine) as session, session.begin():
+ user=User(username="phase56",email="phase56@example.invalid",hashed_password=CryptContext(schemes=["bcrypt"]).hash({password!r}),role=Role.ADMIN)
  platform=Platform(name="Synthetic PS3",slug="synthetic-ps3",fs_slug="PS3")
  root=StorageRoot(name="Phase56",container_path={str(source.parent.parent)!r},mode="external_read_only")
  session.add_all([user,platform,root]); session.flush()
@@ -363,7 +408,38 @@ with sync_session.begin() as session:
  component=RomComponent(rom_id=rom.id,relative_path="folder-download",kind=RomComponentKind.FOLDER,manifest_members=[RomComponentManifestMember(relative_path=row["relative_path"],size_bytes=row["size_bytes"],sha256=row["sha256"],missing_from_fs=False) for row in inventory])
  session.add(component)
  session.flush(); print(rom.id)
+engine.dispose()
 """
+
+
+def provision_rom(
+    source: Path,
+    inventory: list[dict[str, int | str]],
+    password: str,
+    env: dict[str, str],
+) -> str:
+    """Run the disposable seed and retain only its exception class on failure."""
+    result = subprocess.run(  # nosec B603 B607, fixed local Python argv.
+        ["uv", "run", "python", "-c", seed_script(source, inventory, password)],
+        cwd=REPO / "backend",
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode:
+        error_output = result.stderr + "\n" + result.stdout
+        classes = re.findall(
+            r"^([A-Za-z_][A-Za-z0-9_]*(?:Error|Exception)):",
+            error_output,
+            re.MULTILINE,
+        )
+        error_class = classes[-1] if classes else "unknown"
+        import_name = re.search(
+            r"cannot import name '([A-Za-z_][A-Za-z0-9_]*)'", error_output
+        )
+        suffix = "-" + import_name.group(1) if import_name else ""
+        raise RuntimeError("isolated provisioning " + error_class + suffix)
+    return result.stdout.strip().splitlines()[-1]
 
 
 def trace_bootstrap(root: Path) -> tuple[Path, Path, Path]:
@@ -751,15 +827,7 @@ def main() -> int:
         publish()
         stage = "provisioning"
         password = secrets.token_urlsafe(32)
-        rom_id = (
-            command(
-                ["uv", "run", "python", "-c", seed_script(source, inventory, password)],
-                cwd=REPO / "backend",
-                env=env,
-            )
-            .strip()
-            .splitlines()[-1]
-        )
+        rom_id = provision_rom(source, inventory, password, env)
         if not rom_id.isdigit():
             raise RuntimeError("isolated ROM provisioning failed")
         process = start_api(root, env, trace_marker, trace_path, factory_marker)
@@ -808,6 +876,23 @@ def main() -> int:
             diagnostic = (
                 type(error).__name__.lower() + "-" + receipt_detail(error, root)
             )
+        elif stage == "provisioning":
+            message = str(error).lower()
+            if message.startswith("isolated provisioning importerror-"):
+                diagnostic = message.removeprefix("isolated provisioning ")
+            else:
+                diagnostic = "provisioning-unknown"
+            for marker, category in (
+                ("read-only file system", "readonly"),
+                ("permission denied", "permission"),
+                ("no space left", "disk"),
+                ("not a valid platform", "platform"),
+                ("foreign key", "database"),
+                ("import", "import"),
+            ):
+                if diagnostic == "provisioning-unknown" and marker in message:
+                    diagnostic = "provisioning-" + category
+                    break
         else:
             diagnostic = (
                 type(error).__name__.lower() + "-" + receipt_detail(error, root)
