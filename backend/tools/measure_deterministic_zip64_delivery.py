@@ -135,6 +135,26 @@ def receipt_detail(value: Exception, root: Path) -> str:
     return detail[:120] or "no-detail"
 
 
+def startup_diagnostic(log: str) -> str:
+    """Reduce fixture-local ASGI logs to a receipt-safe startup category."""
+    lowered = log.lower()
+    imported_name = re.search(r"cannot import name '([A-Za-z_][A-Za-z0-9_]*)'", log)
+    if imported_name:
+        return "import-" + imported_name.group(1).lower()
+    for marker, category in (
+        ("modulenotfounderror", "import"),
+        ("partially initialized", "import"),
+        ("config", "configuration"),
+        ("permission denied", "permission"),
+        ("no such file", "filesystem"),
+        ("connection refused", "connection"),
+        ("trace_entry", "trace"),
+    ):
+        if marker in lowered:
+            return category
+    return "startup"
+
+
 def write_fixture(root: Path) -> tuple[Path, list[dict[str, int | str]]]:
     source = root / "library" / "PS3" / "SyntheticPS3"
     (source / "PS3_GAME" / "USRDIR" / "nested").mkdir(parents=True)
@@ -510,6 +530,7 @@ def trace_bootstrap(root: Path) -> tuple[Path, Path, Path]:
         "import json, os, sys, threading\n"
         "from pathlib import Path\n"
         "def create_app():\n"
+        " import handler.metadata\n"
         " from main import app\n"
         " from handler.filesystem import download_manifest_transfer as transfer\n"
         " from handler.filesystem.roms_handler import _download_manifest_transfer_limiter\n"
@@ -575,8 +596,7 @@ def start_api(
         if any(token in startup_log for token in ("Traceback", "ERROR:", "Exception")):
             process.terminate()
             raise RuntimeError(
-                "isolated API startup failed: "
-                + receipt_detail(RuntimeError(startup_log), root)
+                "isolated API startup failed: " + startup_diagnostic(startup_log)
             )
         with suppress(Exception):
             if (
@@ -830,6 +850,7 @@ def main() -> int:
     parser.add_argument("--receipt")
     parser.add_argument("--keep-on-failure", action="store_true")
     parser.add_argument("--stop-after-provisioning", action="store_true")
+    parser.add_argument("--stop-after-api-start", action="store_true")
     args = parser.parse_args()
     root = safe_root(args.root)
     receipt_path = safe_root(args.receipt) if args.receipt else None
@@ -890,26 +911,35 @@ def main() -> int:
         if args.stop_after_provisioning:
             receipt["measurement"] = "stopped-after-provisioning"
         else:
+            stage = "api-start"
+            receipt["api_start"] = "starting"
             process = start_api(root, env, trace_marker, trace_path, factory_marker)
+            receipt["api_start"] = "pass"
+            stage = "transfer-limit"
+            receipt["transfer_limit"] = "checking"
             if (
                 json.loads(factory_marker.read_text(encoding="utf-8"))["transfer_limit"]
                 != 4
             ):
                 raise RuntimeError("isolated transfer limit was not applied")
-            stage = "protocol"
-            receipt["protocol"] = protocol(
-                root,
-                inventory,
-                password,
-                rom_id,
-                env,
-                source,
-                fixture_storage,
-                process.pid,
-                trace_marker,
-                trace_path,
-                cache_roots,
-            )
+            receipt["transfer_limit"] = "pass"
+            if args.stop_after_api_start:
+                receipt["measurement"] = "stopped-after-api-start"
+            else:
+                stage = "protocol"
+                receipt["protocol"] = protocol(
+                    root,
+                    inventory,
+                    password,
+                    rom_id,
+                    env,
+                    source,
+                    fixture_storage,
+                    process.pid,
+                    trace_marker,
+                    trace_path,
+                    cache_roots,
+                )
         receipt["cleanup"] = "pending"
     except Exception as error:
         diagnostic = "failed"
@@ -936,6 +966,19 @@ def main() -> int:
             diagnostic = (
                 type(error).__name__.lower() + "-" + receipt_detail(error, root)
             )
+        elif stage == "api-start":
+            message = str(error).lower()
+            if "cannot import name" in message:
+                diagnostic = "api-start-import"
+            elif "startup failed:" in message:
+                category = message.rsplit("startup failed:", 1)[1].strip()
+                diagnostic = "api-start-" + category
+            elif "did not become ready" in message:
+                diagnostic = "api-start-timeout"
+            else:
+                diagnostic = "api-start-" + type(error).__name__.lower()
+        elif stage == "transfer-limit":
+            diagnostic = "transfer-limit-" + type(error).__name__.lower()
         elif stage == "provisioning":
             message = str(error).lower()
             if message.startswith("isolated provisioning importerror-"):
