@@ -11,6 +11,9 @@ from starlette.background import BackgroundTask
 from exceptions.storage_exceptions import StorageResolutionError
 from exceptions.storage_read import MappedReadError
 from handler.filesystem.download_manifest_transfer import (
+    DOWNLOAD_MANIFEST_BLOCK_HASH_ALGORITHM,
+    DOWNLOAD_MANIFEST_BLOCK_HASH_REVISION,
+    DOWNLOAD_MANIFEST_BLOCK_SIZE_BYTES,
     ArchiveManifestSourceChanged,
     DownloadManifestTransferState,
 )
@@ -30,6 +33,10 @@ class ManifestZipPreflight(Protocol):
     def preflight_manifest_members(
         self, manifest: DownloadManifest
     ) -> list[AuthorizedZipSource]: ...
+
+    def preflight_archive_manifest_members(
+        self, manifest: DownloadManifest
+    ) -> None: ...
 
     def filesystem_handler_for_rom(self, rom): ...
 
@@ -138,14 +145,14 @@ def _legacy_attachment_response(
 
 
 def _has_no_archive_representation(manifest: DownloadManifest) -> bool:
-    return all(
-        value is None
-        for value in (
-            manifest.archive_format_revision,
-            manifest.archive_etag,
-            manifest.archive_member_count,
-            manifest.archive_total_size_bytes,
-        )
+    """Keep older or incomplete evidence on the forward-only attachment path."""
+    return (
+        not manifest.archive_etag
+        or manifest.archive_member_count is None
+        or manifest.archive_total_size_bytes is None
+        or manifest.block_hash_algorithm != DOWNLOAD_MANIFEST_BLOCK_HASH_ALGORITHM
+        or manifest.block_hash_revision != DOWNLOAD_MANIFEST_BLOCK_HASH_REVISION
+        or manifest.block_size_bytes != DOWNLOAD_MANIFEST_BLOCK_SIZE_BYTES
     )
 
 
@@ -203,8 +210,7 @@ def _preflight_archive_sources(
     manifest: DownloadManifest, preflight: ManifestZipPreflight
 ) -> None:
     """Complete existing mapping/source checks before publishing any headers."""
-    sources = preflight.preflight_manifest_members(manifest)
-    close_manifest_sources(sources)
+    preflight.preflight_archive_manifest_members(manifest)
 
 
 async def _archive_attachment_stream(

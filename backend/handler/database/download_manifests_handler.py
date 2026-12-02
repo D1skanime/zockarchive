@@ -38,6 +38,7 @@ from utils.deterministic_zip64 import (
 from .base_handler import DBBaseHandler
 from .download_manifest_preflight import (
     ManifestFilesystem,
+    preflight_archive_manifest_members,
     preflight_manifest_members,
 )
 
@@ -67,6 +68,9 @@ class DBDownloadManifestsHandler(DBBaseHandler):
         return self._filesystem_handler or filesystem_for_manifest_rom(rom)
 
     preflight_manifest_members = staticmethod(preflight_manifest_members)
+    preflight_archive_manifest_members = staticmethod(
+        preflight_archive_manifest_members
+    )
 
     @begin_session
     def create_manifest(
