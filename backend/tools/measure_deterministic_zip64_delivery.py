@@ -405,7 +405,7 @@ def protocol(
 
     base = "http://127.0.0.1:48156"
     with httpx.Client(base_url=base, timeout=120) as client:
-        token = client.post(
+        token_response = client.post(
             "/api/token",
             data={
                 "grant_type": "password",
@@ -413,20 +413,28 @@ def protocol(
                 "password": password,
                 "scope": "roms.read",
             },
-        ).json()["access_token"]
+        )
+        if not token_response.is_success:
+            raise RuntimeError("protocol-auth")
+        token = token_response.json()["access_token"]
         client.headers["Authorization"] = "Bearer " + token
         manifest = client.post(
             "/api/roms/" + rom_id + "/download-manifests", json={"whole_folder": True}
         )
-        manifest.raise_for_status()
+        if not manifest.is_success:
+            raise RuntimeError("protocol-manifest")
         opaque = manifest.json()["id"]
         url = "/api/download-manifests/" + opaque + "/attachment"
         matrix = {}
         with client.stream("GET", url, headers={"Range": "bytes=0-31"}) as first:
-            first.raise_for_status()
+            if not first.is_success:
+                raise RuntimeError("protocol-initial-range")
             etag = first.headers["etag"]
             next(first.iter_bytes())
-        extraction = download_extract(client, url, root, inventory)
+        try:
+            extraction = download_extract(client, url, root, inventory)
+        except Exception as error:
+            raise RuntimeError("protocol-extraction") from error
         for name, headers, expected in (
             ("full", {}, 200),
             ("range", {"Range": "bytes=4294967296-4294967551"}, 206),
@@ -444,7 +452,7 @@ def protocol(
                     "ttfb_ms": round((time.monotonic() - started) * 1000, 2),
                 }
                 if response.status_code != expected:
-                    raise RuntimeError(name + " response mismatch")
+                    raise RuntimeError("protocol-range-" + name)
                 if response.is_success:
                     next(response.iter_bytes())
         return {
@@ -540,6 +548,8 @@ def main() -> int:
                     break
             else:
                 diagnostic += "-migration"
+        elif stage == "protocol" and str(error).startswith("protocol-"):
+            diagnostic = str(error)
         receipt["failure"] = {"stage": stage, "diagnostic": diagnostic}
         publish()
     finally:
