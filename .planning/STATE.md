@@ -4,8 +4,8 @@ milestone: v1.2
 milestone_name: milestone
 status: executing
 stopped_at: Phase 55 ready for human UAT; post-acceptance lifecycle and streaming regressions remain deferred by policy
-last_updated: "2026-12-01T00:00:00Z"
-last_activity: "2026-12-01 - Quick 261201-vhf rejected a false scope-review finding with the binding streamed-ZIP extension evidence. No product change, test or browser run was warranted."
+last_updated: "2026-12-02T00:00:00Z"
+last_activity: "2026-12-02 - Quick 261202-8st added post-UAT direct regressions for Phase 55 cleanup generations and manifest ZIP streaming without production changes."
 progress:
   total_phases: 53
   completed_phases: 42
@@ -1281,6 +1281,7 @@ Recent decisions affecting current work:
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------ | ------------------------------------------------------------------------------------------------------------------- |
+| 261202-8st | Add post-UAT direct regressions for Phase 55 cleanup generations and manifest ZIP streaming | 2026-12-02 | this commit | [Phase 55 post-UAT regressions](./quick/261202-8st-post-uat-direktregressionen-f-r-phase-55/) |
 | 261201-vhf | Review finding for 89f7d8e32 against the binding streaming ZIP order | 2026-12-01 | this commit | [Review scope evidence](./quick/261201-vhf-review-befund-zu-89f7d8e32-gegen-verbind/) |
 | 261201-uug | Reduce CatalogLifecycleHandler below the 450-line limit | 2026-12-01 | pending commit | [Catalog lifecycle line-limit repair](./quick/261201-uug-quality-gate-cataloglifecyclehandler-unt/) |
 | 261201-uso | Record Job 261201-9250 explicitly in the Phase 55 GSD context | 2026-12-01 | pending commit | [Phase 55 job binding](./quick/261201-uso-quality-gate-auftrag-261201-9250-explizi/) |
