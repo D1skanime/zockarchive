@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
 status: executing
-stopped_at: Completed 56-01-PLAN.md
-last_updated: "2026-12-02T11:08:24.119Z"
-last_activity: "2026-12-02 - Completed 56-01-PLAN.md"
+stopped_at: Completed 56-02-PLAN.md
+last_updated: "2026-12-02T11:17:10.424Z"
+last_activity: "2026-12-01 - Completed quick task 261201-jzj: added post-UAT direct Scan contract tests"
 progress:
-  total_phases: 53
-  completed_phases: 42
-  total_plans: 370
-  completed_plans: 339
-  percent: 81
+  total_phases: 56
+  completed_phases: 45
+  total_plans: 389
+  completed_plans: 354
+  percent: 80
 ---
 
 # Project State
@@ -964,6 +964,7 @@ _Updated after each plan completion_
 | Phase 48 P02 | 26min | 2 tasks | 9 files |
 | Phase 48 P03 | 12min | 2 tasks | 6 files |
 | Phase 56 P01 | 12min | 2 tasks | 3 files |
+| Phase 56 P02 | 3min | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -1255,6 +1256,8 @@ Recent decisions affecting current work:
 - [Phase 48]: Consume the generated server-owned capability without platform inference — Known-size eligibility, visibility, and inventory completeness remain backend authority.
 - [Phase 48]: Keep shared delivery and ordinary downloads separate — Eligible sources reuse the existing manifest queue while unknown or below-threshold sources retain direct download behavior.
 - [Phase 56]: Persist verified CRC32 and deterministic ZIP64 layout evidence at manifest creation — The owner selected persisted-capture; Phase 55 streaming remains the fail-closed fallback.
+- [Phase 56]: ZIP64 v1 always uses sentinel fields and matching extras for stable byte offsets. — One ZIP64 form prevents byte-affecting layout changes between small and large entries.
+- [Phase 56]: Archive sources open only for the requested intersection and validate descriptor identity before and after streaming. — This prevents archive-prefix reads and mixing bytes from changed snapshots.
 
 ### Blockers/Concerns
 
@@ -1449,8 +1452,8 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-Last session: 2026-12-02T11:08:24.099Z
-Stopped at: Completed 56-01-PLAN.md
+Last session: 2026-12-02T11:17:10.403Z
+Stopped at: Completed 56-02-PLAN.md
 Resume file: None
 
 ## Quick Task 261105-mnt
