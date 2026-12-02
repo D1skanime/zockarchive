@@ -133,6 +133,41 @@ mismatch must reject the request before a range body begins. A process restart
 does not extend manifest TTL or authorization; it only permits reconstruction of
 the already persisted representation.
 
+## Preparation and admission operational contract
+
+`persisted-capture` is deliberately a preparation phase, not hidden attachment
+latency. The user-visible click-to-first-byte interval starts with the authorized
+selection action and includes selection, authorization, every complete capture
+pass, layout/index persistence, archive admission and the first response byte.
+An attachment request made after an already completed manifest may separately
+report post-manifest response latency, but that number is not click-to-first-byte.
+
+The corrected implementation must bound preparation by explicit configured
+request/file/byte deadlines or persist a recoverable preparation state with a
+retryable controlled result. It must record preparation duration, index and DB
+growth, block size, limiter capacity and cleanup/retention lifetime. A failure,
+timeout, changed identity or failed persistence invalidates the incomplete
+representation rather than exposing an attachment whose evidence is partial.
+
+Archive admission is also a before-header preparation step. It visits members
+sequentially in persisted ordinal order and sends each mapping open, `fstat` and
+close through a blocking-worker boundary. It may retain validation scalars but
+not an access object per member. The worker closes the active descriptor in
+`finally`; the async caller waits for a started worker to finish cleanup on
+cancellation before releasing its limiter ownership. This defines a bounded FD
+peak independent of member count and avoids NAS I/O on the request event loop.
+It does not claim that current code or a historical receipt has already met
+this contract.
+
+The selected 4 MiB block is a design value, not an unmeasured universal optimum.
+Fresh isolated evidence must justify it against preparation time, NAS-like I/O,
+RAM (`block size * queue depth` plus bounded overhead), descriptor peak and
+range-read amplification. The required report includes full preparation
+click-to-first-byte on the over-4-GiB fixture, separately recorded
+post-manifest attachment latency, a controlled slow-source case where feasible,
+and index retention/cleanup. No result may substitute an old post-manifest GET
+TTFB for these measurements.
+
 ## HTTP and client evidence boundary
 
 Plans after this decision must define one full `200`, one current-representation

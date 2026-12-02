@@ -28,6 +28,13 @@ The following evidence is **NOT RUN** for the current verified-block code:
 - equal-size/reset-mtime mutation, missing/truncated blocks, mutation during
   capture, before block read, and after a verified block is buffered;
 - direct application temporary/cache inspection and proxy behavior.
+- descriptor peak with thousands of selected members during sequential
+  off-loop archive admission, including cancellation while a worker is active;
+- slow-source responsiveness for a concurrent authorized request, complete
+  preparation click-to-first-byte from selection through first response byte,
+  and configured preparation deadline/retry behavior;
+- index retention/cleanup and 21 GiB scalability for the corrected
+  persisted-capture contract.
 
 Historical receipts describe an earlier implementation and are deliberately
 not reproduced here as acceptance evidence. The current harness is prepared to
@@ -41,6 +48,11 @@ hashed, closed, and only then sliced to the async response. A mismatch, short
 read or mapping failure invalidates the representation. This is static-code
 and scoped-lint/compile evidence only, not a replacement for the unavailable
 runtime receipt.
+
+The current synchronous admission and all prior receipts predate CR-01/WR-01
+implementation. They are historical diagnostics only and must not be reported
+as current evidence for bounded descriptor ownership, off-loop preflight,
+preparation waiting time or a fresh verified-block delivery result.
 
 ## Browser UAT remains pending
 

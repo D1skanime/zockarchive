@@ -64,10 +64,32 @@ deletion. It has no independent game-data cache. Storage cost is one digest row
 per `ceil(member_size / block_size)`, plus database row/index overhead. When no
 valid index can be reused, construction adds one authorized complete source scan
 before first attachment byte. That wait is part of click-to-first-byte and must
-be reported separately from attachment-only latency. Preflight closes each
-member descriptor before the next. Delivery uses a bounded worker-to-async queue
-so slow blocking NAS reads/hashing do not block the event loop; cancellation and
-abort release current descriptor, limiter slot and queued buffers.
+be reported separately from attachment-only latency.
+
+The corrected execution contract makes both capture and archive admission
+explicitly bounded. Capture is a complete forward pass per selected regular
+file. It calculates each fixed-size SHA-256 block, member SHA-256 and ZIP CRC32
+from the same bytes, validates identity before and after the pass, then commits
+the layout and index atomically. Reuse is permitted only when the complete
+format/revision, block algorithm and size, member identity, authorization and
+source validation still match. Missing, incomplete or invalidated evidence
+starts a new bounded preparation or fails controlled; it cannot be treated as a
+current index.
+
+Before headers, archive admission must validate the representation and mapping
+revision, then visit members in persisted ordinal order. Each open, `fstat`,
+authorization/structure check and close belongs to an off-loop worker. It keeps
+only scalar results, never a list of descriptors, and releases the current
+descriptor before opening the next member. The caller shields and awaits a
+started worker on cancellation, so neither the descriptor nor its limiter slot
+outlives the worker. Only completed admission may publish ETag, Content-Length,
+Accept-Ranges, 200 or 206. The current synchronous preflight is not evidence of
+this corrected contract and remains a Phase 56 implementation item.
+
+The delivery worker uses a bounded worker-to-async queue so slow blocking NAS
+reads and hashing do not block the event loop. Cancellation and abort release
+the current descriptor, limiter slot and queued buffer. This is a plan contract,
+not a claim that current runtime evidence has measured it.
 
 ## Evidence reset
 

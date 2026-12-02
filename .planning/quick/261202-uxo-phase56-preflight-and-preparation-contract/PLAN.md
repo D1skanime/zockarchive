@@ -2,10 +2,12 @@
 type: quick
 id: 261202-uxo
 slug: phase56-preflight-and-preparation-contract
-status: planned
+status: completed
 scope: phase-56-cr-01-wr-01-planning-correction
-product_code_changes: forbidden
+product_code_changes: true
 files_modified:
+  - backend/handler/download_manifest_delivery.py
+  - docs/BACKEND_ARCHITECTURE.md
   - .planning/phases/56-za-fortsetzbare-zip-downloads-ohne-vollarchiv-cache/56-08-PLAN.md
   - .planning/phases/56-za-fortsetzbare-zip-downloads-ohne-vollarchiv-cache/56-CONTINUATION-DECISION.md
   - .planning/phases/56-za-fortsetzbare-zip-downloads-ohne-vollarchiv-cache/56-FEASIBILITY.md

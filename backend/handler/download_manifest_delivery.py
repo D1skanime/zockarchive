@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import asyncio
 from collections.abc import AsyncIterator, Callable, Iterator
+from contextlib import suppress
 from typing import Literal, Protocol
 from urllib.parse import quote
 
@@ -87,7 +89,7 @@ async def manifest_attachment_response(
         )
     try:
         layout, members = _persisted_archive_layout(manifest)
-        _preflight_archive_sources(manifest, preflight)
+        await _preflight_archive_sources(manifest, preflight)
     except (MappedReadError, OSError, StorageResolutionError, ValueError):
         _precondition_failed()
 
@@ -206,11 +208,24 @@ def _persisted_archive_layout(
     return layout, members
 
 
-def _preflight_archive_sources(
+async def _preflight_archive_sources(
     manifest: DownloadManifest, preflight: ManifestZipPreflight
 ) -> None:
-    """Complete existing mapping/source checks before publishing any headers."""
-    preflight.preflight_archive_manifest_members(manifest)
+    """Await sequential blocking admission before publishing attachment headers.
+
+    The synchronous preflight owns each mapped descriptor only until the member
+    check completes. Shielding its worker means cancellation waits for that
+    ownership to finish, so an aborted request cannot outlive an open descriptor.
+    """
+    worker = asyncio.create_task(
+        asyncio.to_thread(preflight.preflight_archive_manifest_members, manifest)
+    )
+    try:
+        await asyncio.shield(worker)
+    except asyncio.CancelledError:
+        with suppress(Exception):
+            await worker
+        raise
 
 
 async def _archive_attachment_stream(

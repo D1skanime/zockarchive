@@ -47,6 +47,11 @@ cache inspection. `56-PRE-UAT-EVIDENCE.md` is the authority for this explicit
 - Isolated current-code measurement for block-buffer integrity, offsets beyond
   4 GiB, ZIP boundaries, expiry/revocation, service restart, errors, cancellation,
   concurrent streams, disk/RSS/FD/index metrics and cache inspection.
+- Current-code measurement for thousands of archive members, descriptor peak,
+  cancellation ownership during off-loop admission, a slow-source concurrent
+  request, full preparation click-to-first-byte and configured bounded
+  preparation/retry behavior. These are required for CR-01 and WR-01 and are
+  **NOT RUN** until a redacted isolated receipt records them.
 - Human Firefox, Chromium and handheld UAT, kept separate from HTTP protocol
   evidence. Standard ZIP extraction stays manual; folder output is limited to
   the existing supported enhanced downloader.
