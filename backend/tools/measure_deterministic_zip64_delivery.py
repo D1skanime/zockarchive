@@ -346,14 +346,16 @@ def trace_bootstrap(root: Path) -> tuple[Path, Path]:
     (trace_dir / "sitecustomize.py").write_text(
         "import json, os\n"
         "from pathlib import Path\n"
-        "from handler.filesystem.download_manifest_transfer import ArchiveManifestTransferLease\n"
+        "from handler import download_manifest_delivery as delivery\n"
         "marker=Path(os.environ['ZA_D11_TRACE_MARKER']); output=Path(os.environ['ZA_D11_TRACE_FILE'])\n"
-        "old_iter=ArchiveManifestTransferLease.iter_chunks\n"
-        "def traced(self, start, length):\n"
-        " if marker.exists():\n"
-        "  with output.open('a', encoding='utf-8') as stream: stream.write(json.dumps({'lease_start':start,'lease_length':length,'start':start,'length':length})+'\\n')\n"
-        " yield from old_iter(self,start,length)\n"
-        "ArchiveManifestTransferLease.iter_chunks=traced\n",
+        "old_iter=delivery.iter_archive_interval_segments\n"
+        "def traced(layout, start, end):\n"
+        " for segment in old_iter(layout, start, end):\n"
+        "  if marker.exists() and not isinstance(segment, bytes):\n"
+        "   _, offset, length=segment\n"
+        "   with output.open('a', encoding='utf-8') as stream: stream.write(json.dumps({'lease_start':offset,'lease_length':length,'start':offset,'length':length})+'\\n')\n"
+        "  yield segment\n"
+        "delivery.iter_archive_interval_segments=traced\n",
         encoding="utf-8",
     )
     return marker, trace_path
