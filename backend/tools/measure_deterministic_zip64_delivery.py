@@ -439,20 +439,26 @@ from models.storage import PlatformStorageMapping, StorageRoot
 from models.user import Role, User
 print("seed-imports-ready", flush=True)
 inventory=json.loads({payload!r})
+print("seed-inventory-ready", flush=True)
 engine=create_engine(URL.create("mariadb+mariadbconnector", username=os.environ["DB_USER"], password=os.environ["DB_PASSWD"], host=os.environ["DB_HOST"], port=int(os.environ["DB_PORT"]), database=os.environ["DB_NAME"]))
 print("seed-engine-ready", flush=True)
 with Session(engine) as session, session.begin():
  print("seed-transaction-ready", flush=True)
  user=User(username="phase56",email="phase56@example.invalid",hashed_password=CryptContext(schemes=["bcrypt"]).hash({password!r}),role=Role.ADMIN)
+ print("seed-user-ready", flush=True)
  platform=Platform(name="Synthetic PS3",slug="synthetic-ps3",fs_slug="PS3")
+ print("seed-platform-ready", flush=True)
  root=StorageRoot(name="Phase56",container_path={str(source.parent.parent)!r},mode="external_read_only")
+ print("seed-root-ready", flush=True)
  session.add_all([user,platform,root]); session.flush()
  print("seed-principals-ready", flush=True)
  session.add(PlatformStorageMapping(platform_id=platform.id,storage_root_id=root.id,relative_path="PS3",active=True))
+ print("seed-mapping-ready", flush=True)
  rom=Rom(platform_id=platform.id,fs_name="SyntheticPS3",fs_name_no_tags="SyntheticPS3",fs_name_no_ext="SyntheticPS3",fs_extension="",fs_path="PS3",fs_size_bytes=sum(row["size_bytes"] for row in inventory),incarnation_token=secrets.token_hex(16),name="Synthetic PS3")
  session.add(rom); session.flush()
  print("seed-rom-ready", flush=True)
  component=RomComponent(rom_id=rom.id,relative_path="folder-download",kind=RomComponentKind.FOLDER,manifest_members=[RomComponentManifestMember(relative_path=row["relative_path"],size_bytes=row["size_bytes"],sha256=row["sha256"],missing_from_fs=False) for row in inventory])
+ print("seed-component-built", flush=True)
  session.add(component)
  session.flush(); print("seed-component-ready", flush=True); print(rom.id)
 engine.dispose()
@@ -823,6 +829,7 @@ def main() -> int:
     parser.add_argument("--root", required=True)
     parser.add_argument("--receipt")
     parser.add_argument("--keep-on-failure", action="store_true")
+    parser.add_argument("--stop-after-provisioning", action="store_true")
     args = parser.parse_args()
     root = safe_root(args.root)
     receipt_path = safe_root(args.receipt) if args.receipt else None
@@ -879,26 +886,30 @@ def main() -> int:
         rom_id = provision_rom(source, inventory, password, env)
         if not rom_id.isdigit():
             raise RuntimeError("isolated ROM provisioning failed")
-        process = start_api(root, env, trace_marker, trace_path, factory_marker)
-        if (
-            json.loads(factory_marker.read_text(encoding="utf-8"))["transfer_limit"]
-            != 4
-        ):
-            raise RuntimeError("isolated transfer limit was not applied")
-        stage = "protocol"
-        receipt["protocol"] = protocol(
-            root,
-            inventory,
-            password,
-            rom_id,
-            env,
-            source,
-            fixture_storage,
-            process.pid,
-            trace_marker,
-            trace_path,
-            cache_roots,
-        )
+        receipt["provisioning"] = "pass"
+        if args.stop_after_provisioning:
+            receipt["measurement"] = "stopped-after-provisioning"
+        else:
+            process = start_api(root, env, trace_marker, trace_path, factory_marker)
+            if (
+                json.loads(factory_marker.read_text(encoding="utf-8"))["transfer_limit"]
+                != 4
+            ):
+                raise RuntimeError("isolated transfer limit was not applied")
+            stage = "protocol"
+            receipt["protocol"] = protocol(
+                root,
+                inventory,
+                password,
+                rom_id,
+                env,
+                source,
+                fixture_storage,
+                process.pid,
+                trace_marker,
+                trace_path,
+                cache_roots,
+            )
         receipt["cleanup"] = "pending"
     except Exception as error:
         diagnostic = "failed"

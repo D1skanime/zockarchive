@@ -1299,6 +1299,7 @@ Recent decisions affecting current work:
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------ | ------------------------------------------------------------------------------------------------------------------- |
+| 261202-w19 | Diagnose Phase 56 harness unknown provisioning abort | 2026-12-02 | this commit | [Phase 56 provisioning diagnosis](./quick/261202-w19-phase-56-harness-provisioning-unbekannte/) |
 | 261202-vy0 | Repair Phase 56 harness fs_platform_handler initialization import | 2026-12-02 | this commit | [Phase 56 harness initialization import repair](./quick/261202-vy0-phase-56-harness-initialisierungsimport-/) |
 | 261202-vqs | Classify and repair the Phase 56 harness provisioning failure | 2026-12-02 | this commit | [Phase 56 harness provisioning repair](./quick/261202-vqs-phase-56-harness-provisioningfehler-klas/) |
 | 261202-vb7 | Correct Phase 56 synchronous preparation contract and evidence | 2026-12-02 | this commit | [Phase 56 preparation contract and evidence correction](./quick/261202-vb7-phase-56-verification-follow-up-make-blo/) |
