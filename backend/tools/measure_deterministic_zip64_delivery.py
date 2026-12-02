@@ -341,6 +341,7 @@ def trace_bootstrap(root: Path) -> tuple[Path, Path]:
     trace_dir = root / "trace"
     trace_dir.mkdir()
     marker = trace_dir / "enabled"
+    marker.touch()
     trace_path = trace_dir / "source-reads.jsonl"
     trace_path.touch()
     (trace_dir / "sitecustomize.py").write_text(
