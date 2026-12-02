@@ -5,6 +5,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import secrets
 import shutil
 import signal
@@ -82,6 +83,13 @@ def digest_tree(root: Path) -> list[dict[str, int | str]]:
             }
         )
     return inventory
+
+
+def receipt_detail(value: Exception, root: Path) -> str:
+    detail = str(value).replace(str(root), "[root]")
+    detail = re.sub(r"/[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*", "[path]", detail)
+    detail = re.sub(r"\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b", "[id]", detail)
+    return detail[:120] or "no-detail"
 
 
 def write_fixture(root: Path) -> tuple[Path, list[dict[str, int | str]]]:
@@ -447,7 +455,12 @@ def protocol(
                 ("attachment-status-", "extracted-inventory-mismatch")
             ):
                 raise RuntimeError("protocol-extraction-" + detail) from error
-            raise RuntimeError("protocol-extraction") from error
+            raise RuntimeError(
+                "protocol-extraction-"
+                + type(error).__name__.lower()
+                + "-"
+                + receipt_detail(error, root)
+            ) from error
         for name, headers, expected in (
             ("full", {}, 200),
             ("range", {"Range": "bytes=4294967296-4294967551"}, 206),
