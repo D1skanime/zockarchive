@@ -175,6 +175,12 @@ class ArchiveManifestTransferLease:
                         "manifest archive source changed"
                     ) from item
                 yield cast(bytes, item)
+        except (asyncio.CancelledError, GeneratorExit):
+            # A client may stop a partial response before its requested interval
+            # is exhausted. The persisted block evidence still denotes the same
+            # representation, so cancellation must only close this lease, not
+            # revoke the ETag needed for a later If-Range resume.
+            raise
         except BaseException:
             self._invalidate_representation()
             raise

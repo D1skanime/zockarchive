@@ -16,6 +16,7 @@ import uuid
 import zipfile
 from contextlib import suppress
 from pathlib import Path
+from typing import TypedDict, cast
 
 from deterministic_zip64_d11_observations import observe
 
@@ -23,6 +24,27 @@ CHUNK = 16 * 1024 * 1024
 SPARSE_MARKER_BLOCK = 4 * 1024 * 1024
 LARGE_SIZE = 4 * 1024 * 1024 * 1024 + 5 * CHUNK
 REPO = Path(__file__).resolve().parents[2]
+
+
+class IfRangeInitialReceipt(TypedDict):
+    status: int
+    accept_ranges_bytes: bool
+    etag_present: bool
+    content_range_present: bool
+    requested_bytes_received: bool
+
+
+class IfRangeMatchReceipt(TypedDict):
+    sent: bool
+    status: int | None
+    content_range_present: bool
+    etag_matches_initial: bool
+    requested_bytes_received: bool
+
+
+class IfRangeDiagnosticReceipt(TypedDict):
+    initial: IfRangeInitialReceipt
+    match: IfRangeMatchReceipt
 
 
 def command(
@@ -707,6 +729,7 @@ def protocol(
     trace_marker: Path,
     trace_path: Path,
     cache_roots: dict[str, Path],
+    if_range_diagnostic_only: bool = False,
 ) -> dict[str, object]:
     import httpx
 
@@ -740,6 +763,8 @@ def protocol(
             raise RuntimeError("protocol-manifest-" + str(manifest.status_code))
         opaque = manifest.json()["id"]
         url = "/api/download-manifests/" + opaque + "/attachment"
+        if if_range_diagnostic_only:
+            return cast(dict[str, object], _if_range_diagnostic(client, url))
         matrix = {}
         cache_before = cache_inventory(cache_roots)
         with client.stream("GET", url, headers={"Range": "bytes=0-31"}) as first:
@@ -844,6 +869,41 @@ def protocol(
         }
 
 
+def _if_range_diagnostic(client, url: str) -> IfRangeDiagnosticReceipt:
+    """Compare a matching validator without recording an opaque ETag or ZIP."""
+    with client.stream("GET", url, headers={"Range": "bytes=0-31"}) as initial:
+        etag = initial.headers.get("etag")
+        initial_record: IfRangeInitialReceipt = {
+            "status": initial.status_code,
+            "accept_ranges_bytes": initial.headers.get("accept-ranges") == "bytes",
+            "etag_present": etag is not None,
+            "content_range_present": "content-range" in initial.headers,
+            "requested_bytes_received": len(b"".join(initial.iter_bytes())) == 32,
+        }
+    if etag is None:
+        return {
+            "initial": initial_record,
+            "match": {
+                "sent": False,
+                "status": None,
+                "content_range_present": False,
+                "etag_matches_initial": False,
+                "requested_bytes_received": False,
+            },
+        }
+    with client.stream(
+        "GET", url, headers={"Range": "bytes=0-31", "If-Range": etag}
+    ) as matching:
+        match_record: IfRangeMatchReceipt = {
+            "sent": True,
+            "status": matching.status_code,
+            "content_range_present": "content-range" in matching.headers,
+            "etag_matches_initial": matching.headers.get("etag") == etag,
+            "requested_bytes_received": len(b"".join(matching.iter_bytes())) == 32,
+        }
+    return {"initial": initial_record, "match": match_record}
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", required=True)
@@ -851,6 +911,7 @@ def main() -> int:
     parser.add_argument("--keep-on-failure", action="store_true")
     parser.add_argument("--stop-after-provisioning", action="store_true")
     parser.add_argument("--stop-after-api-start", action="store_true")
+    parser.add_argument("--stop-after-if-range-diagnostic", action="store_true")
     args = parser.parse_args()
     root = safe_root(args.root)
     receipt_path = safe_root(args.receipt) if args.receipt else None
@@ -925,6 +986,33 @@ def main() -> int:
             receipt["transfer_limit"] = "pass"
             if args.stop_after_api_start:
                 receipt["measurement"] = "stopped-after-api-start"
+            elif args.stop_after_if_range_diagnostic:
+                stage = "if-range-diagnostic"
+                if_range_receipt = cast(
+                    IfRangeDiagnosticReceipt,
+                    protocol(
+                        root,
+                        inventory,
+                        password,
+                        rom_id,
+                        env,
+                        source,
+                        fixture_storage,
+                        process.pid,
+                        trace_marker,
+                        trace_path,
+                        cache_roots,
+                        if_range_diagnostic_only=True,
+                    ),
+                )
+                receipt["if_range_diagnostic"] = if_range_receipt
+                if (
+                    if_range_receipt["initial"]["status"] != 206
+                    or if_range_receipt["match"]["status"] != 206
+                    or not if_range_receipt["match"]["etag_matches_initial"]
+                ):
+                    raise RuntimeError("if-range-diagnostic-match")
+                receipt["measurement"] = "stopped-after-if-range-diagnostic"
             else:
                 stage = "protocol"
                 receipt["protocol"] = protocol(
@@ -962,7 +1050,7 @@ def main() -> int:
                     break
             else:
                 diagnostic += "-migration"
-        elif stage == "protocol":
+        elif stage in {"protocol", "if-range-diagnostic"}:
             diagnostic = (
                 type(error).__name__.lower() + "-" + receipt_detail(error, root)
             )
