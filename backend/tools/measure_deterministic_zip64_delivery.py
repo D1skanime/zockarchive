@@ -47,7 +47,7 @@ def safe_root(value: str) -> Path:
     return root
 
 
-def nonzero_file(path: Path, size: int, salt: int = 0) -> dict[str, int | str]:
+def nonzero_file(path: Path, size: int, salt: int = 0) -> None:
     block = bytes(((index + salt) % 255) + 1 for index in range(CHUNK))
     digest = hashlib.sha256()
     with path.open("wb") as output:
@@ -61,7 +61,6 @@ def nonzero_file(path: Path, size: int, salt: int = 0) -> dict[str, int | str]:
             if b"\0" in data:
                 raise RuntimeError("synthetic source contains a zero byte")
             digest.update(data)
-    return {"size_bytes": size, "sha256": digest.hexdigest()}
 
 
 def digest_tree(root: Path) -> list[dict[str, int | str]]:
@@ -99,7 +98,7 @@ def write_fixture(root: Path) -> tuple[Path, list[dict[str, int | str]]]:
     return source, digest_tree(source)
 
 
-def compose_file(root: Path, project: str, nonce: str) -> None:
+def compose_file(root: Path, nonce: str) -> None:
     path = root / "compose.yaml"
     path.write_text(
         "services:\n"
@@ -332,7 +331,7 @@ def download_extract(
 
 
 def protocol(
-    root: Path, inventory: list[dict[str, int | str]], password: str
+    root: Path, inventory: list[dict[str, int | str]], password: str, rom_id: str
 ) -> dict[str, object]:
     import httpx
 
@@ -349,7 +348,7 @@ def protocol(
         ).json()["access_token"]
         client.headers["Authorization"] = "Bearer " + token
         manifest = client.post(
-            "/api/roms/1/download-manifests", json={"whole_folder": True}
+            "/api/roms/" + rom_id + "/download-manifests", json={"whole_folder": True}
         )
         manifest.raise_for_status()
         opaque = manifest.json()["id"]
@@ -391,9 +390,13 @@ def protocol(
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", required=True)
+    parser.add_argument("--receipt")
     parser.add_argument("--keep-on-failure", action="store_true")
     args = parser.parse_args()
     root = safe_root(args.root)
+    receipt_path = safe_root(args.receipt) if args.receipt else None
+    if receipt_path == root:
+        raise ValueError("--receipt must differ from --root")
     nonce = uuid.uuid4().hex[:12]
     project = "za-p56-" + nonce
     docker_env = {
@@ -411,30 +414,35 @@ def main() -> int:
     }
     process = None
     cleanup_failed = False
-    receipt: dict[str, object] = {
-        "project": project,
-        "manual_only": True,
-        "browser_uat": "not-run",
-    }
+    stage = "fixture"
+    receipt: dict[str, object] = {"manual_only": True, "browser_uat": "not-run"}
+
+    def publish() -> None:
+        encoded = json.dumps(receipt, sort_keys=True)
+        if receipt_path is not None:
+            receipt_path.write_text(encoded + "\n")
+        print(encoded, flush=True)
+
     try:
         root.mkdir(mode=0o700)
         source, inventory = write_fixture(root)
         receipt["fixture"] = {
-            "topology": "PS3_GAME/USRDIR, PS3_DISC.SFB, nested non-zero files",
-            "large_member": next(
-                row
-                for row in inventory
-                if isinstance(row["size_bytes"], int)
-                and row["size_bytes"] > 4 * 1024 * 1024 * 1024
-            ),
+            "large_member_bytes": LARGE_SIZE,
+            "member_count": len(inventory),
+            "nonzero_verified": True,
         }
-        compose_file(root, project, nonce)
+        publish()
+        stage = "services"
+        compose_file(root, nonce)
         wait_services(root, project, nonce, docker_env)
         mariadb_port = port(root, project, "mariadb", 3306, docker_env)
         postgres_port = port(root, project, "postgres", 5432, docker_env)
         redis_port = port(root, project, "redis", 6379, docker_env)
         env = app_env(root, nonce, mariadb_port, redis_port)
+        stage = "migrations"
         receipt["migrations"] = migrations(env, postgres_port, nonce)
+        publish()
+        stage = "provisioning"
         password = secrets.token_urlsafe(32)
         rom_id = (
             command(
@@ -448,13 +456,22 @@ def main() -> int:
         if not rom_id.isdigit():
             raise RuntimeError("isolated ROM provisioning failed")
         process = start_api(env)
-        receipt["protocol"] = protocol(root, inventory, password)
+        stage = "protocol"
+        receipt["protocol"] = protocol(root, inventory, password, rom_id)
         receipt["server_cache"] = (
             "no archive output path is configured; client extraction intentionally not retained"
         )
         receipt["cleanup"] = "pending"
     except Exception as error:
-        receipt["error"] = type(error).__name__ + ": " + str(error)
+        diagnostic = "failed"
+        if stage == "migrations":
+            diagnostic = (
+                "postgresql-failed"
+                if str(error).startswith("postgresql ")
+                else "mariadb-failed"
+            )
+        receipt["failure"] = {"stage": stage, "diagnostic": diagnostic}
+        publish()
     finally:
         if process is not None:
             process.send_signal(signal.SIGTERM)
@@ -492,8 +509,8 @@ def main() -> int:
             (keep / ("phase-56-" + nonce + ".txt")).write_text(
                 str(root) + "\n" + str(reason) + "\n"
             )
-    print(json.dumps(receipt, sort_keys=True))
-    return 1 if "error" in receipt or cleanup_failed else 0
+    publish()
+    return 1 if "failure" in receipt or cleanup_failed else 0
 
 
 if __name__ == "__main__":
