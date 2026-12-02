@@ -75,6 +75,13 @@ class DownloadManifest(BaseModel):
     archive_generation_binding: Mapped[str | None] = mapped_column(
         String(length=64), nullable=True
     )
+    block_hash_algorithm: Mapped[str | None] = mapped_column(
+        String(length=32), nullable=True
+    )
+    block_hash_revision: Mapped[str | None] = mapped_column(
+        String(length=64), nullable=True
+    )
+    block_size_bytes: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
 
     user: Mapped[User] = relationship(lazy="joined")
     rom: Mapped[Rom] = relationship(lazy="joined")
@@ -207,6 +214,12 @@ class DownloadManifestMember(BaseModel):
         uselist=False,
         foreign_keys="DownloadManifestArchiveEntry.download_manifest_member_id",
     )
+    block_digests: Mapped[list[DownloadManifestBlockDigest]] = relationship(
+        back_populates="member",
+        cascade="all, delete-orphan",
+        lazy="selectin",
+        order_by="DownloadManifestBlockDigest.ordinal",
+    )
 
     @validates("sha256")
     def validate_sha256(self, _key: str, value: str) -> str:
@@ -298,6 +311,56 @@ class DownloadManifestArchiveEntry(BaseModel):
         back_populates="archive_entry",
         foreign_keys=[download_manifest_member_id],
     )
+
+
+class DownloadManifestBlockDigest(BaseModel):
+    """One ordered SHA-256 block from a manifest member capture pass."""
+
+    __tablename__ = "download_manifest_block_digests"
+    __table_args__ = (
+        UniqueConstraint(
+            "download_manifest_member_id",
+            "ordinal",
+            name="uq_download_manifest_block_digests_member_ordinal",
+        ),
+        CheckConstraint(
+            "ordinal >= 0", name="ck_download_manifest_block_digests_ordinal"
+        ),
+        CheckConstraint(
+            "byte_length > 0", name="ck_download_manifest_block_digests_length"
+        ),
+        CheckConstraint(
+            "length(sha256) = 64 AND sha256 = lower(sha256)",
+            name="ck_download_manifest_block_digests_sha256",
+        ),
+        Index(
+            "ix_download_manifest_block_digests_member_ordinal",
+            "download_manifest_member_id",
+            "ordinal",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    download_manifest_member_id: Mapped[int] = mapped_column(
+        ForeignKey("download_manifest_members.id", ondelete="CASCADE"), nullable=False
+    )
+    ordinal: Mapped[int] = mapped_column(Integer, nullable=False)
+    byte_length: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    sha256: Mapped[str] = mapped_column(String(length=64), nullable=False)
+
+    member: Mapped[DownloadManifestMember] = relationship(
+        back_populates="block_digests"
+    )
+
+    @validates("sha256")
+    def validate_sha256(self, _key: str, value: str) -> str:
+        if len(value) != 64 or any(
+            character not in "0123456789abcdef" for character in value
+        ):
+            raise ValueError(
+                "sha256 must be a lowercase 64-character hexadecimal digest"
+            )
+        return value
 
 
 @event.listens_for(DownloadManifestMember, "before_insert")

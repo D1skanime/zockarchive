@@ -21,6 +21,20 @@ from utils.rate_limiter import ConcurrencyLimiter
 
 from .download_manifest_paths import download_manifest_destination
 
+DOWNLOAD_MANIFEST_BLOCK_HASH_ALGORITHM = "sha256"
+DOWNLOAD_MANIFEST_BLOCK_HASH_REVISION = "za-block-sha256-v1"
+# Four MiB bounds one delivery buffer while avoiding one NAS read per tiny range.
+DOWNLOAD_MANIFEST_BLOCK_SIZE_BYTES = 4 * 1024 * 1024
+
+
+@dataclass(frozen=True)
+class DownloadManifestBlockEvidence:
+    """One contiguous block observed during the authoritative capture pass."""
+
+    ordinal: int
+    byte_length: int
+    sha256: str
+
 
 @dataclass(frozen=True)
 class DownloadManifestMemberEvidence:
@@ -34,6 +48,7 @@ class DownloadManifestMemberEvidence:
     device: int | None
     inode: int | None
     crc32: int
+    block_digests: tuple[DownloadManifestBlockEvidence, ...]
     immutable_generation: str | None = None
 
 
@@ -215,9 +230,31 @@ def capture_download_manifest_member(
                 raise ValueError("PC component manifest source is unavailable")
             sha256_digest = hashlib.sha256()
             crc32 = 0
+            block_digests: list[DownloadManifestBlockEvidence] = []
+            block_buffer = bytearray()
             while chunk := os.read(source.fileno(), 1024 * 1024):
                 sha256_digest.update(chunk)
                 crc32 = binascii.crc32(chunk, crc32)
+                block_buffer.extend(chunk)
+                while len(block_buffer) >= DOWNLOAD_MANIFEST_BLOCK_SIZE_BYTES:
+                    block = bytes(block_buffer[:DOWNLOAD_MANIFEST_BLOCK_SIZE_BYTES])
+                    del block_buffer[:DOWNLOAD_MANIFEST_BLOCK_SIZE_BYTES]
+                    block_digests.append(
+                        DownloadManifestBlockEvidence(
+                            ordinal=len(block_digests),
+                            byte_length=len(block),
+                            sha256=hashlib.sha256(block).hexdigest(),
+                        )
+                    )
+            if block_buffer:
+                block = bytes(block_buffer)
+                block_digests.append(
+                    DownloadManifestBlockEvidence(
+                        ordinal=len(block_digests),
+                        byte_length=len(block),
+                        sha256=hashlib.sha256(block).hexdigest(),
+                    )
+                )
             sha256 = sha256_digest.hexdigest()
             after = os.fstat(source.fileno())
     except ValueError:
@@ -241,6 +278,7 @@ def capture_download_manifest_member(
         device=before.st_dev if hasattr(before, "st_dev") else None,
         inode=before.st_ino if hasattr(before, "st_ino") else None,
         crc32=crc32,
+        block_digests=tuple(block_digests),
         immutable_generation=immutable_generation_for_member(rom, member),
     )
 
