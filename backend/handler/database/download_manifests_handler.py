@@ -13,12 +13,19 @@ from handler.download_manifest_mapping import filesystem_for_manifest_rom
 from models.download_archive_set import DownloadArchiveSet, DownloadArchiveSetMember
 from models.download_manifest import (
     DownloadManifest,
+    DownloadManifestArchiveEntry,
     DownloadManifestComponent,
     DownloadManifestMember,
     DownloadManifestStatus,
 )
 from models.rom import Rom, RomComponent, RomComponentKind, RomComponentManifestMember
 from utils.datetime import to_utc
+from utils.deterministic_zip64 import (
+    ARCHIVE_FORMAT_REVISION,
+    DeterministicZipEntry,
+    DeterministicZipLayout,
+    archive_etag,
+)
 
 from .base_handler import DBBaseHandler
 from .download_manifest_preflight import ManifestFilesystem, preflight_manifest_members
@@ -290,6 +297,7 @@ class DBDownloadManifestsHandler(DBBaseHandler):
             for component in components
         }
         manifest.components = list(selected_components.values())
+        captured_members = []
         for component in components:
             selected_members = (
                 members_by_component[component.id]
@@ -326,7 +334,64 @@ class DBDownloadManifestsHandler(DBBaseHandler):
                 pending_member.mtime_ns = evidence.mtime_ns
                 pending_member.device = evidence.device
                 pending_member.inode = evidence.inode
+                if (
+                    filesystem.light_revalidate_download_manifest_member(
+                        rom, member, pending_member
+                    )
+                    != "UNCHANGED_BY_LIGHT_CHECK"
+                ):
+                    raise ValueError("manifest source changed")
+                captured_members.append((pending_member, evidence))
         session.add(manifest)
+        session.flush()
+        layout = DeterministicZipLayout.from_entries(
+            ARCHIVE_FORMAT_REVISION,
+            [
+                DeterministicZipEntry(
+                    ordinal=ordinal,
+                    destination=pending_member.destination,
+                    size_bytes=pending_member.size_bytes,
+                    crc32=evidence.crc32,
+                )
+                for ordinal, (pending_member, evidence) in enumerate(captured_members)
+            ],
+        )
+        manifest.archive_format_revision = layout.revision
+        manifest.archive_member_count = len(layout.entries)
+        manifest.archive_total_size_bytes = layout.content_length
+        manifest.archive_etag = archive_etag(layout)
+        for (pending_member, evidence), entry_layout in zip(
+            captured_members, layout.entries, strict=True
+        ):
+            if (
+                pending_member.id is None
+                or pending_member.download_manifest_component_id is None
+            ):
+                raise ValueError("manifest archive evidence is unavailable")
+            session.add(
+                DownloadManifestArchiveEntry(
+                    manifest_id=manifest.id,
+                    download_manifest_component_id=(
+                        pending_member.download_manifest_component_id
+                    ),
+                    download_manifest_member_id=pending_member.id,
+                    ordinal=entry_layout.entry.ordinal,
+                    crc32=evidence.crc32,
+                    local_header_offset=entry_layout.local_header_offset,
+                    data_offset=entry_layout.data_offset,
+                    data_length=entry_layout.data_length,
+                    central_directory_offset=entry_layout.central_directory_offset,
+                    central_directory_length=len(entry_layout.central_record),
+                )
+            )
+        for pending_member, _evidence in captured_members:
+            if (
+                filesystem.light_revalidate_download_manifest_member(
+                    rom, pending_member.manifest_member, pending_member
+                )
+                != "UNCHANGED_BY_LIGHT_CHECK"
+            ):
+                raise ValueError("manifest source changed")
         session.flush()
         return manifest
 
@@ -347,6 +412,7 @@ class DBDownloadManifestsHandler(DBBaseHandler):
                 selectinload(DownloadManifest.components)
                 .selectinload(DownloadManifestComponent.members)
                 .joinedload(DownloadManifestMember.manifest_member),
+                selectinload(DownloadManifest.archive_entries),
             )
             .where(
                 DownloadManifest.id == manifest_id,

@@ -4,7 +4,12 @@ import os
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Protocol
 
-from models.download_manifest import DownloadManifest, DownloadManifestMember
+from models.download_manifest import (
+    DownloadManifest,
+    DownloadManifestMember,
+    DownloadManifestStatus,
+)
+from utils.deterministic_zip64 import ARCHIVE_FORMAT_REVISION
 
 if TYPE_CHECKING:
     from handler.filesystem.roms_handler import (
@@ -39,6 +44,7 @@ def preflight_manifest_members(
     mapping = None
     sources: list[AuthorizedZipSource] = []
     try:
+        _validate_archive_contract(manifest)
         mapping = _mapping_for_manifest(manifest)
         context = MappingReadContext(mapping.id, mapping.version)
         context.validate()
@@ -54,6 +60,47 @@ def preflight_manifest_members(
             source.access.close()
         raise
     return sources
+
+
+def _validate_archive_contract(manifest: DownloadManifest) -> None:
+    """Reject incomplete persisted ZIP evidence before source descriptors open."""
+    representation = (
+        manifest.archive_format_revision,
+        manifest.archive_etag,
+        manifest.archive_member_count,
+        manifest.archive_total_size_bytes,
+    )
+    if all(value is None for value in representation):
+        return
+    if (
+        manifest.status is not DownloadManifestStatus.VALID
+        or manifest.archive_format_revision != ARCHIVE_FORMAT_REVISION
+        or not manifest.archive_etag
+        or manifest.archive_member_count is None
+        or manifest.archive_total_size_bytes is None
+    ):
+        raise ValueError("manifest archive representation is unavailable")
+    entries = manifest.archive_entries
+    members = [
+        member for component in manifest.components for member in component.members
+    ]
+    if (
+        len(entries) != manifest.archive_member_count
+        or len(entries) != len(members)
+        or [entry.ordinal for entry in entries] != list(range(len(entries)))
+        or {entry.download_manifest_member_id for entry in entries}
+        != {member.id for member in members}
+    ):
+        raise ValueError("manifest archive representation is unavailable")
+    if any(
+        entry.data_length < 0
+        or entry.local_header_offset < 0
+        or entry.data_offset < entry.local_header_offset
+        or entry.central_directory_offset < entry.data_offset + entry.data_length
+        or entry.central_directory_length < 0
+        for entry in entries
+    ):
+        raise ValueError("manifest archive representation is unavailable")
 
 
 def _mapping_for_manifest(manifest: DownloadManifest):

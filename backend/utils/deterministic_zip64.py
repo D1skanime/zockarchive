@@ -7,6 +7,7 @@ small source interval that intersects a requested archive interval.
 
 from __future__ import annotations
 
+import hashlib
 import struct
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
@@ -181,6 +182,30 @@ def iter_archive_interval(
 
     tail_offset = layout.content_length - len(layout.tail)
     yield from _fixed_intersection(layout.tail, tail_offset, start, end)
+
+
+def archive_etag(layout: DeterministicZipLayout) -> str:
+    """Hash the persisted facts that define one deterministic archive stream."""
+    digest = hashlib.sha256()
+    digest.update(layout.revision.encode())
+    digest.update(b"\0")
+    digest.update(str(layout.content_length).encode())
+    for entry in layout.entries:
+        digest.update(b"\0")
+        digest.update(entry.entry.ordinal.to_bytes(8, "big"))
+        digest.update(entry.entry.destination.encode("utf-8"))
+        digest.update(b"\0")
+        for value in (
+            entry.entry.size_bytes,
+            entry.entry.crc32,
+            entry.local_header_offset,
+            entry.data_offset,
+            entry.central_directory_offset,
+            len(entry.local_record),
+            len(entry.central_record),
+        ):
+            digest.update(value.to_bytes(16, "big"))
+    return digest.hexdigest()
 
 
 def _bounded_source_chunks(

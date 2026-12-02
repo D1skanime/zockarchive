@@ -6,6 +6,7 @@ filesystem handler facade.
 """
 
 import asyncio
+import binascii
 import hashlib
 import os
 import stat
@@ -32,6 +33,7 @@ class DownloadManifestMemberEvidence:
     mtime_ns: int
     device: int | None
     inode: int | None
+    crc32: int
 
 
 class DownloadManifestTransferState(StrEnum):
@@ -205,7 +207,12 @@ def capture_download_manifest_member(
             before = os.fstat(source.fileno())
             if not stat.S_ISREG(before.st_mode):
                 raise ValueError("PC component manifest source is unavailable")
-            sha256 = source.hash("sha256").lower()
+            sha256_digest = hashlib.sha256()
+            crc32 = 0
+            while chunk := os.read(source.fileno(), 1024 * 1024):
+                sha256_digest.update(chunk)
+                crc32 = binascii.crc32(chunk, crc32)
+            sha256 = sha256_digest.hexdigest()
             after = os.fstat(source.fileno())
     except ValueError:
         raise
@@ -227,6 +234,7 @@ def capture_download_manifest_member(
         mtime_ns=before.st_mtime_ns,
         device=before.st_dev if hasattr(before, "st_dev") else None,
         inode=before.st_ino if hasattr(before, "st_ino") else None,
+        crc32=crc32,
     )
 
 
