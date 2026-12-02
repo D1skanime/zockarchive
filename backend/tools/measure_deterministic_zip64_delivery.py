@@ -484,6 +484,7 @@ def main() -> int:
     project = "za-p56-" + nonce
     docker_env = base_env()
     process = None
+    fixture_storage: Path | None = None
     cleanup_failed = False
     stage = "fixture"
     receipt: dict[str, object] = {"manual_only": True, "browser_uat": "not-run"}
@@ -497,6 +498,8 @@ def main() -> int:
     try:
         root.mkdir(mode=0o700)
         source, inventory = write_fixture(root)
+        fixture_storage = source.parent.parent
+        fixture_storage.chmod(0o555)
         receipt["fixture"] = {
             "large_member_bytes": LARGE_SIZE,
             "member_count": len(inventory),
@@ -564,6 +567,8 @@ def main() -> int:
             process.send_signal(signal.SIGTERM)
             with suppress(Exception):
                 process.wait(timeout=15)
+        if fixture_storage is not None:
+            fixture_storage.chmod(0o700)
         try:
             command(
                 [
