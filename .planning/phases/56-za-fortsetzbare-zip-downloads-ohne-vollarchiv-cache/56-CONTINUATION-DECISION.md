@@ -25,7 +25,8 @@ assumption is introduced.
 
 At manifest capture, the existing mandatory whole-member read calculates
 fixed-size SHA-256 block digests, CRC32 and member SHA-256 from the same input
-buffers. The database persists an explicit algorithm/revision, block size,
+buffers. The selected 4 MiB block bounds one verified delivery buffer while
+avoiding a NAS read for each small range request. The database persists an explicit algorithm/revision, block size,
 member association, ordinal, exact block length and digest. The archive ETag
 commits to the deterministic ZIP layout and complete ordered block index. This
 is a verified logical download version, not a claim that a local path, inode,
