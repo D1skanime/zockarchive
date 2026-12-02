@@ -422,7 +422,7 @@ def protocol(
             "/api/roms/" + rom_id + "/download-manifests", json={"whole_folder": True}
         )
         if not manifest.is_success:
-            raise RuntimeError("protocol-manifest")
+            raise RuntimeError("protocol-manifest-" + str(manifest.status_code))
         opaque = manifest.json()["id"]
         url = "/api/download-manifests/" + opaque + "/attachment"
         matrix = {}
