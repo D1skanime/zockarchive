@@ -64,7 +64,7 @@ def _exact_interval_trace(
     expected_start: int,
     expected_length: int,
 ) -> dict[str, object]:
-    trace_path.unlink(missing_ok=True)
+    trace_path.write_text("", encoding="utf-8")
     trace_marker.touch()
     try:
         status = _status_after_first_chunk(
