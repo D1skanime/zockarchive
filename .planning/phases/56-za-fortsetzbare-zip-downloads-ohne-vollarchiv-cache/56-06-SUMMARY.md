@@ -71,7 +71,7 @@ metrics:
 - **Fix:** Verified the exact intended artifact set and staged only the summary plus the SDK-updated tracked state and roadmap files with Git's explicit force option.
 - **Files modified:** None beyond the planned GSD metadata artifacts.
 - **Verification:** The metadata commit contains only the named summary, state, and roadmap files.
-- **Committed in:** Pending metadata commit
+- **Committed in:** `705ee072d`
 
 ---
 
@@ -98,6 +98,7 @@ The implementation and isolated technical evidence are ready for the separately 
 
 - `56-UAT.md`, `56-VERIFICATION.md`, and `56-06-SUMMARY.md` exist.
 - Task commit `a7f308b4e` exists in Git history.
+- Metadata commit `705ee072d` records the summary, state, and roadmap artifacts only.
 - `git diff --check` passed for the plan documentation artifacts.
 
 ---
