@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
 status: executing
-stopped_at: Phase 55 ready for human UAT; post-acceptance lifecycle and streaming regressions remain deferred by policy
-last_updated: "2026-12-02T00:00:00Z"
-last_activity: "2026-12-02 - Quick 261202-a9k repaired the Phase 55 localized download-description digest baseline after the full frontend regression exposed the stale approved values."
+stopped_at: Completed 56-01-PLAN.md
+last_updated: "2026-12-02T11:08:24.119Z"
+last_activity: "2026-12-02 - Completed 56-01-PLAN.md"
 progress:
   total_phases: 53
   completed_phases: 42
@@ -20,6 +20,7 @@ progress:
 
 ### Roadmap Evolution
 
+- Phase 56 added: ZA resumable ZIP downloads without a full archive cache (job 261202-852c).
 - Phase 55 added: ZA repeated catalog removal, owned-media cleanup, and catalog-duplicate lifecycle repair (job 261201-9250).
 - Phase 53 added: ZA large-file decomposition without behavior changes (job 261129-008b).
 - Phase 52 added: ZA scan UX, serial-aware matching, clean catalog reimport, manual-match conflict recovery, standard Firefox folder downloads, and branded placeholders.
@@ -962,6 +963,7 @@ _Updated after each plan completion_
 | Phase 38 P08 | 51min | 3 tasks | 11 files |
 | Phase 48 P02 | 26min | 2 tasks | 9 files |
 | Phase 48 P03 | 12min | 2 tasks | 6 files |
+| Phase 56 P01 | 12min | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -1252,6 +1254,7 @@ Recent decisions affecting current work:
 - [Phase 48]: Shared Game Download eligibility uses one persisted exact-known-size predicate for response projection and manifest creation. — Platform identity cannot grant access; unknown or incomplete sources remain unavailable.
 - [Phase 48]: Consume the generated server-owned capability without platform inference — Known-size eligibility, visibility, and inventory completeness remain backend authority.
 - [Phase 48]: Keep shared delivery and ordinary downloads separate — Eligible sources reuse the existing manifest queue while unknown or below-threshold sources retain direct download behavior.
+- [Phase 56]: Persist verified CRC32 and deterministic ZIP64 layout evidence at manifest creation — The owner selected persisted-capture; Phase 55 streaming remains the fail-closed fallback.
 
 ### Blockers/Concerns
 
@@ -1446,8 +1449,8 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-Last session: 2026-11-27T13:39:22.304Z
-Stopped at: Completed 52-08-PLAN.md
+Last session: 2026-12-02T11:08:24.099Z
+Stopped at: Completed 56-01-PLAN.md
 Resume file: None
 
 ## Quick Task 261105-mnt
