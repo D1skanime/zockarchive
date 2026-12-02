@@ -336,55 +336,67 @@ with sync_session.begin() as session:
 """
 
 
-def trace_bootstrap(root: Path) -> tuple[Path, Path]:
-    """Install a fixture-local syscall trace around archive lease reads only."""
+def trace_bootstrap(root: Path) -> tuple[Path, Path, Path]:
+    """Create the fixture-local ASGI factory that installs the lease trace."""
     trace_dir = root / "trace"
     trace_dir.mkdir()
     marker = trace_dir / "enabled"
     marker.touch()
     trace_path = trace_dir / "source-reads.jsonl"
     trace_path.touch()
-    (trace_dir / "sitecustomize.py").write_text(
+    factory_marker = trace_dir / "factory-installed.json"
+    (trace_dir / "trace_entry.py").write_text(
         "import json, os, sys, threading\n"
         "from pathlib import Path\n"
-        "sys.path.insert(0, os.getcwd())\n"
-        "from handler.filesystem import download_manifest_transfer as transfer\n"
-        "marker=Path(os.environ['ZA_D11_TRACE_MARKER']); output=Path(os.environ['ZA_D11_TRACE_FILE'])\n"
-        "state=threading.local(); old_iter=transfer.ArchiveManifestTransferLease.iter_chunks\n"
-        "old_lseek=transfer.os.lseek; old_read=transfer.os.read\n"
-        "def record(start, length):\n"
-        " with output.open('a', encoding='utf-8') as stream: stream.write(json.dumps({'start':start,'length':length})+'\\n')\n"
-        "def traced_lseek(fd, offset, whence):\n"
-        " position=old_lseek(fd, offset, whence)\n"
-        " if marker.exists() and getattr(state, 'source_fd', None) == fd: state.position=position\n"
-        " return position\n"
-        "def traced_read(fd, length):\n"
-        " chunk=old_read(fd, length)\n"
-        " if marker.exists() and getattr(state, 'source_fd', None) == fd:\n"
-        "  record(state.position, len(chunk)); state.position += len(chunk)\n"
-        " return chunk\n"
-        "def traced_iter(self, start, length):\n"
-        " previous=getattr(state, 'source_fd', None); state.source_fd=self._source.fileno()\n"
-        " try: yield from old_iter(self, start, length)\n"
-        " finally: state.source_fd=previous; state.position=None\n"
-        "transfer.os.lseek=traced_lseek; transfer.os.read=traced_read\n"
-        "transfer.ArchiveManifestTransferLease.iter_chunks=traced_iter\n",
+        "def create_app():\n"
+        " from main import app\n"
+        " from handler.filesystem import download_manifest_transfer as transfer\n"
+        " marker=Path(os.environ['ZA_D11_TRACE_MARKER']); output=Path(os.environ['ZA_D11_TRACE_FILE'])\n"
+        " installed=Path(os.environ['ZA_D11_FACTORY_MARKER'])\n"
+        " state=threading.local(); old_iter=transfer.ArchiveManifestTransferLease.iter_chunks\n"
+        " old_lseek=transfer.os.lseek; old_read=transfer.os.read\n"
+        " def record(start, length):\n"
+        "  with output.open('a', encoding='utf-8') as stream: stream.write(json.dumps({'start':start,'length':length})+'\\n')\n"
+        " def traced_lseek(fd, offset, whence):\n"
+        "  position=old_lseek(fd, offset, whence)\n"
+        "  if marker.exists() and getattr(state, 'source_fd', None) == fd: state.position=position\n"
+        "  return position\n"
+        " def traced_read(fd, length):\n"
+        "  chunk=old_read(fd, length)\n"
+        "  if marker.exists() and getattr(state, 'source_fd', None) == fd:\n"
+        "   record(state.position, len(chunk)); state.position += len(chunk)\n"
+        "  return chunk\n"
+        " def traced_iter(self, start, length):\n"
+        "  previous=getattr(state, 'source_fd', None); state.source_fd=self._source.fileno()\n"
+        "  try: yield from old_iter(self, start, length)\n"
+        "  finally: state.source_fd=previous; state.position=None\n"
+        " transfer.os.lseek=traced_lseek; transfer.os.read=traced_read\n"
+        " transfer.ArchiveManifestTransferLease.iter_chunks=traced_iter\n"
+        " installed.write_text(json.dumps({'installed':True})+'\\n', encoding='utf-8')\n"
+        " return app\n",
         encoding="utf-8",
     )
-    return marker, trace_path
+    return marker, trace_path, factory_marker
 
 
 def start_api(
-    env: dict[str, str], trace_marker: Path, trace_path: Path
+    root: Path,
+    env: dict[str, str],
+    trace_marker: Path,
+    trace_path: Path,
+    factory_marker: Path,
 ) -> subprocess.Popen[str]:
     port_value = "48156"
+    log_path = root / "api-startup.log"
+    log = log_path.open("w", encoding="utf-8")
     # trunk-ignore(bandit/B603): Fixed local uvicorn argv, never shell-expanded.
     process = subprocess.Popen(  # nosec B603,B607, fixed local uvicorn argv.
         [
             "uv",
             "run",
             "uvicorn",
-            "main:app",
+            "trace_entry:create_app",
+            "--factory",
             "--host",
             "127.0.0.1",
             "--port",
@@ -398,8 +410,9 @@ def start_api(
             + env.get("PYTHONPATH", ""),
             "ZA_D11_TRACE_MARKER": str(trace_marker),
             "ZA_D11_TRACE_FILE": str(trace_path),
+            "ZA_D11_FACTORY_MARKER": str(factory_marker),
         },
-        stdout=subprocess.PIPE,
+        stdout=log,
         stderr=subprocess.STDOUT,
         text=True,
     )
@@ -407,14 +420,27 @@ def start_api(
     import httpx
 
     while time.monotonic() < deadline:
+        startup_log = log_path.read_text(encoding="utf-8")
+        if any(token in startup_log for token in ("Traceback", "ERROR:", "Exception")):
+            process.terminate()
+            raise RuntimeError(
+                "isolated API startup failed: "
+                + receipt_detail(RuntimeError(startup_log), root)
+            )
         with suppress(Exception):
-            if httpx.get(
-                "http://127.0.0.1:" + port_value + "/api/heartbeat", timeout=2
-            ).is_success:
+            if (
+                httpx.get(
+                    "http://127.0.0.1:" + port_value + "/api/heartbeat", timeout=2
+                ).is_success
+                and factory_marker.read_text(encoding="utf-8")
+                == '{"installed": true}\n'
+            ):
                 return process
         time.sleep(1)
     process.terminate()
-    raise RuntimeError("isolated API did not become ready")
+    raise RuntimeError(
+        "isolated API did not become ready or trace factory was not installed"
+    )
 
 
 def download_extract(
@@ -639,6 +665,7 @@ def main() -> int:
     fixture_storage: Path | None = None
     trace_marker: Path | None = None
     trace_path: Path | None = None
+    factory_marker: Path | None = None
     cleanup_failed = False
     stage = "fixture"
     receipt: dict[str, object] = {"manual_only": True, "browser_uat": "not-run"}
@@ -654,7 +681,7 @@ def main() -> int:
         source, inventory = write_fixture(root)
         fixture_storage = source.parent.parent
         fixture_storage.chmod(0o555)
-        trace_marker, trace_path = trace_bootstrap(root)
+        trace_marker, trace_path, factory_marker = trace_bootstrap(root)
         receipt["fixture"] = {
             "large_member_bytes": LARGE_SIZE,
             "large_member_sha256": next(
@@ -688,7 +715,7 @@ def main() -> int:
         )
         if not rom_id.isdigit():
             raise RuntimeError("isolated ROM provisioning failed")
-        process = start_api(env, trace_marker, trace_path)
+        process = start_api(root, env, trace_marker, trace_path, factory_marker)
         stage = "protocol"
         receipt["protocol"] = protocol(
             root,
