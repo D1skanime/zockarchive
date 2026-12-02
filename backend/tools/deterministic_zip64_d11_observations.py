@@ -90,7 +90,12 @@ def _exact_interval_trace(
         or sum(row["length"] for row in intervals) != expected_length
         or min(row["start"] for row in intervals) != expected_start
     ):
-        raise RuntimeError("d11-exact-source-interval-mismatch")
+        raw_rows = [[row["start"], row["length"]] for row in intervals]
+        raise RuntimeError(
+            "d11-exact-source-interval-mismatch"
+            f" expected_start={expected_start} expected_length={expected_length}"
+            f" raw_intervals={json.dumps(raw_rows, separators=(',', ':'))}"
+        )
     return {
         "request_range": "4294967296-4294967551",
         "member_relative_interval": {
