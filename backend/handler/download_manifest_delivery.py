@@ -245,7 +245,7 @@ async def _archive_attachment_stream(
         ):
             invalidate()
             raise ArchiveManifestSourceChanged("manifest archive source changed")
-        for chunk in result.lease.iter_chunks(relative_start, length):
+        async for chunk in result.lease.iter_verified_chunks(relative_start, length):
             yield chunk
 
 

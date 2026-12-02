@@ -10,12 +10,13 @@ import binascii
 import hashlib
 import os
 import stat
-from collections.abc import Callable, Iterator
+from collections.abc import AsyncIterator, Callable, Iterator
+from contextlib import suppress
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import Any
+from typing import Any, cast
 
-from models.download_manifest import DownloadManifestMember
+from models.download_manifest import DownloadManifestBlockDigest, DownloadManifestMember
 from models.rom import Rom, RomComponentManifestMember
 from utils.rate_limiter import ConcurrencyLimiter
 
@@ -113,70 +114,75 @@ class DownloadManifestTransferLease:
 
 @dataclass
 class ArchiveManifestTransferLease:
-    """Own one archive interval descriptor and verify it again before release."""
+    """Produce verified archive blocks without retaining a mutable source handle.
+
+    The queue contains at most one complete verified block.  A worker owns the
+    mapped descriptor only while it seeks, reads and hashes that block.  The
+    async response consumer never reads the source and consequently cannot
+    emit bytes that have not already passed the persisted SHA-256 comparison.
+    """
 
     size_bytes: int
-    snapshot: str
-    _source: Any
+    _rom: Rom
+    _persisted_member: DownloadManifestMember
+    _open_source: Callable[[Rom, DownloadManifestMember], tuple[Any, int, str]]
     _limiter: ConcurrencyLimiter
-    _persisted_identity: _DescriptorIdentity
-    _opened_identity: _DescriptorIdentity
     _invalidate_representation: Callable[[], None]
-    _closed: bool = False
 
-    def close(self) -> None:
-        if self._closed:
-            return
-        self._closed = True
-        try:
-            self._source.close()
-        finally:
-            self._limiter.release()
-
-    def iter_chunks(self, start: int, length: int) -> Iterator[bytes]:
-        """Yield an exact interval, never seeking or reading an earlier prefix."""
+    async def iter_verified_chunks(
+        self, start: int, length: int
+    ) -> AsyncIterator[bytes]:
+        """Yield exact requested slices from fully verified bounded buffers."""
         _validate_range(start, length, self.size_bytes)
-        completed = False
+        blocks = _intersecting_archive_blocks(self._persisted_member, start, length)
+        queue: asyncio.Queue[bytes | BaseException | object] = asyncio.Queue(maxsize=1)
+        end = object()
+
+        async def produce() -> None:
+            try:
+                for block, slice_start, slice_length in blocks:
+                    await self._limiter.acquire()
+                    try:
+                        verified = await _verified_archive_block_off_loop(
+                            self._open_source,
+                            self._rom,
+                            self._persisted_member,
+                            block,
+                        )
+                    finally:
+                        self._limiter.release()
+                    # Backpressure stops the next source open until this buffer
+                    # has crossed the response boundary.
+                    await queue.put(verified[slice_start : slice_start + slice_length])
+            except asyncio.CancelledError:
+                raise
+            except BaseException as error:
+                await queue.put(error)
+            finally:
+                task = asyncio.current_task()
+                if task is None or not task.cancelling():
+                    await queue.put(end)
+
+        producer = asyncio.create_task(produce())
         try:
-            os.lseek(self._source.fileno(), start, os.SEEK_SET)
-            remaining = length
-            while remaining:
-                try:
-                    chunk = os.read(self._source.fileno(), min(1024 * 1024, remaining))
-                except OSError as exc:
+            while True:
+                item = await queue.get()
+                if item is end:
+                    break
+                if isinstance(item, BaseException):
+                    self._invalidate_representation()
                     raise ArchiveManifestSourceChanged(
-                        "manifest archive source read failed"
-                    ) from exc
-                if not chunk:
-                    raise ArchiveManifestSourceChanged(
-                        "manifest archive source ended during interval read"
-                    )
-                remaining -= len(chunk)
-                yield chunk
-            completed = True
-        except ArchiveManifestSourceChanged:
+                        "manifest archive source changed"
+                    ) from item
+                yield cast(bytes, item)
+        except BaseException:
             self._invalidate_representation()
             raise
         finally:
-            try:
-                if completed:
-                    try:
-                        self._verify_post_stream_identity()
-                    except ArchiveManifestSourceChanged:
-                        self._invalidate_representation()
-                        raise
-            finally:
-                self.close()
-
-    def _verify_post_stream_identity(self) -> None:
-        try:
-            current = _descriptor_identity(self._source)
-        except OSError as exc:
-            raise ArchiveManifestSourceChanged(
-                "manifest archive source became unavailable"
-            ) from exc
-        if current != self._opened_identity or current != self._persisted_identity:
-            raise ArchiveManifestSourceChanged("manifest archive source changed")
+            if not producer.done():
+                producer.cancel()
+            with suppress(asyncio.CancelledError, ArchiveManifestSourceChanged):
+                await producer
 
 
 @dataclass(frozen=True)
@@ -400,57 +406,144 @@ async def open_verified_archive_manifest_member(
     The caller supplies the existing mapping-bound opener. This leaf adds no
     resolver and opens a descriptor only when the layout requests that member.
     """
-    await limiter.acquire()
-    source = None
-    lease_transferred = False
-    verification = asyncio.create_task(
-        asyncio.to_thread(open_source, rom, persisted_member)
-    )
     try:
-        source, size_bytes, snapshot = await asyncio.shield(verification)
-        identity = _descriptor_identity(source)
-        expected = _persisted_descriptor_identity(persisted_member)
-        if (
-            size_bytes != persisted_member.size_bytes
-            or snapshot != persisted_member.snapshot
-            or identity != expected
-        ):
-            raise ArchiveManifestSourceChanged("manifest archive source changed")
         lease = ArchiveManifestTransferLease(
-            size_bytes=size_bytes,
-            snapshot=snapshot,
-            _source=source,
+            size_bytes=persisted_member.size_bytes,
+            _rom=rom,
+            _persisted_member=persisted_member,
+            _open_source=open_source,
             _limiter=limiter,
-            _persisted_identity=expected,
-            _opened_identity=identity,
             _invalidate_representation=invalidate_representation,
         )
-        lease_transferred = True
         return ArchiveManifestTransferResult(
             state=DownloadManifestTransferState.READY,
             lease=lease,
         )
-    except asyncio.CancelledError:
-        try:
-            source, _, _ = await verification
-        except Exception:
-            source = None
-        else:
-            source.close()
-            source = None
-        raise
     except Exception:
         invalidate_representation()
         return ArchiveManifestTransferResult(
             state=DownloadManifestTransferState.SOURCE_CHANGED
         )
+
+
+async def _verified_archive_block_off_loop(
+    open_source: Callable[[Rom, DownloadManifestMember], tuple[Any, int, str]],
+    rom: Rom,
+    persisted_member: DownloadManifestMember,
+    block: DownloadManifestBlockDigest,
+) -> bytes:
+    """Wait for a blocking block read even when the response is cancelled.
+
+    ``asyncio.to_thread`` cannot stop a filesystem call already running.  The
+    shield plus cleanup wait keeps descriptor ownership inside that worker and
+    prevents a cancelled response from releasing the limiter before it closes.
+    """
+    worker = asyncio.create_task(
+        asyncio.to_thread(
+            _read_verified_archive_block,
+            open_source,
+            rom,
+            persisted_member,
+            block,
+        )
+    )
+    try:
+        return await asyncio.shield(worker)
+    except asyncio.CancelledError:
+        with suppress(Exception):
+            await worker
+        raise
+
+
+def _read_verified_archive_block(
+    open_source: Callable[[Rom, DownloadManifestMember], tuple[Any, int, str]],
+    rom: Rom,
+    persisted_member: DownloadManifestMember,
+    block: DownloadManifestBlockDigest,
+) -> bytes:
+    """Read, hash and close one full persisted block in the worker thread."""
+    source = None
+    try:
+        source, size_bytes, snapshot = open_source(rom, persisted_member)
+        if (
+            size_bytes != persisted_member.size_bytes
+            or snapshot != persisted_member.snapshot
+        ):
+            raise ArchiveManifestSourceChanged("manifest archive source changed")
+        identity = _descriptor_identity(source)
+        if identity != _persisted_descriptor_identity(persisted_member):
+            raise ArchiveManifestSourceChanged("manifest archive source changed")
+        offset = block.ordinal * DOWNLOAD_MANIFEST_BLOCK_SIZE_BYTES
+        os.lseek(source.fileno(), offset, os.SEEK_SET)
+        remaining = block.byte_length
+        buffer = bytearray()
+        while remaining:
+            chunk = os.read(source.fileno(), remaining)
+            if not chunk:
+                raise ArchiveManifestSourceChanged(
+                    "manifest archive source ended during block read"
+                )
+            buffer.extend(chunk)
+            remaining -= len(chunk)
+        verified = bytes(buffer)
+        if hashlib.sha256(verified).hexdigest() != block.sha256:
+            raise ArchiveManifestSourceChanged("manifest archive block digest changed")
+        return verified
+    except ArchiveManifestSourceChanged:
+        raise
+    except Exception as error:
+        raise ArchiveManifestSourceChanged(
+            "manifest archive source read failed"
+        ) from error
     finally:
-        if not lease_transferred:
-            try:
-                if source is not None:
-                    source.close()
-            finally:
-                limiter.release()
+        if source is not None:
+            source.close()
+
+
+def _intersecting_archive_blocks(
+    persisted_member: DownloadManifestMember, start: int, length: int
+) -> list[tuple[DownloadManifestBlockDigest, int, int]]:
+    """Validate and locate ordered digest blocks for a member-relative interval."""
+    _validate_range(start, length, persisted_member.size_bytes)
+    if length == 0:
+        return []
+    expected_count = (
+        persisted_member.size_bytes + DOWNLOAD_MANIFEST_BLOCK_SIZE_BYTES - 1
+    ) // DOWNLOAD_MANIFEST_BLOCK_SIZE_BYTES
+    blocks = persisted_member.block_digests
+    if len(blocks) != expected_count:
+        raise ArchiveManifestSourceChanged("manifest archive block index is incomplete")
+    last = start + length
+    result: list[tuple[DownloadManifestBlockDigest, int, int]] = []
+    for ordinal, block in enumerate(blocks):
+        block_start = ordinal * DOWNLOAD_MANIFEST_BLOCK_SIZE_BYTES
+        expected_length = min(
+            DOWNLOAD_MANIFEST_BLOCK_SIZE_BYTES,
+            persisted_member.size_bytes - block_start,
+        )
+        if (
+            block.ordinal != ordinal
+            or block.byte_length != expected_length
+            or len(block.sha256) != 64
+            or any(character not in "0123456789abcdef" for character in block.sha256)
+        ):
+            raise ArchiveManifestSourceChanged(
+                "manifest archive block index is invalid"
+            )
+        block_end = block_start + block.byte_length
+        intersection_start = max(start, block_start)
+        intersection_end = min(last, block_end)
+        if intersection_start < intersection_end:
+            result.append(
+                (
+                    block,
+                    intersection_start - block_start,
+                    intersection_end - intersection_start,
+                )
+            )
+    if sum(item[2] for item in result) != length:
+        raise ArchiveManifestSourceChanged("manifest archive block index has a hole")
+    return result
 
 
 def _validate_range(start: int, length: int, size_bytes: int) -> None:
