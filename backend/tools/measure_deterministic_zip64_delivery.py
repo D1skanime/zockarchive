@@ -32,7 +32,6 @@ REPO = Path(__file__).resolve().parents[2]
 def command(
     args: list[str], *, cwd: Path, env: dict[str, str], timeout: int = 180
 ) -> str:
-    """Run explicit argv and retain only redacted bounded diagnostics."""
     result = subprocess.run(  # nosec B603, callers construct fixed local argv.
         args, cwd=cwd, env=env, capture_output=True, text=True, timeout=timeout
     )
@@ -53,7 +52,6 @@ def safe_root(value: str) -> Path:
 
 
 def nonzero_file(path: Path, size: int, salt: int = 0) -> dict[str, int | str]:
-    """Write deterministic non-sparse bytes 1..255 and verify them while hashing."""
     block = bytes(((index + salt) % 255) + 1 for index in range(CHUNK))
     digest = hashlib.sha256()
     with path.open("wb") as output:
@@ -174,7 +172,7 @@ def app_env(root: Path, nonce: str, db_port: str, redis_port: str) -> dict[str, 
     return env
 
 
-def wait_services(root: Path, project: str, env: dict[str, str]) -> None:
+def wait_services(root: Path, project: str, nonce: str, env: dict[str, str]) -> None:
     base = [
         "docker",
         "compose",
@@ -186,10 +184,19 @@ def wait_services(root: Path, project: str, env: dict[str, str]) -> None:
         str(root / "compose.yaml"),
     ]
     command(base + ["up", "-d"], cwd=REPO, env=env, timeout=180)
-    deadline = time.monotonic() + 90
-    while time.monotonic() < deadline:
-        status = command(base + ["ps", "--format", "json"], cwd=REPO, env=env)
-        if status.count('"running"') == 3:
+    probes = (
+        ("mariadb", "mariadb-admin", "ping", "-uza56", "-p" + nonce),
+        ("postgres", "pg_isready", "-U", "za56", "-d", "za56_" + nonce),
+        ("redis", "redis-cli", "-a", nonce, "ping"),
+    )
+    for _ in range(45):
+        if all(
+            subprocess.run(  # nosec B603, fixed probe argv against this compose project.
+                base + ["exec", "-T", *probe], cwd=REPO, env=env, capture_output=True
+            ).returncode
+            == 0
+            for probe in probes
+        ):
             return
         time.sleep(1)
     raise RuntimeError("disposable services did not become ready")
@@ -204,18 +211,21 @@ def migrations(env: dict[str, str], postgres_port: str, nonce: str) -> dict[str,
         dialect_env = env | {"ROMM_DB_DRIVER": driver, "DB_PORT": port_value}
         if driver == "postgresql":
             dialect_env |= {"DB_USER": "za56", "DB_PASSWD": nonce}
-        command(
-            ["uv", "run", "alembic", "upgrade", "head"],
-            cwd=REPO / "backend",
-            env=dialect_env,
-            timeout=300,
-        )
-        command(
-            ["uv", "run", "alembic", "downgrade", "-1"],
-            cwd=REPO / "backend",
-            env=dialect_env,
-            timeout=300,
-        )
+        try:
+            command(
+                ["uv", "run", "alembic", "upgrade", "head"],
+                cwd=REPO / "backend",
+                env=dialect_env,
+                timeout=300,
+            )
+            command(
+                ["uv", "run", "alembic", "downgrade", "-1"],
+                cwd=REPO / "backend",
+                env=dialect_env,
+                timeout=300,
+            )
+        except RuntimeError as error:
+            raise RuntimeError(driver + " migration failed") from error
         results[driver] = "upgrade-head-and-downgrade-1: pass"
     return results
 
@@ -223,7 +233,6 @@ def migrations(env: dict[str, str], postgres_port: str, nonce: str) -> dict[str,
 def seed_script(
     source: Path, inventory: list[dict[str, int | str]], password: str
 ) -> str:
-    """Create only isolated root/platform/ROM/component rows, never a manifest row."""
     payload = json.dumps(inventory)
     return f"""import json, secrets
 from handler.database.base_handler import sync_session
@@ -285,7 +294,6 @@ def start_api(env: dict[str, str]) -> subprocess.Popen[str]:
 def download_extract(
     client, url: str, root: Path, inventory: list[dict[str, int | str]]
 ) -> dict[str, object]:
-    """Keep the permitted attachment only in the root-local client area."""
     client_root = root / "client"
     archive = client_root / "attachment.zip"
     extracted = client_root / "extracted"
@@ -420,7 +428,7 @@ def main() -> int:
             ),
         }
         compose_file(root, project, nonce)
-        wait_services(root, project, docker_env)
+        wait_services(root, project, nonce, docker_env)
         mariadb_port = port(root, project, "mariadb", 3306, docker_env)
         postgres_port = port(root, project, "postgres", 5432, docker_env)
         redis_port = port(root, project, "redis", 6379, docker_env)
