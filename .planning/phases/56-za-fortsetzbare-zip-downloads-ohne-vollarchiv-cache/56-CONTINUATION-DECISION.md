@@ -23,28 +23,50 @@ assumption is introduced.
 
 ## Selected contract and its boundary
 
-At manifest capture, the existing mandatory whole-member read also calculates
-fixed-size SHA-256 chunk digests, CRC32 and member SHA-256 in one pass. The
-database persists the archive representation revision, chunk size, ordinal chunk
-digests and member association. A resumed range resolves only intersecting chunks.
-It reads a complete requested chunk into a bounded buffer, compares its digest,
-then emits only the requested slice. A descriptor is opened, verified and closed
-for one chunk at a time. Thus a changed or missing requested chunk produces a
-controlled failure before any bytes from that chunk can join the archive.
+At manifest capture, the existing mandatory whole-member read calculates
+fixed-size SHA-256 block digests, CRC32 and member SHA-256 from the same input
+buffers. The database persists an explicit algorithm/revision, block size,
+member association, ordinal, exact block length and digest. The archive ETag
+commits to the deterministic ZIP layout and complete ordered block index. This
+is a verified logical download version, not a claim that a local path, inode,
+mtime or NAS share is an immutable storage generation.
+
+A resumed range resolves only intersecting data blocks. Before emitting source
+bytes, the delivery worker opens the current authorized member descriptor, reads
+the entire associated block into a bounded buffer, verifies its length and
+SHA-256, then emits only the requested slice from that same buffer. It never
+emits unverified bytes and never rereads a mutable source after verification to
+obtain output. It closes the descriptor before the next block or member. A
+missing, truncated, wrongly mapped or digest-mismatching block is invalidated
+before that block contributes bytes. If discovered after response headers, the
+server cannot substitute an HTTP error status. It invalidates the representation
+and terminates the partial body rather than reporting a successful archive.
 
 This does **not** prove that an unrequested part of a mutable source has remained
-unchanged. Detecting an arbitrary mutation elsewhere before a later offset would
-require either a reopenable storage generation or a complete reread. The contract
-must state this boundary plainly. It still prevents a client from receiving bytes
-that differ from the captured ZIP representation, which is the safety property
-needed to avoid a corrupt mixed archive without an archive cache.
+unchanged, nor that separate members were captured at one atomic instant.
+Detecting arbitrary mutation elsewhere before a later offset requires a proven
+reopenable storage generation or a complete reread. Changed/deleted old blocks
+cannot be recovered without a retained copy, so they fail. Same size, reset mtime,
+inode and device are diagnostics only, never integrity proof. The contract still
+prevents a client from receiving requested source bytes different from the
+captured logical version, without an archive cache.
 
 The strong ETag names the captured deterministic ZIP representation and its
-persisted chunk-digest manifest. It is not a claim that inode, mtime or a NAS
+persisted block-digest manifest. It is not a claim that inode, mtime or a NAS
 path are immutable. Expired, revoked, inaccessible, missing, malformed or
 digest-mismatching data fails without path disclosure. Existing optional
 generation handles may remain an optimization after their provider has been
 independently proven, but they are not a prerequisite for the selected path.
+
+The index belongs to its manifest and cascades away on expiry, revocation or
+deletion. It has no independent game-data cache. Storage cost is one digest row
+per `ceil(member_size / block_size)`, plus database row/index overhead. When no
+valid index can be reused, construction adds one authorized complete source scan
+before first attachment byte. That wait is part of click-to-first-byte and must
+be reported separately from attachment-only latency. Preflight closes each
+member descriptor before the next. Delivery uses a bounded worker-to-async queue
+so slow blocking NAS reads/hashing do not block the event loop; cancellation and
+abort release current descriptor, limiter slot and queued buffers.
 
 ## Evidence reset
 
