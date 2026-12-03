@@ -1,5 +1,4 @@
 import asyncio
-import functools
 import sys
 from types import SimpleNamespace
 from typing import Any
@@ -11,10 +10,7 @@ from handler.database import db_rom_handler
 from handler.database.scan_write_fence import (
     require_scan_write_context,
 )
-from handler.filesystem import (
-    fs_resource_handler,
-    get_fs_rom_handler,
-)
+from handler.filesystem import fs_resource_handler, get_fs_rom_handler
 from handler.filesystem.roms_handler import FSRom
 from handler.filesystem.scan_media_publication import (
     ScanMediaBatch,
@@ -29,13 +25,13 @@ from handler.metadata.playmatch_handler import (
     PLAYMATCH_SUPPORTED_SOURCES,
     PlaymatchRomMatch,
 )
-from handler.metadata.ps3_title_id import PS3TitleIdEvidence, resolve_ps3_title_id
 from handler.scan_folder_download import reconcile_scanned_shared_download_inventory
+from handler.scan_metadata_context import prepare_scan_metadata_context
 from handler.scan_metadata_discovery import auto_link_pc_dlc_components
 from handler.scan_types import MetadataSource, ScanType
 from logger.logger import log
 from models.platform import Platform
-from models.rom import Rom, RomComponentKind, RomFile
+from models.rom import Rom, RomComponentKind
 from utils.scan_provider_observation import mark_provider_invoked
 
 LOGGER_MODULE_NAME = {"module_name": "scan"}
@@ -55,97 +51,18 @@ async def scan_rom(
     metadata_only: bool = False,
 ) -> Rom:
     require_scan_write_context()
-    rom_attrs = {
-        "id": rom.id,
-        "platform_id": platform.id,
-        "fs_name": fs_rom["fs_name"],
-        "fs_path": rom.fs_path,
-        "regions": rom.regions,
-        "revision": rom.revision,
-        "languages": rom.languages,
-        "tags": rom.tags,
-        "crc_hash": rom.crc_hash,
-        "md5_hash": rom.md5_hash,
-        "sha1_hash": rom.sha1_hash,
-        "ra_hash": rom.ra_hash,
-        "fs_size_bytes": rom.fs_size_bytes,
-    }
-
-    from handler.windows_quick_execution import current_windows_quick
-
-    quick = current_windows_quick()
-    if len(fs_rom["files"]) > 0 or quick is not None:
-        filesize = sum([file.file_size_bytes for file in fs_rom["files"]])
-        rom_attrs.update(
-            {
-                "crc_hash": fs_rom["crc_hash"],
-                "md5_hash": fs_rom["md5_hash"],
-                "sha1_hash": fs_rom["sha1_hash"],
-                "ra_hash": fs_rom["ra_hash"],
-                "fs_size_bytes": filesize,
-            }
-        )
-
-    # Update properties from existing rom if not a complete rescan
-    if not newly_added and (scan_type != ScanType.COMPLETE or metadata_only):
-        rom_attrs.update(
-            {
-                "name": rom.name,
-                "name_sort_key": rom.name_sort_key,
-                "slug": rom.slug,
-                "summary": rom.summary,
-                "url_cover": rom.url_cover,
-                "url_screenshots": rom.url_screenshots,
-                "url_manual": rom.url_manual,
-                "path_cover_s": rom.path_cover_s,
-                "path_cover_l": rom.path_cover_l,
-                "path_screenshots": rom.path_screenshots,
-                "path_manual": rom.path_manual,
-                "igdb_id": rom.igdb_id,
-                "moby_id": rom.moby_id,
-                "ss_id": rom.ss_id,
-                "steam_id": rom.steam_id,
-                "sgdb_id": rom.sgdb_id,
-                "ra_id": rom.ra_id,
-                "launchbox_id": rom.launchbox_id,
-                "hasheous_id": rom.hasheous_id,
-                "tgdb_id": rom.tgdb_id,
-                "gamelist_id": rom.gamelist_id,
-                "flashpoint_id": rom.flashpoint_id,
-                "hltb_id": rom.hltb_id,
-                "libretro_id": rom.libretro_id,
-                "igdb_metadata": rom.igdb_metadata,
-                "moby_metadata": rom.moby_metadata,
-                "ss_metadata": rom.ss_metadata,
-                "steam_metadata": rom.steam_metadata,
-                "manual_metadata": rom.manual_metadata,
-                "ra_metadata": rom.ra_metadata,
-                "launchbox_metadata": rom.launchbox_metadata,
-                "hasheous_metadata": rom.hasheous_metadata,
-                "gamelist_metadata": rom.gamelist_metadata,
-                "flashpoint_metadata": rom.flashpoint_metadata,
-                "hltb_metadata": rom.hltb_metadata,
-            }
-        )
-
-    @functools.cache
-    def get_match_files() -> list[RomFile]:
-        """Files used for hash-based metadata matching, fetched at most once."""
-        return fs_rom["files"] or db_rom_handler.rom_files_for_rom_id(rom.id)
-
-    ps3_title_id = PS3TitleIdEvidence(serial=None, conflict=False)
-    if platform.slug == UPS.PS3 and fs_rom["nested"]:
-        sfo_payload = await get_fs_rom_handler().read_ps3_param_sfo(
-            rom_fs_path=rom.fs_path,
-            rom_fs_name=fs_rom["fs_name"],
-        )
-        ps3_title_id = resolve_ps3_title_id(sfo_payload, fs_rom["fs_name"])
-        if ps3_title_id.conflict:
-            from handler.scan_metadata_result import record_auxiliary_warning
-
-            record_auxiliary_warning(
-                "ps3_title_id", fs_rom["fs_name"], "title_id_conflict"
-            )
+    prepared_context = await prepare_scan_metadata_context(
+        scan_type=scan_type,
+        platform=platform,
+        rom=rom,
+        fs_rom=fs_rom,
+        newly_added=newly_added,
+        metadata_only=metadata_only,
+    )
+    rom_attrs = prepared_context.rom_attrs
+    get_match_files = prepared_context.get_match_files
+    ps3_title_id = prepared_context.ps3_title_id
+    quick = prepared_context.quick
 
     async def fetch_playmatch_hash_match() -> PlaymatchRomMatch:
         if (
@@ -228,7 +145,7 @@ async def scan_rom(
     if (
         not metadata_only
         and quick is None
-        and platform.slug == UPS.WIN
+        and platform.slug == UPS.WIN  # type: ignore[attr-defined]
         and fs_rom["nested"]
     ):
         try:

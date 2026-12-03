@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
 from collections.abc import Collection
 from typing import Any
 
@@ -10,15 +9,12 @@ from config.config_manager import config_manager as cm
 from handler.database import db_platform_handler, db_rom_handler
 from handler.database.scan_write_fence import (
     current_scan_write_context,
-    require_scan_write_context,
 )
 from handler.filesystem import (
     fs_firmware_handler,
-    fs_rom_handler,
     get_fs_rom_handler,
     legacy_external_storage,
     open_storage_access,
-    use_fs_rom_handler,
 )
 from handler.filesystem.storage_policy import StorageOperation
 from handler.metadata import (
@@ -39,8 +35,8 @@ from handler.metadata.pc_automation import pc_automation_handler
 from handler.metadata.pc_match_handler import pc_metadata_match_handler
 from handler.metadata.steam_handler import COMPACT_TITLE_BOUNDARY
 from handler.metadata.steam_merge import normalize_steam
-from handler.scan_types import MappedScanCommand, MetadataSource, ScanType
-from handler.storage.read_context import MappingReadContext
+from handler.scan_mapping_execution import execute_mapped_scan  # noqa: F401
+from handler.scan_types import MetadataSource, ScanType
 from logger.formatter import BLUE, LIGHTYELLOW
 from logger.formatter import highlight as hl
 from logger.logger import log
@@ -51,6 +47,8 @@ from utils import emoji
 from utils.audio_tags import persist_embedded_cover, remove_persisted_cover
 
 LOGGER_MODULE_NAME = {"module_name": "scan"}
+
+__all__ = ["execute_mapped_scan"]
 
 
 def auto_link_pc_dlc_components(rom: Rom, components: list[RomComponent]) -> None:
@@ -128,7 +126,7 @@ async def process_pc_automation_after_scan(
     newly_added: bool,
 ) -> None:
     """Queue PC automation only from the final durable scan target."""
-    if platform.slug != UPS.WIN:
+    if platform.slug != UPS.WIN:  # type: ignore[attr-defined]
         return
 
     refreshed_rom = db_rom_handler.get_rom(durable_rom.id)
@@ -144,28 +142,6 @@ async def process_pc_automation_after_scan(
         await pc_automation_handler.process_component(refreshed_rom, component)
 
 
-async def execute_mapped_scan(command: MappedScanCommand, scan_batch):
-    """Execute discovery against one immutable mapping revision.
-
-    The caller owns RomM database, resource, asset, hash, cache, and scan-state
-    outputs. Source access remains confined to the operation-bound capability.
-    """
-    require_scan_write_context()
-    context = MappingReadContext(command.mapping_id, command.expected_revision)
-    with context.open(StorageOperation.SCAN, first_use_operation="scan") as capability:
-        entries = capability.scan()
-        context.boundary()
-        mapping = context.validate()
-        mapped_handler = fs_rom_handler.for_mapping(mapping)
-        with use_fs_rom_handler(mapped_handler):
-            result = scan_batch(command, entries, context)
-            if asyncio.iscoroutine(result):
-                result = await result
-    context.before_owned_write()
-    context.before_response_commit()
-    return result
-
-
 def _windows_igdb_lookup_name(fs_name: str) -> str:
     name = get_fs_rom_handler().get_file_name_with_no_tags(fs_name)
     return COMPACT_TITLE_BOUNDARY.sub(" ", name) if " " not in name else name
@@ -179,7 +155,7 @@ def _is_steam_only_windows_igdb_recovery(
     metadata_sources: Collection[str],
 ) -> bool:
     return (
-        platform_slug == UPS.WIN
+        platform_slug == UPS.WIN  # type: ignore[attr-defined]
         and steam_id is not None
         and steam_id > 0
         and not igdb_id
