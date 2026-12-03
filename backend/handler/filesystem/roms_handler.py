@@ -1,5 +1,4 @@
 import binascii
-import copy
 import hashlib
 import os
 import zipfile
@@ -117,13 +116,6 @@ ARCHIVE_READERS = {
     ".7z": read_7z_archive_files,
     ".rar": read_rar_archive_files,
 }
-
-
-def _rom_with_source_name(rom: Rom, source_name: str) -> Rom:
-    """Project one grouped source onto the existing ROM-file scanner."""
-    source_rom = copy.copy(rom)
-    source_rom.fs_name = source_name
-    return source_rom
 
 
 class FSRomsHandler(RomsDownloadManifestMixin, ExternalFSHandler):
@@ -316,9 +308,10 @@ class FSRomsHandler(RomsDownloadManifestMixin, ExternalFSHandler):
             grouped = [
                 await get_rom_files(
                     self,
-                    _rom_with_source_name(rom, source_name),
+                    rom,
                     calculate_hashes,
                     ARCHIVE_READERS,
+                    source_name=source_name,
                 )
                 for source_name in grouped_source_files
             ]
