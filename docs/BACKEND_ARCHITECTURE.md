@@ -75,6 +75,12 @@ Phase 52 migration history is linear: `0149_folder_download_component_kind` prec
    relative path, size, SHA-256 and missing-from-filesystem state.
 4. pc_steam_enrichment.py resolves guarded Steam patches; pc_match_handler.py collects reviewable candidates.
 5. pc_automation.py applies only unique guarded matches. Ambiguity or protected/manual targets enter pc_automation_queue.
+6. `handler/filesystem/disc_grouping.py` emits one canonical Disc-1 scan entry
+   only for complete same-base, same-extension, consecutive Dreamcast archive
+   sets. `FSRomsHandler` expands its `grouped_source_files` into the one
+   catalog ROM's individual `RomFile` rows. A later Disc 2 causes that existing
+   Disc-1 entry to reconcile its inventory, while the earlier Disc-2 catalog
+   row remains an honestly missing historical record rather than being merged.
 
 After a ROM has been merged into the catalog, its completion fence remains active
 through optional media publication and PC enrichment. A selected collection child

@@ -164,11 +164,15 @@ async def _identify_rom(
         quick is not None
         or reassociated
         or selected_legacy_child
+        # A grouped disc set is represented by one catalog ROM and needs both
+        # physical archives reconciled even when its Disc 1 row already exists.
+        or bool(fs_rom.get("grouped_source_files"))
         or _should_get_rom_files(
             scan_type=scan_type,
             rom=rom,
             newly_added=newly_added,
             roms_ids=roms_ids,
+            fs_rom=fs_rom,
         )
     )
     if should_update_files and not files_built:

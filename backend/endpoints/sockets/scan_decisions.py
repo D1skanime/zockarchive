@@ -87,6 +87,10 @@ def should_scan_rom(
                     and fs_rom is not None
                     and fs_rom["nested"] is True
                 )
+                # A complete Dreamcast archive-disc group has one canonical
+                # Disc-1 ROM. Scan it once to reconcile the newly combined
+                # physical-file inventory.
+                or (fs_rom is not None and bool(fs_rom.get("grouped_source_files")))
                 # Update scan should scan ROMs identified by the selected metadata sources
                 or (
                     scan_type == ScanType.UPDATE
@@ -129,6 +133,7 @@ def _should_get_rom_files(
     rom: Rom,
     newly_added: bool,
     roms_ids: list[int],
+    fs_rom: FSRom,
 ) -> bool:
     """Decide if the files of a rom should be rebuilt or not
 
@@ -137,12 +142,16 @@ def _should_get_rom_files(
         rom (Rom): The rom to be rebuilt.
         newly_added (bool): Whether the rom is newly added.
         roms_ids (list[int]): List of selected roms to be scanned.
+        fs_rom (FSRom): Current filesystem scan-entry shape.
     """
 
     return bool(
         newly_added
         or (scan_type == ScanType.COMPLETE)
         or (scan_type == ScanType.HASHES)
+        # A newly completed Dreamcast disc set has one canonical catalog row.
+        # Its existing Disc 1 entry must rebuild the shared file inventory.
+        or bool(fs_rom.get("grouped_source_files"))
         or (rom and rom.id in roms_ids)
     )
 
