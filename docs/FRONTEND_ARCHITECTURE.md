@@ -4,6 +4,8 @@
 
 Comprehensive documentation of the current Vue 3 and TypeScript frontend for browsing, enriching, managing, playing, and downloading the ROM and PC-game library.
 
+FilesTab keeps a single-file ROM actionable through its file row without repeating the same file summary above it. For multi-file ROMs, its existing summary remains the aggregate view and folder tabs retain physical relative paths. Its browser and selection composables keep URL-backed folder/component filtering separate from selected-file downloads and clipboard feedback. A root-only list has no duplicate root navigation; when root navigation is useful it is labeled `Hauptordner` in German rather than `.`.
+
 ---
 
 ## Table of Contents
@@ -260,6 +262,12 @@ part of the primitive contract, not a general allowlist.
 PlatformsIndex.vue uses PlatformTile and list rows. Gallery/Platform.vue uses PlatformHead, GalleryShell, toolbar/filter, virtual rows, card/list modes, selection, and scan actions. GameDetails.vue composes CoverColumn, GameHeader, actions, and detail tabs. Its Game Download surface consumes the generated backend capability state, rather than inferring access from PC or PS3 identity. A `ready` capability represents a complete, verified file or folder inventory and projects those verified members into the existing selectable component list. The dialog preselects every member, reports selected bytes, prevents empty selection, and submits only bounded opaque IDs to the existing manifest route. A `preparable` capability only makes the existing dialog and preparation action reachable: detail reads do not mutate storage and expose no unverifiable members. The authorized POST prepares the source on the server before verified selection, queue, standard/enhanced delivery, and fallback behavior continue. Existing PC and PS3 download and manifest paths remain available under their established backend contract. Further platforms require the backend's inclusive 4 GB whole-source approval, while smaller or unknown-size sources retain ordinary direct downloads. PcComponents.vue opens the existing selection dialog, manager, and queue for that bounded whole-source action, while its existing PC component and archive-set paths remain separate. PcDlcDetails.vue resolves a parent ROM and kind dlc component, then renders PcDlcDetail, PcDlcFiles, PcDlcMediaTab, and PcDlcNotesTab. PcDlcMediaTab uses the shared vertical pill `ZATabNav`; items can declare reciprocal tab and panel IDs, and the primitive supports orientation-aware Arrow, Home, and End navigation for keyboard and gamepad input. GlobalDialogs is emitter-driven; detail interactions use GameActions, MoreMenu, DownloadSelectionDialog, DownloadManager, MatchRomDialog, RefreshMetadataDialog, EditRomDialog, and DeleteRomDialog.
 
 ---
+
+The Game Download capability is server-owned: a complete persisted inventory is
+eligible at an inclusive 4 GB aggregate size or with more than 20 downloadable
+members. The selection dialog displays that aggregate only after the inventory
+is ready. Standard delivery can report preparation and browser handoff, but it
+does not claim browser completion or invent per-file progress.
 
 ## 9. Views & Pages
 

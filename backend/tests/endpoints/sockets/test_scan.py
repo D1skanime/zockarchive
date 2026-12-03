@@ -17,6 +17,7 @@ from endpoints.sockets import (
     scan_platform_execution,
     scan_platform_identification,
     scan_rom_identification,
+    scan_rom_identification_media,
     scan_runtime,
     scan_socket_handlers,
 )
@@ -104,6 +105,7 @@ class ScanModuleSeams:
                 scan_platform_execution,
                 scan_platform_identification,
                 scan_rom_identification,
+                scan_rom_identification_media,
                 scan_media,
                 scan_mapping_execution,
                 scan_socket_handlers,

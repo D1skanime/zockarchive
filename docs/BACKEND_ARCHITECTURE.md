@@ -18,17 +18,17 @@ The backend owns catalog state and API shapes. The Vue frontend never accesses t
 
 ## Component Responsibilities
 
-| Component         | Responsibility                                                        | File                                                                                            |
-| ----------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Application       | FastAPI composition, middleware, routers, WebSocket mounts            | backend/main.py                                                                                 |
-| Scan pipeline     | Filesystem scan, ROM/component reconciliation, provider enrichment    | backend/handler/scan_handler.py                                                                 |
-| API boundary      | Request validation, scopes, delegation and serialization              | backend/endpoints/                                                                              |
-| Catalog aggregate | ROM identity, metadata, files, PC components, media, saves and states | backend/models/rom/ (compatibility exports at `models.rom`)                                     |
-| Storage boundary  | External read-only versus ZockArchive-owned roots                     | backend/handler/filesystem/storage_composition.py, backend/handler/filesystem/storage_policy.py |
-| Metadata          | Provider clients, normalization, merge and priority                   | backend/handler/metadata/, backend/adapters/services/                                           |
-| PC automation     | Guarded unique decisions and review queue                             | backend/handler/metadata/pc_automation.py, backend/models/pc_automation.py                      |
-| Frontend shell    | Bootstrap, initial auth/config/heartbeat, themes and routes           | frontend/src/main.ts, frontend/src/PGDP.vue                                                     |
-| Frontend data     | Pinia state and API/socket adapters                                   | frontend/src/v2/data/adapters/legacy/, frontend/src/stores/                                     |
+| Component         | Responsibility                                                        | File                                                                                                                   |
+| ----------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Application       | FastAPI composition, middleware, routers, WebSocket mounts            | backend/main.py                                                                                                        |
+| Scan pipeline     | Filesystem scan, ROM/component reconciliation, provider enrichment    | `scan_handler.py` facade; metadata facade plus discovery, provider lookup, application, persistence, and asset modules |
+| API boundary      | Request validation, scopes, delegation and serialization              | backend/endpoints/                                                                                                     |
+| Catalog aggregate | ROM identity, metadata, files, PC components, media, saves and states | backend/models/rom/ (compatibility exports at `models.rom`)                                                            |
+| Storage boundary  | External read-only versus ZockArchive-owned roots                     | backend/handler/filesystem/storage_composition.py, backend/handler/filesystem/storage_policy.py                        |
+| Metadata          | Provider clients, normalization, merge and priority                   | backend/handler/metadata/, backend/adapters/services/                                                                  |
+| PC automation     | Guarded unique decisions and review queue                             | backend/handler/metadata/pc_automation.py, backend/models/pc_automation.py                                             |
+| Frontend shell    | Bootstrap, initial auth/config/heartbeat, themes and routes           | frontend/src/main.ts, frontend/src/PGDP.vue                                                                            |
+| Frontend data     | Pinia state and API/socket adapters                                   | frontend/src/v2/data/adapters/legacy/, frontend/src/stores/                                                            |
 
 ## Pattern Overview
 
@@ -69,12 +69,18 @@ Phase 52 migration history is linear: `0149_folder_download_component_kind` prec
 ### Library Scan and PC Enrichment
 
 1. backend/tasks/scheduled/scan_library.py or scan endpoints create bounded mapped commands.
-2. backend/handler/scan_handler.py reads the external root, hashes files, persists Rom/RomFile, and reconciles PC layouts defined in backend/handler/filesystem/roms_handler.py. Every mapped scan uses its logical mapped path plus filename as the catalog identity, so a direct-folder rename cannot reuse an identically named ROM from a stale path.
+2. `backend/handler/scan_handler.py` is the stable import facade for the scan pipeline. `scan_metadata_pipeline.py` only coordinates one scan lifecycle; `scan_metadata_discovery.py` owns platform, firmware, and PC discovery, provider lookups are grouped in `scan_metadata_primary_providers.py` and `scan_metadata_secondary_providers.py`, and application/persistence live in `scan_metadata_application.py` and `scan_metadata_finalize.py`. The pipeline reads the external root, hashes files, persists Rom/RomFile, and reconciles PC layouts defined in backend/handler/filesystem/roms_handler.py. Every mapped scan uses its logical mapped path plus filename as the catalog identity, so a direct-folder rename cannot reuse an identically named ROM from a stale path.
 3. RomComponent represents base, update, DLC, hotfix, language pack, extra,
    unresolved, or neutral folder entries. RomComponentManifestMember retains
    relative path, size, SHA-256 and missing-from-filesystem state.
 4. pc_steam_enrichment.py resolves guarded Steam patches; pc_match_handler.py collects reviewable candidates.
 5. pc_automation.py applies only unique guarded matches. Ambiguity or protected/manual targets enter pc_automation_queue.
+6. `handler/filesystem/disc_grouping.py` emits one canonical Disc-1 scan entry
+   only for complete same-base, same-extension, consecutive Dreamcast archive
+   sets. `FSRomsHandler` expands its `grouped_source_files` into the one
+   catalog ROM's individual `RomFile` rows. A later Disc 2 causes that existing
+   Disc-1 entry to reconcile its inventory, while the earlier Disc-2 catalog
+   row remains an honestly missing historical record rather than being merged.
 
 After a ROM has been merged into the catalog, its completion fence remains active
 through optional media publication and PC enrichment. A selected collection child
@@ -104,7 +110,7 @@ its supported resume action.
 - `backend/config/scan_language.py` updates the existing shared language priority using administrative permission and compare-and-set checks. `backend/handler/metadata/metadata_locale.py` captures the effective locale into accepted scan commands; queued, scheduled and recovered work retains that snapshot.
 - `backend/handler/scan_description_retry.py` shares the existing retry coordinator across unidentified and missing-description work. It selects at most five distinct games per operation and eight existing targets per game. Complete warm targets need no provider request; description-only repair avoids inventory and media work.
 - `backend/handler/database/description_state.py` applies narrow provider-text patches with current identity, version/digest and execution-authority checks. Partial provider replies preserve valid variants and all stored manual text. Existing interactive matching and refresh paths use `backend/handler/metadata/manual_description_refresh.py` and the same provider/merge owners.
-- PS3 provider lookups in IGDB, MobyGames and ScreenScraper remove only documented Sony disc and PSN serials: `BCAS`, `BCES`, `BCJS`, `BCKS`, `BCUS`, `BLAS`, `BLES`, `BLJM`, `BLJS`, `BLKS`, `BLUS`, `NPEA`, `NPEB`, `NPHA`, `NPHB`, `NPJA`, `NPJB`, `NPJG`, `NPJJ`, `NPJU`, `NPUB`, `NPUA`, and `NPUH`, each with a compact or hyphenated five-digit suffix. This provider-only preparation never changes source names, preserves unknown title tokens, and retains the original term if removal would leave an empty query.
+- PS3 provider lookups in IGDB, MobyGames and ScreenScraper remove only documented Sony disc and PSN serials: `BCAS`, `BCES`, `BCJS`, `BCKS`, `BCUS`, `BLAS`, `BLES`, `BLJM`, `BLJS`, `BLKS`, `BLUS`, `NPEA`, `NPEB`, `NPHA`, `NPHB`, `NPJA`, `NPJB`, `NPJG`, `NPJJ`, `NPJU`, `NPUB`, `NPUA`, and `NPUH`, each with a compact or hyphenated five-digit suffix. This provider-only preparation never changes source names, preserves unknown title tokens, and retains the original term if removal would leave an empty query. For a PS3 folder, the scanner reads only the bounded `PS3_GAME/PARAM.SFO` through its mapping-scoped read capability and prefers a valid `TITLE_ID`. A differing directory or filename ID records a visible scan conflict and does not issue an exact lookup. ScreenScraper first uses the accepted serial through its existing `serialnum` request; only no exact result continues to the established fuzzy title path. Its local fallback title index is the attributed GameDB-PS3 release fixture, with verbatim GPL-3.0 text and source record next to the data. It is never a provider, media source, regional inference, or catalog merge key. A serial identifies a provider release, never a catalog record to merge.
 - Library images are RomComponentLocalMedia; uploaded/provider media is copied to owned resources as RomOwnedMedia or RomComponentOwnedMedia, with roles and placements. Manual IGDB matching retains the selected cover, screenshot and artwork inventory in IGDB metadata before legacy paths are generated. `handler/metadata/rom_media.py` then uses the same suppression-aware owned-media publisher to populate and later refresh the managed catalog.
 - backend/endpoints/roms/media.py and backend/endpoints/roms/pc_component_resources.py expose owned media. `endpoints.responses.rom` remains the compatibility import facade, while `rom_requests`, `rom_types`, `rom_media`, `rom_schema`, and `rom_detail` own respectively request payloads, shared metadata types, file/media types, common ROM projection, and detailed/simple projections. This keeps Pydantic class identities and existing public imports intact. The v2 detail view selects overview, background and audio placements. A normal parent `pc-metadata-selection` downloads one selected provider or scraper Cover through the bounded HTTPS owned-image store, preserving its verified GIF, WebP, JPEG, or PNG bytes and MIME as a parent-owned `cover` candidate. It then selects that exact row with the existing version-checked parent Cover mutation. The active hero reads `/api/roms/{rom_id}/media/{media_id}/content`, not a generated `path_cover_*` derivative. The lightweight `SimpleRomSchema` factory uses that same endpoint for an eligible selected parent Cover, including scan socket payloads, without exposing the owned path. Component selection retains the corresponding component-owned candidate, and its detail hero reads `/api/roms/{rom_id}/pc-components/{component_id}/media/{media_id}/content`; neither flow can substitute a sibling or parent row. The separate legacy provider/scraper cover downloader preserves an `image/gif` or `image/webp` large cover as validated raw bytes at a matching `.gif` or `.webp` resource path, so its assets-backed hero receives the real MIME and can animate. Its small preview and other static cover inputs retain the existing generated derivatives. Header and decoded-image formats must agree before publication. Generated static thumbnails remain valid for legacy/list use, but do not replace an active owned hero source. Migration 0146 records an existing current cover only for rows whose original-source fields were all absent, preserving recoverable legacy media without creating assets or changing selected candidates. A legacy static derivative without a retained original URL or path is irrecoverable and must not be advertised as an original.
 
@@ -451,7 +457,9 @@ lifecycle through the neutral folder-download reconciler. The existing PC and
 PS3 contracts remain authorized during `ScanType.QUICK`; other platforms enter
 the new folder-inventory path only outside that scan type. PS3 can materialize
 a missing neutral inventory only after visibility is checked for its authorized
-manifest request, while existing PC component paths remain intact. Additional
+manifest request, including a known small source: preparation asserts no member
+count and the verified result must meet either 4,000,000,000 bytes inclusive
+or more than 20 members. Existing PC component paths remain intact. Additional
 platforms require an already recorded size of at least 4,000,000,000 bytes
 inclusive before scans enumerate or hash source files. Unknown or smaller
 additional sources are never estimated or hashed for this feature.

@@ -18,6 +18,7 @@ from config.config_manager import (
 )
 from config.config_manager import config_manager as cm
 from handler.metadata.base_handler import UniversalPlatformSlug as UPS
+from models.base import compute_file_extension
 from utils.archives import (
     ArchiveReadError,
     detect_mime_type,
@@ -82,12 +83,17 @@ NON_HASHABLE_PLATFORMS = frozenset(
 
 
 async def get_rom_files(
-    handler: FSRomsHandler, rom: Rom, calculate_hashes: bool, archive_readers
+    handler: FSRomsHandler,
+    rom: Rom,
+    calculate_hashes: bool,
+    archive_readers,
+    source_name: str | None = None,
 ) -> ParsedRomFiles:
     """Discover catalog rows and hashes without owning handler policy or state."""
     from adapters.services.rahasher import RAHasherService
     from handler.metadata import meta_ra_handler
 
+    scan_name = source_name or rom.fs_name
     rel_roms_path = handler.get_roms_fs_structure(rom.platform.fs_slug)
     abs_fs_path = (
         handler.base_path if not rel_roms_path else handler.validate_path(rel_roms_path)
@@ -100,10 +106,11 @@ async def get_rom_files(
     rom_crc_c, rom_ra_h = 0, ""
     rom_md5_h = hashlib.md5(usedforsecurity=False) if calculate_hashes else None
     rom_sha1_h = hashlib.sha1(usedforsecurity=False) if calculate_hashes else None
-    rom_dir = Path(abs_fs_path, rom.fs_name)
-    rom_ext = f".{rom.fs_extension.lower()}" if rom.fs_extension else ""
+    rom_dir = Path(abs_fs_path, scan_name)
+    extension = compute_file_extension(scan_name)
+    rom_ext = f".{extension.lower()}" if extension else ""
 
-    if await AnyioPath(f"{abs_fs_path}/{rom.fs_name}").is_dir():
+    if await AnyioPath(f"{abs_fs_path}/{scan_name}").is_dir():
         if calculate_hashes:
             ra_platform = meta_ra_handler.get_platform(rom.platform_slug)
             if ra_platform and ra_platform["ra_id"]:
@@ -120,13 +127,13 @@ async def get_rom_files(
                 ra_path = (
                     str(chd_file)
                     if chd_file and chd_file.is_file()
-                    else f"{abs_fs_path}/{rom.fs_name}/*"
+                    else f"{abs_fs_path}/{scan_name}/*"
                 )
                 rom_ra_h = await RAHasherService().calculate_hash(ra_platform, ra_path)
         for f_path, file_name in iter_files(
-            f"{abs_fs_path}/{rom.fs_name}", recursive=True
+            f"{abs_fs_path}/{scan_name}", recursive=True
         ):
-            f_rom_dir = Path(f_path, rom.fs_name)
+            f_rom_dir = Path(f_path, scan_name)
             file_name_lower = file_name.lower()
             if file_name_lower.endswith(".nfo") or any(
                 file_name_lower.endswith("." + ext)
@@ -138,7 +145,7 @@ async def get_rom_files(
                 for excluded in cnfg.EXCLUDED_MULTI_PARTS_FILES
             ):
                 continue
-            is_top_level = f_path.samefile(Path(abs_fs_path, rom.fs_name))
+            is_top_level = f_path.samefile(Path(abs_fs_path, scan_name))
             if hashable_platform:
                 try:
                     if is_top_level:
@@ -181,7 +188,7 @@ async def get_rom_files(
             _hash_archive_members,
             archive_readers[rom_ext],
             rom_dir,
-            rom.fs_name,
+            scan_name,
             rom_crc_c,
             rom_md5_h,
             rom_sha1_h,
@@ -192,13 +199,13 @@ async def get_rom_files(
                 ra_platform = meta_ra_handler.get_platform(rom.platform_slug)
                 if ra_platform and ra_platform["ra_id"]:
                     rom_ra_h = await RAHasherService().calculate_hash(
-                        ra_platform, f"{abs_fs_path}/{rom.fs_name}"
+                        ra_platform, f"{abs_fs_path}/{scan_name}"
                     )
             rom_files.append(
                 handler._build_rom_file(
                     rom,
                     Path(rel_roms_path),
-                    rom.fs_name,
+                    scan_name,
                     make_file_hash(rom_crc_c, rom_md5_h, rom_sha1_h),
                     archive_members=members,
                 )
@@ -219,14 +226,14 @@ async def get_rom_files(
                 handler._build_rom_file(
                     rom,
                     Path(rel_roms_path),
-                    rom.fs_name,
+                    scan_name,
                     make_file_hash(rom_crc_c, rom_md5_h, rom_sha1_h),
                 )
             )
     elif hashable_platform:
         try:
             crc_c, _, md5_h, _, sha1_h, _ = await asyncio.to_thread(
-                handler._calculate_rom_hashes, Path(abs_fs_path, rom.fs_name)
+                handler._calculate_rom_hashes, Path(abs_fs_path, scan_name)
             )
         except zlib.error:
             crc_c, md5_h, sha1_h = (
@@ -239,7 +246,7 @@ async def get_rom_files(
             ra_platform = meta_ra_handler.get_platform(rom.platform_slug)
             if ra_platform and ra_platform["ra_id"]:
                 rom_ra_h = await RAHasherService().calculate_hash(
-                    ra_platform, f"{abs_fs_path}/{rom.fs_name}"
+                    ra_platform, f"{abs_fs_path}/{scan_name}"
                 )
         file_hash = make_file_hash(
             crc_c,
@@ -248,12 +255,12 @@ async def get_rom_files(
             extract_chd_hash(rom_dir) if is_chd_file(rom_dir) else "",
         )
         rom_files.append(
-            handler._build_rom_file(rom, Path(rel_roms_path), rom.fs_name, file_hash)
+            handler._build_rom_file(rom, Path(rel_roms_path), scan_name, file_hash)
         )
     else:
         file_hash = FileHash(crc_hash="", md5_hash="", sha1_hash="", chd_sha1_hash="")
         rom_files.append(
-            handler._build_rom_file(rom, Path(rel_roms_path), rom.fs_name, file_hash)
+            handler._build_rom_file(rom, Path(rel_roms_path), scan_name, file_hash)
         )
     return ParsedRomFiles(
         rom_files,

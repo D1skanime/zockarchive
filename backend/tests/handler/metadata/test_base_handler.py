@@ -133,7 +133,9 @@ class TestMetadataHandlerMethods:
 
     def test_normalize_search_term_delegates(self, handler: MetadataHandler):
         """Test that normalize_search_term delegates to the cached function."""
-        with patch("handler.metadata.base_handler._normalize_search_term") as mock_func:
+        with patch(
+            "handler.metadata.metadata_search._normalize_search_term"
+        ) as mock_func:
             mock_func.return_value = "normalized"
 
             result = handler.normalize_search_term("Test Game", True, False)
@@ -658,7 +660,9 @@ class TestUniversalPlatformSlug:
         assert UniversalPlatformSlug.N64 == "n64"
         assert UniversalPlatformSlug.PSX == "psx"
         assert UniversalPlatformSlug.PS2 == "ps2"
+        assert UniversalPlatformSlug.PS3 == "ps3"
         assert UniversalPlatformSlug.SWITCH == "switch"
+        assert UniversalPlatformSlug.WIN == "win"
         assert UniversalPlatformSlug.ARCADE == "arcade"
 
     def test_enum_contains_expected_platforms(self):

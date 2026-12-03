@@ -21,6 +21,11 @@ class FolderDownloadCapabilitySchema(BaseModel):
     total_size_bytes: int = Field(ge=0)
 
 
+def meets_shared_download_threshold(total_size_bytes: int, member_count: int) -> bool:
+    """Apply the one server-owned whole-game threshold to verified facts."""
+    return total_size_bytes >= SHARED_DOWNLOAD_MINIMUM_SIZE_BYTES or member_count > 20
+
+
 def prepare_download_components(rom: Rom) -> None:
     """Project only PC download components into schemas shared by list responses."""
     rom.download_components = [  # type: ignore[assignment]
@@ -57,7 +62,7 @@ def shared_download_capability(rom: Rom) -> FolderDownloadCapabilitySchema | Non
             member.missing_from_fs or member.size_bytes < 0 or len(member.sha256) != 64
             for member in members
         )
-        or total_size_bytes < SHARED_DOWNLOAD_MINIMUM_SIZE_BYTES
+        or not meets_shared_download_threshold(total_size_bytes, len(members))
     ):
         return None
 
@@ -97,10 +102,22 @@ def shared_download_preparation_capability(
     This intentionally consults persisted ROM facts only. Source traversal and
     component publication remain exclusive to the authorized manifest request.
     """
+    if rom.missing_from_fs or rom.fs_size_bytes is None or rom.fs_size_bytes < 0:
+        return None
+
+    # A PS3 folder's member count is established only by the mapping-bound
+    # manifest preparation. Permit that targeted verification for existing
+    # small sources, so the same central threshold can admit a verified count
+    # above twenty without guessing one from stale catalog state.
     if (
-        rom.missing_from_fs
-        or rom.fs_size_bytes is None
-        or rom.fs_size_bytes < SHARED_DOWNLOAD_MINIMUM_SIZE_BYTES
+        rom.platform_slug != "ps3"
+        and rom.fs_size_bytes < SHARED_DOWNLOAD_MINIMUM_SIZE_BYTES
+    ):
+        return None
+    if (
+        rom.platform_slug == "ps3"
+        and rom.fs_size_bytes < SHARED_DOWNLOAD_MINIMUM_SIZE_BYTES
+        and has_shared_download_single_file(rom)
     ):
         return None
 

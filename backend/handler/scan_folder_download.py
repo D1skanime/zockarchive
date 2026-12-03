@@ -33,7 +33,13 @@ def shared_download_scan_allowed(
 
 
 def _is_shared_download_inventory_eligible(rom: Rom, *, platform_slug: str) -> bool:
-    """Scope new whole-source inventory work to large additional platforms."""
+    """Build authoritative inventory for supported sources, never UI estimates.
+
+    Small multi-file PS3 games can qualify only after the builder has counted
+    their complete members, so that established console source enters this
+    existing scan path without broadening other platform scans.
+    The response and manifest boundary still decides actual eligibility.
+    """
     if platform_slug == UPS.PS3:
         return True
     if platform_slug == UPS.WIN:

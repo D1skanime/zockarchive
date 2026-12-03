@@ -2,12 +2,12 @@
 gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
-status: verifying
-stopped_at: Completed quick 261203-dev-start-migration-import
-last_updated: "2026-12-03T10:25:00Z"
-last_activity: 2026-12-03 - Completed quick task 261203-zip-range-review-fixes: corrected ZIP NUL validation and archive suffix ranges
+status: human_needed
+stopped_at: Phase 57 completed, awaiting live UAT
+last_updated: "2026-12-03T12:15:00Z"
+last_activity: 2026-12-03 - Completed Phase 57 static verification and prepared PS3, Dreamcast, files-view, and download UAT
 progress:
-  total_phases: 56
+  total_phases: 57
   completed_phases: 45
   total_plans: 391
   completed_plans: 359
@@ -21,6 +21,13 @@ progress:
 ### Roadmap Evolution
 
 - Phase 56 added: ZA resumable ZIP downloads without a full archive cache (job 261202-852c).
+- Phase 57 added: ZA PS3 Title-ID identification, scanner reconciliation, and shared download eligibility (job 261203-eb68).
+- Phase 57 implemented: bounded PARAM.SFO Title-ID evidence, existing exact
+  ScreenScraper serial matching with attributable local GameDB-PS3 fallback,
+  the established shared-download count threshold, conservative Dreamcast
+  archive-disc grouping, and non-redundant Files-tab presentation. Human UAT
+  remains required; post-UAT tests and Storybook coverage are intentionally
+  deferred.
 - Phase 55 added: ZA repeated catalog removal, owned-media cleanup, and catalog-duplicate lifecycle repair (job 261201-9250).
 - Phase 53 added: ZA large-file decomposition without behavior changes (job 261129-008b).
 - Phase 52 added: ZA scan UX, serial-aware matching, clean catalog reimport, manual-match conflict recovery, standard Firefox folder downloads, and branded placeholders.
@@ -28,6 +35,43 @@ progress:
 - Phase 51 added: ZA: Medien bei bestehender Zuordnung nachladen und bewusste Löschungen erhalten.
 
 ## Latest quick task
+
+- 261203-sdb completed after human UAT approval: the public metadata enum
+  reexport now has a direct runtime regression contract for its PS3 and
+  Windows members. The scoped disposable MariaDB test run and Trunk check
+  passed. No product code, browser simulation, or full suite ran.
+
+- 261203-s8w completed: removed the four unnecessary `attr-defined`
+  suppressions from the extracted scanner's Windows and PS3 platform checks.
+  The existing complete static `UniversalPlatformSlug` facade and its public
+  `base_handler` reexport resolve those members without exceptions; scoped
+  Trunk checked all eight enum-contract and consumer files cleanly. No tests
+  or browser harness ran under the current UAT rule.
+
+- 261203-rjl completed: Gate-12 test seams now patch the canonical scanner,
+  provider, media, and persistence owners after extraction. Manifest fixtures
+  model the Beta21 block-index contract. Two isolated focused MariaDB runs
+  passed 86 and 213 affected tests. Gate-12's reported 20 skips are a doubled
+  console count of 10 JUnit skips, not newly skipped tests; no baseline or gate
+  rule changed.
+
+- 261203-mzc completed after live UAT approval: direct endpoint coverage now
+  proves that a known small PS3 source becomes eligible only after authorized
+  preparation publishes 21 verified members. Direct composable tests cover the
+  preparable game-download state, archive-set success, and its safe error
+  state. The focused backend run passed 74 tests, focused Vitest passed 7, and
+  scoped Trunk passed. No product code, provider, production, browser,
+  release, merge, or push action occurred.
+
+- 261203-ml7 completed: confirmed PS3 Title-ID evidence now reaches the
+  existing ScreenScraper serial route before hash or fuzzy lookup, while a
+  missing exact result continues through the established fallback only once.
+  Existing small multi-file PS3 sources now expose an honest preparable state
+  so the authorized manifest request can verify their actual member count;
+  small single files and other platform gates remain unchanged. The focused
+  disposable backend run passed 53 tests and scoped Trunk passed. Direct mypy
+  remains blocked only by pre-existing `backend/utils/database.py` errors.
+  No browser, provider, production, release, merge, or push action occurred.
 
 - 261128-s0c completed: corrected the c48e4fa4a single-selection edge case.
   The backend now serializes authoritative standard-delivery source form from
@@ -1299,6 +1343,16 @@ Recent decisions affecting current work:
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------ | ------------------------------------------------------------------------------------------------------------------- |
+| 261203-rjl | Repair canonical test seams and manifest fixtures after Gate 12 | 2026-12-03 | this commit | [Gate-12 canonical test seams](./quick/261203-rjl-gate12-canonical-test-seams/) |
+| 261203-q6z | Repair ScreenScraper extraction test imports after the third full regression gate | 2026-12-03 | this commit | [ScreenScraper media test import](./quick/261203-q6z-ss-media-test-import/) |
+| 261203-p69 | Repair extraction test seams after the second full regression gate | 2026-12-03 | this commit | [Extraction test seams](./quick/261203-p69-extraction-test-seams/) |
+| 261203-o4i | Repair post-UAT regression test contracts after the full gate | 2026-12-03 | this commit | [Regression test contracts](./quick/261203-o4i-regression-test-contracts/) |
+| 261203-j1x | Decompose the Round-3 extraction modules below the line limit while retaining their public facades | 2026-12-03 | this commit | [Round-3 line-limit repair](./quick/261203-j1x-quality-gate-runde-3-neue-extraktionsmod/) |
+| 261203-k5i | Restore typed UniversalPlatformSlug members and reconcile completed Dreamcast disc sets | 2026-12-03 | this commit | [Post-UAT enum typing and multi-disc reconciliation](./quick/261203-k5i-post-uat-universalplatformslug-typisiere/) |
+| 261203-kwy | Prevent grouped-disc hashing from mutating managed ROM filename columns | 2026-12-03 | this commit | [Grouped-disc ORM projection](./quick/261203-kwy-grouped-disc-orm-projektion/) |
+| 261203-m3e | Add post-UAT behaviour tests and FilesTab stories for job 261203-eb68 | 2026-12-03 | this commit | [Post-UAT behaviour tests](./quick/261203-m3e-uat-verhaltenstests/) |
+| 261203-i9l | Decompose the Round-2 line-limit gate files while preserving their public facades | 2026-12-03 | this commit | [Round-2 line-limit repair](./quick/261203-i9l-quality-gate-runde-2-gate-dateien-durch/) |
+| 261203-i5s | Make job 261203-eb68 explicit in the Phase 57 GSD context | 2026-12-03 | this commit | [Phase 57 job binding](./quick/261203-i5s-quality-gate-auftragsbindung-261203-eb68/) |
 | 261203-zip-range-review-fixes | Correct deterministic ZIP NUL validation and suffix archive ranges | 2026-12-03 | this commit | [ZIP review fixes](./quick/261203-zip-range-review-fixes/) |
 | 261203-dev-start-migration-import | Repair dev-start Alembic heads and evidence imports, then prove dev start and HTTP smoke | 2026-12-03 | 2b6b425a9 + follow-up | [Dev-start repair](./quick/261203-dev-start-migration-import/) |
 | 261203-mypy-transfer-result-import | Restore the canonical preflight transfer-result import | 2026-12-03 | this commit | [Transfer result import repair](./quick/261203-mypy-transfer-result-import/) |

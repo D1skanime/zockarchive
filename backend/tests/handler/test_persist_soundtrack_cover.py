@@ -1,7 +1,7 @@
 from unittest.mock import Mock
 
-import handler.scan_handler as scan_handler
-from handler.scan_handler import persist_soundtrack_cover
+from handler import scan_metadata_discovery
+from handler.scan_metadata_discovery import persist_soundtrack_cover
 from models.rom import Rom, RomFile, RomFileCategory, TrackMeta
 
 
@@ -32,9 +32,9 @@ class TestPersistSoundtrackCoverRemoval:
 
     def test_lost_cover_is_removed_and_cleared(self, mocker):
         remove = mocker.patch.object(
-            scan_handler, "remove_persisted_cover", Mock(return_value=True)
+            scan_metadata_discovery, "remove_persisted_cover", Mock(return_value=True)
         )
-        db = mocker.patch.object(scan_handler, "db_rom_handler")
+        db = mocker.patch.object(scan_metadata_discovery, "db_rom_handler")
 
         persist_soundtrack_cover(
             _soundtrack_file(has_cover=False, cover_path="covers/track01.png"), _rom()
@@ -45,9 +45,9 @@ class TestPersistSoundtrackCoverRemoval:
 
     def test_failed_unlink_keeps_the_path_for_a_retry(self, mocker):
         mocker.patch.object(
-            scan_handler, "remove_persisted_cover", Mock(return_value=False)
+            scan_metadata_discovery, "remove_persisted_cover", Mock(return_value=False)
         )
-        db = mocker.patch.object(scan_handler, "db_rom_handler")
+        db = mocker.patch.object(scan_metadata_discovery, "db_rom_handler")
 
         persist_soundtrack_cover(
             _soundtrack_file(has_cover=False, cover_path="covers/track01.png"), _rom()
@@ -57,8 +57,8 @@ class TestPersistSoundtrackCoverRemoval:
         db.upsert_track_meta.assert_not_called()
 
     def test_no_cover_and_no_path_is_a_noop(self, mocker):
-        remove = mocker.patch.object(scan_handler, "remove_persisted_cover")
-        db = mocker.patch.object(scan_handler, "db_rom_handler")
+        remove = mocker.patch.object(scan_metadata_discovery, "remove_persisted_cover")
+        db = mocker.patch.object(scan_metadata_discovery, "db_rom_handler")
 
         persist_soundtrack_cover(
             _soundtrack_file(has_cover=False, cover_path=None), _rom()
@@ -68,13 +68,15 @@ class TestPersistSoundtrackCoverRemoval:
         db.upsert_track_meta.assert_not_called()
 
     def test_existing_cover_is_repersisted(self, mocker):
-        remove = mocker.patch.object(scan_handler, "remove_persisted_cover")
-        db = mocker.patch.object(scan_handler, "db_rom_handler")
+        remove = mocker.patch.object(scan_metadata_discovery, "remove_persisted_cover")
+        db = mocker.patch.object(scan_metadata_discovery, "db_rom_handler")
         mocker.patch.object(
-            scan_handler.fs_rom_handler, "validate_path", Mock(return_value="/audio")
+            scan_metadata_discovery.get_fs_rom_handler(),
+            "validate_path",
+            Mock(return_value="/audio"),
         )
         mocker.patch.object(
-            scan_handler,
+            scan_metadata_discovery,
             "persist_embedded_cover",
             Mock(return_value="covers/track01.png"),
         )

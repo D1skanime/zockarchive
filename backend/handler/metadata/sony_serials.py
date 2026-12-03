@@ -49,6 +49,19 @@ _OPENING_BRACKET: Final = re.compile(r"[\s._-]*[\[({][\s._-]*$")
 _CLOSING_BRACKET: Final = re.compile(r"^[\s._-]*[\])}][\s._-]*")
 
 
+def extract_ps3_serial(value: str) -> str | None:
+    """Return one canonical PS3 Title-ID only when its prefix is recognised.
+
+    Callers retain the surrounding source evidence. This helper deliberately
+    normalizes syntax only, it does not infer a release, region, or catalog
+    identity from the serial.
+    """
+    match = PS3_SONY_SERIAL_REGEX.search(value)
+    if match is None:
+        return None
+    return match.group("serial").replace("-", "").upper()
+
+
 def prepare_ps3_serial_title_term(
     search_term: str, provider: str, platform_id: int
 ) -> str:

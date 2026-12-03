@@ -177,12 +177,18 @@ def build_rom_file(
 
 
 async def get_rom_files(
-    handler: FSRomsHandler, rom: Rom, calculate_hashes: bool, archive_readers
+    handler: FSRomsHandler,
+    rom: Rom,
+    calculate_hashes: bool,
+    archive_readers,
+    source_name: str | None = None,
 ):
     """Defer hash implementation to avoid an import cycle with facade types."""
     from .rom_scan_hashing import get_rom_files as discover_rom_files
 
-    return await discover_rom_files(handler, rom, calculate_hashes, archive_readers)
+    return await discover_rom_files(
+        handler, rom, calculate_hashes, archive_readers, source_name
+    )
 
 
 def calculate_rom_hashes(

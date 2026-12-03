@@ -862,7 +862,7 @@ def test_get_consumes_direct_rollback_eligibility(
 
 def test_productive_consumer_cas_inventory_uses_the_shared_open_boundary():
     read_context = Path("handler/storage/read_context.py").read_text()
-    scan = Path("handler/scan_handler.py").read_text()
+    scan = Path("handler/scan_mapping_execution.py").read_text()
     rom_filesystem = Path("handler/filesystem/roms_handler.py").read_text()
     streaming = Path("endpoints/streaming.py").read_text()
     roms = Path("endpoints/roms/__init__.py").read_text()

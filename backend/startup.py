@@ -24,6 +24,7 @@ from handler.metadata.base_handler import (
     PS1_SERIAL_INDEX_KEY,
     PS2_OPL_KEY,
     PS2_SERIAL_INDEX_KEY,
+    PS3_SERIAL_INDEX_KEY,
     PSP_SERIAL_INDEX_KEY,
     SCUMMVM_INDEX_KEY,
 )
@@ -215,6 +216,11 @@ async def main() -> None:
             async_cache,
             PSP_SERIAL_INDEX_KEY,
             METADATA_FIXTURES_DIR / "psp_serial_index.json",
+        )
+        await conditionally_set_cache(
+            async_cache,
+            PS3_SERIAL_INDEX_KEY,
+            METADATA_FIXTURES_DIR / "ps3_serial_index.json",
         )
         await conditionally_set_cache(
             async_cache, KNOWN_BIOS_KEY, FIRMWARE_FIXTURES_DIR / "known_bios_files.json"

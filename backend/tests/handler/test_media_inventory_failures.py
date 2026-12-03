@@ -35,7 +35,7 @@ from tests.handler.test_scan_operations import repository
 from tests.handler.test_scan_write_fence import context
 
 from endpoints.sockets import scan as scan_module
-from handler import scan_handler
+from handler import scan_handler, scan_metadata_secondary_providers
 from handler.database import db_rom_handler
 from handler.database.scan_write_fence import ScanWriteRejected, bind_scan_write_context
 from handler.filesystem import fs_resource_handler, fs_rom_handler, use_fs_rom_handler
@@ -55,7 +55,7 @@ def test_inventory_late_failure_retains_all_prior_references(
         prior = current.ra_metadata["achievements"]
         desired = badge_inventory(rom, prior[0], 65)
         monkeypatch.setattr(
-            scan_handler.meta_ra_handler,
+            scan_metadata_secondary_providers.meta_ra_handler,
             "get_rom",
             AsyncMock(
                 return_value={
