@@ -4,6 +4,21 @@ status: human_needed
 
 # Phase 57 Verification
 
+## GSD lifecycle binding
+
+The completed GSD lifecycle for the following existing job binding is recorded
+without re-running or reclassifying historical work:
+
+- `job_id: 261203-eb68`
+- `phase_dir: .planning/phases/57-za-ps3-title-id-identification-scanner-reconciliation-and-sh`
+
+`57-CONTEXT.md` is the discuss record, `57-01-PLAN.md` through
+`57-08-PLAN.md` are the planned wave/dependency records, and the matching
+per-plan `57-*-SUMMARY.md` files record execution. This verification record is
+the verify step. The canonical job-to-phase mapping remains
+`.planning/ki-run/261203-eb68.json`; this documentation correction does not
+claim new product verification.
+
 ## Completed technical evidence
 
 - `frontend/npm run typecheck` passed.

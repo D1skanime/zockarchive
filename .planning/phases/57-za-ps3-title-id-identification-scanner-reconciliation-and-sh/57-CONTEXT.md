@@ -3,6 +3,15 @@
 **Gathered:** 2026-12-03
 **Status:** Ready for planning
 
+## Job Binding
+
+This GSD context belongs to the following ki-run job and existing Phase 57
+directory. The canonical mapping is preserved in
+`.planning/ki-run/261203-eb68.json`.
+
+- `job_id: 261203-eb68`
+- `phase_dir: .planning/phases/57-za-ps3-title-id-identification-scanner-reconciliation-and-sh`
+
 <domain>
 ## Phase Boundary
 
