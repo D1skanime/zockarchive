@@ -261,6 +261,12 @@ PlatformsIndex.vue uses PlatformTile and list rows. Gallery/Platform.vue uses Pl
 
 ---
 
+The Game Download capability is server-owned: a complete persisted inventory is
+eligible at an inclusive 4 GB aggregate size or with more than 20 downloadable
+members. The selection dialog displays that aggregate only after the inventory
+is ready. Standard delivery can report preparation and browser handoff, but it
+does not claim browser completion or invent per-file progress.
+
 ## 9. Views & Pages
 
 ### Home and platform browsing

@@ -184,6 +184,13 @@ function setComponentFilesExpanded(componentId: number, expanded: boolean) {
     <template #header>{{ t("rom.download-game") }}</template>
     <template #content>
       <div class="download-selection">
+        <p
+          v-if="folderDownload?.state === 'ready'"
+          class="download-selection__summary"
+        >
+          {{ formatBytes(folderDownload.total_size_bytes) }} ·
+          {{ folderDownload.member_count }} {{ t("rom.files") }}
+        </p>
         <DownloadModeSelector v-model="mode" />
         <ZACheckbox
           v-for="set in archiveSets"

@@ -4,7 +4,6 @@ from exceptions.storage_read import MappedReadError
 from handler.database import db_rom_handler
 from handler.filesystem import get_fs_rom_handler
 from handler.filesystem.folder_download import (
-    SHARED_DOWNLOAD_MINIMUM_SIZE_BYTES,
     build_shared_download_component,
 )
 from handler.filesystem.pc_scan_inventory import InventoryIncomplete
@@ -33,15 +32,17 @@ def shared_download_scan_allowed(
 
 
 def _is_shared_download_inventory_eligible(rom: Rom, *, platform_slug: str) -> bool:
-    """Scope new whole-source inventory work to large additional platforms."""
+    """Build authoritative inventory for supported sources, never UI estimates.
+
+    Small multi-file games can qualify only after the builder has counted their
+    complete members, so non-PC folder sources enter this existing scan path.
+    The response and manifest boundary still decides actual eligibility.
+    """
     if platform_slug == UPS.PS3:
         return True
     if platform_slug == UPS.WIN:
         return rom.has_simple_single_file
-    return (
-        rom.fs_size_bytes is not None
-        and rom.fs_size_bytes >= SHARED_DOWNLOAD_MINIMUM_SIZE_BYTES
-    )
+    return rom.fs_size_bytes is not None and rom.fs_size_bytes >= 0
 
 
 async def reconcile_shared_download_inventory(rom: Rom, resource_storage) -> None:

@@ -39,7 +39,7 @@ from .base_handler import (
     restore_sensitive_query_params,
     strip_sensitive_query_params,
 )
-from .sony_serials import prepare_ps3_serial_title_term
+from .sony_serials import extract_ps3_serial, prepare_ps3_serial_title_term
 from .ss_descriptions import (
     SSDescriptionVariant,
     accepted_synopsis,
@@ -224,6 +224,7 @@ def get_preferred_media_types() -> list[MetadataMediaType]:
 
 PS1_SS_ID: Final = 57
 PS2_SS_ID: Final = 58
+PS3_SS_ID: Final = 59
 PSP_SS_ID: Final = 61
 SWITCH_SS_ID: Final = 225
 ARCADE_SS_ID: Final = 75
@@ -931,6 +932,24 @@ class SSHandler(MetadataHandler):
                 log.warning(
                     f"ScreenScraper ID {ss_id_from_tag} from filename tag not found in ScreenScraper"
                 )
+
+        # PS3 serials are release identifiers, not catalog identity keys. A
+        # successful exact provider result is more precise than a later title
+        # search, while missing/failed results retain the existing fallback.
+        if platform_ss_id == PS3_SS_ID:
+            serial_number = extract_ps3_serial(file_name)
+            if serial_number:
+                try:
+                    exact = await self.ss_service.get_game_info(
+                        system_id=platform_ss_id,
+                        serial_number=serial_number,
+                    )
+                except HTTPException as exc:
+                    if not _is_daily_quota_error(exc):
+                        raise
+                    exact = None
+                if exact and not _is_notgame(exact):
+                    return build_ss_game(rom, exact, metadata_locale=metadata_locale)
 
         search_term = prepare_ps3_serial_title_term(
             fs_rom_handler.get_file_name_with_no_tags(file_name),
