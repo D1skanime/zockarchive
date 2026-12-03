@@ -4,7 +4,7 @@
 
 Comprehensive documentation of the current Vue 3 and TypeScript frontend for browsing, enriching, managing, playing, and downloading the ROM and PC-game library.
 
-FilesTab keeps a single-file ROM actionable through its file row without repeating the same file summary above it. For multi-file ROMs, its existing summary remains the aggregate view and folder tabs retain physical relative paths. A root-only list has no duplicate root navigation; when root navigation is useful it is labeled `Hauptordner` in German rather than `.`.
+FilesTab keeps a single-file ROM actionable through its file row without repeating the same file summary above it. For multi-file ROMs, its existing summary remains the aggregate view and folder tabs retain physical relative paths. Its browser and selection composables keep URL-backed folder/component filtering separate from selected-file downloads and clipboard feedback. A root-only list has no duplicate root navigation; when root navigation is useful it is labeled `Hauptordner` in German rather than `.`.
 
 ---
 

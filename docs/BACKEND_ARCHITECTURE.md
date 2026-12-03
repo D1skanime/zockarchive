@@ -18,17 +18,17 @@ The backend owns catalog state and API shapes. The Vue frontend never accesses t
 
 ## Component Responsibilities
 
-| Component         | Responsibility                                                        | File                                                                                            |
-| ----------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Application       | FastAPI composition, middleware, routers, WebSocket mounts            | backend/main.py                                                                                 |
-| Scan pipeline     | Filesystem scan, ROM/component reconciliation, provider enrichment    | backend/handler/scan_handler.py                                                                 |
-| API boundary      | Request validation, scopes, delegation and serialization              | backend/endpoints/                                                                              |
-| Catalog aggregate | ROM identity, metadata, files, PC components, media, saves and states | backend/models/rom/ (compatibility exports at `models.rom`)                                     |
-| Storage boundary  | External read-only versus ZockArchive-owned roots                     | backend/handler/filesystem/storage_composition.py, backend/handler/filesystem/storage_policy.py |
-| Metadata          | Provider clients, normalization, merge and priority                   | backend/handler/metadata/, backend/adapters/services/                                           |
-| PC automation     | Guarded unique decisions and review queue                             | backend/handler/metadata/pc_automation.py, backend/models/pc_automation.py                      |
-| Frontend shell    | Bootstrap, initial auth/config/heartbeat, themes and routes           | frontend/src/main.ts, frontend/src/PGDP.vue                                                     |
-| Frontend data     | Pinia state and API/socket adapters                                   | frontend/src/v2/data/adapters/legacy/, frontend/src/stores/                                     |
+| Component         | Responsibility                                                        | File                                                                                                                   |
+| ----------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Application       | FastAPI composition, middleware, routers, WebSocket mounts            | backend/main.py                                                                                                        |
+| Scan pipeline     | Filesystem scan, ROM/component reconciliation, provider enrichment    | `scan_handler.py` facade; metadata facade plus discovery, provider lookup, application, persistence, and asset modules |
+| API boundary      | Request validation, scopes, delegation and serialization              | backend/endpoints/                                                                                                     |
+| Catalog aggregate | ROM identity, metadata, files, PC components, media, saves and states | backend/models/rom/ (compatibility exports at `models.rom`)                                                            |
+| Storage boundary  | External read-only versus ZockArchive-owned roots                     | backend/handler/filesystem/storage_composition.py, backend/handler/filesystem/storage_policy.py                        |
+| Metadata          | Provider clients, normalization, merge and priority                   | backend/handler/metadata/, backend/adapters/services/                                                                  |
+| PC automation     | Guarded unique decisions and review queue                             | backend/handler/metadata/pc_automation.py, backend/models/pc_automation.py                                             |
+| Frontend shell    | Bootstrap, initial auth/config/heartbeat, themes and routes           | frontend/src/main.ts, frontend/src/PGDP.vue                                                                            |
+| Frontend data     | Pinia state and API/socket adapters                                   | frontend/src/v2/data/adapters/legacy/, frontend/src/stores/                                                            |
 
 ## Pattern Overview
 
@@ -69,7 +69,7 @@ Phase 52 migration history is linear: `0149_folder_download_component_kind` prec
 ### Library Scan and PC Enrichment
 
 1. backend/tasks/scheduled/scan_library.py or scan endpoints create bounded mapped commands.
-2. backend/handler/scan_handler.py reads the external root, hashes files, persists Rom/RomFile, and reconciles PC layouts defined in backend/handler/filesystem/roms_handler.py. Every mapped scan uses its logical mapped path plus filename as the catalog identity, so a direct-folder rename cannot reuse an identically named ROM from a stale path.
+2. `backend/handler/scan_handler.py` is the stable import facade for the scan pipeline. `scan_metadata_pipeline.py` only coordinates one scan lifecycle; `scan_metadata_discovery.py` owns platform, firmware, and PC discovery, provider lookups are grouped in `scan_metadata_primary_providers.py` and `scan_metadata_secondary_providers.py`, and application/persistence live in `scan_metadata_application.py` and `scan_metadata_finalize.py`. The pipeline reads the external root, hashes files, persists Rom/RomFile, and reconciles PC layouts defined in backend/handler/filesystem/roms_handler.py. Every mapped scan uses its logical mapped path plus filename as the catalog identity, so a direct-folder rename cannot reuse an identically named ROM from a stale path.
 3. RomComponent represents base, update, DLC, hotfix, language pack, extra,
    unresolved, or neutral folder entries. RomComponentManifestMember retains
    relative path, size, SHA-256 and missing-from-filesystem state.

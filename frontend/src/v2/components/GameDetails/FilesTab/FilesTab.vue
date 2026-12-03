@@ -23,114 +23,28 @@
 //     size, per-file hashes (click to copy), and per-row Download +
 //     Copy-link buttons.
 import { ZABtn, ZACheckbox, ZAEmptyState, ZAIcon } from "@v2/lib";
-import { computed, ref, watch } from "vue";
+import { computed, ref, toRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import type {
   DetailedRomSchema,
   PcComponentSchema,
-  RomFileCategory,
   RomFileSchema,
 } from "@/__generated__";
-import { getDownloadLink } from "@/utils";
 import { useSnackbar } from "@/v2/composables/useSnackbar";
-import romApi from "@/v2/data/adapters/legacy/services/api/rom";
 import FileRow from "./FileRow.vue";
 import FilesSummary from "./FilesSummary.vue";
+import { useFilesTabBrowser } from "./useFilesTabBrowser";
+import { useFilesTabSelection } from "./useFilesTabSelection";
 
 defineOptions({ inheritAttrs: false });
 
 const props = defineProps<{ rom: DetailedRomSchema }>();
-
 const { t } = useI18n();
 const snackbar = useSnackbar();
 const route = useRoute();
 const router = useRouter();
-
-// ---------- Category metadata ----------
-// Drives per-file category chips (one per `RomFileCategory` enum
-// value). Folder→icon resolution lives in `FOLDER_META` below — it
-// extends this with plural names and a couple of well-known folders
-// (e.g. `screenshots/`) that aren't backend categories.
-const CATEGORY_META = computed<
-  Record<RomFileCategory, { label: string; icon: string }>
->(() => ({
-  game: { label: t("rom.category-game"), icon: "mdi-gamepad-variant-outline" },
-  dlc: { label: t("rom.category-dlc"), icon: "mdi-puzzle-outline" },
-  update: { label: t("rom.category-update"), icon: "mdi-update" },
-  patch: { label: t("rom.category-patch"), icon: "mdi-bandage" },
-  mod: { label: t("rom.category-mod"), icon: "mdi-tools" },
-  hack: { label: t("rom.category-hack"), icon: "mdi-pencil-ruler" },
-  translation: {
-    label: t("rom.category-translation"),
-    icon: "mdi-translate",
-  },
-  demo: { label: t("rom.category-demo"), icon: "mdi-flask-outline" },
-  prototype: { label: t("rom.category-prototype"), icon: "mdi-test-tube" },
-  cheat: { label: t("rom.category-cheat"), icon: "mdi-incognito" },
-  manual: {
-    label: t("rom.manual"),
-    icon: "mdi-book-open-page-variant-outline",
-  },
-  soundtrack: {
-    label: t("rom.soundtrack"),
-    icon: "mdi-music-note-outline",
-  },
-  screenshot: {
-    label: t("rom.screenshots"),
-    icon: "mdi-image-multiple-outline",
-  },
-}));
-
-// Folder-name → label/icon map. Includes both singular and plural
-// forms (the backend matches either, e.g. `cheats/` and `cheat/`
-// both classify files as `cheat`), plus a few well-known folders
-// that aren't backend categories but deserve a dedicated icon
-// (`screenshots/`). Folders not listed here fall back to the
-// generic folder icon and keep their on-disk casing as the label.
-interface FolderMeta {
-  label: string;
-  icon: string;
-}
-const FOLDER_META = computed<Record<string, FolderMeta>>(() => {
-  const c = CATEGORY_META.value;
-  return {
-    // Backend categories — singular and plural variants.
-    game: c.game,
-    games: c.game,
-    dlc: c.dlc,
-    dlcs: c.dlc,
-    update: c.update,
-    updates: c.update,
-    patch: c.patch,
-    patches: c.patch,
-    mod: c.mod,
-    mods: c.mod,
-    hack: c.hack,
-    hacks: c.hack,
-    translation: c.translation,
-    translations: c.translation,
-    demo: c.demo,
-    demos: c.demo,
-    prototype: c.prototype,
-    prototypes: c.prototype,
-    cheat: c.cheat,
-    cheats: c.cheat,
-    manual: c.manual,
-    manuals: c.manual,
-    soundtrack: c.soundtrack,
-    soundtracks: c.soundtrack,
-    // Non-category folders that conventionally appear in ROM directories.
-    screenshot: {
-      label: t("rom.screenshots"),
-      icon: "mdi-image-multiple-outline",
-    },
-    screenshots: {
-      label: t("rom.screenshots"),
-      icon: "mdi-image-multiple-outline",
-    },
-  };
-});
+const { folderMeta: FOLDER_META } = useFilesTabBrowser(t);
 
 const ROOT = "__root__" as const;
 type Subtab = "all" | typeof ROOT | string;
@@ -190,7 +104,7 @@ const filesByFolder = computed(() => {
 // plural) inherit a dedicated label + icon; otherwise fall back to a
 // generic folder icon and the raw folder name (preserving the on-disk
 // casing).
-function folderMeta(folder: string): FolderMeta | null {
+function folderMeta(folder: string): { label: string; icon: string } | null {
   return FOLDER_META.value[folder.toLowerCase()] ?? null;
 }
 
@@ -359,108 +273,26 @@ const filteredFiles = computed<RomFileSchema[]>(() => {
   );
 });
 
-// ---------- Selection ----------
-const selectedIds = ref<Set<number>>(new Set());
-
-// Reset selection whenever the active subtab or the rom changes —
-// keeping selections across categories would let the user "Download
-// selected" with files invisible to them, which is surprising.
-watch([subTab, () => props.rom.id], () => {
-  selectedIds.value = new Set();
+const {
+  clearSelection,
+  copyFileLink,
+  copySelectedLink,
+  downloadFile,
+  downloadSelected,
+  filteredCount,
+  isSelected,
+  selectedCount,
+  toggleFile,
+  toggleVisible,
+  visibleAllSelected,
+  visibleSomeSelected,
+} = useFilesTabSelection({
+  rom: toRef(props, "rom"),
+  filteredFiles,
+  subTab,
+  t,
+  snackbar,
 });
-
-const selectedCount = computed(() => {
-  // Only count selections that are still in the filtered view —
-  // protects against stale ids if the underlying rom file list
-  // changes mid-selection (uploads, deletions in other tabs).
-  let n = 0;
-  for (const f of filteredFiles.value) if (selectedIds.value.has(f.id)) n++;
-  return n;
-});
-
-const filteredCount = computed(() => filteredFiles.value.length);
-
-const visibleAllSelected = computed(
-  () => filteredCount.value > 0 && selectedCount.value === filteredCount.value,
-);
-
-const visibleSomeSelected = computed(
-  () => selectedCount.value > 0 && !visibleAllSelected.value,
-);
-
-function isSelected(file: RomFileSchema): boolean {
-  return selectedIds.value.has(file.id);
-}
-
-function toggleFile(file: RomFileSchema) {
-  const next = new Set(selectedIds.value);
-  if (next.has(file.id)) next.delete(file.id);
-  else next.add(file.id);
-  selectedIds.value = next;
-}
-
-function toggleVisible() {
-  const next = new Set(selectedIds.value);
-  if (visibleAllSelected.value) {
-    for (const f of filteredFiles.value) next.delete(f.id);
-  } else {
-    for (const f of filteredFiles.value) next.add(f.id);
-  }
-  selectedIds.value = next;
-}
-
-function clearSelection() {
-  selectedIds.value = new Set();
-}
-
-const selectedFiles = computed<RomFileSchema[]>(() =>
-  filteredFiles.value.filter((f) => selectedIds.value.has(f.id)),
-);
-
-// ---------- Clipboard helper ----------
-// Used by the per-subtab + per-selection copy-link buttons; per-file
-// hash copying lives in HashChip itself.
-async function copyDownloadLink(url: string) {
-  try {
-    await navigator.clipboard.writeText(url);
-    snackbar.success(t("rom.download-link-copied"), {
-      icon: "mdi-check-bold",
-    });
-  } catch {
-    snackbar.error(t("rom.download-link-copy-failed"), {
-      icon: "mdi-close-circle",
-    });
-  }
-}
-
-// ---------- Actions ----------
-async function downloadFile(file: RomFileSchema) {
-  await romApi.downloadRom({ rom: props.rom, fileIDs: [file.id] });
-}
-
-async function downloadSelected() {
-  if (selectedCount.value === 0) return;
-  await romApi.downloadRom({
-    rom: props.rom,
-    fileIDs: selectedFiles.value.map((f) => f.id),
-  });
-}
-
-async function copyFileLink(file: RomFileSchema) {
-  await copyDownloadLink(
-    getDownloadLink({ rom: props.rom, fileIDs: [file.id] }),
-  );
-}
-
-async function copySelectedLink() {
-  if (selectedCount.value === 0) return;
-  await copyDownloadLink(
-    getDownloadLink({
-      rom: props.rom,
-      fileIDs: selectedFiles.value.map((f) => f.id),
-    }),
-  );
-}
 </script>
 
 <template>
@@ -592,226 +424,4 @@ async function copySelectedLink() {
   </div>
 </template>
 
-<style scoped>
-.r-v2-files {
-  display: flex;
-  align-items: stretch;
-  gap: 24px;
-  /* Anchor the FilesTab to `.r-v2-det__panel`'s visible viewport
-     via absolute positioning rather than `height: 100%`. The panel
-     has `overflow-y: auto`, which is a scroll container — percentage
-     heights against such a parent flake (resolve to min-content when
-     the descendant grid's intrinsic height grows under many files),
-     and the file list ends up pushing the panel's outer scrollbar.
-     Absolute + `inset: 0` pins us exactly to the visible viewport,
-     and the grid below clips its overflow internally. */
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-}
-
-.r-v2-files__sidebar {
-  width: 220px;
-  flex-shrink: 0;
-  /* Independent scroll context for the subtab list — without
-     `min-height: 0` + an `overflow-y: auto` child, ROMs with many
-     subfolders push tabs past the panel's visible area and they
-     become unreachable. */
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-/* Subtab list — visually identical to MediaTab/SaveDataTab so the
-   three tabs share a single navigation vocabulary. Scrolls internally
-   when the folder count exceeds the available vertical space. */
-.r-v2-files__subtabs {
-  list-style: none;
-  margin: 0;
-  padding: 0 4px 4px 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--r-color-border-strong) transparent;
-}
-.r-v2-files__subtabs::-webkit-scrollbar {
-  width: 4px;
-}
-.r-v2-files__subtabs::-webkit-scrollbar-thumb {
-  background: var(--r-color-border-strong);
-  border-radius: 2px;
-}
-.r-v2-files__subtab {
-  display: flex;
-  flex-direction: column;
-}
-.r-v2-files__subtab-btn {
-  width: 100%;
-  appearance: none;
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  text-align: left;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  border-radius: var(--r-radius-md);
-  color: var(--r-color-fg-muted);
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: var(--r-font-weight-medium);
-  transition:
-    background var(--r-motion-fast) var(--r-motion-ease-out),
-    color var(--r-motion-fast) var(--r-motion-ease-out);
-}
-.r-v2-files__subtab-btn:hover {
-  background: var(--r-color-surface-hover);
-  color: var(--r-color-fg);
-}
-.r-v2-files__subtab-btn--active {
-  background: color-mix(in srgb, var(--r-color-brand-primary) 18%, transparent);
-  color: var(--r-color-brand-primary);
-}
-.r-v2-files__subtab-label {
-  flex: 1;
-}
-.r-v2-files__subtab-badge {
-  font-size: 10px;
-  font-weight: var(--r-font-weight-bold);
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: color-mix(in srgb, currentColor 18%, transparent);
-}
-
-.r-v2-files__content {
-  flex: 1;
-  min-width: 0;
-  /* Grid (auto / auto / 1fr) instead of flex column: the `1fr`
-     row forces the list to clip + scroll internally even with many
-     files. Flex `min-height: 0` + `overflow-y: auto` on the list was
-     unreliable here — the list's intrinsic min-content kept leaking
-     through and pushed `.r-v2-det__panel` into showing its outer
-     scrollbar. Rows: summary, selection toolbar, list. */
-  display: grid;
-  grid-template-rows: auto auto auto 1fr;
-  gap: var(--r-space-3);
-  min-height: 0;
-  overflow: hidden;
-}
-
-.r-v2-files__component-filter {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--r-space-3);
-  color: var(--r-color-fg-secondary);
-  font-size: var(--r-font-size-sm);
-}
-
-/* (Summary card + hash chip styles moved to FilesSummary / HashChip
-   components.) */
-
-/* Selection toolbar. */
-.r-v2-files__toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 6px 4px;
-  flex-shrink: 0;
-  /* Reserve the height of the action cluster (small ZABtn = 32px +
-     6px×2 vertical padding) so toggling the selection state doesn't
-     cause the toolbar to jump in height when the action buttons
-     fade in. */
-  min-height: 44px;
-}
-.r-v2-files__toolbar-select {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  color: var(--r-color-fg-muted);
-  cursor: pointer;
-  user-select: none;
-}
-.r-v2-files__toolbar-status {
-  font-weight: var(--r-font-weight-medium);
-}
-.r-v2-files__toolbar-actions {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-/* File rows — sole scrollable area. Sits in the grid's `1fr` track,
-   so the track width determines its size; `min-height: 0` lets the
-   grid track shrink under min-content and `overflow-y: auto` keeps
-   the rows scrolling inside. No `flex: 1` — grid items don't honour
-   flex shorthand and it muddies the contract. */
-.r-v2-files__list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  list-style: none;
-  margin: 0;
-  padding: 0 4px 4px 0;
-  min-height: 0;
-  overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--r-color-border-strong) transparent;
-}
-.r-v2-files__list::-webkit-scrollbar {
-  width: 4px;
-}
-.r-v2-files__list::-webkit-scrollbar-thumb {
-  background: var(--r-color-border-strong);
-  border-radius: 2px;
-}
-
-/* Mobile: the details view scrolls as one document (no fixed inner panel),
-   so FilesTab can't pin itself to a scroll viewport (`absolute; inset: 0`
-   would collapse to zero height). Unwind it: stack the folder sidebar above
-   the file list and drop every internal scroll so it flows with the page. */
-html[data-bp~="sm-and-down"] .r-v2-files {
-  position: static;
-  inset: auto;
-  overflow: visible;
-  flex-direction: column;
-  gap: 14px;
-}
-html[data-bp~="sm-and-down"] .r-v2-files__sidebar {
-  width: auto;
-}
-html[data-bp~="sm-and-down"] .r-v2-files__subtabs {
-  flex: none;
-  min-height: 0;
-  overflow-y: visible;
-}
-html[data-bp~="sm-and-down"] .r-v2-files__content {
-  display: flex;
-  flex-direction: column;
-  overflow: visible;
-}
-html[data-bp~="sm-and-down"] .r-v2-files__list {
-  min-height: 0;
-  overflow-y: visible;
-}
-
-/* (File-row styles moved to the FileRow component.) */
-
-html[data-bp~="xs"] .r-v2-files {
-  flex-direction: column;
-  gap: 14px;
-}
-html[data-bp~="xs"] .r-v2-files__sidebar {
-  width: auto;
-}
-html[data-bp~="xs"] .r-v2-files__toolbar {
-  flex-wrap: wrap;
-}
-</style>
+<style src="./FilesTab.css" scoped />

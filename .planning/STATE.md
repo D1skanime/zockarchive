@@ -1306,6 +1306,7 @@ Recent decisions affecting current work:
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------ | ------------------------------------------------------------------------------------------------------------------- |
+| 261203-i9l | Decompose the Round-2 line-limit gate files while preserving their public facades | 2026-12-03 | this commit | [Round-2 line-limit repair](./quick/261203-i9l-quality-gate-runde-2-gate-dateien-durch/) |
 | 261203-i5s | Make job 261203-eb68 explicit in the Phase 57 GSD context | 2026-12-03 | this commit | [Phase 57 job binding](./quick/261203-i5s-quality-gate-auftragsbindung-261203-eb68/) |
 | 261203-zip-range-review-fixes | Correct deterministic ZIP NUL validation and suffix archive ranges | 2026-12-03 | this commit | [ZIP review fixes](./quick/261203-zip-range-review-fixes/) |
 | 261203-dev-start-migration-import | Repair dev-start Alembic heads and evidence imports, then prove dev start and HTTP smoke | 2026-12-03 | 2b6b425a9 + follow-up | [Dev-start repair](./quick/261203-dev-start-migration-import/) |
