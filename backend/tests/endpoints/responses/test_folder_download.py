@@ -88,6 +88,22 @@ def test_folder_capability_uses_the_sum_of_small_members_at_the_threshold():
     assert capability.total_size_bytes == SHARED_DOWNLOAD_MINIMUM_SIZE_BYTES
 
 
+@pytest.mark.parametrize(
+    ("member_count", "expected"), [(19, False), (20, False), (21, True)]
+)
+def test_folder_capability_allows_small_non_pc_games_only_above_twenty_members(
+    member_count, expected
+):
+    capability = shared_download_capability(
+        _folder_rom(UPS.PS3, [_member(1) for _ in range(member_count)])
+    )
+
+    assert (capability is not None) is expected
+    if capability is not None:
+        assert capability.source_kind == "folder"
+        assert capability.member_count == member_count
+
+
 @pytest.mark.parametrize("platform_slug", [UPS.WIN, UPS.PS3, "snes"])
 @pytest.mark.parametrize(
     ("size_bytes", "expected"),
