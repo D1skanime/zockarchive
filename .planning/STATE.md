@@ -36,6 +36,11 @@ progress:
 
 ## Latest quick task
 
+- 261203-sdb completed after human UAT approval: the public metadata enum
+  reexport now has a direct runtime regression contract for its PS3 and
+  Windows members. The scoped disposable MariaDB test run and Trunk check
+  passed. No product code, browser simulation, or full suite ran.
+
 - 261203-s8w completed: removed the four unnecessary `attr-defined`
   suppressions from the extracted scanner's Windows and PS3 platform checks.
   The existing complete static `UniversalPlatformSlug` facade and its public

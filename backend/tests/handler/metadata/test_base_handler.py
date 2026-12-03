@@ -660,7 +660,9 @@ class TestUniversalPlatformSlug:
         assert UniversalPlatformSlug.N64 == "n64"
         assert UniversalPlatformSlug.PSX == "psx"
         assert UniversalPlatformSlug.PS2 == "ps2"
+        assert UniversalPlatformSlug.PS3 == "ps3"
         assert UniversalPlatformSlug.SWITCH == "switch"
+        assert UniversalPlatformSlug.WIN == "win"
         assert UniversalPlatformSlug.ARCADE == "arcade"
 
     def test_enum_contains_expected_platforms(self):
