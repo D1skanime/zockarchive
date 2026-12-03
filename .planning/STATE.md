@@ -1324,6 +1324,7 @@ Recent decisions affecting current work:
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------ | ------------------------------------------------------------------------------------------------------------------- |
+| 261203-p69 | Repair extraction test seams after the second full regression gate | 2026-12-03 | this commit | [Extraction test seams](./quick/261203-p69-extraction-test-seams/) |
 | 261203-o4i | Repair post-UAT regression test contracts after the full gate | 2026-12-03 | this commit | [Regression test contracts](./quick/261203-o4i-regression-test-contracts/) |
 | 261203-j1x | Decompose the Round-3 extraction modules below the line limit while retaining their public facades | 2026-12-03 | this commit | [Round-3 line-limit repair](./quick/261203-j1x-quality-gate-runde-3-neue-extraktionsmod/) |
 | 261203-k5i | Restore typed UniversalPlatformSlug members and reconcile completed Dreamcast disc sets | 2026-12-03 | this commit | [Post-UAT enum typing and multi-disc reconciliation](./quick/261203-k5i-post-uat-universalplatformslug-typisiere/) |

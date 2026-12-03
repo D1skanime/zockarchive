@@ -129,7 +129,14 @@ async def test_normal_scan_screenscraper_uses_captured_locale(
 ):
     from tests.handler.test_scan_handler import _igdb_scan_fixture
 
-    from handler import scan_handler as scanner
+    from handler import (
+        scan_metadata_context,
+        scan_metadata_finalize,
+    )
+    from handler import scan_metadata_pipeline as scanner
+    from handler import (
+        scan_metadata_secondary_providers,
+    )
     from handler.scan_handler import ScanType
 
     platform, rom = _igdb_scan_fixture(platform_slug="snes")
@@ -158,14 +165,25 @@ async def test_normal_scan_screenscraper_uses_captured_locale(
 
     monkeypatch.setattr(scanner, "require_scan_write_context", lambda: None)
     monkeypatch.setattr(scanner.db_rom_handler, "add_rom", lambda row: row)
-    monkeypatch.setattr(scanner, "preserve_current_scan_media", lambda row: None)
-    monkeypatch.setattr(scanner.db_rom_handler, "rom_files_for_rom_id", lambda _: [])
+    monkeypatch.setattr(
+        scan_metadata_finalize, "preserve_current_scan_media", lambda row: None
+    )
+    monkeypatch.setattr(
+        scan_metadata_context.db_rom_handler, "rom_files_for_rom_id", lambda _: []
+    )
     monkeypatch.setattr(scanner.meta_playmatch_handler, "is_enabled", lambda: False)
-    monkeypatch.setattr(scanner.meta_ss_handler, "is_enabled", lambda: True)
-    monkeypatch.setattr(scanner.meta_ss_handler, "get_rom_by_id", by_id)
-    monkeypatch.setattr(scanner.meta_ss_handler, "lookup_rom", by_hash)
-    monkeypatch.setattr(scanner.meta_ss_handler, "get_rom", by_name)
-    monkeypatch.setattr(scanner.fs_rom_handler, "get_pico8_cover_url", lambda _: None)
+    monkeypatch.setattr(
+        scan_metadata_secondary_providers.meta_ss_handler, "is_enabled", lambda: True
+    )
+    monkeypatch.setattr(
+        scan_metadata_secondary_providers.meta_ss_handler, "get_rom_by_id", by_id
+    )
+    monkeypatch.setattr(
+        scan_metadata_secondary_providers.meta_ss_handler, "lookup_rom", by_hash
+    )
+    monkeypatch.setattr(
+        scan_metadata_secondary_providers.meta_ss_handler, "get_rom", by_name
+    )
     fs_rom: FSRom = {
         "fs_name": "Game",
         "flat": True,
@@ -375,8 +393,11 @@ async def test_accepted_worker_drains_new_durable_id_once(
 async def test_actual_quick_igdb_merge_supplies_steam_description_identity(
     monkeypatch, bound_game, inventory_attempt
 ):
-    from handler import scan_handler as scanner
+    from handler import scan_metadata_discovery
+    from handler import scan_metadata_pipeline as scanner
+    from handler import scan_metadata_primary_providers
     from handler import scan_retry_execution as execution
+    from handler.filesystem.scan_media_publication import merge_scan_rom
     from handler.metadata.pc_automation import pc_automation_handler
     from handler.scan_handler import ScanType
     from handler.scan_pc_automation_observation import observe_pc_automation
@@ -389,7 +410,9 @@ async def test_actual_quick_igdb_merge_supplies_steam_description_identity(
     original = db_rom_handler.get_rom(bound.rom_id)
     lookup = AsyncMock(return_value={"igdb_id": 3070, "steam_id": 10, "name": "Game"})
     search = AsyncMock(side_effect=AssertionError("known ID must not search Steam"))
-    monkeypatch.setattr(scanner.meta_igdb_handler, "get_rom", lookup)
+    monkeypatch.setattr(
+        scan_metadata_primary_providers.meta_igdb_handler, "get_rom", lookup
+    )
     monkeypatch.setattr(scanner.meta_playmatch_handler, "is_enabled", lambda: False)
     monkeypatch.setattr(
         pc_automation_handler.match_handler, "fetch_unique_steam_match", search
@@ -420,10 +443,10 @@ async def test_actual_quick_igdb_merge_supplies_steam_description_identity(
             metadata_only=True,
             metadata_locale="fr",
         )
-        durable = scanner.merge_scan_rom(scanned)
+        durable = merge_scan_rom(scanned)
         assert db_rom_handler.get_rom(durable.id).steam_id == 10
         await observe_pc_automation(
-            scanner.process_pc_automation_after_scan,
+            scan_metadata_discovery.process_pc_automation_after_scan,
             original.platform,
             scanned,
             durable,

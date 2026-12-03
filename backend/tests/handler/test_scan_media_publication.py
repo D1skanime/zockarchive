@@ -1269,7 +1269,12 @@ async def test_scan_media_families_actual_scanner_special_inventory(
     import httpx
 
     from endpoints.sockets import scan_rom_identification as scan_module
-    from handler import scan_handler
+    from endpoints.sockets import scan_rom_identification_media
+    from handler import (
+        scan_handler,
+        scan_metadata_primary_providers,
+        scan_metadata_secondary_providers,
+    )
     from handler.database import db_storage_handler
     from handler.filesystem import fs_rom_handler, use_fs_rom_handler
     from utils.context import ctx_httpx_client
@@ -1294,17 +1299,26 @@ async def test_scan_media_families_actual_scanner_special_inventory(
         "url_screenshots": ["https://fixture.invalid/screenshot.png"],
         "url_manual": "https://fixture.invalid/manual.pdf",
     }
-    provider = getattr(scan_handler, "meta_" + source + "_handler")
+    provider = getattr(
+        (
+            scan_metadata_primary_providers
+            if source == "gamelist"
+            else scan_metadata_secondary_providers
+        ),
+        "meta_" + source + "_handler",
+    )
     monkeypatch.setattr(provider, "get_rom", AsyncMock(return_value=response))
     if source == "ss":
         monkeypatch.setattr(
             provider, "lookup_rom", AsyncMock(return_value=(response, False))
         )
     monkeypatch.setattr(
-        scan_module, "get_preferred_media_types", lambda: list(MetadataMediaType)
+        scan_rom_identification_media,
+        "get_preferred_media_types",
+        lambda: list(MetadataMediaType),
     )
     monkeypatch.setattr(
-        scan_handler.meta_ra_handler,
+        scan_metadata_secondary_providers.meta_ra_handler,
         "get_rom",
         AsyncMock(
             return_value={
