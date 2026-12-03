@@ -274,18 +274,16 @@ return partial_206(representation, start, end)
 | A4 | Source descriptors can be reopened after preflight and safely seeked for individual archive intervals without changing current storage semantics. | Architecture Patterns | Mapping capability APIs may need a dedicated multi-source lease. |
 | A5 | A controlled `412` for lifecycle/source failure plus normal RFC `If-Range` `200` fallback yields the intended no-mixing policy. | HTTP response matrix | Exact product behavior must be locked in endpoint evidence. |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **Where should CRC32 be captured?**
-   - What we know: current member evidence includes SHA-256 but no CRC32. [VERIFIED: repository model]
-   - What's unclear: whether a scan-time CRC is available, or manifest creation may perform one bounded source pass. [ASSUMED]
-   - Recommendation: inspect scanner evidence before planning task granularity; persist CRC only after the existing snapshot capture proves the source unchanged. [ASSUMED]
-2. **What is the exact persisted index shape?**
-   - What we know: member order is currently deterministic by database IDs in most creation paths, but an archive format must make order an explicit contract. [VERIFIED: repository manifest handler; ASSUMED]
-   - Recommendation: model one archive revision plus entry ordinal, name bytes, CRC32, local/data offsets and ZIP64 policy; derive central-directory bytes deterministically. [ASSUMED]
-3. **Which browser resume behavior is observable for navigated attachment downloads?**
-   - What we know: no browser result exists in the repository evidence. [VERIFIED: repository inspection]
-   - Recommendation: leave Firefox and Chromium resume as live UAT, capturing response headers and final extraction/hash results. [VERIFIED: D-12]
+1. **CRC32 capture methodology, disposition: Plan 56-01 feasibility gate, fail closed.**
+   - Plan 56-01 must identify one existing capture point that can obtain CRC32 and the immutable source identity under the same mapping authority, then revalidate that identity immediately before persistence. The selected method may use an existing scan-time value or one bounded manifest-creation pass, but it must not calculate CRC while serving a later range. [VERIFIED: D-04, D-08]
+   - If Plan 56-01 cannot demonstrate that the capture point has the required pre-capture, post-capture and pre-persist identity checks, the phase stops at the gate. It must not create a resumable representation, substitute a best-effort checksum or defer integrity enforcement to streaming. [VERIFIED: D-04 through D-08]
+2. **Persisted index form, disposition: Plan 56-01 feasibility gate, fail closed.**
+   - Plan 56-01 must lock one bounded manifest-owned contract before schema work: archive-format revision and strong-ETag inputs, canonical ordinal and destination bytes, CRC32, member sizes, fixed ZIP metadata and enough offsets/lengths or deterministic derivation inputs to render local records, source intervals and the ZIP64 central-directory tail after restart. [VERIFIED: D-04, D-08]
+   - If this exact contract cannot be represented with existing ownership/lifecycle boundaries and a cross-dialect migration without source paths, cached ZIP bytes or a parallel manifest, the phase stops at the gate. Plan 56-03 must not guess an index shape or silently weaken restart-safe range delivery. [VERIFIED: repository manifest lifecycle; D-04 through D-08]
+3. **Navigated browser attachment resume, disposition: pending external end-of-phase Human UAT.**
+   - Firefox and Chromium outcomes remain unverified until the central end-of-phase live UAT separately observes each browser against the isolated synthetic fixture, records headers and final extraction/hash results, and reports any limitation as a result rather than fabricating resume behavior. No browser automation or browser check is part of the implementation plans. [VERIFIED: D-12]
 
 ## Environment Availability
 

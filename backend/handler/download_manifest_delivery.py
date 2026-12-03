@@ -283,17 +283,23 @@ def _single_range_bounds(value: str, size: int) -> tuple[int, int]:
     if size <= 0 or not value.startswith("bytes=") or "," in value:
         _range_not_satisfiable(size)
     start_text, separator, end_text = value[6:].partition("-")
-    if (
-        not separator
-        or not start_text
-        or not start_text.isascii()
-        or not start_text.isdecimal()
-    ):
+    if not separator:
         _range_not_satisfiable(size)
-    if end_text and (not end_text.isascii() or not end_text.isdecimal()):
-        _range_not_satisfiable(size)
-    start = int(start_text)
-    end = int(end_text) if end_text else size - 1
+    if start_text:
+        if not start_text.isascii() or not start_text.isdecimal():
+            _range_not_satisfiable(size)
+        if end_text and (not end_text.isascii() or not end_text.isdecimal()):
+            _range_not_satisfiable(size)
+        start = int(start_text)
+        end = int(end_text) if end_text else size - 1
+    else:
+        if not end_text.isascii() or not end_text.isdecimal():
+            _range_not_satisfiable(size)
+        suffix = int(end_text)
+        if suffix == 0:
+            _range_not_satisfiable(size)
+        start = max(size - suffix, 0)
+        end = size - 1
     if start >= size or end < start:
         _range_not_satisfiable(size)
     return start, min(end, size - 1)

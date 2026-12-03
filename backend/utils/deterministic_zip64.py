@@ -38,7 +38,7 @@ class DeterministicZipEntry:
             raise ValueError("ZIP entry ordinal and size must be non-negative")
         if not 0 <= self.crc32 <= _ZIP64_SENTINEL:
             raise ValueError("ZIP entry CRC32 must be an unsigned 32-bit integer")
-        if not self.destination or "\\x00" in self.destination:
+        if not self.destination or "\x00" in self.destination:
             raise ValueError("ZIP entry destination must be a non-empty UTF-8 name")
 
     @property

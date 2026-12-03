@@ -4,8 +4,8 @@ milestone: v1.2
 milestone_name: milestone
 status: verifying
 stopped_at: Completed quick 261203-dev-start-migration-import
-last_updated: "2026-12-03T10:10:00Z"
-last_activity: 2026-12-03 - Verified quick task 261203-dev-start-migration-import: merged Alembic head, decoupled evidence imports, dev start and HTTP smoke
+last_updated: "2026-12-03T10:25:00Z"
+last_activity: 2026-12-03 - Completed quick task 261203-zip-range-review-fixes: corrected ZIP NUL validation and archive suffix ranges
 progress:
   total_phases: 56
   completed_phases: 45
@@ -1299,6 +1299,7 @@ Recent decisions affecting current work:
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------ | ------------------------------------------------------------------------------------------------------------------- |
+| 261203-zip-range-review-fixes | Correct deterministic ZIP NUL validation and suffix archive ranges | 2026-12-03 | this commit | [ZIP review fixes](./quick/261203-zip-range-review-fixes/) |
 | 261203-dev-start-migration-import | Repair dev-start Alembic heads and evidence imports, then prove dev start and HTTP smoke | 2026-12-03 | 2b6b425a9 + follow-up | [Dev-start repair](./quick/261203-dev-start-migration-import/) |
 | 261203-mypy-transfer-result-import | Restore the canonical preflight transfer-result import | 2026-12-03 | this commit | [Transfer result import repair](./quick/261203-mypy-transfer-result-import/) |
 | 261202-gate-phase56-line-limits | Split Phase 56 modules below the repository line limit | 2026-12-03 | this commit | [Phase 56 line-limit repair](./quick/261202-gate-phase56-line-limits/) |
