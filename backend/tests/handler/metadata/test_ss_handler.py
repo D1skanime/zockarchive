@@ -14,7 +14,7 @@ from adapters.services.screenscraper import (
 )
 from adapters.services.screenscraper_types import SSGame
 from config.config_manager import Config, MetadataMediaType
-from handler.metadata import ss_handler
+from handler.metadata import ss_metadata_mapping, ss_scan_state
 from handler.metadata.base_handler import PS1_SERIAL_INDEX_KEY
 from handler.metadata.ss_handler import (
     PS1_SS_ID,
@@ -24,8 +24,6 @@ from handler.metadata.ss_handler import (
     _is_notgame,
     add_ss_auth_to_url,
     build_ss_game,
-    extract_media_from_ss_game,
-    extract_metadata_from_ss_rom,
     get_preferred_languages,
     get_preferred_regions,
     get_rate_limited_rom_names,
@@ -33,6 +31,8 @@ from handler.metadata.ss_handler import (
     note_rate_limited_rom,
     reset_rate_limited_roms,
 )
+from handler.metadata.ss_media import extract_media_from_ss_game
+from handler.metadata.ss_metadata_mapping import extract_metadata_from_ss_rom
 from handler.redis_handler import async_cache
 
 
@@ -71,7 +71,7 @@ class TestGetPreferredRegions:
     def test_includes_cus_by_default(self):
         """cus (custom) region should be included even without user config."""
         config = _make_config(region_priority=[])
-        with patch("handler.metadata.ss_handler.cm.get_config", return_value=config):
+        with patch("handler.metadata.ss_scan_state.cm.get_config", return_value=config):
             regions = get_preferred_regions()
 
         assert "cus" in regions
@@ -79,7 +79,7 @@ class TestGetPreferredRegions:
     def test_user_cus_priority_respected(self):
         """When user places cus early in priority, it should appear before defaults."""
         config = _make_config(region_priority=["cus", "eu"])
-        with patch("handler.metadata.ss_handler.cm.get_config", return_value=config):
+        with patch("handler.metadata.ss_scan_state.cm.get_config", return_value=config):
             regions = get_preferred_regions()
 
         assert regions.index("cus") < regions.index("us")
@@ -87,7 +87,7 @@ class TestGetPreferredRegions:
     def test_always_ends_with_unk(self):
         """unk (unknown/no-region) should always be the last fallback."""
         config = _make_config(region_priority=[])
-        with patch("handler.metadata.ss_handler.cm.get_config", return_value=config):
+        with patch("handler.metadata.ss_scan_state.cm.get_config", return_value=config):
             regions = get_preferred_regions()
 
         assert regions[-1] == "unk"
@@ -95,7 +95,7 @@ class TestGetPreferredRegions:
     def test_no_duplicates(self):
         """Region list should not contain duplicate entries."""
         config = _make_config(region_priority=["us", "wor", "eu"])
-        with patch("handler.metadata.ss_handler.cm.get_config", return_value=config):
+        with patch("handler.metadata.ss_scan_state.cm.get_config", return_value=config):
             regions = get_preferred_regions()
 
         assert len(regions) == len(set(regions))
@@ -106,7 +106,7 @@ class TestGetPreferredRegions:
         rom = MagicMock()
         rom.regions = ["Japan", "USA"]
         config = _make_config(region_priority=["us", "eu"])
-        with patch("handler.metadata.ss_handler.cm.get_config", return_value=config):
+        with patch("handler.metadata.ss_scan_state.cm.get_config", return_value=config):
             regions = get_preferred_regions(rom)
 
         assert regions.index("us") < regions.index("jp")
@@ -117,7 +117,7 @@ class TestGetPreferredRegions:
         rom = MagicMock()
         rom.regions = ["Japan", "USA"]
         config = _make_config(region_priority=["eu", "us"])
-        with patch("handler.metadata.ss_handler.cm.get_config", return_value=config):
+        with patch("handler.metadata.ss_scan_state.cm.get_config", return_value=config):
             regions = get_preferred_regions(rom)
 
         assert regions.index("us") < regions.index("eu")
@@ -129,7 +129,7 @@ class TestGetPreferredRegions:
         rom = MagicMock()
         rom.regions = ["Japan", "Brazil"]
         config = _make_config(region_priority=["us"])
-        with patch("handler.metadata.ss_handler.cm.get_config", return_value=config):
+        with patch("handler.metadata.ss_scan_state.cm.get_config", return_value=config):
             regions = get_preferred_regions(rom)
 
         assert regions.index("jp") < regions.index("br")
@@ -140,7 +140,7 @@ class TestGetPreferredRegions:
         rom = MagicMock()
         rom.regions = ["Europe"]
         config = _make_config(region_priority=["fr", "eu"], region_mode="prefer_config")
-        with patch("handler.metadata.ss_handler.cm.get_config", return_value=config):
+        with patch("handler.metadata.ss_scan_state.cm.get_config", return_value=config):
             regions = get_preferred_regions(rom, for_media=True)
 
         assert regions.index("fr") < regions.index("eu")
@@ -151,7 +151,7 @@ class TestGetPreferredRegions:
         rom = MagicMock()
         rom.regions = ["Japan"]
         config = _make_config(region_priority=["fr"], region_mode="prefer_config")
-        with patch("handler.metadata.ss_handler.cm.get_config", return_value=config):
+        with patch("handler.metadata.ss_scan_state.cm.get_config", return_value=config):
             regions = get_preferred_regions(rom, for_media=True)
 
         assert regions.index("fr") < regions.index("jp")
@@ -163,7 +163,7 @@ class TestGetPreferredRegions:
         rom = MagicMock()
         rom.regions = ["Europe"]
         config = _make_config(region_priority=["fr", "eu"], region_mode="prefer_config")
-        with patch("handler.metadata.ss_handler.cm.get_config", return_value=config):
+        with patch("handler.metadata.ss_scan_state.cm.get_config", return_value=config):
             regions = get_preferred_regions(rom)
 
         assert regions.index("eu") < regions.index("fr")
@@ -173,7 +173,7 @@ class TestGetPreferredRegions:
         rom = MagicMock()
         rom.regions = ["Europe"]
         config = _make_config(region_priority=["fr", "eu"])
-        with patch("handler.metadata.ss_handler.cm.get_config", return_value=config):
+        with patch("handler.metadata.ss_scan_state.cm.get_config", return_value=config):
             regions = get_preferred_regions(rom)
 
         assert regions.index("eu") < regions.index("fr")
@@ -182,34 +182,34 @@ class TestGetPreferredRegions:
 class TestGetPreferredLanguages:
     def test_returns_configured_order(self):
         config = _make_config(language_priority=["de", "es"])
-        with patch("handler.metadata.ss_handler.cm.get_config", return_value=config):
+        with patch("handler.metadata.ss_scan_state.cm.get_config", return_value=config):
             assert get_preferred_languages() == ["de", "es"]
 
     def test_does_not_append_french(self):
         """A configured language list is honored as-is, so descriptions are not
         silently served in a language the user did not ask for."""
         config = _make_config(language_priority=["de"])
-        with patch("handler.metadata.ss_handler.cm.get_config", return_value=config):
+        with patch("handler.metadata.ss_scan_state.cm.get_config", return_value=config):
             assert get_preferred_languages() == ["de"]
 
     def test_empty_falls_back_to_english(self):
         config = _make_config(language_priority=[])
-        with patch("handler.metadata.ss_handler.cm.get_config", return_value=config):
+        with patch("handler.metadata.ss_scan_state.cm.get_config", return_value=config):
             assert get_preferred_languages() == ["en"]
 
     def test_drops_duplicates(self):
         config = _make_config(language_priority=["de", "en", "de"])
-        with patch("handler.metadata.ss_handler.cm.get_config", return_value=config):
+        with patch("handler.metadata.ss_scan_state.cm.get_config", return_value=config):
             assert get_preferred_languages() == ["de", "en"]
 
     def test_taxonomy_languages_append_fallbacks(self):
         config = _make_config(language_priority=["de"])
-        with patch("handler.metadata.ss_handler.cm.get_config", return_value=config):
+        with patch("handler.metadata.ss_scan_state.cm.get_config", return_value=config):
             assert get_taxonomy_languages() == ["de", "en", "fr"]
 
     def test_taxonomy_languages_keep_user_order(self):
         config = _make_config(language_priority=["fr", "de"])
-        with patch("handler.metadata.ss_handler.cm.get_config", return_value=config):
+        with patch("handler.metadata.ss_scan_state.cm.get_config", return_value=config):
             assert get_taxonomy_languages() == ["fr", "de", "en"]
 
 
@@ -251,9 +251,9 @@ class TestExtractMediaFromSsGame:
         game = self._make_game_with_cus_only()
 
         with (
-            patch("handler.metadata.ss_handler.cm.get_config", return_value=config),
+            patch("handler.metadata.ss_scan_state.cm.get_config", return_value=config),
             patch(
-                "handler.metadata.ss_handler.fs_resource_handler.get_media_resources_path",
+                "handler.metadata.ss_media.fs_resource_handler.get_media_resources_path",
                 return_value="roms/1/100/box2d",
             ),
         ):
@@ -297,9 +297,9 @@ class TestExtractMediaFromSsGame:
         )
 
         with (
-            patch("handler.metadata.ss_handler.cm.get_config", return_value=config),
+            patch("handler.metadata.ss_scan_state.cm.get_config", return_value=config),
             patch(
-                "handler.metadata.ss_handler.fs_resource_handler.get_media_resources_path",
+                "handler.metadata.ss_media.fs_resource_handler.get_media_resources_path",
                 return_value="roms/1/100/box2d",
             ),
         ):
@@ -358,9 +358,9 @@ class TestExtractMediaFromSsGame:
         game = self._make_game_with_box_faces()
 
         with (
-            patch("handler.metadata.ss_handler.cm.get_config", return_value=config),
+            patch("handler.metadata.ss_scan_state.cm.get_config", return_value=config),
             patch(
-                "handler.metadata.ss_handler.fs_resource_handler.get_media_resources_path",
+                "handler.metadata.ss_media.fs_resource_handler.get_media_resources_path",
                 side_effect=lambda pid, rid, mt: f"roms/{pid}/{rid}/{mt.value}",
             ),
         ):
@@ -377,9 +377,9 @@ class TestExtractMediaFromSsGame:
         game = self._make_game_with_box_faces()
 
         with (
-            patch("handler.metadata.ss_handler.cm.get_config", return_value=config),
+            patch("handler.metadata.ss_scan_state.cm.get_config", return_value=config),
             patch(
-                "handler.metadata.ss_handler.fs_resource_handler.get_media_resources_path",
+                "handler.metadata.ss_media.fs_resource_handler.get_media_resources_path",
                 side_effect=lambda pid, rid, mt: f"roms/{pid}/{rid}/{mt.value}",
             ),
         ):
@@ -427,9 +427,9 @@ class TestExtractMediaFromSsGame:
         game = self._make_game_with_both_miximage_versions()
 
         with (
-            patch("handler.metadata.ss_handler.cm.get_config", return_value=config),
+            patch("handler.metadata.ss_scan_state.cm.get_config", return_value=config),
             patch(
-                "handler.metadata.ss_handler.fs_resource_handler.get_media_resources_path",
+                "handler.metadata.ss_media.fs_resource_handler.get_media_resources_path",
                 return_value="roms/1/100/miximage",
             ),
         ):
@@ -449,9 +449,9 @@ class TestExtractMediaFromSsGame:
         game = self._make_game_with_both_miximage_versions()
 
         with (
-            patch("handler.metadata.ss_handler.cm.get_config", return_value=config),
+            patch("handler.metadata.ss_scan_state.cm.get_config", return_value=config),
             patch(
-                "handler.metadata.ss_handler.fs_resource_handler.get_media_resources_path",
+                "handler.metadata.ss_media.fs_resource_handler.get_media_resources_path",
                 return_value="roms/1/100/miximage_v2",
             ),
         ):
@@ -471,9 +471,9 @@ class TestExtractMediaFromSsGame:
         game = self._make_game_with_both_miximage_versions()
 
         with (
-            patch("handler.metadata.ss_handler.cm.get_config", return_value=config),
+            patch("handler.metadata.ss_scan_state.cm.get_config", return_value=config),
             patch(
-                "handler.metadata.ss_handler.fs_resource_handler.get_media_resources_path",
+                "handler.metadata.ss_media.fs_resource_handler.get_media_resources_path",
                 return_value="roms/1/100/miximage",
             ),
         ):
@@ -488,9 +488,9 @@ class TestExtractMediaFromSsGame:
         game = self._make_game_with_both_miximage_versions()
 
         with (
-            patch("handler.metadata.ss_handler.cm.get_config", return_value=config),
+            patch("handler.metadata.ss_scan_state.cm.get_config", return_value=config),
             patch(
-                "handler.metadata.ss_handler.fs_resource_handler.get_media_resources_path",
+                "handler.metadata.ss_media.fs_resource_handler.get_media_resources_path",
                 return_value="roms/1/100/miximage_v2",
             ),
         ):
@@ -505,9 +505,9 @@ class TestExtractMediaFromSsGame:
         game = self._make_game_with_both_miximage_versions()
 
         with (
-            patch("handler.metadata.ss_handler.cm.get_config", return_value=config),
+            patch("handler.metadata.ss_scan_state.cm.get_config", return_value=config),
             patch(
-                "handler.metadata.ss_handler.fs_resource_handler.get_media_resources_path",
+                "handler.metadata.ss_media.fs_resource_handler.get_media_resources_path",
                 side_effect=lambda pid, rid, mt: f"roms/{pid}/{rid}/{mt.value}",
             ),
         ):
@@ -544,7 +544,7 @@ class TestExtractMetadataFromSsRom:
             },
         )
 
-        with patch("handler.metadata.ss_handler.cm.get_config", return_value=config):
+        with patch("handler.metadata.ss_scan_state.cm.get_config", return_value=config):
             metadata = extract_metadata_from_ss_rom(rom, game)
 
         assert metadata["first_release_date"] == 593568000
@@ -562,7 +562,7 @@ class TestExtractMetadataFromSsRom:
             },
         )
 
-        with patch("handler.metadata.ss_handler.cm.get_config", return_value=config):
+        with patch("handler.metadata.ss_scan_state.cm.get_config", return_value=config):
             metadata = extract_metadata_from_ss_rom(self._make_rom(), game)
 
         assert metadata["franchises"] == ["Mario"]
@@ -585,7 +585,7 @@ class TestExtractMetadataFromSsRom:
             },
         )
 
-        with patch("handler.metadata.ss_handler.cm.get_config", return_value=config):
+        with patch("handler.metadata.ss_scan_state.cm.get_config", return_value=config):
             metadata = extract_metadata_from_ss_rom(self._make_rom(), game)
 
         assert metadata["franchises"] == ["Mario DE"]
@@ -633,9 +633,9 @@ class TestBuildSSGame:
         )
 
         with (
-            patch("handler.metadata.ss_handler.cm.get_config", return_value=config),
+            patch("handler.metadata.ss_scan_state.cm.get_config", return_value=config),
             patch(
-                "handler.metadata.ss_handler.fs_resource_handler.get_media_resources_path",
+                "handler.metadata.ss_media.fs_resource_handler.get_media_resources_path",
                 return_value="roms/1/100/media",
             ),
         ):
@@ -658,7 +658,7 @@ class TestBuildSSGame:
             },
         )
 
-        with patch("handler.metadata.ss_handler.cm.get_config", return_value=config):
+        with patch("handler.metadata.ss_scan_state.cm.get_config", return_value=config):
             result = build_ss_game(self._make_rom(), game)
 
         # Empty values are stripped from the returned dict.
@@ -681,7 +681,7 @@ class TestBuildSSGame:
             },
         )
 
-        with patch("handler.metadata.ss_handler.cm.get_config", return_value=config):
+        with patch("handler.metadata.ss_scan_state.cm.get_config", return_value=config):
             result = build_ss_game(self._make_rom(), game, metadata_locale="de")
 
         assert result["summary"] == "Ein Spiel."
@@ -748,9 +748,9 @@ class TestExtractMediaSensitiveKeyStripping:
             },
         )
         with (
-            patch("handler.metadata.ss_handler.cm.get_config", return_value=config),
+            patch("handler.metadata.ss_scan_state.cm.get_config", return_value=config),
             patch(
-                "handler.metadata.ss_handler.fs_resource_handler.get_media_resources_path",
+                "handler.metadata.ss_media.fs_resource_handler.get_media_resources_path",
                 return_value="roms/1/100/box2d",
             ),
         ):
@@ -793,9 +793,9 @@ class TestExtractMediaSensitiveKeyStripping:
             },
         )
         with (
-            patch("handler.metadata.ss_handler.cm.get_config", return_value=config),
+            patch("handler.metadata.ss_scan_state.cm.get_config", return_value=config),
             patch(
-                "handler.metadata.ss_handler.fs_resource_handler.get_media_resources_path",
+                "handler.metadata.ss_media.fs_resource_handler.get_media_resources_path",
                 return_value="roms/1/100/box2d",
             ),
         ):
@@ -811,8 +811,8 @@ class TestAddSsAuthToUrl:
         """With both user and password set, creds are appended to the URL."""
         url = "https://screenscraper.fr/img.png?systemeid=1&romnom=Game.zip"
         with (
-            patch("handler.metadata.ss_handler.SCREENSCRAPER_USER", "user1"),
-            patch("handler.metadata.ss_handler.SCREENSCRAPER_PASSWORD", "pw1"),
+            patch("handler.metadata.ss_scan_state.SCREENSCRAPER_USER", "user1"),
+            patch("handler.metadata.ss_scan_state.SCREENSCRAPER_PASSWORD", "pw1"),
         ):
             result = add_ss_auth_to_url(url)
 
@@ -827,8 +827,8 @@ class TestAddSsAuthToUrl:
         """If SCREENSCRAPER_USER is unset, the URL is returned unchanged."""
         url = "https://screenscraper.fr/img.png?systemeid=1"
         with (
-            patch("handler.metadata.ss_handler.SCREENSCRAPER_USER", ""),
-            patch("handler.metadata.ss_handler.SCREENSCRAPER_PASSWORD", "pw1"),
+            patch("handler.metadata.ss_scan_state.SCREENSCRAPER_USER", ""),
+            patch("handler.metadata.ss_scan_state.SCREENSCRAPER_PASSWORD", "pw1"),
         ):
             result = add_ss_auth_to_url(url)
 
@@ -838,8 +838,8 @@ class TestAddSsAuthToUrl:
         """If SCREENSCRAPER_PASSWORD is unset, the URL is returned unchanged."""
         url = "https://screenscraper.fr/img.png?systemeid=1"
         with (
-            patch("handler.metadata.ss_handler.SCREENSCRAPER_USER", "user1"),
-            patch("handler.metadata.ss_handler.SCREENSCRAPER_PASSWORD", ""),
+            patch("handler.metadata.ss_scan_state.SCREENSCRAPER_USER", "user1"),
+            patch("handler.metadata.ss_scan_state.SCREENSCRAPER_PASSWORD", ""),
         ):
             result = add_ss_auth_to_url(url)
 
@@ -849,8 +849,8 @@ class TestAddSsAuthToUrl:
         """Pre-existing ssid/sspassword on the URL are replaced, not duplicated."""
         url = "https://screenscraper.fr/img.png?ssid=old&sspassword=oldpw&keep=1"
         with (
-            patch("handler.metadata.ss_handler.SCREENSCRAPER_USER", "new"),
-            patch("handler.metadata.ss_handler.SCREENSCRAPER_PASSWORD", "newpw"),
+            patch("handler.metadata.ss_scan_state.SCREENSCRAPER_USER", "new"),
+            patch("handler.metadata.ss_scan_state.SCREENSCRAPER_PASSWORD", "newpw"),
         ):
             result = add_ss_auth_to_url(url)
 
@@ -869,8 +869,8 @@ class TestAddSsAuthToUrl:
             "https://screenscraper.fr/img.png?devid=dev&devpassword=devpw&other=keep"
         )
         with (
-            patch("handler.metadata.ss_handler.SCREENSCRAPER_USER", "user1"),
-            patch("handler.metadata.ss_handler.SCREENSCRAPER_PASSWORD", "pw1"),
+            patch("handler.metadata.ss_scan_state.SCREENSCRAPER_USER", "user1"),
+            patch("handler.metadata.ss_scan_state.SCREENSCRAPER_PASSWORD", "pw1"),
         ):
             result = add_ss_auth_to_url(stripped_url)
 
@@ -897,8 +897,8 @@ class TestAddSsAuthToUrl:
             "https://notscreenscraper.fr/img.png",
         ]
         with (
-            patch("handler.metadata.ss_handler.SCREENSCRAPER_USER", "user1"),
-            patch("handler.metadata.ss_handler.SCREENSCRAPER_PASSWORD", "pw1"),
+            patch("handler.metadata.ss_scan_state.SCREENSCRAPER_USER", "user1"),
+            patch("handler.metadata.ss_scan_state.SCREENSCRAPER_PASSWORD", "pw1"),
         ):
             for url in hostile_urls:
                 result = add_ss_auth_to_url(url)
@@ -916,8 +916,8 @@ class TestAddSsAuthToUrl:
             "https://SCREENSCRAPER.FR/img.png",  # case-insensitive host
         ]
         with (
-            patch("handler.metadata.ss_handler.SCREENSCRAPER_USER", "user1"),
-            patch("handler.metadata.ss_handler.SCREENSCRAPER_PASSWORD", "pw1"),
+            patch("handler.metadata.ss_scan_state.SCREENSCRAPER_USER", "user1"),
+            patch("handler.metadata.ss_scan_state.SCREENSCRAPER_PASSWORD", "pw1"),
         ):
             for url in urls:
                 result = add_ss_auth_to_url(url)
@@ -955,9 +955,9 @@ class TestAddSsAuthToUrl:
             },
         )
         with (
-            patch("handler.metadata.ss_handler.cm.get_config", return_value=config),
+            patch("handler.metadata.ss_scan_state.cm.get_config", return_value=config),
             patch(
-                "handler.metadata.ss_handler.fs_resource_handler.get_media_resources_path",
+                "handler.metadata.ss_media.fs_resource_handler.get_media_resources_path",
                 return_value="roms/1/100/box2d",
             ),
         ):
@@ -973,8 +973,10 @@ class TestAddSsAuthToUrl:
 
         # At download time, add_ss_auth_to_url re-attaches the *current* creds
         with (
-            patch("handler.metadata.ss_handler.SCREENSCRAPER_USER", "download-user"),
-            patch("handler.metadata.ss_handler.SCREENSCRAPER_PASSWORD", "download-pw"),
+            patch("handler.metadata.ss_scan_state.SCREENSCRAPER_USER", "download-user"),
+            patch(
+                "handler.metadata.ss_scan_state.SCREENSCRAPER_PASSWORD", "download-pw"
+            ),
         ):
             download_url = add_ss_auth_to_url(stored_url)
 
@@ -1098,7 +1100,7 @@ class TestLookupRom:
         rom = MagicMock(platform_slug="nes", platform_id=1, id=100, regions=["USA"])
 
         with (
-            patch("handler.metadata.ss_handler.cm.get_config", return_value=config),
+            patch("handler.metadata.ss_scan_state.cm.get_config", return_value=config),
             patch.object(handler.ss_service, "get_game_info", return_value=game),
         ):
             result, is_not_game = await handler.lookup_rom(rom, 3, [mock_file])
@@ -1261,8 +1263,8 @@ class TestLookupRom:
             )
         )
         with (
-            patch("handler.metadata.ss_handler.SCREENSCRAPER_USER", "user1"),
-            patch("handler.metadata.ss_handler.SCREENSCRAPER_PASSWORD", "pw1"),
+            patch("handler.metadata.ss_scan_state.SCREENSCRAPER_USER", "user1"),
+            patch("handler.metadata.ss_scan_state.SCREENSCRAPER_PASSWORD", "pw1"),
             patch.object(handler.ss_service, "get_game_info", mock_get_info),
         ):
             result, is_not_game = await handler.lookup_rom(
@@ -1277,8 +1279,8 @@ class TestLookupRom:
         """A non-429 error is a real failure and must propagate."""
         handler = SSHandler()
         with (
-            patch("handler.metadata.ss_handler.SCREENSCRAPER_USER", "user1"),
-            patch("handler.metadata.ss_handler.SCREENSCRAPER_PASSWORD", "pw1"),
+            patch("handler.metadata.ss_scan_state.SCREENSCRAPER_USER", "user1"),
+            patch("handler.metadata.ss_scan_state.SCREENSCRAPER_PASSWORD", "pw1"),
             patch.object(
                 handler.ss_service,
                 "get_game_info",
@@ -1309,8 +1311,8 @@ class TestScreenScraperQuotaFallback:
             )
         )
         with (
-            patch("handler.metadata.ss_handler.SCREENSCRAPER_USER", "user1"),
-            patch("handler.metadata.ss_handler.SCREENSCRAPER_PASSWORD", "pw1"),
+            patch("handler.metadata.ss_scan_state.SCREENSCRAPER_USER", "user1"),
+            patch("handler.metadata.ss_scan_state.SCREENSCRAPER_PASSWORD", "pw1"),
             patch.object(handler.ss_service, "get_game_info", mock_get_info),
         ):
             result = await handler.get_rom_by_id(MagicMock(), 1234)
@@ -1321,8 +1323,8 @@ class TestScreenScraperQuotaFallback:
     async def test_get_rom_by_id_reraises_non_quota_error(self):
         handler = SSHandler()
         with (
-            patch("handler.metadata.ss_handler.SCREENSCRAPER_USER", "user1"),
-            patch("handler.metadata.ss_handler.SCREENSCRAPER_PASSWORD", "pw1"),
+            patch("handler.metadata.ss_scan_state.SCREENSCRAPER_USER", "user1"),
+            patch("handler.metadata.ss_scan_state.SCREENSCRAPER_PASSWORD", "pw1"),
             patch.object(
                 handler.ss_service,
                 "get_game_info",
@@ -1346,8 +1348,8 @@ class TestScreenScraperQuotaFallback:
             )
         )
         with (
-            patch("handler.metadata.ss_handler.SCREENSCRAPER_USER", "user1"),
-            patch("handler.metadata.ss_handler.SCREENSCRAPER_PASSWORD", "pw1"),
+            patch("handler.metadata.ss_scan_state.SCREENSCRAPER_USER", "user1"),
+            patch("handler.metadata.ss_scan_state.SCREENSCRAPER_PASSWORD", "pw1"),
             patch.object(handler.ss_service, "search_games", mock_search),
         ):
             result = await handler.get_rom(rom, "Sonic.bin", platform_ss_id=3)
@@ -1380,8 +1382,8 @@ class TestScreenScraperRateLimitPropagation:
             platform_slug="genesis", platform_id=1, id=1, fs_name="Sonic (USA).md"
         )
         with (
-            patch("handler.metadata.ss_handler.SCREENSCRAPER_USER", "user1"),
-            patch("handler.metadata.ss_handler.SCREENSCRAPER_PASSWORD", "pw1"),
+            patch("handler.metadata.ss_scan_state.SCREENSCRAPER_USER", "user1"),
+            patch("handler.metadata.ss_scan_state.SCREENSCRAPER_PASSWORD", "pw1"),
             patch.object(
                 handler.ss_service,
                 "get_game_info",
@@ -1402,8 +1404,8 @@ class TestScreenScraperRateLimitPropagation:
             fs_name="Sonic (USA).md",
         )
         with (
-            patch("handler.metadata.ss_handler.SCREENSCRAPER_USER", "user1"),
-            patch("handler.metadata.ss_handler.SCREENSCRAPER_PASSWORD", "pw1"),
+            patch("handler.metadata.ss_scan_state.SCREENSCRAPER_USER", "user1"),
+            patch("handler.metadata.ss_scan_state.SCREENSCRAPER_PASSWORD", "pw1"),
             patch.object(
                 handler.ss_service,
                 "search_games",
@@ -1418,8 +1420,8 @@ class TestScreenScraperRateLimitPropagation:
         handler = SSHandler()
         rom = MagicMock(platform_slug="genesis", fs_name="Sonic (USA).md")
         with (
-            patch("handler.metadata.ss_handler.SCREENSCRAPER_USER", "user1"),
-            patch("handler.metadata.ss_handler.SCREENSCRAPER_PASSWORD", "pw1"),
+            patch("handler.metadata.ss_scan_state.SCREENSCRAPER_USER", "user1"),
+            patch("handler.metadata.ss_scan_state.SCREENSCRAPER_PASSWORD", "pw1"),
             patch.object(
                 handler.ss_service,
                 "get_game_info",
@@ -1476,22 +1478,22 @@ class TestScanReporting:
 
     @pytest.fixture(autouse=True)
     def _reset_state(self):
-        ss_handler._scan_state.reset()
+        ss_scan_state._scan_state.reset()
         yield
-        ss_handler._scan_state.reset()
+        ss_scan_state._scan_state.reset()
 
     @pytest.fixture
     def mock_log(self, mocker):
-        return mocker.patch.object(ss_handler, "log")
+        return mocker.patch.object(ss_scan_state, "log")
 
     async def test_begin_scan_drops_the_previous_scan_state(self, mocker):
         mocker.patch.object(
-            ss_handler, "prime_account_limits", new=AsyncMock(return_value=None)
+            ss_scan_state, "prime_account_limits", new=AsyncMock(return_value=None)
         )
-        reset_scan_state = mocker.patch.object(ss_handler, "reset_scan_state")
+        reset_scan_state = mocker.patch.object(ss_scan_state, "reset_scan_state")
         note_rate_limited_rom("Sonic (USA).md")
 
-        await ss_handler.begin_scan()
+        await ss_scan_state.begin_scan()
 
         reset_scan_state.assert_called_once()
         assert get_rate_limited_rom_names() == []
@@ -1500,31 +1502,31 @@ class TestScanReporting:
         """Reading the limits up front means the first ROMs are already paced
         correctly, instead of running at the default until the first response."""
         prime = mocker.patch.object(
-            ss_handler, "prime_account_limits", new=AsyncMock(return_value=None)
+            ss_scan_state, "prime_account_limits", new=AsyncMock(return_value=None)
         )
-        mocker.patch.object(ss_handler, "reset_scan_state")
+        mocker.patch.object(ss_scan_state, "reset_scan_state")
 
-        await ss_handler.begin_scan()
+        await ss_scan_state.begin_scan()
 
         prime.assert_awaited_once()
 
     def test_does_not_repeat_an_unchanged_quota_line(self, mocker, mock_log):
         mocker.patch.object(
-            ss_handler,
+            ss_scan_state,
             "get_account_limits",
             return_value=SSAccountLimits(
                 max_requests_per_day=20000, requests_today=1500
             ),
         )
 
-        ss_handler.log_quota()
-        ss_handler.log_quota()
+        ss_scan_state.log_quota()
+        ss_scan_state.log_quota()
 
         assert mock_log.info.call_count == 1
 
     def test_reports_the_quota_again_once_it_changes(self, mocker, mock_log):
         mocker.patch.object(
-            ss_handler,
+            ss_scan_state,
             "get_account_limits",
             side_effect=[
                 SSAccountLimits(max_requests_per_day=20000, requests_today=1500),
@@ -1532,21 +1534,21 @@ class TestScanReporting:
             ],
         )
 
-        ss_handler.log_quota()
-        ss_handler.log_quota()
+        ss_scan_state.log_quota()
+        ss_scan_state.log_quota()
 
         assert mock_log.info.call_count == 2
 
     def test_stays_quiet_without_account_limits(self, mocker, mock_log):
-        mocker.patch.object(ss_handler, "get_account_limits", return_value=None)
+        mocker.patch.object(ss_scan_state, "get_account_limits", return_value=None)
 
-        ss_handler.log_quota()
+        ss_scan_state.log_quota()
 
         mock_log.info.assert_not_called()
 
     def test_summary_reports_remaining_quota_and_skipped_roms(self, mocker, mock_log):
         mocker.patch.object(
-            ss_handler,
+            ss_scan_state,
             "get_account_limits",
             return_value=SSAccountLimits(
                 max_requests_per_day=20000,
@@ -1558,7 +1560,7 @@ class TestScanReporting:
         note_rate_limited_rom("Sonic (USA).md")
         note_rate_limited_rom("Streets of Rage (USA).md")
 
-        ss_handler.log_scan_summary()
+        ss_scan_state.log_scan_summary()
 
         info = " ".join(str(call) for call in mock_log.info.call_args_list)
         warnings = " ".join(str(call) for call in mock_log.warning.call_args_list)
@@ -1571,14 +1573,14 @@ class TestScanReporting:
         self, mocker, mock_log
     ):
         mocker.patch.object(
-            ss_handler,
+            ss_scan_state,
             "get_account_limits",
             return_value=SSAccountLimits(
                 max_requests_per_day=20000, requests_today=1500
             ),
         )
 
-        ss_handler.log_scan_summary()
+        ss_scan_state.log_scan_summary()
 
         mock_log.warning.assert_not_called()
 
@@ -1648,8 +1650,8 @@ class TestSearchTermEncoding:
             return []
 
         with (
-            patch("handler.metadata.ss_handler.SCREENSCRAPER_USER", "user1"),
-            patch("handler.metadata.ss_handler.SCREENSCRAPER_PASSWORD", "pw1"),
+            patch("handler.metadata.ss_scan_state.SCREENSCRAPER_USER", "user1"),
+            patch("handler.metadata.ss_scan_state.SCREENSCRAPER_PASSWORD", "pw1"),
             patch.object(handler.ss_service, "search_games", side_effect=capture),
         ):
             await handler.get_matched_roms_by_name(MagicMock(), "sonic & knuckles", 1)
@@ -1743,7 +1745,7 @@ class TestCapturedDescriptions:
             patch.object(handler, "is_enabled", return_value=True),
             patch.object(handler.ss_service, "_request", wire),
             patch.object(
-                ss_handler.cm,
+                ss_scan_state.cm,
                 "get_config",
                 return_value=_make_config(language_priority=["de", "en"]),
             ),
@@ -1790,12 +1792,12 @@ class TestCapturedDescriptions:
                 AsyncMock(return_value={"response": {"jeu": game}}),
             ) as wire,
             patch.object(
-                ss_handler,
+                ss_metadata_mapping,
                 "extract_media_from_ss_game",
                 side_effect=AssertionError("media"),
             ),
             patch.object(
-                ss_handler,
+                ss_metadata_mapping,
                 "get_preferred_media_types",
                 side_effect=AssertionError("media config"),
             ),
@@ -1919,7 +1921,7 @@ class TestScreenScraperWireDescriptions:
             patch.object(service_module._state, "daily_quota_exhausted", False),
             patch.object(service_module, "report_provider_fault"),
             patch.object(
-                ss_handler,
+                ss_metadata_mapping,
                 "extract_media_from_ss_game",
                 side_effect=AssertionError("media"),
             ),
