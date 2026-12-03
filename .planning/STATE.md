@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
-status: executing
-stopped_at: Phase 55 ready for human UAT; post-acceptance lifecycle and streaming regressions remain deferred by policy
-last_updated: "2026-12-02T00:00:00Z"
-last_activity: "2026-12-02 - Quick 261202-a9k repaired the Phase 55 localized download-description digest baseline after the full frontend regression exposed the stale approved values."
+status: verifying
+stopped_at: Completed quick 261203-dev-start-migration-import
+last_updated: "2026-12-03T10:25:00Z"
+last_activity: 2026-12-03 - Completed quick task 261203-zip-range-review-fixes: corrected ZIP NUL validation and archive suffix ranges
 progress:
-  total_phases: 53
-  completed_phases: 42
-  total_plans: 370
-  completed_plans: 339
-  percent: 81
+  total_phases: 56
+  completed_phases: 45
+  total_plans: 391
+  completed_plans: 359
+  percent: 80
 ---
 
 # Project State
@@ -20,6 +20,7 @@ progress:
 
 ### Roadmap Evolution
 
+- Phase 56 added: ZA resumable ZIP downloads without a full archive cache (job 261202-852c).
 - Phase 55 added: ZA repeated catalog removal, owned-media cleanup, and catalog-duplicate lifecycle repair (job 261201-9250).
 - Phase 53 added: ZA large-file decomposition without behavior changes (job 261129-008b).
 - Phase 52 added: ZA scan UX, serial-aware matching, clean catalog reimport, manual-match conflict recovery, standard Firefox folder downloads, and branded placeholders.
@@ -745,9 +746,9 @@ See: .planning/PROJECT.md (updated 2026-08-31)
 ## Current Position
 
 Phase: 48 (Technical description notice removal and cross-platform shared downloader) — EXECUTING
-Plan: 3 of 3
-Status: Ready to execute
-Last activity: 2026-12-01 - Completed quick task 261201-jzj: added post-UAT direct Scan contract tests
+Plan: 6 of 6
+Status: Phase complete — ready for verification
+Last activity: 2026-12-02
 
 Phase40 belongs to ki-run job 261103-4b37. It retains the existing media implementation commits, corrects the exact Storybook language ledger, records the PC-component manual endpoint as owned-resource mutation authority, and refreshes stale DLC navigation source expectations. Targeted technical checks passed: catalog, focused behavior tests, 1,760 frontend tests through the prescribed targeted command, typecheck, temporary-output production build, Storybook build and 369 Storybook interactions. The final isolated MariaDB selection passed 350 tests with 0 failures, 0 errors, and 1 expected permission skip after the runner began copying and read-only mounting the canonical committed PC fixture. The deterministic gate's reproducing MariaDB CI shard 5 then passed 728 tests with 0 failures, errors, or skips after Config persistence rollback restored the original singleton state on serialization/replacement failures. Wave 8 decomposed component-only response, ORM, and database-mutation boundaries: its isolated MariaDB selection passed 20 tests with zero failures/errors/skips, and the prescribed backend targeted check passed 373 tests with one expected skip. Independent review correction Wave 9 moved main-game artwork and soundtrack upload to the documented media composites, filters local tracks by supported audio extension, adds the DLC gallery empty-state contract and repairs visible translations across all 18 locales. Wave 10 replaces the duplicate background Storybook fixture with distinct bright/dark art, adds fallback-only and interactively verified art-to-fallback states, and supplies the localized carousel close label for main-game artwork and DLC media. Its 29 focused tests, typecheck, scoped Trunk, Storybook build, and the 127-test frontend quick selection passed. The normal `frontend/dist` remains an unrelated non-writable generated directory, so the production build used `/tmp/za-261103-4b37-vite-build`; no generated project output was changed. Human UAT still needs `/rom/24?tab=media`, `/rom/24/dlc/20?tab=media`, and the Storybook media/background groups.
 
@@ -962,6 +963,12 @@ _Updated after each plan completion_
 | Phase 38 P08 | 51min | 3 tasks | 11 files |
 | Phase 48 P02 | 26min | 2 tasks | 9 files |
 | Phase 48 P03 | 12min | 2 tasks | 6 files |
+| Phase 56 P01 | 12min | 2 tasks | 3 files |
+| Phase 56 P02 | 3min | 2 tasks | 2 files |
+| Phase 56 P03 | 10min | 2 tasks | 6 files |
+| Phase 56 P04 | 1min | 2 tasks | 7 files |
+| Phase 56 P06 | 1min | 1 tasks | 2 files |
+| Phase 56 P07 | 51min | 3 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -1252,6 +1259,17 @@ Recent decisions affecting current work:
 - [Phase 48]: Shared Game Download eligibility uses one persisted exact-known-size predicate for response projection and manifest creation. — Platform identity cannot grant access; unknown or incomplete sources remain unavailable.
 - [Phase 48]: Consume the generated server-owned capability without platform inference — Known-size eligibility, visibility, and inventory completeness remain backend authority.
 - [Phase 48]: Keep shared delivery and ordinary downloads separate — Eligible sources reuse the existing manifest queue while unknown or below-threshold sources retain direct download behavior.
+- [Phase 56]: Persist verified CRC32 and deterministic ZIP64 layout evidence at manifest creation — The owner selected persisted-capture; Phase 55 streaming remains the fail-closed fallback.
+- [Phase 56]: ZIP64 v1 always uses sentinel fields and matching extras for stable byte offsets. — One ZIP64 form prevents byte-affecting layout changes between small and large entries.
+- [Phase 56]: Archive sources open only for the requested intersection and validate descriptor identity before and after streaming. — This prevents archive-prefix reads and mixing bytes from changed snapshots.
+- [Phase 56]: Persist ZIP64 layout facts in manifest-owned entries, not in a ZIP cache or source-path registry.
+- [Phase 56]: Capture SHA-256 and CRC32 in the same mapping-bound source pass, then revalidate before final flush.
+- [Phase 56]: Conditional attachment ranges use one persisted ZIP64 representation with a quoted strong ETag. — Prevents range bytes from separate snapshot revisions from being joined.
+- [Phase 56]: Legacy manifests retain the Phase 55 forward-only attachment fallback. — Manifests without complete persisted evidence cannot safely expose a resumable representation.
+- [Phase 56]: Only the central end-of-phase UAT may change Firefox and Chromium browser-result rows. — HTTP protocol evidence does not prove navigated browser download-manager behavior.
+- [Phase 56]: An unavailable or declined browser resume remains a documented limitation or failure, never a fabricated pass. — HTTP protocol evidence does not prove navigated browser download-manager behavior.
+- [Phase 56]: D-11 uses only the successful isolated receipt; browser acceptance remains independent. — The receipt records lifecycle, resource, cleanup, and no-prefix-read facts without browser claims.
+- [Phase 56]: Phase 56 uses a 4 MiB SHA-256 block index as a logical download version, not a storage snapshot. — The mapped storage exposes no reopenable immutable generation.
 
 ### Blockers/Concerns
 
@@ -1281,6 +1299,20 @@ Recent decisions affecting current work:
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------ | ------------------------------------------------------------------------------------------------------------------- |
+| 261203-zip-range-review-fixes | Correct deterministic ZIP NUL validation and suffix archive ranges | 2026-12-03 | this commit | [ZIP review fixes](./quick/261203-zip-range-review-fixes/) |
+| 261203-dev-start-migration-import | Repair dev-start Alembic heads and evidence imports, then prove dev start and HTTP smoke | 2026-12-03 | 2b6b425a9 + follow-up | [Dev-start repair](./quick/261203-dev-start-migration-import/) |
+| 261203-mypy-transfer-result-import | Restore the canonical preflight transfer-result import | 2026-12-03 | this commit | [Transfer result import repair](./quick/261203-mypy-transfer-result-import/) |
+| 261202-gate-phase56-line-limits | Split Phase 56 modules below the repository line limit | 2026-12-03 | this commit | [Phase 56 line-limit repair](./quick/261202-gate-phase56-line-limits/) |
+| 261202-gate-phase56-plan08-summary | Add the missing Phase 56 Plan 08 execution summary | 2026-12-02 | this commit | [Phase 56 Plan 08 summary](./quick/261202-gate-phase56-plan08-summary/) |
+| 261202-gate-phase56-job-binding | Explicitly bind job 261202-852c in the Phase 56 GSD context | 2026-12-02 | this commit | [Phase 56 job binding](./quick/261202-gate-phase56-job-binding/) |
+| 261202-wy9 | Document fresh Phase 56 harness evidence | 2026-12-02 | this commit | [Phase 56 fresh harness evidence](./quick/261202-wy9-phase-56-frischen-harness-nachweis-dokum/) |
+| 261202-wt1 | Repair Phase 56 manifest subprocess import ordering | 2026-12-02 | this commit | [Phase 56 manifest subprocess import diagnosis](./quick/261202-wt1-phase-56-manifest-subprozess-import-diag/) |
+| 261202-wgo | Diagnose and correct Phase 56 manifest If-Range match | 2026-12-02 | this commit | [Phase 56 If-Range diagnosis](./quick/261202-wgo-phase-56-if-range-match-im-manifest-down/) |
+| 261202-w5w | Classify and repair Phase 56 harness API startup | 2026-12-02 | this commit | [Phase 56 harness API-start repair](./quick/261202-w5w-phase-56-harness-api-start-nach-provisio/) |
+| 261202-w19 | Diagnose Phase 56 harness unknown provisioning abort | 2026-12-02 | this commit | [Phase 56 provisioning diagnosis](./quick/261202-w19-phase-56-harness-provisioning-unbekannte/) |
+| 261202-vy0 | Repair Phase 56 harness fs_platform_handler initialization import | 2026-12-02 | this commit | [Phase 56 harness initialization import repair](./quick/261202-vy0-phase-56-harness-initialisierungsimport-/) |
+| 261202-vqs | Classify and repair the Phase 56 harness provisioning failure | 2026-12-02 | this commit | [Phase 56 harness provisioning repair](./quick/261202-vqs-phase-56-harness-provisioningfehler-klas/) |
+| 261202-vb7 | Correct Phase 56 synchronous preparation contract and evidence | 2026-12-02 | this commit | [Phase 56 preparation contract and evidence correction](./quick/261202-vb7-phase-56-verification-follow-up-make-blo/) |
 | 261202-a9k | Repair Phase 55 localized download-description digest baseline | 2026-12-02 | this commit | [Locale digest regression repair](./quick/261202-a9k-aktualisiere-die-genehmigten-locale-dige/) |
 | 261202-8st | Add post-UAT direct regressions for Phase 55 cleanup generations and manifest ZIP streaming | 2026-12-02 | this commit | [Phase 55 post-UAT regressions](./quick/261202-8st-post-uat-direktregressionen-f-r-phase-55/) |
 | 261201-vhf | Review finding for 89f7d8e32 against the binding streaming ZIP order | 2026-12-01 | this commit | [Review scope evidence](./quick/261201-vhf-review-befund-zu-89f7d8e32-gegen-verbind/) |
@@ -1446,8 +1478,8 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-Last session: 2026-11-27T13:39:22.304Z
-Stopped at: Completed 52-08-PLAN.md
+Last session: 2026-12-02T22:23:23.545Z
+Stopped at: Completed 56-07-PLAN.md
 Resume file: None
 
 ## Quick Task 261105-mnt

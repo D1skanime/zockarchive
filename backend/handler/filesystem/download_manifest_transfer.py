@@ -1,37 +1,39 @@
-"""Verified immutable-manifest transfer mechanics.
-
-This leaf owns evidence, descriptor validation and lease cleanup. Its callers
-provide storage-bound callbacks so mapping and read-only policy remain at the
-filesystem handler facade.
-"""
+"""Direct-stream transfer mechanics and the public manifest transfer facade."""
 
 import asyncio
-import hashlib
 import os
-import stat
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any
 
 from models.download_manifest import DownloadManifestMember
-from models.rom import Rom, RomComponentManifestMember
+from models.rom import Rom
 from utils.rate_limiter import ConcurrencyLimiter
 
-from .download_manifest_paths import download_manifest_destination
+from . import download_manifest_archive_transfer as _archive_transfer
+from . import download_manifest_evidence as _evidence
 
-
-@dataclass(frozen=True)
-class DownloadManifestMemberEvidence:
-    """Captured, path-free evidence for one immutable download member."""
-
-    destination: str
-    size_bytes: int
-    sha256: str
-    snapshot: str
-    mtime_ns: int
-    device: int | None
-    inode: int | None
+# Keep the established import surface while placing capture and archive work in
+# focused modules. Callers outside this leaf still import these public names.
+ArchiveManifestSourceChanged = _archive_transfer.ArchiveManifestSourceChanged
+ArchiveManifestTransferLease = _archive_transfer.ArchiveManifestTransferLease
+ArchiveManifestTransferResult = _archive_transfer.ArchiveManifestTransferResult
+DOWNLOAD_MANIFEST_BLOCK_HASH_ALGORITHM = (
+    _evidence.DOWNLOAD_MANIFEST_BLOCK_HASH_ALGORITHM
+)
+DOWNLOAD_MANIFEST_BLOCK_HASH_REVISION = _evidence.DOWNLOAD_MANIFEST_BLOCK_HASH_REVISION
+DOWNLOAD_MANIFEST_BLOCK_SIZE_BYTES = _evidence.DOWNLOAD_MANIFEST_BLOCK_SIZE_BYTES
+DownloadManifestBlockEvidence = _evidence.DownloadManifestBlockEvidence
+DownloadManifestMemberEvidence = _evidence.DownloadManifestMemberEvidence
+capture_download_manifest_member = _evidence.capture_download_manifest_member
+download_manifest_snapshot = _evidence.download_manifest_snapshot
+light_revalidate_download_manifest_member = (
+    _evidence.light_revalidate_download_manifest_member
+)
+open_verified_download_manifest_member_source = (
+    _evidence.open_verified_download_manifest_member_source
+)
 
 
 class DownloadManifestTransferState(StrEnum):
@@ -59,20 +61,16 @@ class DownloadManifestTransferLease:
             self._limiter.release()
 
     def iter_chunks(self, start: int, length: int) -> Iterator[bytes]:
-        if type(start) is not int or type(length) is not int:
-            raise ValueError("Download range bounds must be integers")
-        if start < 0 or length < 0 or start > self.size_bytes:
-            raise ValueError("Download range bounds are invalid")
-        if length > self.size_bytes - start:
-            raise ValueError("Download range exceeds verified source size")
-
+        _validate_range(start, length, self.size_bytes)
         remaining = length
         os.lseek(self._source.fileno(), start, os.SEEK_SET)
         try:
             while remaining:
                 chunk = os.read(self._source.fileno(), min(1024 * 1024, remaining))
                 if not chunk:
-                    break
+                    raise ArchiveManifestSourceChanged(
+                        "manifest source ended during interval read"
+                    )
                 remaining -= len(chunk)
                 yield chunk
         finally:
@@ -83,118 +81,6 @@ class DownloadManifestTransferLease:
 class DownloadManifestTransferResult:
     state: DownloadManifestTransferState
     lease: DownloadManifestTransferLease | None = None
-
-
-def download_manifest_snapshot(
-    public_id: str, destination: str, size_bytes: int, sha256: str
-) -> str:
-    """Build the versioned strong validator from immutable captured evidence."""
-    canonical = b"\0".join(
-        (
-            b"romm-manifest-v1",
-            public_id.encode(),
-            destination.encode(),
-            str(size_bytes).encode(),
-            sha256.encode(),
-        )
-    )
-    return f'"{hashlib.sha256(canonical).hexdigest()}"'
-
-
-def capture_download_manifest_member(
-    rom: Rom,
-    member: RomComponentManifestMember,
-    public_id: str,
-    *,
-    source_path_for_member: Callable[[Rom, RomComponentManifestMember], str],
-    open_rom_hash: Callable[[str], Any],
-) -> DownloadManifestMemberEvidence:
-    """Fully verify one persisted source member through a HASH capability."""
-    destination = download_manifest_destination(rom, member)
-    try:
-        source_path = source_path_for_member(rom, member)
-        with open_rom_hash(source_path) as source:
-            before = os.fstat(source.fileno())
-            if not stat.S_ISREG(before.st_mode):
-                raise ValueError("PC component manifest source is unavailable")
-            sha256 = source.hash("sha256").lower()
-            after = os.fstat(source.fileno())
-    except ValueError:
-        raise
-    except Exception as exc:
-        raise ValueError("PC component manifest source is unavailable") from exc
-
-    indicators = (before.st_size, before.st_mtime_ns, before.st_dev, before.st_ino)
-    if indicators != (after.st_size, after.st_mtime_ns, after.st_dev, after.st_ino):
-        raise ValueError("PC component manifest source changed")
-    if before.st_size != member.size_bytes or sha256 != member.sha256.lower():
-        raise ValueError("PC component manifest source changed")
-    return DownloadManifestMemberEvidence(
-        destination=destination,
-        size_bytes=before.st_size,
-        sha256=sha256,
-        snapshot=download_manifest_snapshot(
-            public_id, destination, before.st_size, sha256
-        ),
-        mtime_ns=before.st_mtime_ns,
-        device=before.st_dev if hasattr(before, "st_dev") else None,
-        inode=before.st_ino if hasattr(before, "st_ino") else None,
-    )
-
-
-def open_verified_download_manifest_member_source(
-    rom: Rom,
-    persisted_member: DownloadManifestMember,
-    *,
-    source_path_for_member: Callable[[Rom, RomComponentManifestMember], str],
-    open_rom_read: Callable[[str], Any],
-) -> tuple[Any, int, str]:
-    """Open a descriptor after checking its captured structural identity."""
-    source = None
-    try:
-        member = persisted_member.manifest_member
-        destination = download_manifest_destination(rom, member)
-        source_path = source_path_for_member(rom, member)
-        source = open_rom_read(source_path)
-        before = os.fstat(source.fileno())
-        if not stat.S_ISREG(before.st_mode):
-            raise ValueError("PC component manifest source is unavailable")
-        after = os.fstat(source.fileno())
-        before_indicators = (
-            before.st_size,
-            before.st_mtime_ns,
-            before.st_dev,
-            before.st_ino,
-        )
-        after_indicators = (
-            after.st_size,
-            after.st_mtime_ns,
-            after.st_dev,
-            after.st_ino,
-        )
-        snapshot = download_manifest_snapshot(
-            persisted_member.public_id,
-            destination,
-            persisted_member.size_bytes,
-            persisted_member.sha256.lower(),
-        )
-        if (
-            before_indicators != after_indicators
-            or destination != persisted_member.destination
-            or before.st_size != persisted_member.size_bytes
-            or snapshot != persisted_member.snapshot
-            or before.st_mtime_ns != persisted_member.mtime_ns
-            or persisted_member.device is None
-            or before.st_dev != persisted_member.device
-            or persisted_member.inode is None
-            or before.st_ino != persisted_member.inode
-        ):
-            raise ValueError("PC component manifest source changed")
-        return source, before.st_size, persisted_member.snapshot
-    except Exception:
-        if source is not None:
-            source.close()
-        raise
 
 
 async def open_verified_download_manifest_member(
@@ -213,16 +99,10 @@ async def open_verified_download_manifest_member(
     )
     try:
         source, size_bytes, snapshot = await asyncio.shield(verification)
-        lease = DownloadManifestTransferLease(
-            size_bytes=size_bytes,
-            snapshot=snapshot,
-            _source=source,
-            _limiter=limiter,
-        )
         lease_transferred = True
         return DownloadManifestTransferResult(
-            state=DownloadManifestTransferState.READY,
-            lease=lease,
+            DownloadManifestTransferState.READY,
+            DownloadManifestTransferLease(size_bytes, snapshot, source, limiter),
         )
     except asyncio.CancelledError:
         try:
@@ -235,7 +115,7 @@ async def open_verified_download_manifest_member(
         raise
     except Exception:
         return DownloadManifestTransferResult(
-            state=DownloadManifestTransferState.SOURCE_CHANGED
+            DownloadManifestTransferState.SOURCE_CHANGED
         )
     finally:
         if not lease_transferred:
@@ -246,28 +126,30 @@ async def open_verified_download_manifest_member(
                 limiter.release()
 
 
-def light_revalidate_download_manifest_member(
+async def open_verified_archive_manifest_member(
     rom: Rom,
-    member: RomComponentManifestMember,
-    evidence: DownloadManifestMemberEvidence | Any,
+    persisted_member: DownloadManifestMember,
     *,
-    source_path_for_member: Callable[[Rom, RomComponentManifestMember], str],
-    open_rom_stat: Callable[[str], Any],
-) -> str:
-    """Compare current cheap indicators only, without rehashing content."""
-    try:
-        source_path = source_path_for_member(rom, member)
-        with open_rom_stat(source_path) as source:
-            current = source.stat()
-    except Exception:
-        return "SOURCE_CHANGED"
-    if (
-        current.st_size != evidence.size_bytes
-        or current.st_mtime_ns != evidence.mtime_ns
-    ):
-        return "SOURCE_CHANGED"
-    if evidence.device is not None and current.st_dev != evidence.device:
-        return "SOURCE_CHANGED"
-    if evidence.inode is not None and current.st_ino != evidence.inode:
-        return "SOURCE_CHANGED"
-    return "UNCHANGED_BY_LIGHT_CHECK"
+    open_source: Callable[[Rom, DownloadManifestMember], tuple[Any, int, str]],
+    limiter: ConcurrencyLimiter,
+    invalidate_representation: Callable[[], None],
+) -> ArchiveManifestTransferResult:
+    """Create a lazy block-verified archive member transfer."""
+    return await _archive_transfer.open_verified_archive_manifest_member(
+        rom,
+        persisted_member,
+        open_source=open_source,
+        limiter=limiter,
+        invalidate_representation=invalidate_representation,
+        ready_state=DownloadManifestTransferState.READY,
+        changed_state=DownloadManifestTransferState.SOURCE_CHANGED,
+    )
+
+
+def _validate_range(start: int, length: int, size_bytes: int) -> None:
+    if type(start) is not int or type(length) is not int:
+        raise ValueError("Download range bounds must be integers")
+    if start < 0 or length < 0 or start > size_bytes:
+        raise ValueError("Download range bounds are invalid")
+    if length > size_bytes - start:
+        raise ValueError("Download range exceeds verified source size")

@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import asyncio
 from collections.abc import AsyncIterator, Callable, Iterator
+from contextlib import suppress
 from typing import Literal, Protocol
 from urllib.parse import quote
 
@@ -10,8 +12,21 @@ from starlette.background import BackgroundTask
 
 from exceptions.storage_exceptions import StorageResolutionError
 from exceptions.storage_read import MappedReadError
-from models.download_manifest import DownloadManifest
+from handler.filesystem.download_manifest_transfer import (
+    DOWNLOAD_MANIFEST_BLOCK_HASH_ALGORITHM,
+    DOWNLOAD_MANIFEST_BLOCK_HASH_REVISION,
+    DOWNLOAD_MANIFEST_BLOCK_SIZE_BYTES,
+    ArchiveManifestSourceChanged,
+    DownloadManifestTransferState,
+)
+from models.download_manifest import DownloadManifest, DownloadManifestMember
 from models.rom import RomComponentKind
+from utils.deterministic_zip64 import (
+    DeterministicZipEntry,
+    DeterministicZipLayout,
+    archive_etag,
+    iter_archive_interval_segments,
+)
 from utils.streaming_zip import stream_authorized_zip
 from utils.zip_cache import AuthorizedZipSource
 
@@ -20,6 +35,16 @@ class ManifestZipPreflight(Protocol):
     def preflight_manifest_members(
         self, manifest: DownloadManifest
     ) -> list[AuthorizedZipSource]: ...
+
+    def preflight_archive_manifest_members(
+        self, manifest: DownloadManifest
+    ) -> None: ...
+
+    def filesystem_handler_for_rom(self, rom): ...
+
+    def invalidate_archive_representation(
+        self, manifest_id: str, user_id: int
+    ) -> bool: ...
 
 
 def manifest_standard_delivery_source_kind(
@@ -50,8 +75,51 @@ async def manifest_attachment_response(
     preflight: ManifestZipPreflight,
     mapped_http_error: Callable[[MappedReadError], HTTPException],
     range_header: str | None = None,
+    if_range: str | None = None,
+    if_match: str | None = None,
 ) -> Response:
-    """Stream one authorized ZIP attachment after its manifest preflight."""
+    """Serve one lifecycle-bound attachment representation or the legacy stream.
+
+    Incomplete representation evidence never falls back, since mixing its bytes
+    with the forward-only stream would violate the immutable snapshot contract.
+    """
+    if _has_no_archive_representation(manifest):
+        return _legacy_attachment_response(
+            manifest, preflight, mapped_http_error, range_header
+        )
+    try:
+        layout, members = _persisted_archive_layout(manifest)
+        await _preflight_archive_sources(manifest, preflight)
+    except (MappedReadError, OSError, StorageResolutionError, ValueError):
+        _precondition_failed()
+
+    etag = f'"{manifest.archive_etag}"'
+    if if_match is not None and if_match != etag:
+        _precondition_failed()
+    if range_header is None or (if_range is not None and if_range != etag):
+        start, end, response_status = 0, layout.content_length - 1, status.HTTP_200_OK
+    else:
+        start, end = _single_range_bounds(range_header, layout.content_length)
+        response_status = status.HTTP_206_PARTIAL_CONTENT
+
+    content_length = end - start + 1
+    headers = _attachment_headers(manifest, etag, content_length)
+    if response_status == status.HTTP_206_PARTIAL_CONTENT:
+        headers["Content-Range"] = f"bytes {start}-{end}/{layout.content_length}"
+    return StreamingResponse(
+        _archive_attachment_stream(manifest, preflight, layout, members, start, end),
+        status_code=response_status,
+        media_type="application/zip",
+        headers=headers,
+    )
+
+
+def _legacy_attachment_response(
+    manifest: DownloadManifest,
+    preflight: ManifestZipPreflight,
+    mapped_http_error: Callable[[MappedReadError], HTTPException],
+    range_header: str | None,
+) -> Response:
     if range_header is not None:
         raise HTTPException(
             status_code=status.HTTP_416_REQUESTED_RANGE_NOT_SATISFIABLE,
@@ -62,10 +130,7 @@ async def manifest_attachment_response(
     except MappedReadError as error:
         raise mapped_http_error(error) from None
     except (OSError, StorageResolutionError, ValueError):
-        raise HTTPException(
-            status_code=status.HTTP_412_PRECONDITION_FAILED,
-            detail={"code": "source_changed"},
-        ) from None
+        _precondition_failed()
     return StreamingResponse(
         manifest_attachment_stream(sources),
         media_type="application/zip",
@@ -78,6 +143,179 @@ async def manifest_attachment_response(
             "X-Accel-Buffering": "no",
         },
         background=BackgroundTask(close_manifest_sources, sources),
+    )
+
+
+def _has_no_archive_representation(manifest: DownloadManifest) -> bool:
+    """Keep older or incomplete evidence on the forward-only attachment path."""
+    return (
+        not manifest.archive_etag
+        or manifest.archive_member_count is None
+        or manifest.archive_total_size_bytes is None
+        or manifest.block_hash_algorithm != DOWNLOAD_MANIFEST_BLOCK_HASH_ALGORITHM
+        or manifest.block_hash_revision != DOWNLOAD_MANIFEST_BLOCK_HASH_REVISION
+        or manifest.block_size_bytes != DOWNLOAD_MANIFEST_BLOCK_SIZE_BYTES
+    )
+
+
+def _persisted_archive_layout(
+    manifest: DownloadManifest,
+) -> tuple[DeterministicZipLayout, dict[int, DownloadManifestMember]]:
+    if (
+        not manifest.archive_etag
+        or manifest.archive_total_size_bytes is None
+        or manifest.archive_member_count is None
+        or not manifest.archive_generation_binding
+    ):
+        raise ValueError("manifest archive representation is unavailable")
+    members = {
+        member.id: member
+        for component in manifest.components
+        for member in component.members
+    }
+    entries = manifest.archive_entries
+    if len(entries) != manifest.archive_member_count or len(entries) != len(members):
+        raise ValueError("manifest archive representation is unavailable")
+    try:
+        layout = DeterministicZipLayout.from_entries(
+            manifest.archive_format_revision or "",
+            [
+                DeterministicZipEntry(
+                    ordinal=entry.ordinal,
+                    destination=members[entry.download_manifest_member_id].destination,
+                    size_bytes=entry.data_length,
+                    crc32=entry.crc32,
+                )
+                for entry in entries
+            ],
+        )
+    except (KeyError, ValueError) as error:
+        raise ValueError("manifest archive representation is unavailable") from error
+    if (
+        layout.content_length != manifest.archive_total_size_bytes
+        or archive_etag(layout, manifest.archive_generation_binding)
+        != manifest.archive_etag
+        or any(
+            entry.data_length != planned.data_length
+            or entry.local_header_offset != planned.local_header_offset
+            or entry.data_offset != planned.data_offset
+            or entry.central_directory_offset != planned.central_directory_offset
+            or entry.central_directory_length != len(planned.central_record)
+            for entry, planned in zip(entries, layout.entries, strict=True)
+        )
+    ):
+        raise ValueError("manifest archive representation is unavailable")
+    return layout, members
+
+
+async def _preflight_archive_sources(
+    manifest: DownloadManifest, preflight: ManifestZipPreflight
+) -> None:
+    """Await sequential blocking admission before publishing attachment headers.
+
+    The synchronous preflight owns each mapped descriptor only until the member
+    check completes. Shielding its worker means cancellation waits for that
+    ownership to finish, so an aborted request cannot outlive an open descriptor.
+    """
+    worker = asyncio.create_task(
+        asyncio.to_thread(preflight.preflight_archive_manifest_members, manifest)
+    )
+    try:
+        await asyncio.shield(worker)
+    except asyncio.CancelledError:
+        with suppress(Exception):
+            await worker
+        raise
+
+
+async def _archive_attachment_stream(
+    manifest: DownloadManifest,
+    preflight: ManifestZipPreflight,
+    layout: DeterministicZipLayout,
+    members: dict[int, DownloadManifestMember],
+    start: int,
+    end: int,
+) -> AsyncIterator[bytes]:
+    filesystem = preflight.filesystem_handler_for_rom(manifest.rom)
+    members_by_destination = {member.destination: member for member in members.values()}
+
+    def invalidate() -> None:
+        preflight.invalidate_archive_representation(manifest.id, manifest.user_id)
+
+    for segment in iter_archive_interval_segments(layout, start, end):
+        if isinstance(segment, bytes):
+            yield segment
+            continue
+        entry, relative_start, length = segment
+        member = members_by_destination.get(entry.destination)
+        if member is None:
+            invalidate()
+            raise ArchiveManifestSourceChanged("manifest archive source changed")
+        result = await filesystem.open_verified_archive_manifest_member(
+            manifest.rom, member, invalidate
+        )
+        if (
+            result.state is not DownloadManifestTransferState.READY
+            or result.lease is None
+        ):
+            invalidate()
+            raise ArchiveManifestSourceChanged("manifest archive source changed")
+        async for chunk in result.lease.iter_verified_chunks(relative_start, length):
+            yield chunk
+
+
+def _attachment_headers(
+    manifest: DownloadManifest, etag: str, content_length: int
+) -> dict[str, str]:
+    return {
+        "Accept-Ranges": "bytes",
+        "Cache-Control": "no-store",
+        "Content-Disposition": manifest_attachment_disposition(
+            f"{manifest.rom.fs_name}.zip"
+        ),
+        "Content-Length": str(content_length),
+        "ETag": etag,
+        "X-Accel-Buffering": "no",
+    }
+
+
+def _single_range_bounds(value: str, size: int) -> tuple[int, int]:
+    if size <= 0 or not value.startswith("bytes=") or "," in value:
+        _range_not_satisfiable(size)
+    start_text, separator, end_text = value[6:].partition("-")
+    if not separator:
+        _range_not_satisfiable(size)
+    if start_text:
+        if not start_text.isascii() or not start_text.isdecimal():
+            _range_not_satisfiable(size)
+        if end_text and (not end_text.isascii() or not end_text.isdecimal()):
+            _range_not_satisfiable(size)
+        start = int(start_text)
+        end = int(end_text) if end_text else size - 1
+    else:
+        if not end_text.isascii() or not end_text.isdecimal():
+            _range_not_satisfiable(size)
+        suffix = int(end_text)
+        if suffix == 0:
+            _range_not_satisfiable(size)
+        start = max(size - suffix, 0)
+        end = size - 1
+    if start >= size or end < start:
+        _range_not_satisfiable(size)
+    return start, min(end, size - 1)
+
+
+def _range_not_satisfiable(size: int) -> None:
+    raise HTTPException(
+        status_code=status.HTTP_416_REQUESTED_RANGE_NOT_SATISFIABLE,
+        headers={"Content-Range": f"bytes */{size}"},
+    )
+
+
+def _precondition_failed() -> None:
+    raise HTTPException(
+        status_code=status.HTTP_412_PRECONDITION_FAILED,
+        detail={"code": "snapshot_mismatch"},
     )
 
 
@@ -115,12 +353,20 @@ def lease_manifest_chunks(
     start: int,
     length: int,
     on_complete: Callable[[], None] | None = None,
+    on_incomplete: Callable[[], None] | None = None,
 ) -> Iterator[bytes]:
     """Close a manifest lease and mark a completed full transfer once."""
     completed = False
     try:
         yield from lease.iter_chunks(start, length)
         completed = True
+    except ArchiveManifestSourceChanged:
+        if on_incomplete is not None:
+            try:
+                on_incomplete()
+            except ValueError:
+                pass
+        raise
     finally:
         lease.close()
         if completed and on_complete is not None:

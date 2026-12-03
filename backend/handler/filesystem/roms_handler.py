@@ -5,20 +5,15 @@ import zipfile
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, NotRequired, TypedDict
 
-from config import DOWNLOAD_MANIFEST_TRANSFER_MAX_CONCURRENCY
 from config.config_manager import config_manager as cm
 from exceptions.fs_exceptions import (
     RomAlreadyExistsException,
     RomsNotFoundException,
 )
 from handler.metadata.base_handler import UniversalPlatformSlug as UPS
-from handler.scan_inventory_contracts import InventoryEvidence
-from models.download_manifest import DownloadManifestMember
 from models.platform import Platform
 from models.rom import (
     Rom,
-    RomComponent,
-    RomComponentManifestMember,
     RomFile,
 )
 from utils.archives import (
@@ -29,9 +24,7 @@ from utils.archives import (
     read_zip_archive_files,
 )
 from utils.platform_slugs import resolve_filesystem_slug
-from utils.rate_limiter import ConcurrencyLimiter
 
-from . import download_manifest_transfer as _download_manifest_transfer
 from . import rom_category as _rom_category
 from .base_handler import (
     LANGUAGES_BY_SHORTCODE,
@@ -43,21 +36,8 @@ from .base_handler import (
 from .catalog_scan_exclusions import filter_catalog_scan_candidates
 from .download_manifest_transfer import (
     DownloadManifestMemberEvidence,
-    DownloadManifestTransferResult,
-    capture_download_manifest_member,
-    light_revalidate_download_manifest_member,
-    open_verified_download_manifest_member,
-    open_verified_download_manifest_member_source,
-)
-from .pc_rom_operations import (
-    get_folder_download_component,
-    get_folder_inventory,
-    get_pc_components,
-    is_pc_component_image,
-    pc_component_member_path,
-    pc_game_path,
-    pc_inventory_access,
-    read_pc_component_image,
+    DownloadManifestTransferLease,
+    DownloadManifestTransferState,
 )
 from .pc_scan_inventory import parse_pc_component_layout as parse_pc_component_layout
 from .rom_scan import (
@@ -73,6 +53,10 @@ from .rom_scan import make_file_hash as _make_file_hash
 from .rom_scan import (
     parse_tags,
 )
+from .roms_handler_downloads import (
+    RomsDownloadManifestMixin,
+    _download_manifest_transfer_limiter,
+)
 from .storage_policy import (
     ExternalStorageDescriptor,
     StorageOperation,
@@ -83,13 +67,20 @@ from .storage_resolver import resolve_directory
 # Preserve the import surface of this former single module.  These aliases keep
 # callers and monkeypatch seams on the facade while the implementation lives in
 # focused leaf modules.
-DownloadManifestTransferLease = (
-    _download_manifest_transfer.DownloadManifestTransferLease
-)
-DownloadManifestTransferState = (
-    _download_manifest_transfer.DownloadManifestTransferState
-)
 category_matches = _rom_category.category_matches
+
+__all__ = [
+    "DownloadManifestMemberEvidence",
+    "DownloadManifestTransferLease",
+    "DownloadManifestTransferState",
+    "FSRom",
+    "FSRomsHandler",
+    "ParsedRomFiles",
+    "ParsedTags",
+    "_download_manifest_transfer_limiter",
+    "category_matches",
+    "parse_pc_component_layout",
+]
 
 if TYPE_CHECKING:
     from handler.storage.read_context import MappingReadContext
@@ -124,12 +115,8 @@ ARCHIVE_READERS = {
     ".rar": read_rar_archive_files,
 }
 
-_download_manifest_transfer_limiter = ConcurrencyLimiter(
-    DOWNLOAD_MANIFEST_TRANSFER_MAX_CONCURRENCY
-)
 
-
-class FSRomsHandler(ExternalFSHandler):
+class FSRomsHandler(RomsDownloadManifestMixin, ExternalFSHandler):
     def __init__(self, storage: ExternalStorageDescriptor | None = None) -> None:
         if storage is None:
             from handler.filesystem import legacy_external_storage
@@ -141,6 +128,11 @@ class FSRomsHandler(ExternalFSHandler):
         self._inventory_mapping_id: int | None = None
         self._inventory_revision = 0
         self._inventory_prefix = ""
+
+    @property
+    def _manifest_transfer_limiter(self):
+        """Resolve the facade limiter so existing operational seams stay stable."""
+        return _download_manifest_transfer_limiter
 
     @classmethod
     def for_mapping(cls, mapping, relative_path: str | None = None) -> "FSRomsHandler":
@@ -165,101 +157,6 @@ class FSRomsHandler(ExternalFSHandler):
 
     def open_rom_hash(self, relative_path: str):
         return self.open_access(StorageOperation.HASH, relative_path)
-
-    @staticmethod
-    def is_pc_component_image(member: RomComponentManifestMember) -> bool:
-        return is_pc_component_image(member)
-
-    def read_pc_component_image(
-        self, rom: Rom, member: RomComponentManifestMember
-    ) -> tuple[bytes, str]:
-        return read_pc_component_image(rom, member, open_rom_read=self.open_rom_read)
-
-    def pc_component_member_path(
-        self, rom: Rom, member: RomComponentManifestMember
-    ) -> str:
-        return pc_component_member_path(self._logical_root, rom, member)
-
-    def capture_download_manifest_member(
-        self, rom: Rom, member: RomComponentManifestMember, public_id: str
-    ) -> DownloadManifestMemberEvidence:
-        return capture_download_manifest_member(
-            rom,
-            member,
-            public_id,
-            source_path_for_member=self.pc_component_member_path,
-            open_rom_hash=self.open_rom_hash,
-        )
-
-    def _open_verified_download_manifest_member_source(
-        self, rom: Rom, persisted_member: DownloadManifestMember
-    ) -> tuple[Any, int, str]:
-        return open_verified_download_manifest_member_source(
-            rom,
-            persisted_member,
-            source_path_for_member=self.pc_component_member_path,
-            open_rom_read=self.open_rom_read,
-        )
-
-    async def open_verified_download_manifest_member(
-        self, rom: Rom, persisted_member: DownloadManifestMember
-    ) -> DownloadManifestTransferResult:
-        return await open_verified_download_manifest_member(
-            rom,
-            persisted_member,
-            open_source=self._open_verified_download_manifest_member_source,
-            limiter=_download_manifest_transfer_limiter,
-        )
-
-    def light_revalidate_download_manifest_member(
-        self,
-        rom: Rom,
-        member: RomComponentManifestMember,
-        evidence: DownloadManifestMemberEvidence | Any,
-    ) -> str:
-        return light_revalidate_download_manifest_member(
-            rom,
-            member,
-            evidence,
-            source_path_for_member=self.pc_component_member_path,
-            open_rom_stat=lambda path: self.open_access(StorageOperation.STAT, path),
-        )
-
-    def _pc_game_path(self, rom: Rom) -> str:
-        return pc_game_path(self._logical_root, rom)
-
-    def _pc_inventory_access(self, operation: StorageOperation, relative_path: str):
-        return pc_inventory_access(
-            operation,
-            relative_path,
-            mapping_id=self._inventory_mapping_id,
-            mapping_revision=self._inventory_revision,
-            inventory_prefix=self._inventory_prefix,
-            open_access=self.open_access,
-        )
-
-    async def get_folder_inventory(self, rom: Rom) -> InventoryEvidence:
-        return await get_folder_inventory(
-            self._pc_inventory_access, self._pc_game_path(rom)
-        )
-
-    get_pc_inventory = get_folder_inventory
-
-    async def get_folder_download_component(
-        self, rom: Rom, inventory: InventoryEvidence | None = None
-    ) -> RomComponent:
-        return await get_folder_download_component(self, rom, inventory)
-
-    async def get_pc_components(
-        self, rom: Rom, inventory: InventoryEvidence | None = None
-    ) -> list[RomComponent]:
-        return await get_pc_components(
-            rom,
-            inventory,
-            get_inventory=self.get_folder_inventory,
-            inventory_access=self._pc_inventory_access,
-            game_path=self._pc_game_path(rom),
-        )
 
     @staticmethod
     def open_mapped_scan(context: "MappingReadContext", relative_path: str = ""):

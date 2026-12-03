@@ -125,7 +125,7 @@ Plans:
 4. Unauthenticated callers cannot enumerate library structure, non-administrators cannot mutate mappings, and missing mappings never fall back silently.
 5. Mapping changes produce an audit record with actor, timestamp, platform, action, and old/new relative values without leaking host or unrelated filesystem paths.
 
-**Plans:** 6/6 plans complete
+**Plans:** 6/8 plans complete
 
 Plans:
 
@@ -1450,3 +1450,27 @@ Plans:
 **Wave 5:** 55-05
 **Wave 6:** 55-06
 **Wave 7:** 55-07
+
+### Phase 56: ZA: Fortsetzbare ZIP-Downloads ohne Vollarchiv-Cache
+
+**Goal:** Extend the existing immutable manifest and standard browser ZIP delivery path with a deterministic, range-addressable ZIP/ZIP64 representation, so interrupted downloads can safely resume without materializing a whole archive or replaying its prefix. Preserve existing downloader selection and the inclusive large-game eligibility gate, and keep browser behavior claims limited to evidence actually obtained.
+**Requirements**: D-01, D-02, D-03, D-04, D-05, D-06, D-07, D-08, D-09, D-10, D-11, D-12
+**Depends on:** Phase 55
+**Success Criteria** (what must be TRUE):
+
+1. The standard attachment can represent one immutable selected manifest as a deterministic, uncompressed ZIP/ZIP64 with a strong representation validator and known length, without storing a whole ZIP or replaying bytes before a requested range.
+2. An authenticated range request handles `Range` and `If-Range` safely, gives controlled 200, 206, 412 and 416 outcomes, and never joins bytes from changed, expired, revoked, hidden or foreign source revisions.
+3. The current enhanced folder downloader and inclusive 4 GB shared-folder eligibility behavior remain unchanged; unsupported browsers continue to receive a normal ZIP attachment rather than automatic folder output.
+4. Isolated synthetic technical evidence covers a nested PS3 fixture with a non-zero-content member over 4 GB, offset resume past 4 GB, layout/extraction hashes, resource bounds, changed/expired/concurrent source outcomes and no server-side archive cache. Browser results remain pending until real human UAT.
+
+**Plans:** 7/8 plans executed
+
+Plans:
+- [ ] `56-01-PLAN.md` - Resolve deterministic ZIP64 feasibility and representation contract
+- [ ] `56-02-PLAN.md` - Build deterministic ZIP64 layout and interval streaming primitives
+- [ ] `56-03-PLAN.md` - Persist manifest-bound representation evidence and lifecycle binding
+- [ ] `56-04-PLAN.md` - Extend the existing attachment endpoint with strict HTTP ranges
+- [ ] `56-05-PLAN.md` - Produce isolated technical evidence and update architecture documentation
+- [ ] `56-06-PLAN.md` - Prepare separate end-of-phase Firefox and Chromium human UAT
+- [ ] `56-07-PLAN.md` - Verify mutable local/NAS source chunks, bound descriptors and isolate blocking I/O
+- [ ] `56-08-PLAN.md` - Replace historical receipts with fresh post-change isolated runtime evidence

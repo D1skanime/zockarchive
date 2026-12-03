@@ -1,15 +1,28 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Callable
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Protocol
 
-from models.download_manifest import DownloadManifest, DownloadManifestMember
+from handler.download_manifest_evidence_contract import (
+    DOWNLOAD_MANIFEST_BLOCK_HASH_ALGORITHM,
+    DOWNLOAD_MANIFEST_BLOCK_HASH_REVISION,
+    DOWNLOAD_MANIFEST_BLOCK_SIZE_BYTES,
+)
+from models.download_manifest import (
+    DownloadManifest,
+    DownloadManifestMember,
+    DownloadManifestStatus,
+)
+from utils.deterministic_zip64 import ARCHIVE_FORMAT_REVISION
 
 if TYPE_CHECKING:
+    from handler.filesystem.download_manifest_transfer import (
+        DownloadManifestTransferResult,
+    )
     from handler.filesystem.roms_handler import (
         DownloadManifestMemberEvidence,
-        DownloadManifestTransferResult,
     )
     from handler.storage.read_context import MappingReadContext
     from models.rom import Rom, RomComponentManifestMember
@@ -28,6 +41,13 @@ class ManifestFilesystem(Protocol):
     async def open_verified_download_manifest_member(
         self, rom: Rom, persisted_member: DownloadManifestMember
     ) -> DownloadManifestTransferResult: ...
+
+    async def open_verified_archive_manifest_member(
+        self,
+        rom: Rom,
+        persisted_member: DownloadManifestMember,
+        invalidate_representation: Callable[[], None],
+    ) -> object: ...
 
 
 def preflight_manifest_members(
@@ -54,6 +74,105 @@ def preflight_manifest_members(
             source.access.close()
         raise
     return sources
+
+
+def preflight_archive_manifest_members(manifest: DownloadManifest) -> None:
+    """Validate archive admission without retaining one descriptor per member.
+
+    This confirms mapping authorization and structural identity only. Delivery
+    must still read and hash each requested block before it emits source bytes.
+    """
+    from handler.storage.read_context import MappingReadContext
+
+    _validate_archive_contract(manifest)
+    mapping = _mapping_for_manifest(manifest)
+    context = MappingReadContext(mapping.id, mapping.version)
+    context.validate()
+    for component in manifest.components:
+        for persisted_member in component.members:
+            source = _preflight_manifest_member(
+                manifest, persisted_member, context, mapping.relative_path
+            )
+            try:
+                # This admission check must not retain a descriptor or limiter
+                # slot while checking a later member.
+                pass
+            finally:
+                source.access.close()
+
+
+def _validate_archive_contract(manifest: DownloadManifest) -> None:
+    """Reject incomplete persisted ZIP evidence before source descriptors open."""
+    representation = (
+        manifest.archive_format_revision,
+        manifest.archive_etag,
+        manifest.archive_member_count,
+        manifest.archive_total_size_bytes,
+        manifest.block_hash_algorithm,
+        manifest.block_hash_revision,
+        manifest.block_size_bytes,
+    )
+    if all(value is None for value in representation):
+        return
+    if (
+        manifest.status is not DownloadManifestStatus.VALID
+        or manifest.archive_format_revision != ARCHIVE_FORMAT_REVISION
+        or not manifest.archive_etag
+        or manifest.archive_member_count is None
+        or manifest.archive_total_size_bytes is None
+        or manifest.block_hash_algorithm != DOWNLOAD_MANIFEST_BLOCK_HASH_ALGORITHM
+        or manifest.block_hash_revision != DOWNLOAD_MANIFEST_BLOCK_HASH_REVISION
+        or manifest.block_size_bytes != DOWNLOAD_MANIFEST_BLOCK_SIZE_BYTES
+    ):
+        raise ValueError("manifest archive representation is unavailable")
+    entries = manifest.archive_entries
+    members = [
+        member for component in manifest.components for member in component.members
+    ]
+    if (
+        len(entries) != manifest.archive_member_count
+        or len(entries) != len(members)
+        or [entry.ordinal for entry in entries] != list(range(len(entries)))
+        or {entry.download_manifest_member_id for entry in entries}
+        != {member.id for member in members}
+    ):
+        raise ValueError("manifest archive representation is unavailable")
+    if any(
+        entry.data_length < 0
+        or entry.local_header_offset < 0
+        or entry.data_offset < entry.local_header_offset
+        or entry.central_directory_offset < entry.data_offset + entry.data_length
+        or entry.central_directory_length < 0
+        for entry in entries
+    ):
+        raise ValueError("manifest archive representation is unavailable")
+    if any(
+        not _has_complete_block_index(member, manifest.block_size_bytes)
+        for member in members
+    ):
+        raise ValueError("manifest archive representation is unavailable")
+
+
+def _has_complete_block_index(
+    member: DownloadManifestMember, block_size_bytes: int | None
+) -> bool:
+    if block_size_bytes is None or block_size_bytes <= 0:
+        return False
+    expected_count = (member.size_bytes + block_size_bytes - 1) // block_size_bytes
+    if len(member.block_digests) != expected_count:
+        return False
+    for ordinal, block in enumerate(member.block_digests):
+        expected_length = min(
+            block_size_bytes, member.size_bytes - ordinal * block_size_bytes
+        )
+        if (
+            block.ordinal != ordinal
+            or block.byte_length != expected_length
+            or len(block.sha256) != 64
+            or any(character not in "0123456789abcdef" for character in block.sha256)
+        ):
+            return False
+    return True
 
 
 def _mapping_for_manifest(manifest: DownloadManifest):

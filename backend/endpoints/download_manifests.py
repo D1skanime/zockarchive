@@ -281,7 +281,9 @@ async def get_download_manifest_attachment(
         manifest,
         db_download_manifest_handler,
         _mapped_http_error,
-        request.headers.get("range"),
+        range_header=request.headers.get("range"),
+        if_range=request.headers.get("if-range"),
+        if_match=request.headers.get("if-match"),
     )
 
 
@@ -393,8 +395,20 @@ async def get_download_manifest_member(
                 transfer_id, request.user.id, item_id
             )
 
+    def on_incomplete():
+        db_download_manifest_handler.invalidate_archive_representation(
+            manifest.id, request.user.id
+        )
+        mark_attributed_stale()
+
     return StreamingResponse(
-        lease_manifest_chunks(lease, start, content_length, on_complete),
+        lease_manifest_chunks(
+            lease,
+            start,
+            content_length,
+            on_complete,
+            on_incomplete,
+        ),
         status_code=response_status,
         media_type="application/octet-stream",
         headers=headers,

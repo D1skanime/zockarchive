@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
 from sqlalchemy import select, update
-from sqlalchemy.orm import Session, joinedload, selectinload
+from sqlalchemy.orm import Session, selectinload
 
 from config import DOWNLOAD_MANIFEST_TTL_SECONDS
 from decorators.database import begin_session
@@ -21,7 +21,13 @@ from models.rom import Rom, RomComponent, RomComponentKind, RomComponentManifest
 from utils.datetime import to_utc
 
 from .base_handler import DBBaseHandler
-from .download_manifest_preflight import ManifestFilesystem, preflight_manifest_members
+from .download_manifest_access import transfer_manifest_member
+from .download_manifest_archive_evidence import persist_archive_representation
+from .download_manifest_preflight import (
+    ManifestFilesystem,
+    preflight_archive_manifest_members,
+    preflight_manifest_members,
+)
 
 ELIGIBLE_COMPONENT_KINDS = frozenset(
     {
@@ -49,6 +55,9 @@ class DBDownloadManifestsHandler(DBBaseHandler):
         return self._filesystem_handler or filesystem_for_manifest_rom(rom)
 
     preflight_manifest_members = staticmethod(preflight_manifest_members)
+    preflight_archive_manifest_members = staticmethod(
+        preflight_archive_manifest_members
+    )
 
     @begin_session
     def create_manifest(
@@ -290,6 +299,7 @@ class DBDownloadManifestsHandler(DBBaseHandler):
             for component in components
         }
         manifest.components = list(selected_components.values())
+        captured_members = []
         for component in components:
             selected_members = (
                 members_by_component[component.id]
@@ -326,7 +336,28 @@ class DBDownloadManifestsHandler(DBBaseHandler):
                 pending_member.mtime_ns = evidence.mtime_ns
                 pending_member.device = evidence.device
                 pending_member.inode = evidence.inode
+                pending_member.immutable_generation = evidence.immutable_generation
+                if (
+                    filesystem.light_revalidate_download_manifest_member(
+                        rom, member, pending_member
+                    )
+                    != "UNCHANGED_BY_LIGHT_CHECK"
+                ):
+                    raise ValueError("manifest source changed")
+                captured_members.append((pending_member, evidence))
         session.add(manifest)
+        session.flush()
+        if not persist_archive_representation(session, manifest, captured_members):
+            session.flush()
+            return manifest
+        for pending_member, _evidence in captured_members:
+            if (
+                filesystem.light_revalidate_download_manifest_member(
+                    rom, pending_member.manifest_member, pending_member
+                )
+                != "UNCHANGED_BY_LIGHT_CHECK"
+            ):
+                raise ValueError("manifest source changed")
         session.flush()
         return manifest
 
@@ -347,6 +378,10 @@ class DBDownloadManifestsHandler(DBBaseHandler):
                 selectinload(DownloadManifest.components)
                 .selectinload(DownloadManifestComponent.members)
                 .joinedload(DownloadManifestMember.manifest_member),
+                selectinload(DownloadManifest.components)
+                .selectinload(DownloadManifestComponent.members)
+                .selectinload(DownloadManifestMember.block_digests),
+                selectinload(DownloadManifest.archive_entries),
             )
             .where(
                 DownloadManifest.id == manifest_id,
@@ -379,34 +414,7 @@ class DBDownloadManifestsHandler(DBBaseHandler):
         public_id: str,
         session: Session = None,  # type: ignore
     ) -> DownloadManifestMember | None:
-        member = session.scalar(
-            select(DownloadManifestMember)
-            .join(DownloadManifestMember.component)
-            .join(DownloadManifestComponent.manifest)
-            .options(
-                joinedload(DownloadManifestMember.manifest_member),
-                joinedload(DownloadManifestMember.component)
-                .joinedload(DownloadManifestComponent.component)
-                .joinedload(RomComponent.rom),
-                joinedload(DownloadManifestMember.component)
-                .joinedload(DownloadManifestComponent.manifest)
-                .joinedload(DownloadManifest.rom),
-            )
-            .where(
-                DownloadManifest.id == manifest_id,
-                DownloadManifest.user_id == user_id,
-                DownloadManifestMember.public_id == public_id,
-            )
-        )
-        if member is None:
-            return None
-
-        manifest = member.component.manifest
-        if manifest.status is DownloadManifestStatus.VALID and datetime.now(
-            timezone.utc
-        ) >= to_utc(manifest.expires_at):
-            manifest.status = DownloadManifestStatus.EXPIRED
-        return member
+        return transfer_manifest_member(session, manifest_id, user_id, public_id)
 
     @begin_session
     def revoke_manifest(
@@ -425,3 +433,7 @@ class DBDownloadManifestsHandler(DBBaseHandler):
             .values(status=DownloadManifestStatus.REVOKED)
         )
         return result.rowcount == 1
+
+    def invalidate_archive_representation(self, manifest_id: str, user_id: int) -> bool:
+        """Invalidate a representation when an in-flight source lease changes."""
+        return self.revoke_manifest(manifest_id, user_id)
