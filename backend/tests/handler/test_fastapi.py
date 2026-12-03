@@ -462,11 +462,10 @@ async def test_scan_rom_logs_unresolved_pc_component_layout():
 
     with (
         patch(
-            "handler.scan_handler.fs_rom_handler.get_pc_components",
-            new_callable=AsyncMock,
-            return_value=[unresolved],
+            "handler.scan_metadata_pipeline.get_fs_rom_handler",
+            return_value=Mock(get_pc_components=AsyncMock(return_value=[unresolved])),
         ),
-        patch("handler.scan_handler.log.warning") as warning,
+        patch("handler.scan_metadata_pipeline.log.warning") as warning,
     ):
         async with initialize_context():
             await scan_rom(
@@ -510,15 +509,14 @@ async def test_nested_pc_component_reconciliation_failure_still_emits_parent_rom
 
     with (
         patch(
-            "handler.scan_handler.fs_rom_handler.get_pc_components",
-            new_callable=AsyncMock,
-            return_value=[],
+            "handler.scan_metadata_pipeline.get_fs_rom_handler",
+            return_value=Mock(get_pc_components=AsyncMock(return_value=[])),
         ),
         patch(
-            "handler.scan_handler.db_rom_handler.sync_rom_components",
+            "handler.scan_metadata_pipeline.db_rom_handler.sync_rom_components",
             side_effect=RuntimeError("component reconciliation failed"),
         ),
-        patch("handler.scan_handler.log.exception") as log_exception,
+        patch("handler.scan_metadata_pipeline.log.exception") as log_exception,
         pytest.raises(RuntimeError, match="component reconciliation failed"),
     ):
         async with initialize_context():
@@ -595,12 +593,11 @@ async def test_quick_rescan_reconciles_existing_nested_windows_components():
 
     with (
         patch(
-            "handler.scan_handler.fs_rom_handler.get_pc_components",
-            new_callable=AsyncMock,
-            return_value=components,
+            "handler.scan_metadata_pipeline.get_fs_rom_handler",
+            return_value=Mock(get_pc_components=AsyncMock(return_value=components)),
         ) as get_pc_components,
         patch(
-            "handler.scan_handler.db_rom_handler.sync_rom_components",
+            "handler.scan_metadata_pipeline.db_rom_handler.sync_rom_components",
             return_value=synced_components,
         ) as sync_rom_components,
     ):
@@ -623,9 +620,10 @@ async def test_quick_rescan_reconciles_existing_nested_windows_components():
                 newly_added=False,
             )
 
-    get_pc_components.assert_awaited_once()
-    assert get_pc_components.await_args is not None
-    durable_rom = get_pc_components.await_args.args[0]
+    get_pc_components.return_value.get_pc_components.assert_awaited_once()
+    await_args = get_pc_components.return_value.get_pc_components.await_args
+    assert await_args is not None
+    durable_rom = await_args.args[0]
     assert durable_rom.id == existing.id
     sync_rom_components.assert_called_once_with(existing.id, components, session=ANY)
     assert isinstance(sync_rom_components.call_args.kwargs["session"], Session)
@@ -669,11 +667,11 @@ async def test_quick_rescan_only_reconciles_nested_windows_components(
 
     with (
         patch(
-            "handler.scan_handler.fs_rom_handler.get_pc_components",
-            new_callable=AsyncMock,
+            "handler.scan_metadata_pipeline.get_fs_rom_handler",
+            return_value=Mock(get_pc_components=AsyncMock()),
         ) as get_pc_components,
         patch(
-            "handler.scan_handler.db_rom_handler.sync_rom_components"
+            "handler.scan_metadata_pipeline.db_rom_handler.sync_rom_components"
         ) as sync_rom_components,
     ):
         async with initialize_context():
@@ -695,7 +693,7 @@ async def test_quick_rescan_only_reconciles_nested_windows_components(
                 newly_added=False,
             )
 
-    get_pc_components.assert_not_awaited()
+    get_pc_components.return_value.get_pc_components.assert_not_awaited()
     sync_rom_components.assert_not_called()
 
 

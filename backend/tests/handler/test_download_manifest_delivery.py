@@ -73,7 +73,8 @@ async def test_manifest_attachment_streams_authorized_zip_paths_and_closes_sourc
     second, second_context, second_access = _source("PS3_DISC.SFB", b"disc")
     preflight = _Preflight([first, second])
     manifest = cast(
-        DownloadManifest, SimpleNamespace(rom=SimpleNamespace(fs_name="folder-game"))
+        DownloadManifest,
+        SimpleNamespace(rom=SimpleNamespace(fs_name="folder-game"), archive_etag=None),
     )
 
     response = await manifest_attachment_response(
@@ -104,7 +105,8 @@ async def test_manifest_attachment_streams_authorized_zip_paths_and_closes_sourc
 async def test_manifest_attachment_rejects_ranges_before_source_preflight() -> None:
     preflight = _Preflight([])
     manifest = cast(
-        DownloadManifest, SimpleNamespace(rom=SimpleNamespace(fs_name="folder-game"))
+        DownloadManifest,
+        SimpleNamespace(rom=SimpleNamespace(fs_name="folder-game"), archive_etag=None),
     )
 
     with pytest.raises(HTTPException) as raised:

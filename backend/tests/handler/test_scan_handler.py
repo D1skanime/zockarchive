@@ -91,16 +91,29 @@ async def _scan_igdb_name_fallback(
     )
     with (
         patch(
-            "handler.scan_handler.db_rom_handler.add_rom",
+            "handler.scan_metadata_pipeline.db_rom_handler.add_rom",
             side_effect=lambda item, *, session=None: item,
         ),
         patch(
-            "handler.scan_handler.meta_playmatch_handler.is_enabled", return_value=False
+            "handler.scan_metadata_pipeline.meta_playmatch_handler.is_enabled",
+            return_value=False,
         ),
-        patch("handler.scan_handler.meta_igdb_handler.get_rom", name_lookup),
-        patch("handler.scan_handler.meta_igdb_handler.get_rom_by_id", id_lookup),
         patch(
-            "handler.scan_handler.fs_rom_handler.get_pico8_cover_url", return_value=None
+            "handler.scan_metadata_primary_providers.meta_igdb_handler.get_rom",
+            name_lookup,
+        ),
+        patch(
+            "handler.scan_metadata_primary_providers.meta_igdb_handler.get_rom_by_id",
+            id_lookup,
+        ),
+        patch(
+            "handler.scan_metadata_application.get_fs_rom_handler",
+            return_value=Mock(
+                get_file_name_with_no_tags=Mock(
+                    side_effect=lambda name: name.rsplit(".", 1)[0]
+                ),
+                get_pico8_cover_url=Mock(return_value=None),
+            ),
         ),
     ):
         await scan_rom(
@@ -154,11 +167,11 @@ def test_auto_link_pc_dlc_adds_igdb_to_a_component_already_identified_by_steam()
 
     with (
         patch(
-            "handler.scan_handler.pc_metadata_match_handler.find_unique_related_igdb_candidate",
+            "handler.scan_metadata_discovery.pc_metadata_match_handler.find_unique_related_igdb_candidate",
             return_value=candidate,
         ) as find_candidate,
         patch(
-            "handler.scan_handler.db_rom_handler.apply_pc_component_metadata_candidate"
+            "handler.scan_metadata_discovery.db_rom_handler.apply_pc_component_metadata_candidate"
         ) as apply_candidate,
     ):
         auto_link_pc_dlc_components(cast(Rom, rom), [cast(RomComponent, component)])
@@ -307,32 +320,46 @@ async def _scan_steam_patch(
     persist_candidate_metadata = Mock(return_value=None)
     with (
         patch(
-            "handler.scan_handler.db_rom_handler.add_rom",
+            "handler.scan_metadata_pipeline.db_rom_handler.add_rom",
             side_effect=lambda item, *, session=None: item,
         ),
         patch(
-            "handler.scan_handler.meta_playmatch_handler.is_enabled", return_value=False
-        ),
-        patch("handler.scan_handler.resolve_steam_pc_enrichment", resolver),
-        patch(
-            "handler.scan_handler.meta_igdb_handler.get_rom", AsyncMock(return_value={})
+            "handler.scan_metadata_pipeline.meta_playmatch_handler.is_enabled",
+            return_value=False,
         ),
         patch(
-            "handler.scan_handler.meta_igdb_handler.get_rom_by_id",
+            "handler.scan_metadata_secondary_providers.resolve_steam_pc_enrichment",
+            resolver,
+        ),
+        patch(
+            "handler.scan_metadata_primary_providers.meta_igdb_handler.get_rom",
             AsyncMock(return_value={}),
         ),
-        patch("handler.scan_handler.reconcile_steam_patch_media", reconcile),
-        patch("handler.scan_handler.db_rom_handler.get_rom", return_value=hydrated_rom),
         patch(
-            "handler.scan_handler.db_rom_handler.apply_pc_igdb_enrichment",
+            "handler.scan_metadata_primary_providers.meta_igdb_handler.get_rom_by_id",
+            AsyncMock(return_value={}),
+        ),
+        patch("handler.scan_metadata_finalize.reconcile_steam_patch_media", reconcile),
+        patch(
+            "handler.scan_metadata_finalize.db_rom_handler.get_rom",
+            return_value=hydrated_rom,
+        ),
+        patch(
+            "handler.scan_metadata_finalize.db_rom_handler.apply_pc_igdb_enrichment",
             persist_igdb_metadata,
         ),
         patch(
-            "handler.scan_handler.db_rom_handler.apply_pc_metadata_candidate",
+            "handler.scan_metadata_finalize.db_rom_handler.apply_pc_metadata_candidate",
             persist_candidate_metadata,
         ),
         patch(
-            "handler.scan_handler.fs_rom_handler.get_pico8_cover_url", return_value=None
+            "handler.scan_metadata_application.get_fs_rom_handler",
+            return_value=Mock(
+                get_file_name_with_no_tags=Mock(
+                    side_effect=lambda name: name.rsplit(".", 1)[0]
+                ),
+                get_pico8_cover_url=Mock(return_value=None),
+            ),
         ),
     ):
         result = await scan_rom(
@@ -469,19 +496,35 @@ async def test_steam_media_reconciliation_uses_the_persisted_rom_timestamp():
     reconcile = AsyncMock(return_value=True)
 
     with (
-        patch("handler.scan_handler.db_rom_handler.add_rom", return_value=persisted),
-        patch("handler.scan_handler.db_rom_handler.get_rom", return_value=refreshed),
         patch(
-            "handler.scan_handler.meta_playmatch_handler.is_enabled", return_value=False
+            "handler.scan_metadata_pipeline.db_rom_handler.add_rom",
+            return_value=persisted,
         ),
-        patch("handler.scan_handler.resolve_steam_pc_enrichment", resolver),
-        patch("handler.scan_handler.reconcile_steam_patch_media", reconcile),
         patch(
-            "handler.scan_handler.reconcile_scanned_shared_download_inventory",
+            "handler.scan_metadata_finalize.db_rom_handler.get_rom",
+            return_value=refreshed,
+        ),
+        patch(
+            "handler.scan_metadata_pipeline.meta_playmatch_handler.is_enabled",
+            return_value=False,
+        ),
+        patch(
+            "handler.scan_metadata_secondary_providers.resolve_steam_pc_enrichment",
+            resolver,
+        ),
+        patch("handler.scan_metadata_finalize.reconcile_steam_patch_media", reconcile),
+        patch(
+            "handler.scan_metadata_pipeline.reconcile_scanned_shared_download_inventory",
             new_callable=AsyncMock,
         ) as reconcile_inventory,
         patch(
-            "handler.scan_handler.fs_rom_handler.get_pico8_cover_url", return_value=None
+            "handler.scan_metadata_application.get_fs_rom_handler",
+            return_value=Mock(
+                get_file_name_with_no_tags=Mock(
+                    side_effect=lambda name: name.rsplit(".", 1)[0]
+                ),
+                get_pico8_cover_url=Mock(return_value=None),
+            ),
         ),
     ):
         await scan_rom(
@@ -513,7 +556,7 @@ async def test_metadata_only_fetches_selected_provider_metadata_without_artwork_
     mocker,
 ):
     sgdb_lookup = mocker.patch(
-        "handler.scan_handler.meta_sgdb_handler.get_details_by_names",
+        "handler.scan_metadata_finalize.meta_sgdb_handler.get_details_by_names",
         new_callable=AsyncMock,
         return_value={
             "sgdb_id": 999,
@@ -543,9 +586,11 @@ async def test_metadata_only_fetches_selected_provider_metadata_without_artwork_
 
 @pytest.mark.asyncio
 async def test_metadata_only_refreshes_existing_pc_component_steam_metadata(mocker):
-    auto_link_igdb = mocker.patch("handler.scan_handler.auto_link_pc_dlc_components")
+    auto_link_igdb = mocker.patch(
+        "handler.scan_metadata_finalize.auto_link_pc_dlc_components"
+    )
     auto_link_steam = mocker.patch(
-        "handler.scan_handler.auto_link_parent_listed_steam_dlc_components",
+        "handler.scan_metadata_finalize.auto_link_parent_listed_steam_dlc_components",
         new_callable=AsyncMock,
     )
 
@@ -629,32 +674,44 @@ async def test_steam_scan_defers_automation_until_the_final_scan_write():
 
     with (
         patch(
-            "handler.scan_handler.db_rom_handler.add_rom", return_value=persisted
+            "handler.scan_metadata_pipeline.db_rom_handler.add_rom",
+            return_value=persisted,
         ) as add_rom,
         patch(
-            "handler.scan_handler.db_rom_handler.get_rom",
+            "handler.scan_metadata_finalize.db_rom_handler.get_rom",
             side_effect=[
                 after_structured_overlay,
                 after_structured_overlay,
             ],
         ),
         patch(
-            "handler.scan_handler.db_rom_handler.apply_pc_igdb_enrichment",
+            "handler.scan_metadata_finalize.db_rom_handler.apply_pc_igdb_enrichment",
             return_value=after_structured_overlay,
         ),
         patch(
-            "handler.scan_handler.meta_playmatch_handler.is_enabled", return_value=False
+            "handler.scan_metadata_pipeline.meta_playmatch_handler.is_enabled",
+            return_value=False,
         ),
-        patch("handler.scan_handler.resolve_steam_pc_enrichment", resolver),
         patch(
-            "handler.scan_handler.reconcile_scanned_shared_download_inventory",
+            "handler.scan_metadata_secondary_providers.resolve_steam_pc_enrichment",
+            resolver,
+        ),
+        patch(
+            "handler.scan_metadata_pipeline.reconcile_scanned_shared_download_inventory",
             new_callable=AsyncMock,
         ) as reconcile_inventory,
         patch(
-            "handler.scan_handler.pc_automation_handler.process_parent", process_parent
+            "handler.scan_metadata_discovery.pc_automation_handler.process_parent",
+            process_parent,
         ),
         patch(
-            "handler.scan_handler.fs_rom_handler.get_pico8_cover_url", return_value=None
+            "handler.scan_metadata_application.get_fs_rom_handler",
+            return_value=Mock(
+                get_file_name_with_no_tags=Mock(
+                    side_effect=lambda name: name.rsplit(".", 1)[0]
+                ),
+                get_pico8_cover_url=Mock(return_value=None),
+            ),
         ),
     ):
         await scan_rom(
@@ -730,11 +787,21 @@ async def test_update_scan_persists_german_steam_summary_to_the_durable_catalog(
 
     with (
         patch(
-            "handler.scan_handler.meta_playmatch_handler.is_enabled", return_value=False
+            "handler.scan_metadata_pipeline.meta_playmatch_handler.is_enabled",
+            return_value=False,
         ),
-        patch("handler.scan_handler.resolve_steam_pc_enrichment", resolver),
         patch(
-            "handler.scan_handler.fs_rom_handler.get_pico8_cover_url", return_value=None
+            "handler.scan_metadata_secondary_providers.resolve_steam_pc_enrichment",
+            resolver,
+        ),
+        patch(
+            "handler.scan_metadata_application.get_fs_rom_handler",
+            return_value=Mock(
+                get_file_name_with_no_tags=Mock(
+                    side_effect=lambda name: name.rsplit(".", 1)[0]
+                ),
+                get_pico8_cover_url=Mock(return_value=None),
+            ),
         ),
     ):
         await scan_rom(

@@ -87,15 +87,18 @@ def test_manifest_compares_names_types_sizes_and_hashes(tmp_path: Path):
 
 
 def test_scan_source_uses_policy_capability_not_legacy_derivation():
-    source = Path("handler/scan_handler.py").read_text()
+    source = Path("handler/scan_mapping_execution.py").read_text()
     assert (
         "def execute_mapped_scan" in source
     ), "Phase 5 RED: immutable mapped scan execution is not implemented"
-    assert "resolve_steam_pc_enrichment" in source
-    assert "reconcile_steam_patch_media" in source
-    assert "_steam_artwork_handler" not in source
     assert "StorageOperation.SCAN" in source
     assert "StorageOperation.WRITE" not in source
+
+    provider_source = Path("handler/scan_metadata_secondary_providers.py").read_text()
+    assert "resolve_steam_pc_enrichment" in provider_source
+    assert "_steam_artwork_handler" not in provider_source
+    finalizer_source = Path("handler/scan_metadata_finalize.py").read_text()
+    assert "reconcile_steam_patch_media" in finalizer_source
 
 
 @pytest.mark.asyncio

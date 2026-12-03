@@ -133,7 +133,9 @@ class TestMetadataHandlerMethods:
 
     def test_normalize_search_term_delegates(self, handler: MetadataHandler):
         """Test that normalize_search_term delegates to the cached function."""
-        with patch("handler.metadata.base_handler._normalize_search_term") as mock_func:
+        with patch(
+            "handler.metadata.metadata_search._normalize_search_term"
+        ) as mock_func:
             mock_func.return_value = "normalized"
 
             result = handler.normalize_search_term("Test Game", True, False)

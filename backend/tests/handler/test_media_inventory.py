@@ -27,7 +27,7 @@ from tests.handler.test_scan_operations import command as command
 from tests.handler.test_scan_write_fence import context
 
 from endpoints.sockets import scan as scan_module
-from handler import scan_handler
+from handler import scan_handler, scan_metadata_secondary_providers
 from handler.database import db_rom_handler
 from handler.database.base_handler import sync_session
 from handler.database.scan_write_fence import bind_scan_write_context
@@ -67,7 +67,7 @@ async def test_scanner_publishes_65_complete_two_badge_achievements(
     )
     achievements = badge_inventory(rom, current.ra_metadata["achievements"][0], 65)
     monkeypatch.setattr(
-        scan_handler.meta_ra_handler,
+        scan_metadata_secondary_providers.meta_ra_handler,
         "get_rom",
         AsyncMock(
             return_value={

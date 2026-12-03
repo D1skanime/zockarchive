@@ -21,7 +21,7 @@ from tests.handler.test_scan_operations import command as command
 from tests.handler.test_scan_write_fence import context
 
 from endpoints.sockets import scan as scan_module
-from handler import scan_handler
+from handler import scan_handler, scan_metadata_secondary_providers
 from handler.database import db_rom_handler, db_storage_handler
 from handler.database.base_handler import sync_session
 from handler.database.scan_write_fence import bind_scan_write_context
@@ -117,7 +117,9 @@ def test_complete_keeps_reconciled_local_cover_detached(
             False,
         )
 
-    monkeypatch.setattr(scan_handler.meta_ss_handler, "lookup_rom", lookup)
+    monkeypatch.setattr(
+        scan_metadata_secondary_providers.meta_ss_handler, "lookup_rom", lookup
+    )
     mapping = db_storage_handler.get_mapping(command["commands"][0]["mapping_id"])
 
     async def scan():

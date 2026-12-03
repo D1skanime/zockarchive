@@ -36,6 +36,13 @@ progress:
 
 ## Latest quick task
 
+- 261203-rjl completed: Gate-12 test seams now patch the canonical scanner,
+  provider, media, and persistence owners after extraction. Manifest fixtures
+  model the Beta21 block-index contract. Two isolated focused MariaDB runs
+  passed 86 and 213 affected tests. Gate-12's reported 20 skips are a doubled
+  console count of 10 JUnit skips, not newly skipped tests; no baseline or gate
+  rule changed.
+
 - 261203-mzc completed after live UAT approval: direct endpoint coverage now
   proves that a known small PS3 source becomes eligible only after authorized
   preparation publishes 21 verified members. Direct composable tests cover the
@@ -1324,6 +1331,7 @@ Recent decisions affecting current work:
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------ | ------------------------------------------------------------------------------------------------------------------- |
+| 261203-rjl | Repair canonical test seams and manifest fixtures after Gate 12 | 2026-12-03 | this commit | [Gate-12 canonical test seams](./quick/261203-rjl-gate12-canonical-test-seams/) |
 | 261203-q6z | Repair ScreenScraper extraction test imports after the third full regression gate | 2026-12-03 | this commit | [ScreenScraper media test import](./quick/261203-q6z-ss-media-test-import/) |
 | 261203-p69 | Repair extraction test seams after the second full regression gate | 2026-12-03 | this commit | [Extraction test seams](./quick/261203-p69-extraction-test-seams/) |
 | 261203-o4i | Repair post-UAT regression test contracts after the full gate | 2026-12-03 | this commit | [Regression test contracts](./quick/261203-o4i-regression-test-contracts/) |

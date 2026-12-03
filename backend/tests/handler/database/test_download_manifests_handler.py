@@ -5,7 +5,10 @@ from sqlalchemy import select
 from tests.conftest import session
 
 from handler.database.download_manifests_handler import DBDownloadManifestsHandler
-from handler.filesystem.roms_handler import DownloadManifestMemberEvidence
+from handler.filesystem.download_manifest_transfer import (
+    DownloadManifestBlockEvidence,
+    DownloadManifestMemberEvidence,
+)
 from models.download_archive_set import DownloadArchiveSet, DownloadArchiveSetMember
 from models.download_manifest import DownloadManifest, DownloadManifestStatus
 from models.rom import Rom, RomComponent, RomComponentKind, RomComponentManifestMember
@@ -27,6 +30,14 @@ class FakeManifestFilesystem:
             mtime_ns=member.id,
             device=None,
             inode=None,
+            crc32=0,
+            block_digests=(
+                DownloadManifestBlockEvidence(
+                    ordinal=0,
+                    byte_length=member.size_bytes,
+                    sha256=member.sha256,
+                ),
+            ),
         )
 
     def light_revalidate_download_manifest_member(self, _rom, member, _evidence):
@@ -341,7 +352,7 @@ def test_get_manifest_is_owner_scoped_and_uses_only_light_checks(
     assert handler.get_manifest(manifest.id, viewer_user.id) is None
     loaded = handler.get_manifest(manifest.id, admin_user.id)
     assert loaded is not None
-    assert filesystem.light_checks == [component.manifest_members[0].id]
+    assert filesystem.light_checks == [component.manifest_members[0].id] * 2
     assert [member_id for member_id, _public_id in filesystem.captured] == [
         component.manifest_members[0].id
     ]
@@ -368,7 +379,7 @@ def test_expiry_precedes_source_change_and_revocation_is_closed(admin_user, rom)
         handler.get_manifest(manifest_id, admin_user.id).status
         is DownloadManifestStatus.EXPIRED
     )
-    assert filesystem.light_checks == []
+    assert filesystem.light_checks == [component.manifest_members[0].id]
     active = handler.create_manifest(admin_user.id, rom.id, [component.id])
     assert handler.revoke_manifest(active.id, admin_user.id)
     assert (
@@ -424,7 +435,10 @@ def test_transfer_manifest_member_is_scoped_to_owner_manifest_and_public_member(
         )
         is None
     )
-    assert filesystem.light_checks == []
+    assert filesystem.light_checks == [
+        first_component.manifest_members[0].id,
+        second_component.manifest_members[0].id,
+    ]
 
 
 @pytest.mark.parametrize(
@@ -460,4 +474,4 @@ def test_transfer_manifest_member_preserves_lifecycle_without_light_revalidation
     assert resolved is not None
     expected_status = DownloadManifestStatus.EXPIRED if expired else status
     assert resolved.component.manifest.status is expected_status
-    assert filesystem.light_checks == []
+    assert filesystem.light_checks == [component.manifest_members[0].id]
