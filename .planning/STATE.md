@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
 status: verifying
-stopped_at: Completed quick 261203-mypy-transfer-result-import
-last_updated: "2026-12-03T00:20:00Z"
-last_activity: 2026-12-03 - Completed quick task 261203-mypy-transfer-result-import: Restored the canonical preflight transfer-result import
+stopped_at: Completed quick 261203-dev-start-migration-import
+last_updated: "2026-12-03T00:35:00Z"
+last_activity: 2026-12-03 - Completed quick task 261203-dev-start-migration-import: Merged Alembic heads and decoupled manifest evidence imports
 progress:
   total_phases: 56
   completed_phases: 45
@@ -1299,6 +1299,7 @@ Recent decisions affecting current work:
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------ | ------------------------------------------------------------------------------------------------------------------- |
+| 261203-dev-start-migration-import | Repair dev-start Alembic heads and evidence imports | 2026-12-03 | this commit | [Dev-start repair](./quick/261203-dev-start-migration-import/) |
 | 261203-mypy-transfer-result-import | Restore the canonical preflight transfer-result import | 2026-12-03 | this commit | [Transfer result import repair](./quick/261203-mypy-transfer-result-import/) |
 | 261202-gate-phase56-line-limits | Split Phase 56 modules below the repository line limit | 2026-12-03 | this commit | [Phase 56 line-limit repair](./quick/261202-gate-phase56-line-limits/) |
 | 261202-gate-phase56-plan08-summary | Add the missing Phase 56 Plan 08 execution summary | 2026-12-02 | this commit | [Phase 56 Plan 08 summary](./quick/261202-gate-phase56-plan08-summary/) |

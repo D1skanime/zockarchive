@@ -5,11 +5,10 @@ from collections.abc import Callable
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Protocol
 
-from handler.filesystem.download_manifest_transfer import (
+from handler.download_manifest_evidence_contract import (
     DOWNLOAD_MANIFEST_BLOCK_HASH_ALGORITHM,
     DOWNLOAD_MANIFEST_BLOCK_HASH_REVISION,
     DOWNLOAD_MANIFEST_BLOCK_SIZE_BYTES,
-    DownloadManifestTransferResult,
 )
 from models.download_manifest import (
     DownloadManifest,
@@ -19,6 +18,9 @@ from models.download_manifest import (
 from utils.deterministic_zip64 import ARCHIVE_FORMAT_REVISION
 
 if TYPE_CHECKING:
+    from handler.filesystem.download_manifest_transfer import (
+        DownloadManifestTransferResult,
+    )
     from handler.filesystem.roms_handler import (
         DownloadManifestMemberEvidence,
     )

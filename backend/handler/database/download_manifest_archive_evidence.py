@@ -11,7 +11,7 @@ import hashlib
 
 from sqlalchemy.orm import Session
 
-from handler.filesystem.download_manifest_transfer import (
+from handler.download_manifest_evidence_contract import (
     DOWNLOAD_MANIFEST_BLOCK_HASH_ALGORITHM,
     DOWNLOAD_MANIFEST_BLOCK_HASH_REVISION,
     DOWNLOAD_MANIFEST_BLOCK_SIZE_BYTES,
