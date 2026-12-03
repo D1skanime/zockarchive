@@ -9,6 +9,7 @@ from handler.filesystem.download_manifest_transfer import (
     DOWNLOAD_MANIFEST_BLOCK_HASH_ALGORITHM,
     DOWNLOAD_MANIFEST_BLOCK_HASH_REVISION,
     DOWNLOAD_MANIFEST_BLOCK_SIZE_BYTES,
+    DownloadManifestTransferResult,
 )
 from models.download_manifest import (
     DownloadManifest,
@@ -20,7 +21,6 @@ from utils.deterministic_zip64 import ARCHIVE_FORMAT_REVISION
 if TYPE_CHECKING:
     from handler.filesystem.roms_handler import (
         DownloadManifestMemberEvidence,
-        DownloadManifestTransferResult,
     )
     from handler.storage.read_context import MappingReadContext
     from models.rom import Rom, RomComponentManifestMember
