@@ -1,6 +1,8 @@
 from dataclasses import dataclass
 from enum import StrEnum
-from pathlib import Path
+
+from handler import scan_handler
+from handler.scan_command import MappedScanCommand as MappingCommand
 
 
 class Trigger(StrEnum):
@@ -38,7 +40,4 @@ def test_replaced_disabled_removed_and_revision_changed_are_stale():
 
 
 def test_scan_pipeline_exposes_phase5_mapping_command():
-    source = Path("handler/scan_handler.py").read_text()
-    assert (
-        "class MappedScanCommand" in source
-    ), "Phase 5 RED: mapping-bound scan command is not implemented"
+    assert issubclass(scan_handler.MappedScanCommand, MappingCommand)

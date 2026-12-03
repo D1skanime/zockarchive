@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { nextTick, ref } from "vue";
-import type { DetailedRomSchema } from "@/__generated__";
+import type { DetailedRomSchema, PcComponentSchema } from "@/__generated__";
 import api from "@/v2/data/adapters/legacy/services/api";
 import { useGameDownloadDetails } from ".";
 
@@ -9,6 +9,13 @@ vi.mock("@/v2/data/adapters/legacy/services/api", () => ({
 }));
 
 const get = vi.mocked(api.get);
+
+const verifiedFolderComponent = {
+  id: 1,
+  relative_path: "Game",
+  kind: "folder",
+  manifest_members: [],
+} satisfies PcComponentSchema;
 
 function gameDetails(
   overrides: Partial<DetailedRomSchema> = {},
@@ -48,7 +55,9 @@ describe("useGameDownloadDetails", () => {
 
   it("loads archive sets for a verified inventory", async () => {
     get.mockResolvedValueOnce({ data: [{ id: 9, name: "Game", members: [] }] });
-    const currentRom = ref(gameDetails({ components: [{ id: 1 }] }));
+    const currentRom = ref(
+      gameDetails({ components: [verifiedFolderComponent] }),
+    );
 
     const details = useGameDownloadDetails(currentRom);
     await nextTick();
@@ -64,7 +73,9 @@ describe("useGameDownloadDetails", () => {
   it("keeps the existing download controls safe when archive-set loading fails", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     get.mockRejectedValueOnce(new Error("offline"));
-    const currentRom = ref(gameDetails({ components: [{ id: 1 }] }));
+    const currentRom = ref(
+      gameDetails({ components: [verifiedFolderComponent] }),
+    );
 
     const details = useGameDownloadDetails(currentRom);
     await nextTick();

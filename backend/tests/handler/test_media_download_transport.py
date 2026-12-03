@@ -18,8 +18,8 @@ from tests.handler.test_scan_write_fence import context
 
 from config.config_manager import MetadataMediaType
 from endpoints.sockets import scan as scan_module
-from endpoints.sockets import scan_media, scan_rom_identification
-from handler import scan_handler
+from endpoints.sockets import scan_media, scan_rom_identification_media
+from handler import scan_handler, scan_metadata_secondary_providers
 from handler.database import db_rom_handler, db_storage_handler
 from handler.database.base_handler import sync_session
 from handler.database.scan_write_fence import bind_scan_write_context
@@ -90,20 +90,22 @@ async def configure_scanner(rom, platform, command, monkeypatch, family):
         url_manual="",
     )
     monkeypatch.setattr(
-        scan_handler.meta_ss_handler, "get_rom", AsyncMock(return_value=response)
+        scan_metadata_secondary_providers.meta_ss_handler,
+        "get_rom",
+        AsyncMock(return_value=response),
     )
     monkeypatch.setattr(
-        scan_handler.meta_ss_handler,
+        scan_metadata_secondary_providers.meta_ss_handler,
         "lookup_rom",
         AsyncMock(return_value=(response, False)),
     )
     monkeypatch.setattr(
-        scan_rom_identification,
+        scan_rom_identification_media,
         "get_preferred_media_types",
         lambda: [MetadataMediaType.VIDEO],
     )
     monkeypatch.setattr(
-        scan_handler.meta_ra_handler,
+        scan_metadata_secondary_providers.meta_ra_handler,
         "get_rom",
         AsyncMock(
             return_value={"ra_id": 201, "ra_metadata": {"achievements": [achievement]}}
