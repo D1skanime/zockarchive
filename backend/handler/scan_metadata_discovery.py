@@ -126,7 +126,7 @@ async def process_pc_automation_after_scan(
     newly_added: bool,
 ) -> None:
     """Queue PC automation only from the final durable scan target."""
-    if platform.slug != UPS.WIN:  # type: ignore[attr-defined]
+    if platform.slug != UPS.WIN:
         return
 
     refreshed_rom = db_rom_handler.get_rom(durable_rom.id)
@@ -155,7 +155,7 @@ def _is_steam_only_windows_igdb_recovery(
     metadata_sources: Collection[str],
 ) -> bool:
     return (
-        platform_slug == UPS.WIN  # type: ignore[attr-defined]
+        platform_slug == UPS.WIN
         and steam_id is not None
         and steam_id > 0
         and not igdb_id

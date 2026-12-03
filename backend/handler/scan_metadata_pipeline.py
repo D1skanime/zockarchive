@@ -145,7 +145,7 @@ async def scan_rom(
     if (
         not metadata_only
         and quick is None
-        and platform.slug == UPS.WIN  # type: ignore[attr-defined]
+        and platform.slug == UPS.WIN
         and fs_rom["nested"]
     ):
         try:

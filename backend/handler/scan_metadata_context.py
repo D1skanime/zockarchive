@@ -114,7 +114,7 @@ async def prepare_scan_metadata_context(
         return fs_rom["files"] or db_rom_handler.rom_files_for_rom_id(rom.id)
 
     ps3_title_id = PS3TitleIdEvidence(serial=None, conflict=False)
-    if platform.slug == UPS.PS3 and fs_rom["nested"]:  # type: ignore[attr-defined]
+    if platform.slug == UPS.PS3 and fs_rom["nested"]:
         sfo_payload = await get_fs_rom_handler().read_ps3_param_sfo(
             rom_fs_path=rom.fs_path,
             rom_fs_name=fs_rom["fs_name"],

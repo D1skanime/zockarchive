@@ -36,6 +36,13 @@ progress:
 
 ## Latest quick task
 
+- 261203-s8w completed: removed the four unnecessary `attr-defined`
+  suppressions from the extracted scanner's Windows and PS3 platform checks.
+  The existing complete static `UniversalPlatformSlug` facade and its public
+  `base_handler` reexport resolve those members without exceptions; scoped
+  Trunk checked all eight enum-contract and consumer files cleanly. No tests
+  or browser harness ran under the current UAT rule.
+
 - 261203-rjl completed: Gate-12 test seams now patch the canonical scanner,
   provider, media, and persistence owners after extraction. Manifest fixtures
   model the Beta21 block-index contract. Two isolated focused MariaDB runs
