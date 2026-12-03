@@ -38,8 +38,9 @@ remain explicitly out of scope.
 
 ### Provider and metadata boundary
 - Build the local PS3 GameDB-style Title-ID index through the established Sony
-  index architecture only after licensing, data provenance, update strategy,
-  and coverage have been established.
+  index architecture. The approved GPL-3.0 compliance work includes license
+  text, attribution, traceable source revision, and required source offer; do
+  not assume rights beyond the documented upstream terms.
 - Reuse ScreenScraper's existing `serial_number` request path, quotas, cache,
   candidate selection, media import, suppression, and manual-confirmation
   protections. Do not introduce another provider or media pipeline.
@@ -73,6 +74,17 @@ remain explicitly out of scope.
 - Improve the existing standard ZIP UI only: show total bytes/member count and
   truthful preparation and browser handoff states, with no false 0-byte
   per-file progress or unobserved browser-completion claim.
+
+### Dreamcast multi-disc and files view
+- Group only releases proven to belong together by existing multi-disc/archive
+  evidence. Disc number, track number, region, edition, archive structure, and
+  file format remain distinct facts; a matching provider title is insufficient.
+- A grouped game keeps every source file selectable and downloadable through
+  the existing component/manifest flow. Scans and renames must be deterministic
+  and idempotent, retaining existing catalog, media, and user state.
+- Simplify a single-file files view without removing its actual downloadable
+  row. Product-facing root navigation calls `.` the main folder or omits the
+  redundant control where the existing navigation contract allows it.
 
 ### Verification boundary
 - Before human UAT, run no tests and no browser harness. Use only relevant
@@ -132,7 +144,6 @@ remain explicitly out of scope.
 
 - GameTDB provider integration, including cover/metadata retrieval, is deferred.
 - RPCS3 compatibility enrichment is deferred.
-- Dreamcast multi-disc/file-view observations are a separate recorded scope.
 - Post-UAT focused tests and affected Storybook stories are deferred until the
   job is explicitly returned after human acceptance.
 </deferred>

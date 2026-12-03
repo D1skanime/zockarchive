@@ -68,6 +68,7 @@ from handler.metadata.playmatch_handler import (
     PLAYMATCH_SUPPORTED_SOURCES,
     PlaymatchRomMatch,
 )
+from handler.metadata.ps3_title_id import PS3TitleIdEvidence, resolve_ps3_title_id
 from handler.metadata.ra_handler import RA_PLATFORM_LIST, RAGameRom
 from handler.metadata.sgdb_handler import SGDBRom
 from handler.metadata.ss_handler import (
@@ -636,6 +637,20 @@ async def scan_rom(
         """Files used for hash-based metadata matching, fetched at most once."""
         return fs_rom["files"] or db_rom_handler.rom_files_for_rom_id(rom.id)
 
+    ps3_title_id = PS3TitleIdEvidence(serial=None, conflict=False)
+    if platform.slug == UPS.PS3 and fs_rom["nested"]:
+        sfo_payload = await get_fs_rom_handler().read_ps3_param_sfo(
+            rom_fs_path=rom.fs_path,
+            rom_fs_name=fs_rom["fs_name"],
+        )
+        ps3_title_id = resolve_ps3_title_id(sfo_payload, fs_rom["fs_name"])
+        if ps3_title_id.conflict:
+            from handler.scan_metadata_result import record_auxiliary_warning
+
+            record_auxiliary_warning(
+                "ps3_title_id", fs_rom["fs_name"], "title_id_conflict"
+            )
+
     async def fetch_playmatch_hash_match() -> PlaymatchRomMatch:
         if (
             meta_playmatch_handler.is_enabled()
@@ -1040,6 +1055,8 @@ async def scan_rom(
                     rom_attrs["fs_name"],
                     platform_ss_id=platform.ss_id,
                     metadata_locale=metadata_locale,
+                    ps3_title_id=ps3_title_id.serial,
+                    ps3_title_id_conflict=ps3_title_id.conflict,
                 )
             except ScreenScraperRateLimitError:
                 from handler.scan_metadata_result import record_auxiliary_warning

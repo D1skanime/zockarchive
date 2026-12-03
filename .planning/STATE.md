@@ -2,10 +2,10 @@
 gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
-status: verifying
-stopped_at: Completed quick 261203-dev-start-migration-import
-last_updated: "2026-12-03T10:25:00Z"
-last_activity: 2026-12-03 - Completed quick task 261203-zip-range-review-fixes: corrected ZIP NUL validation and archive suffix ranges
+status: human_needed
+stopped_at: Phase 57 completed, awaiting live UAT
+last_updated: "2026-12-03T12:15:00Z"
+last_activity: 2026-12-03 - Completed Phase 57 static verification and prepared PS3, Dreamcast, files-view, and download UAT
 progress:
   total_phases: 57
   completed_phases: 45
@@ -22,6 +22,12 @@ progress:
 
 - Phase 56 added: ZA resumable ZIP downloads without a full archive cache (job 261202-852c).
 - Phase 57 added: ZA PS3 Title-ID identification, scanner reconciliation, and shared download eligibility (job 261203-eb68).
+- Phase 57 implemented: bounded PARAM.SFO Title-ID evidence, existing exact
+  ScreenScraper serial matching with attributable local GameDB-PS3 fallback,
+  the established shared-download count threshold, conservative Dreamcast
+  archive-disc grouping, and non-redundant Files-tab presentation. Human UAT
+  remains required; post-UAT tests and Storybook coverage are intentionally
+  deferred.
 - Phase 55 added: ZA repeated catalog removal, owned-media cleanup, and catalog-duplicate lifecycle repair (job 261201-9250).
 - Phase 53 added: ZA large-file decomposition without behavior changes (job 261129-008b).
 - Phase 52 added: ZA scan UX, serial-aware matching, clean catalog reimport, manual-match conflict recovery, standard Firefox folder downloads, and branded placeholders.

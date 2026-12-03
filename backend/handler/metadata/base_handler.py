@@ -43,6 +43,7 @@ SONY_SERIAL_REGEX: Final = re.compile(r".*([a-zA-Z]{4}-\d{5}).*$")
 PS1_SERIAL_INDEX_KEY: Final = "romm:ps1_serial_index"
 PS2_SERIAL_INDEX_KEY: Final = "romm:ps2_serial_index"
 PSP_SERIAL_INDEX_KEY: Final = "romm:psp_serial_index"
+PS3_SERIAL_INDEX_KEY: Final = "romm:ps3_serial_index"
 
 LEADING_ARTICLE_PATTERN = re.compile(r"^(a|an|the)\b", re.IGNORECASE)
 COMMA_ARTICLE_PATTERN = re.compile(r",\s(a|an|the)\b(?=\s*[^\w\s]|$)", re.IGNORECASE)
@@ -230,6 +231,13 @@ class MetadataHandler(abc.ABC):
         serial_code = match.group(1)
         return (
             await self._sony_serial_format(PSP_SERIAL_INDEX_KEY, serial_code)
+            or search_term
+        )
+
+    async def _ps3_serial_format(self, serial_code: str, search_term: str) -> str:
+        """Use the local, attributable PS3 index only as a search fallback."""
+        return (
+            await self._sony_serial_format(PS3_SERIAL_INDEX_KEY, serial_code)
             or search_term
         )
 

@@ -224,7 +224,9 @@ const subtabDefs = computed<SubtabDef[]>(() => {
   // on the most common entry point first; remaining folders follow
   // alphabetically by display label.
   const rootList = filesByFolder.value.get(ROOT);
-  if (rootList && rootList.length > 0) {
+  // A lone root bucket is exactly the "All files" view. Avoid rendering two
+  // navigation choices that select the same single-file list.
+  if (rootList && rootList.length > 0 && filesByFolder.value.size > 1) {
     out.push({
       id: ROOT,
       label: t("rom.folder-root"),
@@ -499,7 +501,7 @@ async function copySelectedLink() {
           {{ t("common.clear") }}
         </ZABtn>
       </div>
-      <FilesSummary :rom="rom" />
+      <FilesSummary v-if="!rom.has_simple_single_file" :rom="rom" />
 
       <!-- Selection toolbar — pinned above the list. Always visible
            so the select-all checkbox stays predictable; the per-

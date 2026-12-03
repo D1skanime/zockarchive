@@ -1,8 +1,9 @@
 import binascii
+import copy
 import hashlib
 import os
 import zipfile
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Any, NotRequired, TypedDict
 
 from config.config_manager import config_manager as cm
@@ -34,6 +35,7 @@ from .base_handler import (
     ExternalFSHandler,
 )
 from .catalog_scan_exclusions import filter_catalog_scan_candidates
+from .disc_grouping import group_dreamcast_disc_archives
 from .download_manifest_transfer import (
     DownloadManifestMemberEvidence,
     DownloadManifestTransferLease,
@@ -100,6 +102,7 @@ class FSRom(TypedDict):
     md5_hash: str
     sha1_hash: str
     ra_hash: str
+    grouped_source_files: NotRequired[list[str]]
 
 
 ARCHIVE_READERS = {
@@ -114,6 +117,13 @@ ARCHIVE_READERS = {
     ".7z": read_7z_archive_files,
     ".rar": read_rar_archive_files,
 }
+
+
+def _rom_with_source_name(rom: Rom, source_name: str) -> Rom:
+    """Project one grouped source onto the existing ROM-file scanner."""
+    source_rom = copy.copy(rom)
+    source_rom.fs_name = source_name
+    return source_rom
 
 
 class FSRomsHandler(RomsDownloadManifestMixin, ExternalFSHandler):
@@ -157,6 +167,32 @@ class FSRomsHandler(RomsDownloadManifestMixin, ExternalFSHandler):
 
     def open_rom_hash(self, relative_path: str):
         return self.open_access(StorageOperation.HASH, relative_path)
+
+    async def read_ps3_param_sfo(
+        self, *, rom_fs_path: str, rom_fs_name: str
+    ) -> bytes | None:
+        """Read one bounded PARAM.SFO through the current read capability.
+
+        The logical catalog path is converted back to this handler's authorized
+        root, so mapped scans cannot use the evidence read to escape a mapping.
+        """
+        logical_path = PurePosixPath(rom_fs_path, rom_fs_name, "PS3_GAME", "PARAM.SFO")
+        if logical_path.is_absolute() or ".." in logical_path.parts:
+            return None
+        root = PurePosixPath(self._logical_root)
+        try:
+            relative_path = (
+                logical_path.relative_to(root).as_posix()
+                if root.parts
+                else logical_path.as_posix()
+            )
+        except ValueError:
+            return None
+        try:
+            with self.open_rom_read(relative_path) as source:
+                return source.read(64 * 1024 + 1)
+        except (FileNotFoundError, OSError, ValueError):
+            return None
 
     @staticmethod
     def open_mapped_scan(context: "MappingReadContext", relative_path: str = ""):
@@ -271,8 +307,38 @@ class FSRomsHandler(RomsDownloadManifestMixin, ExternalFSHandler):
         )
 
     async def get_rom_files(
-        self, rom: Rom, calculate_hashes: bool = True
+        self,
+        rom: Rom,
+        calculate_hashes: bool = True,
+        grouped_source_files: list[str] | None = None,
     ) -> ParsedRomFiles:
+        if grouped_source_files:
+            grouped = [
+                await get_rom_files(
+                    self,
+                    _rom_with_source_name(rom, source_name),
+                    calculate_hashes,
+                    ARCHIVE_READERS,
+                )
+                for source_name in grouped_source_files
+            ]
+
+            def combined_digest(attribute: str, algorithm: str) -> str:
+                digests = [getattr(part, attribute) for part in grouped]
+                if not all(digests):
+                    return ""
+                digest = hashlib.new(algorithm)
+                for value in digests:
+                    digest.update(bytes.fromhex(value))
+                return digest.hexdigest()
+
+            return ParsedRomFiles(
+                rom_files=[file for part in grouped for file in part.rom_files],
+                crc_hash="",
+                md5_hash=combined_digest("md5_hash", "md5"),
+                sha1_hash=combined_digest("sha1_hash", "sha1"),
+                ra_hash="",
+            )
         return await get_rom_files(self, rom, calculate_hashes, ARCHIVE_READERS)
 
     def _calculate_rom_hashes(
@@ -298,7 +364,7 @@ class FSRomsHandler(RomsDownloadManifestMixin, ExternalFSHandler):
         flat, nested = filter_catalog_scan_candidates(
             self, platform, fs_single_roms, fs_multi_roms
         )
-        return len(flat) + len(nested)
+        return len(group_dreamcast_disc_archives(platform.slug, flat)) + len(nested)
 
     async def get_roms(self, platform: Platform) -> list[FSRom]:
         """Return all filesystem ROMs for a platform."""
@@ -324,26 +390,29 @@ class FSRomsHandler(RomsDownloadManifestMixin, ExternalFSHandler):
             self, platform, fs_single_roms, fs_multi_roms
         )
 
-        fs_roms: list[dict] = [
-            {"fs_name": rom, "flat": True, "nested": False} for rom in fs_single_roms
-        ] + [{"fs_name": rom, "flat": False, "nested": True} for rom in fs_multi_roms]
+        fs_roms: list[dict] = group_dreamcast_disc_archives(
+            platform.slug, fs_single_roms
+        ) + [{"fs_name": rom, "flat": False, "nested": True} for rom in fs_multi_roms]
 
-        return sorted(
-            [
-                FSRom(
-                    fs_name=rom["fs_name"],
-                    flat=rom["flat"],
-                    nested=rom["nested"],
-                    files=[],
-                    crc_hash="",
-                    md5_hash="",
-                    sha1_hash="",
-                    ra_hash="",
-                )
-                for rom in fs_roms
-            ],
-            key=lambda rom: rom["fs_name"],
-        )
+        entries: list[FSRom] = []
+        for rom in fs_roms:
+            entry = FSRom(
+                fs_name=rom["fs_name"],
+                flat=rom["flat"],
+                nested=rom["nested"],
+                files=[],
+                crc_hash="",
+                md5_hash="",
+                sha1_hash="",
+                ra_hash="",
+            )
+            sources = rom.get("grouped_source_files")
+            if isinstance(sources, list) and all(
+                isinstance(source, str) for source in sources
+            ):
+                entry["grouped_source_files"] = sources
+            entries.append(entry)
+        return sorted(entries, key=lambda rom: rom["fs_name"])
 
     async def rename_fs_rom(self, old_name: str, new_name: str, fs_path: str) -> None:
         if new_name != old_name:

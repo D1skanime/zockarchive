@@ -896,6 +896,8 @@ class SSHandler(MetadataHandler):
         *,
         metadata_locale: str | None = None,
         descriptions_only: bool = False,
+        ps3_title_id: str | None = None,
+        ps3_title_id_conflict: bool = False,
     ) -> SSRom:
         if descriptions_only:
             return (
@@ -937,7 +939,11 @@ class SSHandler(MetadataHandler):
         # successful exact provider result is more precise than a later title
         # search, while missing/failed results retain the existing fallback.
         if platform_ss_id == PS3_SS_ID:
-            serial_number = extract_ps3_serial(file_name)
+            serial_number = (
+                ps3_title_id
+                if ps3_title_id is not None
+                else (None if ps3_title_id_conflict else extract_ps3_serial(file_name))
+            )
             if serial_number:
                 try:
                     exact = await self.ss_service.get_game_info(
@@ -960,6 +966,10 @@ class SSHandler(MetadataHandler):
 
         if not search_term:
             return fallback_rom
+
+        if platform_ss_id == PS3_SS_ID and serial_number:
+            search_term = await self._ps3_serial_format(serial_number, search_term)
+            fallback_rom = SSRom(ss_id=None, name=search_term)
 
         match = PS2_OPL_REGEX.match(file_name)
         if platform_ss_id == PS2_SS_ID and match:

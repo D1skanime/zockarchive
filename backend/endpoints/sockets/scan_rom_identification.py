@@ -120,6 +120,7 @@ async def _identify_rom(
             else await get_fs_rom_handler().get_rom_files(
                 Rom(**rom_attrs, platform=platform),
                 calculate_hashes=calculate_hashes,
+                grouped_source_files=fs_rom.get("grouped_source_files"),
             )
         )
         fs_rom.update(
@@ -193,7 +194,9 @@ async def _identify_rom(
             quick.files
             if quick is not None
             else await get_fs_rom_handler().get_rom_files(
-                rom, calculate_hashes=calculate_hashes
+                rom,
+                calculate_hashes=calculate_hashes,
+                grouped_source_files=fs_rom.get("grouped_source_files"),
             )
         )
         fs_rom.update(

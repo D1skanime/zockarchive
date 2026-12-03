@@ -1477,16 +1477,23 @@ Plans:
 
 ### Phase 57: ZA: PS3 Title-ID identification, scanner reconciliation and shared download eligibility
 
-**Goal:** Prefer validated PS3 Title-ID evidence and exact ScreenScraper serial matching without merging catalog identities, and make the existing shared download flow available for complete inventories above the existing size boundary or with more than twenty downloadable files.
-**Requirements**: PS3-57, SCAN-57, DL-57, UX-57, DOC-57
+**Goal:** Prefer validated PS3 Title-ID evidence and exact ScreenScraper serial matching without merging catalog identities; use an attributable local GameDB-PS3 index; correctly group proven Dreamcast multi-disc releases; and make the existing shared download flow available for complete inventories above the existing size boundary or with more than twenty downloadable files.
+**Requirements**: PS3-57, SCAN-57, DISC-57, FILES-57, DL-57, UX-57, DOC-57
 **Depends on:** Phase 56
-**Plans:** 4 plans in 3 waves
+**Plans:** 8 plans in 5 waves
 
 Plans:
-- [ ] `57-01-PLAN.md` - PS3 Title-ID normalization and exact ScreenScraper matching.
-- [ ] `57-02-PLAN.md` - Conservative scanner reconciliation and provider/license documentation.
-- [ ] `57-03-PLAN.md` - Complete-inventory size-or-member-count eligibility.
-- [ ] `57-04-PLAN.md` - Truthful aggregate ZIP preparation and handoff UI plus static gates.
+- [x] `57-01-PLAN.md` - PS3 Title-ID normalization and exact ScreenScraper matching.
+- [x] `57-02-PLAN.md` - Conservative scanner reconciliation and provider/license documentation.
+- [x] `57-03-PLAN.md` - Complete-inventory size-or-member-count eligibility.
+- [x] `57-04-PLAN.md` - Truthful aggregate ZIP preparation and handoff UI plus static gates.
+- [x] `57-05-PLAN.md` - PARAM.SFO Title-ID evidence and attributable GameDB-PS3 index lifecycle.
+- [x] `57-06-PLAN.md` - Deterministic Dreamcast multi-disc grouping through existing scan and component ownership.
+- [x] `57-07-PLAN.md` - Non-redundant files view and human-readable root navigation.
+- [x] `57-08-PLAN.md` - Cross-feature documentation, static verification, and UAT guide.
 
 **Wave 1:** 57-01, 57-02, 57-03
 **Wave 2:** 57-04
+**Wave 3:** 57-05
+**Wave 4:** 57-06, 57-07
+**Wave 5:** 57-08
