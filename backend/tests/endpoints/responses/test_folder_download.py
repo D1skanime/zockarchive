@@ -104,7 +104,7 @@ def test_folder_capability_allows_small_non_pc_games_only_above_twenty_members(
         assert capability.member_count == member_count
 
 
-@pytest.mark.parametrize("platform_slug", [UPS.WIN, UPS.PS3, "snes"])
+@pytest.mark.parametrize("platform_slug", [UPS.WIN, "snes"])
 @pytest.mark.parametrize(
     ("size_bytes", "expected"),
     [
@@ -123,6 +123,30 @@ def test_legacy_inventory_preparation_uses_the_universal_threshold(
     capability = shared_download_preparation_capability(rom)
 
     assert (capability is not None) is expected
+
+
+@pytest.mark.parametrize(
+    ("size_bytes", "expected"),
+    [
+        (None, False),
+        (-1, False),
+        (SHARED_DOWNLOAD_MINIMUM_SIZE_BYTES - 1, True),
+        (SHARED_DOWNLOAD_MINIMUM_SIZE_BYTES, True),
+    ],
+)
+def test_ps3_unknown_member_count_is_preparable_for_verified_threshold(
+    size_bytes, expected
+):
+    rom = _folder_rom(UPS.PS3, [])
+    rom.components = []
+    rom.fs_size_bytes = size_bytes
+
+    capability = shared_download_preparation_capability(rom)
+
+    assert (capability is not None) is expected
+    if capability is not None:
+        assert capability.state == "preparable"
+        assert capability.member_count == 0
 
 
 def test_single_file_capability_requires_matching_recorded_file_evidence():

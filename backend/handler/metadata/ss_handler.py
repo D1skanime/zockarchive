@@ -251,6 +251,7 @@ class SSHandler(SSMatchingMixin, MetadataHandler):
         descriptions_only: bool = False,
         ps3_title_id: str | None = None,
         ps3_title_id_conflict: bool = False,
+        ps3_serial_only: bool = False,
     ) -> SSRom:
         if descriptions_only:
             return (
@@ -309,6 +310,8 @@ class SSHandler(SSMatchingMixin, MetadataHandler):
                     exact = None
                 if exact and not _is_notgame(exact):
                     return build_ss_game(rom, exact, metadata_locale=metadata_locale)
+            if ps3_serial_only:
+                return SSRom(ss_id=None)
 
         search_term = prepare_ps3_serial_title_term(
             fs_rom_handler.get_file_name_with_no_tags(file_name),

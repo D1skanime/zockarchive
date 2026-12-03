@@ -102,10 +102,22 @@ def shared_download_preparation_capability(
     This intentionally consults persisted ROM facts only. Source traversal and
     component publication remain exclusive to the authorized manifest request.
     """
+    if rom.missing_from_fs or rom.fs_size_bytes is None or rom.fs_size_bytes < 0:
+        return None
+
+    # A PS3 folder's member count is established only by the mapping-bound
+    # manifest preparation. Permit that targeted verification for existing
+    # small sources, so the same central threshold can admit a verified count
+    # above twenty without guessing one from stale catalog state.
     if (
-        rom.missing_from_fs
-        or rom.fs_size_bytes is None
-        or rom.fs_size_bytes < SHARED_DOWNLOAD_MINIMUM_SIZE_BYTES
+        rom.platform_slug != "ps3"
+        and rom.fs_size_bytes < SHARED_DOWNLOAD_MINIMUM_SIZE_BYTES
+    ):
+        return None
+    if (
+        rom.platform_slug == "ps3"
+        and rom.fs_size_bytes < SHARED_DOWNLOAD_MINIMUM_SIZE_BYTES
+        and has_shared_download_single_file(rom)
     ):
         return None
 

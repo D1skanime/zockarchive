@@ -457,7 +457,9 @@ lifecycle through the neutral folder-download reconciler. The existing PC and
 PS3 contracts remain authorized during `ScanType.QUICK`; other platforms enter
 the new folder-inventory path only outside that scan type. PS3 can materialize
 a missing neutral inventory only after visibility is checked for its authorized
-manifest request, while existing PC component paths remain intact. Additional
+manifest request, including a known small source: preparation asserts no member
+count and the verified result must meet either 4,000,000,000 bytes inclusive
+or more than 20 members. Existing PC component paths remain intact. Additional
 platforms require an already recorded size of at least 4,000,000,000 bytes
 inclusive before scans enumerate or hash source files. Unknown or smaller
 additional sources are never estimated or hashed for this feature.

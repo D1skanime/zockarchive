@@ -36,6 +36,16 @@ progress:
 
 ## Latest quick task
 
+- 261203-ml7 completed: confirmed PS3 Title-ID evidence now reaches the
+  existing ScreenScraper serial route before hash or fuzzy lookup, while a
+  missing exact result continues through the established fallback only once.
+  Existing small multi-file PS3 sources now expose an honest preparable state
+  so the authorized manifest request can verify their actual member count;
+  small single files and other platform gates remain unchanged. The focused
+  disposable backend run passed 53 tests and scoped Trunk passed. Direct mypy
+  remains blocked only by pre-existing `backend/utils/database.py` errors.
+  No browser, provider, production, release, merge, or push action occurred.
+
 - 261128-s0c completed: corrected the c48e4fa4a single-selection edge case.
   The backend now serializes authoritative standard-delivery source form from
   its persisted neutral manifest component. A true file source stays raw;

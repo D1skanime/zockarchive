@@ -95,6 +95,25 @@ async def secondary_provider_fetches(
                         rom, playmatch_rom["ss_id"], metadata_locale=metadata_locale
                     )
 
+                # A validated PARAM.SFO/directory Title-ID identifies a PS3
+                # release more precisely than either a file hash or a filename.
+                # Probe it first; a miss intentionally continues through the
+                # established hash and fuzzy fallback below.
+                tried_ps3_serial = bool(
+                    platform.ss_id and ps3_title_id.serial and not ps3_title_id.conflict
+                )
+                if tried_ps3_serial:
+                    exact_ps3_rom = await meta_ss_handler.get_rom(
+                        rom,
+                        rom_attrs["fs_name"],
+                        platform_ss_id=platform.ss_id,
+                        metadata_locale=metadata_locale,
+                        ps3_title_id=ps3_title_id.serial,
+                        ps3_serial_only=True,
+                    )
+                    if exact_ps3_rom.get("ss_id"):
+                        return exact_ps3_rom
+
                 # Use the file hashes for lookup
                 game_by_hash, is_not_game = await meta_ss_handler.lookup_rom(
                     rom,
@@ -112,7 +131,9 @@ async def secondary_provider_fetches(
                     platform_ss_id=platform.ss_id,
                     metadata_locale=metadata_locale,
                     ps3_title_id=ps3_title_id.serial,
-                    ps3_title_id_conflict=ps3_title_id.conflict,
+                    # The exact request above already consumed trusted serial
+                    # evidence. Do not repeat it after a hash miss.
+                    ps3_title_id_conflict=ps3_title_id.conflict or tried_ps3_serial,
                 )
             except ScreenScraperRateLimitError:
                 from handler.scan_metadata_result import record_auxiliary_warning
