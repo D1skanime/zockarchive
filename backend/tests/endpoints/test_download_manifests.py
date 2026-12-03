@@ -10,17 +10,17 @@ from endpoints import download_manifests as download_manifests_endpoint
 from exceptions.storage_read import MappedReadError
 from handler.database import db_download_manifest_handler, db_rom_handler
 from handler.download_manifest_delivery import lease_manifest_chunks
-from handler.filesystem.roms_handler import (
-    DownloadManifestMemberEvidence,
+from handler.filesystem.download_manifest_transfer import (
     DownloadManifestTransferLease,
     DownloadManifestTransferResult,
     DownloadManifestTransferState,
 )
+from handler.filesystem.roms_handler import DownloadManifestMemberEvidence
 from models.download_archive_set import DownloadArchiveSet, DownloadArchiveSetMember
 from models.download_manifest import DownloadManifest, DownloadManifestStatus
 from models.permission import HiddenEntity, PermEntity
 from models.platform import Platform
-from models.rom import RomComponent, RomComponentKind, RomComponentManifestMember
+from models.rom import Rom, RomComponent, RomComponentKind, RomComponentManifestMember
 
 
 def _headers(access_token: str) -> dict[str, str]:
@@ -94,6 +94,8 @@ class _ManifestFilesystem:
             mtime_ns=member.id,
             device=None,
             inode=None,
+            crc32=0,
+            block_digests=(),
         )
 
     def light_revalidate_download_manifest_member(self, _rom, _member, _evidence):
@@ -291,7 +293,54 @@ def test_shared_inventory_preparation_failure_returns_the_safe_manifest_error(
     }
 
 
-def test_ps3_whole_folder_accepts_member_selection_after_inventory_sync(
+def test_small_ps3_folder_prepares_then_uses_the_verified_member_count(
+    client, access_token, rom, monkeypatch
+):
+    with session.begin() as db:
+        platform = db.get(Platform, rom.platform_id)
+        current_rom = db.get(Rom, rom.id)
+        assert platform is not None
+        assert current_rom is not None
+        platform.slug = "ps3"
+        current_rom.fs_size_bytes = 2_830_000_000
+
+    prepared: list[int] = []
+
+    async def prepare_inventory(current_rom):
+        prepared.append(current_rom.id)
+        component = RomComponent(
+            rom_id=current_rom.id,
+            relative_path="folder-download",
+            kind=RomComponentKind.FOLDER,
+            manifest_members=[
+                RomComponentManifestMember(
+                    relative_path=f"PS3_GAME/USRDIR/file-{number}.bin",
+                    size_bytes=1,
+                    sha256=f"{number:064x}",
+                )
+                for number in range(1, 22)
+            ],
+        )
+        with session.begin() as db:
+            db.add(component)
+
+    monkeypatch.setattr(
+        download_manifests_endpoint,
+        "_prepare_shared_download_inventory",
+        prepare_inventory,
+    )
+
+    response = client.post(
+        f"/api/roms/{rom.id}/download-manifests",
+        headers=_headers(access_token),
+        json={"whole_folder": True, "prepare_only": True},
+    )
+
+    assert response.status_code == status.HTTP_204_NO_CONTENT
+    assert prepared == [rom.id]
+
+
+def test_ps3_member_selection_does_not_bypass_missing_inventory(
     client, access_token, rom, monkeypatch
 ):
     with session.begin() as db:
@@ -316,7 +365,7 @@ def test_ps3_whole_folder_accepts_member_selection_after_inventory_sync(
     )
 
     assert response.status_code == status.HTTP_409_CONFLICT
-    assert synchronized == [rom.id]
+    assert synchronized == []
 
 
 def test_create_policy_manifest_excludes_unselected_optional_member(
@@ -514,9 +563,10 @@ def test_standard_delivery_exposes_one_manifest_attachment_and_delegates_safely(
 
     delegated: list[str] = []
 
-    async def deliver(manifest, preflight, mapped_error, range_header):
+    async def deliver(manifest, preflight, mapped_error, range_header, **conditions):
         delegated.extend([manifest.id, type(preflight).__name__, mapped_error.__name__])
         assert range_header is None
+        assert conditions == {"if_range": None, "if_match": None}
         return Response(status_code=status.HTTP_204_NO_CONTENT)
 
     monkeypatch.setattr(

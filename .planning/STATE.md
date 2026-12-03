@@ -36,6 +36,14 @@ progress:
 
 ## Latest quick task
 
+- 261203-mzc completed after live UAT approval: direct endpoint coverage now
+  proves that a known small PS3 source becomes eligible only after authorized
+  preparation publishes 21 verified members. Direct composable tests cover the
+  preparable game-download state, archive-set success, and its safe error
+  state. The focused backend run passed 74 tests, focused Vitest passed 7, and
+  scoped Trunk passed. No product code, provider, production, browser,
+  release, merge, or push action occurred.
+
 - 261203-ml7 completed: confirmed PS3 Title-ID evidence now reaches the
   existing ScreenScraper serial route before hash or fuzzy lookup, while a
   missing exact result continues through the established fallback only once.
