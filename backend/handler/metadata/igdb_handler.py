@@ -1,5 +1,9 @@
 """IGDB provider facade, keeping the established handler import surface stable."""
 
+import re
+from collections.abc import Awaitable, Callable
+from typing import Final, Mapping
+
 import pydash
 
 from adapters.services.igdb import (
@@ -68,11 +72,61 @@ from .igdb_search import (
 from .igdb_search import platform_igdb_ids_with_twin as _platform_igdb_ids_with_twin
 from .sony_serials import prepare_ps3_serial_title_term
 
-PS1_IGDB_ID = IGDB_PLATFORM_LIST[UPS.PSX]["id"]
-PS2_IGDB_ID = IGDB_PLATFORM_LIST[UPS.PS2]["id"]
-PSP_IGDB_ID = IGDB_PLATFORM_LIST[UPS.PSP]["id"]
-SWITCH_IGDB_ID = IGDB_PLATFORM_LIST[UPS.SWITCH]["id"]
-ARCADE_IGDB_IDS = [
+__all__ = (
+    "ARCADE_IGDB_IDS",
+    "EXACT_MATCH_SCORE",
+    "FAMICOM_IGDB_ID",
+    "GAMES_FIELDS",
+    "IGDBHandler",
+    "IGDBPlatform",
+    "IGDBRom",
+    "IGDB_AGE_RATING_ORGS",
+    "IGDB_AGE_RATINGS",
+    "IGDB_PLATFORM_CATEGORIES",
+    "IGDB_PLATFORM_LIST",
+    "IGDB_PLATFORM_VERSIONS",
+    "IGDB_TAG_REGEX",
+    "IGDBAgeRating",
+    "IGDBMetadata",
+    "IGDBMetadataCompanyRole",
+    "IGDBMetadataFacet",
+    "IGDBMetadataMultiplayerMode",
+    "IGDBMetadataPlatform",
+    "IGDBProviderMedia",
+    "IGDBProviderMediaItem",
+    "IGDBRelatedGame",
+    "NES_IGDB_ID",
+    "PS1_IGDB_ID",
+    "PS2_IGDB_ID",
+    "PSP_IGDB_ID",
+    "REGION_TO_IGDB_LOCALE",
+    "SEARCH_FIELDS",
+    "SNES_IGDB_ID",
+    "SUPER_FAMICOM_IGDB_ID",
+    "SWITCH_IGDB_ID",
+    "TwitchAuth",
+    "WINDOWS_IGDB_ID",
+    "_build_platforms_where",
+    "_platform_igdb_ids_with_twin",
+    "build_igdb_rom",
+    "build_related_game",
+    "derive_player_count",
+    "extract_localized_data",
+    "extract_metadata_from_igdb_rom",
+    "extract_steam_id",
+    "get_igdb_preferred_locale",
+    "is_steam_external_game",
+)
+
+SwitchTitleFormatter = Callable[
+    [re.Match[str], str], Awaitable[tuple[str, Mapping[str, object] | None]]
+]
+
+PS1_IGDB_ID: Final = IGDB_PLATFORM_LIST[UPS.PSX]["id"]
+PS2_IGDB_ID: Final = IGDB_PLATFORM_LIST[UPS.PS2]["id"]
+PSP_IGDB_ID: Final = IGDB_PLATFORM_LIST[UPS.PSP]["id"]
+SWITCH_IGDB_ID: Final = IGDB_PLATFORM_LIST[UPS.SWITCH]["id"]
+ARCADE_IGDB_IDS: Final = [
     IGDB_PLATFORM_LIST[platform]["id"]
     for platform in (UPS.ARCADE, UPS.NEOGEOAES, UPS.NEOGEOMVS)
 ]
@@ -254,19 +308,28 @@ class IGDBHandler(MetadataHandler):
             if platform_igdb_id == platform and match:
                 search_term = await formatter(match, search_term)
                 fallback = IGDBRom(igdb_id=None, name=search_term)
-        for regex, formatter in (
+        switch_formatters: tuple[tuple[re.Pattern[str], SwitchTitleFormatter], ...] = (
             (SWITCH_TITLEDB_REGEX, self._switch_titledb_format),
             (SWITCH_PRODUCT_ID_REGEX, self._switch_productid_format),
-        ):
+        )
+        for regex, switch_formatter in switch_formatters:
             if platform_igdb_id == SWITCH_IGDB_ID and (match := regex.search(fs_name)):
-                search_term, entry = await formatter(match, search_term)
+                search_term, entry = await switch_formatter(match, search_term)
                 if entry:
+                    name = entry.get("name")
+                    description = entry.get("description")
+                    icon_url = entry.get("iconUrl")
+                    screenshots = entry.get("screenshots")
                     fallback = IGDBRom(
                         igdb_id=None,
-                        name=entry["name"],
-                        summary=entry.get("description", ""),
-                        url_cover=entry.get("iconUrl", ""),
-                        url_screenshots=entry.get("screenshots", None) or [],
+                        name=name if isinstance(name, str) else search_term,
+                        summary=description if isinstance(description, str) else "",
+                        url_cover=icon_url if isinstance(icon_url, str) else "",
+                        url_screenshots=(
+                            [url for url in screenshots if isinstance(url, str)]
+                            if isinstance(screenshots, list)
+                            else []
+                        ),
                     )
         if platform_igdb_id in ARCADE_IGDB_IDS:
             search_term = await self._mame_format(search_term)

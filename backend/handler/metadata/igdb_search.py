@@ -136,11 +136,12 @@ def index_games_by_searchable_name(games: list[Game]) -> dict[str, Game]:
         if name and (name not in index or game["id"] < index[name]["id"]):
             index[name] = game
     for game in games:
-        for field in ("alternative_names", "game_localizations"):
-            values = game.get(field, [])
-            assert mark_list_expanded(values)
-            for value in values:
-                name = value.get("name", "")
-                if name and name not in index:
-                    index[name] = game
+        alternative_names = game.get("alternative_names", [])
+        assert mark_list_expanded(alternative_names)
+        game_localizations = game.get("game_localizations", [])
+        assert mark_list_expanded(game_localizations)
+        for value in alternative_names + game_localizations:
+            name = value.get("name", "")
+            if name and name not in index:
+                index[name] = game
     return index

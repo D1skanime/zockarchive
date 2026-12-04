@@ -12,7 +12,6 @@ from handler.filesystem.base_handler import region_name_to_provider_shortcode
 from logger.logger import log
 from models.rom import Rom
 
-from .base_handler import MetadataHandler
 from .base_handler import UniversalPlatformSlug as UPS
 from .igdb_contracts import (
     IGDB_AGE_RATINGS,
@@ -40,6 +39,11 @@ REGION_TO_IGDB_LOCALE: dict[str, str | None] = {
 
 class NormalizingHandler(Protocol):
     def normalize_cover_url(self, url: str) -> str: ...
+
+
+def _expanded_list[T](values: list[T | int]) -> list[T]:
+    assert mark_list_expanded(values)
+    return values
 
 
 def _is_steam_external_game(external_game: object) -> bool:
@@ -197,37 +201,52 @@ def _player_count(
 def _metadata(
     handler: NormalizingHandler, rom: Game, platform_id: int | None
 ) -> IGDBMetadata:
-    fields = (
-        "age_ratings",
-        "alternative_names",
-        "collections",
-        "dlcs",
-        "expanded_games",
-        "expansions",
-        "franchises",
-        "game_modes",
-        "genres",
-        "involved_companies",
-        "platforms",
-        "multiplayer_modes",
-        "ports",
-        "remakes",
-        "remasters",
-        "release_dates",
-        "similar_games",
-        "themes",
-        "videos",
+    (
+        age_ratings,
+        alternative_names,
+        collections,
+        dlcs,
+        expanded_games,
+        expansions,
+        franchises,
+        game_modes,
+        genres,
+        companies,
+        platforms,
+        multiplayer_modes,
+        ports,
+        remakes,
+        remasters,
+        release_dates,
+        similar_games,
+        themes,
+        videos,
+    ) = (
+        _expanded_list(rom.get("age_ratings", [])),
+        _expanded_list(rom.get("alternative_names", [])),
+        _expanded_list(rom.get("collections", [])),
+        _expanded_list(rom.get("dlcs", [])),
+        _expanded_list(rom.get("expanded_games", [])),
+        _expanded_list(rom.get("expansions", [])),
+        _expanded_list(rom.get("franchises", [])),
+        _expanded_list(rom.get("game_modes", [])),
+        _expanded_list(rom.get("genres", [])),
+        _expanded_list(rom.get("involved_companies", [])),
+        _expanded_list(rom.get("platforms", [])),
+        _expanded_list(rom.get("multiplayer_modes", [])),
+        _expanded_list(rom.get("ports", [])),
+        _expanded_list(rom.get("remakes", [])),
+        _expanded_list(rom.get("remasters", [])),
+        _expanded_list(rom.get("release_dates", [])),
+        _expanded_list(rom.get("similar_games", [])),
+        _expanded_list(rom.get("themes", [])),
+        _expanded_list(rom.get("videos", [])),
     )
-    values = {field: rom.get(field, []) for field in fields}
-    for value in values.values():
-        assert mark_list_expanded(value)
     franchise = rom.get("franchise")
     assert mark_expanded(franchise)
-    genres, themes = values["genres"], values["themes"]
     genre_options, theme_options = _facet_options(genres), _facet_options(themes)
-    companies = values["involved_companies"]
     modes: list[IGDBMetadataMultiplayerMode] = []
-    for mode in values["multiplayer_modes"]:
+    for mode in multiplayer_modes:
         platform = mode.get("platform")
         modes.append(
             IGDBMetadataMultiplayerMode(
@@ -250,23 +269,9 @@ def _metadata(
                 ),
             )
         )
-    related = {
-        name: [_related_game(handler, entry, game_type) for entry in values[name]]
-        for name, game_type in (
-            ("expansions", "expansion"),
-            ("dlcs", "dlc"),
-            ("remasters", "remaster"),
-            ("remakes", "remake"),
-            ("expanded_games", "expanded"),
-            ("ports", "port"),
-            ("similar_games", "similar"),
-        )
-    }
     developers = _named_values(companies, "developer", True)
-    return IGDBMetadata(
-        youtube_video_id=(
-            values["videos"][0].get("video_id") if values["videos"] else None
-        ),
+    metadata = IGDBMetadata(
+        youtube_video_id=videos[0].get("video_id") if videos else None,
         total_rating=str(round(rom.get("total_rating", 0.0), 2)),
         aggregated_rating=str(round(rom.get("aggregated_rating", 0.0), 2)),
         first_release_date=rom.get("first_release_date"),
@@ -275,25 +280,15 @@ def _metadata(
         genre_options=genre_options,
         franchises=pydash.compact(
             [franchise.get("name") if franchise else None]
-            + [
-                entry.get("name", "")
-                for entry in values["franchises"]
-                if entry.get("name")
-            ]
+            + [entry.get("name", "") for entry in franchises if entry.get("name")]
         ),
         alternative_names=[
-            entry.get("name", "")
-            for entry in values["alternative_names"]
-            if entry.get("name")
+            entry.get("name", "") for entry in alternative_names if entry.get("name")
         ],
         collections=[
-            entry.get("name", "")
-            for entry in values["collections"]
-            if entry.get("name")
+            entry.get("name", "") for entry in collections if entry.get("name")
         ],
-        companies=[
-            entry["company"]["name"] for entry in companies if entry.get("company")
-        ],
+        companies=_named_values(companies, company=True),
         main_developer=developers[0] if developers else None,
         publishers=_named_values(companies, "publisher", True),
         themes=_named_values(themes),
@@ -303,7 +298,7 @@ def _metadata(
         pc_release_date=next(
             (
                 entry["date"]
-                for entry in values["release_dates"]
+                for entry in release_dates
                 if isinstance(entry.get("date"), int)
                 and not isinstance(entry.get("date"), bool)
                 and isinstance(entry.get("platform"), dict)
@@ -311,22 +306,31 @@ def _metadata(
             ),
             None,
         ),
-        game_modes=[
-            entry.get("name", "") for entry in values["game_modes"] if entry.get("name")
-        ],
+        game_modes=[entry.get("name", "") for entry in game_modes if entry.get("name")],
         age_ratings=[
             IGDB_AGE_RATINGS[entry["rating_category"]]
-            for entry in values["age_ratings"]
+            for entry in age_ratings
             if entry.get("rating_category") in IGDB_AGE_RATINGS
         ],
         platforms=[
             IGDBMetadataPlatform(igdb_id=entry["id"], name=entry.get("name", ""))
-            for entry in values["platforms"]
+            for entry in platforms
         ],
         multiplayer_modes=modes,
         player_count=_player_count(modes, platform_id),
-        **related,
+        expansions=[_related_game(handler, entry, "expansion") for entry in expansions],
+        dlcs=[_related_game(handler, entry, "dlc") for entry in dlcs],
+        remasters=[_related_game(handler, entry, "remaster") for entry in remasters],
+        remakes=[_related_game(handler, entry, "remake") for entry in remakes],
+        expanded_games=[
+            _related_game(handler, entry, "expanded") for entry in expanded_games
+        ],
+        ports=[_related_game(handler, entry, "port") for entry in ports],
+        similar_games=[
+            _related_game(handler, entry, "similar") for entry in similar_games
+        ],
     )
+    return metadata
 
 
 def _preferred_locale(rom: Rom | None) -> str | None:
