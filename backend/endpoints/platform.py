@@ -6,7 +6,7 @@ from fastapi import Path as PathVar
 from fastapi import Query, Request, status
 
 from decorators.auth import protected_route
-from endpoints.responses.platform import PlatformSchema
+from endpoints.responses.platform import PlatformSchema, ScannablePlatformSchema
 from endpoints.storage_policy import authorize_api_storage_operation
 from exceptions.endpoint_exceptions import PlatformNotFoundInDatabaseException
 from exceptions.fs_exceptions import PlatformAlreadyExistsException
@@ -80,6 +80,21 @@ def get_platforms(
         PlatformSchema.model_validate(p)
         for p in db_platform_handler.get_platforms(
             updated_after=updated_after,
+            hidden_platform_ids=perms.hidden_platform_ids,
+        )
+    ]
+
+
+@protected_route(router.get, "/scannable", [Scope.PLATFORMS_READ])
+async def get_scannable_platforms(
+    request: Request,
+) -> list[ScannablePlatformSchema]:
+    perms = get_permissions(request)
+    filesystem_platforms = await fs_platform_handler.get_platforms()
+    return [
+        ScannablePlatformSchema.model_validate(platform)
+        for platform in db_platform_handler.get_scannable_platforms(
+            filesystem_platforms=filesystem_platforms,
             hidden_platform_ids=perms.hidden_platform_ids,
         )
     ]

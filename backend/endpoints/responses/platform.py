@@ -54,3 +54,7 @@ class PlatformSchema(BaseModel):
     @field_validator("firmware")
     def sort_files(cls, v: list[FirmwareSchema]) -> list[FirmwareSchema]:
         return sorted(v, key=lambda x: x.file_name)
+
+
+class ScannablePlatformSchema(PlatformSchema):
+    pass
