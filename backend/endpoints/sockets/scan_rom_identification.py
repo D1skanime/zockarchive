@@ -10,6 +10,10 @@ from endpoints.sockets.scan_rom_identification_media import publish_identified_r
 from endpoints.sockets.scan_runtime import STOP_SCAN_FLAG, ScanStats
 from handler.database import db_rom_handler
 from handler.database.catalog_lifecycle_handler import CatalogLifecycleHandler
+from handler.database.rom_source_identity_handler import (
+    SourceDirectoryIdentity,
+    persist_completed_identity,
+)
 from handler.database.scan_write_fence import require_scan_write_context
 from handler.filesystem import fs_resource_handler, get_fs_rom_handler
 from handler.filesystem.roms_handler import FSRom
@@ -25,6 +29,8 @@ from handler.scan_identification_completion import (
     bind_identification_completion,
     protect_identification_completion,
 )
+from handler.scan_operation_checkpoint import current_checkpoint_command
+from handler.storage.read_context import MappingReadContext
 from logger.formatter import BLUE
 from logger.formatter import highlight as hl
 from logger.logger import log
@@ -32,6 +38,34 @@ from models.platform import Platform
 from models.rom import Rom
 
 catalog_lifecycle_handler = CatalogLifecycleHandler()
+
+
+def _completed_source_directory_identity(
+    fs_rom: FSRom,
+) -> SourceDirectoryIdentity | None:
+    """Accept only the current mapped directory fact for post-scan persistence."""
+    if (
+        not fs_rom["nested"]
+        or fs_rom.get("mapping_nested_proof_state") == "not_applicable"
+    ):
+        return None
+    fact = fs_rom.get("source_directory_identity")
+    command = current_checkpoint_command()
+    if not isinstance(fact, dict) or command is None:
+        return None
+    mapping = MappingReadContext(
+        command.mapping_id, command.expected_revision
+    ).validate()
+    if fact.get("storage_root_id") != mapping.storage_root_id:
+        return None
+    try:
+        return SourceDirectoryIdentity(
+            storage_root_id=fact["storage_root_id"],
+            device=fact["device"],
+            inode=fact["inode"],
+        )
+    except (KeyError, ValueError):
+        return None
 
 
 @protect_identification_completion
@@ -94,61 +128,63 @@ async def _identify_rom(
     newly_added: bool = rom is None
     reassociated: bool = False
     files_built: bool = False
+    mapping_nested_unproven = fs_rom.get("mapping_nested_proof_state") == "unproven"
 
     if rom is None:
         # No entry matches this filename. Before treating it as new, hash
         # the files and check whether they belong to an existing entry that went
         # missing (a renamed or moved ROM), so its collections, notes, and
         # uploaded assets carry over instead of being orphaned on a duplicate.
-        parsed_rom_files = (
-            quick.files
-            if quick is not None
-            else await get_fs_rom_handler().get_rom_files(
-                Rom(**rom_attrs, platform=platform),
-                calculate_hashes=calculate_hashes,
-                grouped_source_files=fs_rom.get("grouped_source_files"),
+        if not mapping_nested_unproven:
+            parsed_rom_files = (
+                quick.files
+                if quick is not None
+                else await get_fs_rom_handler().get_rom_files(
+                    Rom(**rom_attrs, platform=platform),
+                    calculate_hashes=calculate_hashes,
+                    grouped_source_files=fs_rom.get("grouped_source_files"),
+                )
             )
-        )
-        fs_rom.update(
-            {
-                "files": parsed_rom_files.rom_files,
-                "crc_hash": parsed_rom_files.crc_hash,
-                "md5_hash": parsed_rom_files.md5_hash,
-                "sha1_hash": parsed_rom_files.sha1_hash,
-                "ra_hash": parsed_rom_files.ra_hash,
-            }
-        )
-        files_built = True
-
-        missing_match = db_rom_handler.get_matching_missing_rom(
-            platform_id=platform.id,
-            logical_path=f"{roms_path}/{fs_rom['fs_name']}",
-            crc_hash=parsed_rom_files.crc_hash,
-            md5_hash=parsed_rom_files.md5_hash,
-            sha1_hash=parsed_rom_files.sha1_hash,
-        )
-        if missing_match is not None:
-            # Move the existing entry onto the new file, clearing its missing state.
-            rom = db_rom_handler.update_rom(
-                missing_match.id,
+            fs_rom.update(
                 {
-                    "fs_name": fs_rom["fs_name"],
-                    "fs_path": roms_path,
-                    "regions": parsed_tags.regions,
-                    "revision": parsed_tags.revision,
-                    "version": parsed_tags.version,
-                    "languages": parsed_tags.languages,
-                    "tags": parsed_tags.other_tags,
-                    "missing_from_fs": False,
-                },
+                    "files": parsed_rom_files.rom_files,
+                    "crc_hash": parsed_rom_files.crc_hash,
+                    "md5_hash": parsed_rom_files.md5_hash,
+                    "sha1_hash": parsed_rom_files.sha1_hash,
+                    "ra_hash": parsed_rom_files.ra_hash,
+                }
             )
-            reassociated = True
-            newly_added = False
-            log.info(
-                f"Reassociated {hl(fs_rom['fs_name'])} with existing entry "
-                f"{hl(rom.name or rom.fs_name, color=BLUE)} by file hash"
+            files_built = True
+
+            missing_match = db_rom_handler.get_matching_missing_rom(
+                platform_id=platform.id,
+                logical_path=f"{roms_path}/{fs_rom['fs_name']}",
+                crc_hash=parsed_rom_files.crc_hash,
+                md5_hash=parsed_rom_files.md5_hash,
+                sha1_hash=parsed_rom_files.sha1_hash,
             )
-        else:
+            if missing_match is not None:
+                # Move the existing entry onto the new file, clearing its missing state.
+                rom = db_rom_handler.update_rom(
+                    missing_match.id,
+                    {
+                        "fs_name": fs_rom["fs_name"],
+                        "fs_path": roms_path,
+                        "regions": parsed_tags.regions,
+                        "revision": parsed_tags.revision,
+                        "version": parsed_tags.version,
+                        "languages": parsed_tags.languages,
+                        "tags": parsed_tags.other_tags,
+                        "missing_from_fs": False,
+                    },
+                )
+                reassociated = True
+                newly_added = False
+                log.info(
+                    f"Reassociated {hl(fs_rom['fs_name'])} with existing entry "
+                    f"{hl(rom.name or rom.fs_name, color=BLUE)} by file hash"
+                )
+        if rom is None:
             try:
                 rom = db_rom_handler.add_rom(Rom(**rom_attrs))
             except IntegrityError:
@@ -224,14 +260,15 @@ async def _identify_rom(
     _added_rom = merge_scan_rom(scanned_rom)
     bind_identification_completion(_added_rom)
 
-    catalog_lifecycle_handler.reconnect_retained_identity(
-        rom_id=_added_rom.id,
-        platform_id=platform.id,
-        logical_path=f"{roms_path}/{fs_rom['fs_name']}",
-        crc_hash=fs_rom["crc_hash"],
-        md5_hash=fs_rom["md5_hash"],
-        sha1_hash=fs_rom["sha1_hash"],
-    )
+    if not mapping_nested_unproven:
+        catalog_lifecycle_handler.reconnect_retained_identity(
+            rom_id=_added_rom.id,
+            platform_id=platform.id,
+            logical_path=f"{roms_path}/{fs_rom['fs_name']}",
+            crc_hash=fs_rom["crc_hash"],
+            md5_hash=fs_rom["md5_hash"],
+            sha1_hash=fs_rom["sha1_hash"],
+        )
 
     if _added_rom.is_identified:
         await _emit_scanning_rom(socket_manager, _added_rom)
@@ -279,3 +316,10 @@ async def _identify_rom(
         newly_added=newly_added,
         socket_manager=socket_manager,
     )
+    identity = _completed_source_directory_identity(fs_rom)
+    if identity is not None:
+        outcome = persist_completed_identity(_added_rom.id, identity)
+        if outcome.state == "ambiguous_or_absent":
+            log.warning(
+                "Directory identity was not persisted for ROM %s", _added_rom.id
+            )
