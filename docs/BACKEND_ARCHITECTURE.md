@@ -531,6 +531,14 @@ non-suppressed candidate, but never selects an active logo or changes a selected
 cover, placement, upload, or optimistic expected-version choice. Legacy URL-only
 IGDB metadata remains readable until the next provider-qualified refresh.
 
+`PUT /api/roms/{id}/media/logo` makes the optional active-logo choice under the
+ROM version lock. It accepts only an active, same-ROM `logo` candidate and may
+clear the pointer; deleting the selected candidate clears it in the same catalog
+mutation. Detail serialization exposes the selected candidate only through its
+authorized owned-media content route, not its owned storage path. Logo candidates
+are therefore not gallery placements and cannot become artwork, screenshots, or
+backgrounds.
+
 #### Current provider-media refresh
 
 An explicit same-ID choice in the metadata match dialog uses `POST /api/roms/{id}/media/refresh`;
