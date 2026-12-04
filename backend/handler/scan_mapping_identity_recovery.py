@@ -6,6 +6,10 @@ from sqlalchemy import select
 
 from decorators.database import begin_session
 from handler.database import db_rom_handler
+from handler.database.rom_source_identity_handler import (
+    SourceDirectoryIdentity,
+    resolve_rebindable_missing,
+)
 from handler.scan_operation_checkpoint import current_checkpoint_command
 from handler.storage.read_context import MappingReadContext
 from models.rom import Rom
@@ -67,12 +71,63 @@ def mark_mapping_identity_rebound(entry):
     entry["mapping_identity_rebound"] = True
 
 
+def _source_identity(entry, mapping) -> SourceDirectoryIdentity | None:
+    fact = entry.get("source_directory_identity")
+    if (
+        not isinstance(fact, dict)
+        or fact.get("storage_root_id") != mapping.storage_root_id
+    ):
+        return None
+    try:
+        return SourceDirectoryIdentity(
+            storage_root_id=fact["storage_root_id"],
+            device=fact["device"],
+            inode=fact["inode"],
+        )
+    except (KeyError, ValueError):
+        return None
+
+
+def rebind_missing_source_identity(entry) -> Rom | None:
+    """Rebind only one missing ROM proved by its mapped directory descriptor."""
+    command = current_checkpoint_command()
+    if command is None:
+        return None
+    mapping = MappingReadContext(
+        command.mapping_id, command.expected_revision
+    ).validate()
+    identity = _source_identity(entry, mapping)
+    outcome = resolve_rebindable_missing(identity)
+    if outcome.state != "rebindable_missing" or outcome.rom is None:
+        return None
+    target_path = entry.get("logical_fs_path", mapping.relative_path)
+    return db_rom_handler.update_rom(
+        outcome.rom.id,
+        {
+            "fs_name": entry["fs_name"],
+            "fs_path": target_path,
+            "missing_from_fs": False,
+        },
+    )
+
+
 def recover_mapping_identity(mapping_inventory, rom, legacy_rom, entry, fallback):
     """Resolve a missing mapped identity or retain the selected-child fallback."""
     if not mapping_inventory or rom is not None:
         return rom, False
+    if entry["nested"]:
+        recovered = rebind_missing_source_identity(entry)
+        if recovered is not None:
+            entry["mapping_nested_proof_state"] = "descriptor_rebound"
+            mark_mapping_identity_rebound(entry)
+            return recovered, True
     recovered = rebind_missing_mapping_identity(legacy_rom, entry)
     if recovered is not None:
+        if entry["nested"]:
+            entry["mapping_nested_proof_state"] = "direct_suffix_rebound"
         mark_mapping_identity_rebound(entry)
         return recovered, True
-    return fallback(legacy_rom, entry), False
+    recovered = fallback(legacy_rom, entry)
+    if recovered is not None and entry["nested"]:
+        entry["mapping_nested_proof_state"] = "direct_suffix_rebound"
+    return recovered, False

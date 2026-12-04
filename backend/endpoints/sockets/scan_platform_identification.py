@@ -288,6 +288,11 @@ async def _identify_platform(
         roms_to_scan: list[tuple[FSRom, Rom | None]] = []
 
         for fs_rom in fs_roms_batch:
+            fs_rom["mapping_nested_proof_state"] = (
+                "unproven"
+                if mapping_inventory and fs_rom["nested"]
+                else "not_applicable"
+            )
             rom = (
                 mapped_roms.get(
                     filesystem_identity(get_fs_rom_handler(), platform, fs_rom)
