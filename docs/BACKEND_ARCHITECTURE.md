@@ -69,7 +69,7 @@ Phase 52 migration history is linear: `0149_folder_download_component_kind` prec
 ### Library Scan and PC Enrichment
 
 1. backend/tasks/scheduled/scan_library.py or scan endpoints create bounded mapped commands.
-2. `backend/handler/scan_handler.py` is the stable import facade for the scan pipeline. `scan_metadata_pipeline.py` only coordinates one scan lifecycle; `scan_metadata_discovery.py` owns platform, firmware, and PC discovery, provider lookups are grouped in `scan_metadata_primary_providers.py` and `scan_metadata_secondary_providers.py`, and application/persistence live in `scan_metadata_application.py` and `scan_metadata_finalize.py`. The pipeline reads the external root, hashes files, persists Rom/RomFile, and reconciles PC layouts defined in backend/handler/filesystem/roms_handler.py. Every mapped scan uses its logical mapped path plus filename as the catalog identity, so a direct-folder rename cannot reuse an identically named ROM from a stale path.
+2. `backend/handler/scan_handler.py` is the stable import facade for the scan pipeline. `scan_metadata_pipeline.py` only coordinates one scan lifecycle; `scan_metadata_discovery.py` owns platform, firmware, and PC discovery, provider lookups are grouped in `scan_metadata_primary_providers.py` and `scan_metadata_secondary_providers.py`, and application/persistence live in `scan_metadata_application.py` and `scan_metadata_finalize.py`. The pipeline reads the external root, hashes files, persists Rom/RomFile, and reconciles PC layouts defined in backend/handler/filesystem/roms_handler.py. Every mapped scan uses its logical mapped path plus filename as the catalog identity. The existing direct-mapping exact-relative-suffix recovery remains separate from nested-directory proof recovery.
 3. RomComponent represents base, update, DLC, hotfix, language pack, extra,
    unresolved, or neutral folder entries. RomComponentManifestMember retains
    relative path, size, SHA-256 and missing-from-filesystem state.
@@ -81,6 +81,34 @@ Phase 52 migration history is linear: `0149_folder_download_component_kind` prec
    catalog ROM's individual `RomFile` rows. A later Disc 2 causes that existing
    Disc-1 entry to reconcile its inventory, while the earlier Disc-2 catalog
    row remains an honestly missing historical record rather than being merged.
+
+For a PS3 folder, `FSRomsHandler.read_ps3_param_sfo()` reads the optional
+`PS3_GAME/PARAM.SFO` only through the authorized read capability's descriptor
+stream with `binary_file().read(64 * 1024 + 1)`. A missing target contributes no
+SFO evidence and normal filename, title-ID, and metadata fallback continues.
+Permission, mapping revision, root, policy, and safety failures keep their typed
+failure meaning and do not become optional absence.
+
+Mapped nested-directory recovery uses an internal source identity, never a public
+path or provider identifier. `FSRomsHandler.get_roms()` captures every ordinary
+mapped nested directory through the shared authorized descriptor `STAT` seam, and
+collection children use that same seam. Only a fully successful scan persists the
+trusted `{storage_root_id, device, inode}` fact against its final `Rom` row. A
+mapped nested entry begins with `mapping_nested_proof_state = "unproven"` and
+becomes `descriptor_rebound` only after a unique persisted same-root descriptor
+rebind. While unproven, it cannot use CRC, MD5, SHA1 missing-ROM lookup or
+retained-identity hash reconnect fallbacks. A successful direct-mapping suffix
+recovery is separately marked `direct_suffix_rebound`; non-mapped or flat scans
+remain `not_applicable` and retain their existing behavior.
+
+Source-identity lookup is confined to the trusted storage root and can rebind only
+one missing owner. Unavailable, conflicting, non-unique, or historical identity is
+a non-destructive no-op. An identical copy has its own source identity and remains
+an active physical variant. Consequently, absent, conflicting, or non-unique
+historical identity, including 7068 and 7069, remains non-destructive: 7069 is the
+active physical variant and 7068 is missing history. A bounded content proof is
+not sufficient for Dev recovery unless it merely supplements previously stored
+unique source identity, because equal content can describe independent copies.
 
 After a ROM has been merged into the catalog, its completion fence remains active
 through optional media publication and PC enrichment. A selected collection child
@@ -187,12 +215,14 @@ including nested candidates.
 
 The scan lifecycle never treats a display title, normalized title, or provider
 serial as catalog identity. Before identification it snapshots the complete
-filesystem inventory and marks absent catalog identities missing. It then
-retains an exact mapping-aware logical-path match, or reassociates only one
-missing candidate with a complete unique hash tuple. This preserves a renamed
-source's existing catalog value and prevents it from becoming an additional
-catalog row. Ambiguous paths or hash candidates remain separate records for
-operator review rather than being merged automatically.
+filesystem inventory and marks absent catalog identities missing. It retains an
+exact mapping-aware logical-path match, then permits only the proof-specific
+recovery described above for mapped nested directories. Legacy hash reassociation
+continues only where the nested mapping proof-state gate permits it. Ambiguous
+paths, hashes, and source identities remain separate records for operator review
+rather than being merged automatically. The public catalog projection uses
+`missing_from_fs`: present rows are active physical variants and missing rows are
+historical entries.
 
 `RomVersionTransition` records an append-only scan-originated ROM transition in
 the same persistence boundary as a scan replacement. The ROM endpoint exposes
