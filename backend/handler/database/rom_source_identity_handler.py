@@ -1,0 +1,167 @@
+"""Locked persistence and lookup for descriptor-backed directory identities."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Literal
+
+from sqlalchemy import select
+from sqlalchemy.exc import MultipleResultsFound
+
+from decorators.database import begin_session
+from models.rom import Rom, RomSourceDirectoryIdentity
+
+SourceIdentityState = Literal[
+    "rebindable_missing",
+    "active_variant",
+    "historical_unproven",
+    "ambiguous_or_absent",
+]
+
+
+@dataclass(frozen=True, slots=True)
+class SourceDirectoryIdentity:
+    """Trusted descriptor fact passed from the authorized mapped STAT seam."""
+
+    storage_root_id: int
+    device: int
+    inode: int
+
+    def __post_init__(self) -> None:
+        if type(self.storage_root_id) is not int or self.storage_root_id < 1:
+            raise ValueError("invalid_source_directory_identity")
+        if any(
+            type(value) is not int or value < 0 for value in (self.device, self.inode)
+        ):
+            raise ValueError("invalid_source_directory_identity")
+
+
+@dataclass(frozen=True, slots=True)
+class SourceIdentityOutcome:
+    """A conservative recovery decision, with a ROM only for proven rebinds."""
+
+    state: SourceIdentityState
+    rom: Rom | None = None
+
+
+def _identity_query(identity: SourceDirectoryIdentity):
+    return (
+        select(RomSourceDirectoryIdentity)
+        .where(
+            RomSourceDirectoryIdentity.storage_root_id == identity.storage_root_id,
+            RomSourceDirectoryIdentity.device == identity.device,
+            RomSourceDirectoryIdentity.inode == identity.inode,
+        )
+        .with_for_update()
+    )
+
+
+def _outcome(record: RomSourceDirectoryIdentity | None) -> SourceIdentityOutcome:
+    if record is None:
+        return SourceIdentityOutcome("historical_unproven")
+    rom = record.rom
+    if rom.missing_from_fs:
+        return SourceIdentityOutcome("rebindable_missing", rom)
+    return SourceIdentityOutcome("active_variant")
+
+
+@begin_session
+def resolve_rebindable_missing(
+    identity: SourceDirectoryIdentity | None, *, session=None
+) -> SourceIdentityOutcome:
+    """Find one locked missing owner, never infer one when proof is unavailable."""
+    if identity is None:
+        return SourceIdentityOutcome("ambiguous_or_absent")
+    try:
+        record = session.scalar(_identity_query(identity))
+    except MultipleResultsFound:
+        return SourceIdentityOutcome("ambiguous_or_absent")
+    return _outcome(record)
+
+
+@begin_session
+def rebind_missing_source_identity(
+    identity: SourceDirectoryIdentity | None,
+    *,
+    fs_name: str,
+    fs_path: str,
+    session=None,
+) -> Rom | None:
+    """Move one still-missing descriptor owner in the identity lock transaction."""
+    if identity is None:
+        return None
+    try:
+        record = session.scalar(_identity_query(identity))
+    except MultipleResultsFound:
+        return None
+    if record is None:
+        return None
+    owner = session.scalar(
+        select(Rom)
+        .where(Rom.id == record.rom_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if (
+        owner is None
+        or not owner.missing_from_fs
+        or (record.storage_root_id, record.device, record.inode)
+        != (identity.storage_root_id, identity.device, identity.inode)
+    ):
+        return None
+
+    from handler.database import db_rom_handler
+
+    return db_rom_handler.update_rom(
+        owner.id,
+        {"fs_name": fs_name, "fs_path": fs_path, "missing_from_fs": False},
+        session=session,
+    )
+
+
+@begin_session
+def persist_completed_identity(
+    rom_id: int,
+    identity: SourceDirectoryIdentity | None,
+    *,
+    session=None,
+) -> SourceIdentityOutcome:
+    """Persist proof for a completed current ROM without replacing any owner."""
+    if identity is None:
+        return SourceIdentityOutcome("ambiguous_or_absent")
+
+    current = session.scalar(select(Rom).where(Rom.id == rom_id).with_for_update())
+    if current is None or current.missing_from_fs:
+        return SourceIdentityOutcome("ambiguous_or_absent")
+
+    existing = session.scalar(
+        select(RomSourceDirectoryIdentity)
+        .where(RomSourceDirectoryIdentity.rom_id == rom_id)
+        .with_for_update()
+    )
+    if existing is not None:
+        if (
+            existing.storage_root_id,
+            existing.device,
+            existing.inode,
+        ) == (identity.storage_root_id, identity.device, identity.inode):
+            return SourceIdentityOutcome("active_variant")
+        return SourceIdentityOutcome("ambiguous_or_absent")
+
+    try:
+        owner = session.scalar(_identity_query(identity))
+    except MultipleResultsFound:
+        return SourceIdentityOutcome("ambiguous_or_absent")
+    if owner is not None:
+        return _outcome(owner)
+
+    session.add(
+        RomSourceDirectoryIdentity(
+            rom_id=rom_id,
+            storage_root_id=identity.storage_root_id,
+            device=identity.device,
+            inode=identity.inode,
+        )
+    )
+    session.flush()
+    return SourceIdentityOutcome("active_variant")

@@ -24,6 +24,7 @@ from exceptions.storage_read import (
     MissingMappedContentError,
     StaleMappedReadError,
     UnreachableMappedStorageError,
+    UnsafeMappedContentError,
 )
 from handler.filesystem.storage_policy import StorageOperation
 from handler.storage import read_context
@@ -86,8 +87,11 @@ def test_context_rejects_symlink_before_issuing_handle(
         raise UnsafeSymlinkError()
 
     monkeypatch.setattr(read_context, "resolve_directory", reject_symlink)
-    with pytest.raises(MissingMappedContentError):
+    with pytest.raises(UnsafeMappedContentError) as error:
         context.open(StorageOperation.SCAN)
+
+    assert error.value.code == "unsafe_storage_content"
+    assert error.value.safe_state == "unsafe"
 
 
 @pytest.mark.parametrize(
@@ -113,9 +117,9 @@ def test_context_rejects_symlink_before_issuing_handle(
         ),
         (
             UnsafeSymlinkError(),
-            MissingMappedContentError,
-            "missing_storage_content",
-            "missing",
+            UnsafeMappedContentError,
+            "unsafe_storage_content",
+            "unsafe",
         ),
         (
             StorageEscapeError(),

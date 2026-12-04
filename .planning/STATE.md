@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
-status: human_needed
-stopped_at: Phase 57 completed, awaiting live UAT
-last_updated: "2026-12-03T12:15:00Z"
-last_activity: 2026-12-03 - Completed Phase 57 static verification and prepared PS3, Dreamcast, files-view, and download UAT
+status: verifying
+stopped_at: Completed 58-04-PLAN.md; constrained UAT remains pending
+last_updated: "2026-12-04T00:55:25.579Z"
+last_activity: 2026-12-04
 progress:
-  total_phases: 57
-  completed_phases: 45
-  total_plans: 391
-  completed_plans: 359
-  percent: 80
+  total_phases: 58
+  completed_phases: 48
+  total_plans: 403
+  completed_plans: 372
+  percent: 83
 ---
 
 # Project State
@@ -28,6 +28,7 @@ progress:
   archive-disc grouping, and non-redundant Files-tab presentation. Human UAT
   remains required; post-UAT tests and Storybook coverage are intentionally
   deferred.
+
 - Phase 55 added: ZA repeated catalog removal, owned-media cleanup, and catalog-duplicate lifecycle repair (job 261201-9250).
 - Phase 53 added: ZA large-file decomposition without behavior changes (job 261129-008b).
 - Phase 52 added: ZA scan UX, serial-aware matching, clean catalog reimport, manual-match conflict recovery, standard Firefox folder downloads, and branded placeholders.
@@ -785,14 +786,14 @@ Uncharted data remains pending until the supplied older Dev instance is updated.
 See: .planning/PROJECT.md (updated 2026-08-31)
 
 **Core value:** RomM adapts to an existing game archive without requiring or permitting any change to the archive's files, directories, or organization.
-**Current focus:** Phase 48 — Technical description notice removal and cross-platform shared downloader
+**Current focus:** Phase 58 — ZA: PS3-Scanabbrüche und doppelte Katalogeinträge nach Umbenennen beheben
 
 ## Current Position
 
-Phase: 48 (Technical description notice removal and cross-platform shared downloader) — EXECUTING
-Plan: 6 of 6
+Phase: 58 (ZA: PS3-Scanabbrüche und doppelte Katalogeinträge nach Umbenennen beheben) — EXECUTING
+Plan: 4 of 4
 Status: Phase complete — ready for verification
-Last activity: 2026-12-02
+Last activity: 2026-12-04 - Completed quick task 261204-ec4: Corrected stale unsafe-symlink expectations and audited Gate07 skip accounting.
 
 Phase40 belongs to ki-run job 261103-4b37. It retains the existing media implementation commits, corrects the exact Storybook language ledger, records the PC-component manual endpoint as owned-resource mutation authority, and refreshes stale DLC navigation source expectations. Targeted technical checks passed: catalog, focused behavior tests, 1,760 frontend tests through the prescribed targeted command, typecheck, temporary-output production build, Storybook build and 369 Storybook interactions. The final isolated MariaDB selection passed 350 tests with 0 failures, 0 errors, and 1 expected permission skip after the runner began copying and read-only mounting the canonical committed PC fixture. The deterministic gate's reproducing MariaDB CI shard 5 then passed 728 tests with 0 failures, errors, or skips after Config persistence rollback restored the original singleton state on serialization/replacement failures. Wave 8 decomposed component-only response, ORM, and database-mutation boundaries: its isolated MariaDB selection passed 20 tests with zero failures/errors/skips, and the prescribed backend targeted check passed 373 tests with one expected skip. Independent review correction Wave 9 moved main-game artwork and soundtrack upload to the documented media composites, filters local tracks by supported audio extension, adds the DLC gallery empty-state contract and repairs visible translations across all 18 locales. Wave 10 replaces the duplicate background Storybook fixture with distinct bright/dark art, adds fallback-only and interactively verified art-to-fallback states, and supplies the localized carousel close label for main-game artwork and DLC media. Its 29 focused tests, typecheck, scoped Trunk, Storybook build, and the 127-test frontend quick selection passed. The normal `frontend/dist` remains an unrelated non-writable generated directory, so the production build used `/tmp/za-261103-4b37-vite-build`; no generated project output was changed. Human UAT still needs `/rom/24?tab=media`, `/rom/24/dlc/20?tab=media`, and the Storybook media/background groups.
 
@@ -1013,6 +1014,7 @@ _Updated after each plan completion_
 | Phase 56 P04 | 1min | 2 tasks | 7 files |
 | Phase 56 P06 | 1min | 1 tasks | 2 files |
 | Phase 56 P07 | 51min | 3 tasks | 9 files |
+| Phase 58 P04 | 7min | 1 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -1314,6 +1316,8 @@ Recent decisions affecting current work:
 - [Phase 56]: An unavailable or declined browser resume remains a documented limitation or failure, never a fabricated pass. — HTTP protocol evidence does not prove navigated browser download-manager behavior.
 - [Phase 56]: D-11 uses only the successful isolated receipt; browser acceptance remains independent. — The receipt records lifecycle, resource, cleanup, and no-prefix-read facts without browser claims.
 - [Phase 56]: Phase 56 uses a 4 MiB SHA-256 block index as a logical download version, not a storage snapshot. — The mapped storage exposes no reopenable immutable generation.
+- [Phase 58]: Descriptor-only same-root source proof blocks hash reassociation for unproven mapped nested scans. — Content and metadata can conflate independent copies.
+- [Phase 58]: Historical 7068/7069 remains non-destructive without stored unique source identity. — Only a preexisting exact root-scoped descriptor fact authorizes a rebind.
 
 ### Blockers/Concerns
 
@@ -1343,6 +1347,11 @@ Recent decisions affecting current work:
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------ | ------------------------------------------------------------------------------------------------------------------- |
+| 261204-2k4 | Add and run approved Phase 58 regression tests and correct extraction-seam regressions | 2026-12-04 | this commit | [Phase 58 regression evidence](./quick/261204-2k4-add-and-run-approved-phase-58-regression/) |
+| 261204-cws | Add post-UAT direct regression coverage for accepted Phase 58 PS3 scan and rename behavior | 2026-12-04 | this commit | [Phase 58 post-UAT tests](./quick/261204-cws-add-post-uat-direct-regression-coverage-/) |
+| 261204-ec4 | Repair MariaDB read-context regression expectation | 2026-12-04 | this commit | [Storage read-context regression](./quick/261204-ec4-repair-the-full-suite-mariadb-test-isola/) |
+| 261204-274 | Split the Phase 58 scan modules below the 450-line limit | 2026-12-04 | this commit | [Phase 58 line-limit repair](./quick/261204-274-split-the-phase-58-scan-modules-below-th/) |
+| 261204-23l | Make ki-run job 261203-57ce explicit in the Phase 58 GSD context | 2026-12-04 | this commit | [Phase 58 job binding](./quick/261204-23l-make-ki-run-job-261203-57ce-explicit-in/) |
 | 261203-rjl | Repair canonical test seams and manifest fixtures after Gate 12 | 2026-12-03 | this commit | [Gate-12 canonical test seams](./quick/261203-rjl-gate12-canonical-test-seams/) |
 | 261203-q6z | Repair ScreenScraper extraction test imports after the third full regression gate | 2026-12-03 | this commit | [ScreenScraper media test import](./quick/261203-q6z-ss-media-test-import/) |
 | 261203-p69 | Repair extraction test seams after the second full regression gate | 2026-12-03 | this commit | [Extraction test seams](./quick/261203-p69-extraction-test-seams/) |
@@ -1532,8 +1541,8 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-Last session: 2026-12-02T22:23:23.545Z
-Stopped at: Completed 56-07-PLAN.md
+Last session: 2026-12-04T00:55:25.554Z
+Stopped at: Completed 58-04-PLAN.md; constrained UAT remains pending
 Resume file: None
 
 ## Quick Task 261105-mnt
@@ -1566,6 +1575,7 @@ Resume file: None
 
 - Phase 25 added: Scan-/Medien-Integration härten
 - Phase 46 added: Diagnose and harden terminal owned-content verification for Beta 5 NAS UAT without changing NAS data.
+- Phase 58 added: ZA: PS3-Scanabbrüche und doppelte Katalogeinträge nach Umbenennen beheben.
 - Phase 47 added: Remove misplaced Game Download metadata actions and reuse the shared browser downloader for PS3 folder games.
 - Phase 49 added: Repair the Beta14 upgrade path when legacy eligible games have RomFiles but no persisted shared-download inventory.
 - Phase 47 implemented: neutral PS3 folder inventory and server-owned manifests reuse the existing browser queue; typecheck, scoped Trunk and production build pass, with human Dev UAT pending.

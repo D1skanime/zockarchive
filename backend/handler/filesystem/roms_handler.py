@@ -2,7 +2,7 @@ import binascii
 import hashlib
 import os
 import zipfile
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 from typing import TYPE_CHECKING, Any, NotRequired, TypedDict
 
 from config.config_manager import config_manager as cm
@@ -58,6 +58,10 @@ from .roms_handler_downloads import (
     RomsDownloadManifestMixin,
     _download_manifest_transfer_limiter,
 )
+from .roms_handler_scan_evidence import read_ps3_param_sfo as _read_ps3_param_sfo
+from .roms_handler_scan_evidence import (
+    source_directory_identity as _source_directory_identity,
+)
 from .storage_policy import (
     ExternalStorageDescriptor,
     StorageOperation,
@@ -93,6 +97,8 @@ PICO8_CARTRIDGE_EXTENSION = ".p8.png"
 class FSRom(TypedDict):
     scan_relative_path: NotRequired[str]
     logical_fs_path: NotRequired[str]
+    source_directory_identity: NotRequired[dict[str, int]]
+    mapping_nested_proof_state: NotRequired[str]
     fs_name: str
     flat: bool
     nested: bool
@@ -160,6 +166,10 @@ class FSRomsHandler(RomsDownloadManifestMixin, ExternalFSHandler):
     def open_rom_hash(self, relative_path: str):
         return self.open_access(StorageOperation.HASH, relative_path)
 
+    def source_directory_identity(self, relative_path: str) -> dict[str, int] | None:
+        """Return one mapped directory fact without widening scan authority."""
+        return _source_directory_identity(self, relative_path)
+
     async def read_ps3_param_sfo(
         self, *, rom_fs_path: str, rom_fs_name: str
     ) -> bytes | None:
@@ -168,23 +178,9 @@ class FSRomsHandler(RomsDownloadManifestMixin, ExternalFSHandler):
         The logical catalog path is converted back to this handler's authorized
         root, so mapped scans cannot use the evidence read to escape a mapping.
         """
-        logical_path = PurePosixPath(rom_fs_path, rom_fs_name, "PS3_GAME", "PARAM.SFO")
-        if logical_path.is_absolute() or ".." in logical_path.parts:
-            return None
-        root = PurePosixPath(self._logical_root)
-        try:
-            relative_path = (
-                logical_path.relative_to(root).as_posix()
-                if root.parts
-                else logical_path.as_posix()
-            )
-        except ValueError:
-            return None
-        try:
-            with self.open_rom_read(relative_path) as source:
-                return source.read(64 * 1024 + 1)
-        except (FileNotFoundError, OSError, ValueError):
-            return None
+        return await _read_ps3_param_sfo(
+            self, rom_fs_path=rom_fs_path, rom_fs_name=rom_fs_name
+        )
 
     @staticmethod
     def open_mapped_scan(context: "MappingReadContext", relative_path: str = ""):
@@ -404,6 +400,12 @@ class FSRomsHandler(RomsDownloadManifestMixin, ExternalFSHandler):
                 isinstance(source, str) for source in sources
             ):
                 entry["grouped_source_files"] = sources
+            if entry["nested"]:
+                identity = self.source_directory_identity(
+                    "/".join(part for part in (rel_roms_path, entry["fs_name"]) if part)
+                )
+                if identity is not None:
+                    entry["source_directory_identity"] = identity
             entries.append(entry)
         return sorted(entries, key=lambda rom: rom["fs_name"])
 

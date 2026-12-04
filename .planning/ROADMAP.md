@@ -1497,3 +1497,16 @@ Plans:
 **Wave 3:** 57-05
 **Wave 4:** 57-06, 57-07
 **Wave 5:** 57-08
+
+### Phase 58: ZA: PS3-Scanabbrüche und doppelte Katalogeinträge nach Umbenennen beheben
+
+**Goal:** A mapped PS3 scan safely treats an absent optional PARAM.SFO as no evidence, and a uniquely proven directory rename retains one catalog identity without merging ambiguous entries.
+**Requirements**: SCAN-01, SCAN-02, SCAN-06, SAFE-06, CAT-02
+**Depends on:** Phase 57
+**Plans:** 4/4 plans complete
+
+Plans:
+- [ ] `58-01-PLAN.md` - Repair the bounded, typed optional PS3 PARAM.SFO read.
+- [ ] `58-02-PLAN.md` - Persist root-scoped descriptor identity needed to prove future directory renames.
+- [ ] `58-03-PLAN.md` - Rebind only unique recorded directory identity and preserve variant/history projection.
+- [ ] `58-04-PLAN.md` - Document contracts and run constrained Dev/UAT verification.
