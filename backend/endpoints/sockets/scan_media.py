@@ -12,6 +12,11 @@ from handler.filesystem.scan_media_publication import ScanMediaBatch
 from handler.filesystem.storage_access import IndeterminateOwnedPublicationError
 from handler.metadata import meta_igdb_handler, meta_steam_handler
 from handler.metadata.pc_match_handler import pc_metadata_match_handler
+from handler.metadata.rom_media import (
+    ProviderMediaOperationError,
+    retain_igdb_media,
+    retained_provider_media,
+)
 from handler.metadata.steam_merge import normalize_steam
 from handler.scan_handler import MetadataSource
 from logger.logger import log
@@ -36,8 +41,14 @@ async def _hydrate_media_urls(
     metadata_locale: str | None,
 ) -> tuple[Rom, str | None]:
     """Recover provider media URLs when a media-only scan has no cached URLs."""
+    if retained_provider_media(rom, "igdb") is not None:
+        return rom, "igdb"
     if rom.url_cover or rom.url_screenshots:
-        return rom, metadata_sources[0] if metadata_sources else "provider"
+        if rom.igdb_id:
+            return rom, "igdb"
+        if rom.steam_id:
+            return rom, "steam"
+        raise ProviderMediaOperationError("lookup", "Provider media origin is unknown")
 
     candidates: list[tuple[str, Awaitable[Any]]] = []
     if MetadataSource.IGDB in metadata_sources and rom.igdb_id:
@@ -64,18 +75,22 @@ async def _hydrate_media_urls(
         if isinstance(fetched, dict):
             url_cover = fetched.get("url_cover")
             url_screenshots = fetched.get("url_screenshots") or []
+            url_artworks = fetched.get("url_artworks") or []
         else:
             url_cover = getattr(fetched, "url_cover", None)
             url_screenshots = getattr(fetched, "url_screenshots", None) or []
-        if not url_cover and not url_screenshots:
+            url_artworks = getattr(fetched, "url_artworks", None) or []
+        if not url_cover and not url_screenshots and not url_artworks:
             continue
-        rom = db_rom_handler.update_rom(
-            rom.id,
-            {
-                "url_cover": url_cover,
-                "url_screenshots": url_screenshots,
-            },
-        )
+        changes: dict[str, object] = {
+            "url_cover": url_cover,
+            "url_screenshots": url_screenshots,
+        }
+        if provider == MetadataSource.IGDB:
+            data: dict[str, object] = {"igdb_metadata": dict(rom.igdb_metadata or {})}
+            retain_igdb_media(data, fetched)
+            changes["igdb_metadata"] = data["igdb_metadata"]
+        rom = db_rom_handler.update_rom(rom.id, changes)
         return rom, provider
 
     return rom, None
