@@ -18,6 +18,7 @@ function platform(
     id,
     slug,
     fs_slug: fsSlug,
+    selection_key: fsSlug,
     name: "Windows",
     display_name: displayName,
     rom_count: 0,

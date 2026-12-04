@@ -19,6 +19,7 @@ function platform(id: number, slug: string): Platform {
     id,
     slug,
     fs_slug: slug,
+    selection_key: slug,
     name: slug,
     display_name: slug,
     rom_count: 0,
