@@ -111,7 +111,7 @@ def recover_mapping_identity(mapping_inventory, rom, legacy_rom, entry, fallback
     """Resolve a missing mapped identity or retain the selected-child fallback."""
     if not mapping_inventory or rom is not None:
         return rom, False
-    if entry["nested"]:
+    if entry.get("nested", False):
         recovered = rebind_missing_source_identity(entry)
         if recovered is not None:
             entry["mapping_nested_proof_state"] = "descriptor_rebound"
@@ -119,11 +119,11 @@ def recover_mapping_identity(mapping_inventory, rom, legacy_rom, entry, fallback
             return recovered, True
     recovered = rebind_missing_mapping_identity(legacy_rom, entry)
     if recovered is not None:
-        if entry["nested"]:
+        if entry.get("nested", False):
             entry["mapping_nested_proof_state"] = "direct_suffix_rebound"
         mark_mapping_identity_rebound(entry)
         return recovered, True
     recovered = fallback(legacy_rom, entry)
-    if recovered is not None and entry["nested"]:
+    if recovered is not None and entry.get("nested", False):
         entry["mapping_nested_proof_state"] = "direct_suffix_rebound"
     return recovered, False

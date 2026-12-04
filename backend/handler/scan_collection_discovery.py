@@ -45,13 +45,13 @@ def get_collection_folders(mapping, *, session=None):
     return rows
 
 
-def collection_inventory(platform, entries, filesystem_scope_path=None):
+def collection_inventory(platform, entries, filesystem_scope_path=None, handler=None):
     command = current_checkpoint_command()
     if command is None or filesystem_scope_path is not None:
         return entries, False
     context = MappingReadContext(command.mapping_id, command.expected_revision)
     mapping = context.validate()
-    handler = get_fs_rom_handler()
+    handler = handler or get_fs_rom_handler()
     rows = get_collection_folders(mapping)
     if not rows:
         return entries, False

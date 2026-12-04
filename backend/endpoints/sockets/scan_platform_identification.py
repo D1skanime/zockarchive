@@ -155,7 +155,11 @@ async def _identify_platform(
 
     fs_roms, mapping_inventory, fs_rom_names, missing_options = (
         prepare_mapping_inventory(
-            platform, fs_roms, filesystem_scope_path, get_fs_rom_handler()
+            platform,
+            fs_roms,
+            filesystem_scope_path,
+            get_fs_rom_handler(),
+            db_rom_handler,
         )
     )
 

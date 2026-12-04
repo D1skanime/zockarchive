@@ -9,9 +9,14 @@ from handler.scan_known_paths import present_known_nested_roms
 from handler.scan_operation_checkpoint import current_checkpoint_command
 
 
-def prepare_mapping_inventory(platform, entries, filesystem_scope_path, handler):
+def prepare_mapping_inventory(
+    platform, entries, filesystem_scope_path, handler, rom_handler=None
+):
     """Build one mapping-aware inventory without adding discovery authority."""
-    entries, _ = collection_inventory(platform, entries, filesystem_scope_path)
+    entries, _ = collection_inventory(
+        platform, entries, filesystem_scope_path, handler=handler
+    )
+    rom_handler = rom_handler or db_rom_handler
     mapping_inventory = current_checkpoint_command() is not None
     names = [entry["fs_name"] for entry in entries]
     missing_options = {}
@@ -19,7 +24,7 @@ def prepare_mapping_inventory(platform, entries, filesystem_scope_path, handler)
         known_nested = present_known_nested_roms(
             handler,
             platform.fs_slug,
-            db_rom_handler.get_rom_filesystem_paths(platform.id),
+            rom_handler.get_rom_filesystem_paths(platform.id),
         )
         names.extend(rom.fs_name for rom in known_nested)
         identities = {
@@ -28,5 +33,5 @@ def prepare_mapping_inventory(platform, entries, filesystem_scope_path, handler)
         identities.update((rom.fs_path, rom.fs_name) for rom in known_nested)
         if mapping_inventory:
             missing_options = {"filesystem_identities": identities}
-        db_rom_handler.mark_missing_roms(platform.id, names, **missing_options)
+        rom_handler.mark_missing_roms(platform.id, names, **missing_options)
     return entries, mapping_inventory, names, missing_options
