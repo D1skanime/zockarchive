@@ -39,28 +39,35 @@ export function useLogoMedia({
     uploadProgress.value = Object.fromEntries(
       files.map((file) => [file.name, 0]),
     );
-    const results = await Promise.allSettled(
-      files.map((file) =>
-        romApi.uploadOwnedMedia({
-          romId: rom().id,
-          role: "logo",
-          file,
-          expectedVersion: rom().updated_at,
-          onUploadProgress: (event) => {
-            uploadProgress.value[file.name] = event.total
-              ? Math.round((event.loaded / event.total) * 100)
-              : 0;
-          },
-        }),
-      ),
-    );
+    let expectedVersion = rom().updated_at;
+    let uploadedCount = 0;
+    let failed = false;
     try {
-      if (results.some((result) => result.status === "fulfilled")) {
-        await refreshCanonical();
-        snackbar.success(t("common.uploaded-n", results.length));
+      for (const file of files) {
+        try {
+          const { data: updatedRom } = await romApi.uploadOwnedMedia({
+            romId: rom().id,
+            role: "logo",
+            file,
+            expectedVersion,
+            onUploadProgress: (event) => {
+              uploadProgress.value[file.name] = event.total
+                ? Math.round((event.loaded / event.total) * 100)
+                : 0;
+            },
+          });
+          expectedVersion = updatedRom.updated_at;
+          uploadedCount += 1;
+        } catch (error) {
+          if (await recoverFromConflict(error)) break;
+          failed = true;
+        }
       }
-      if (results.some((result) => result.status === "rejected"))
-        snackbar.error(t("rom.owned-media-upload-failed"));
+      if (uploadedCount > 0) {
+        await refreshCanonical();
+        snackbar.success(t("common.uploaded-n", uploadedCount));
+      }
+      if (failed) snackbar.error(t("rom.owned-media-upload-failed"));
     } finally {
       uploading.value = false;
       uploadProgress.value = {};
