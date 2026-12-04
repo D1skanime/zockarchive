@@ -80,6 +80,46 @@ def resolve_rebindable_missing(
 
 
 @begin_session
+def rebind_missing_source_identity(
+    identity: SourceDirectoryIdentity | None,
+    *,
+    fs_name: str,
+    fs_path: str,
+    session=None,
+) -> Rom | None:
+    """Move one still-missing descriptor owner in the identity lock transaction."""
+    if identity is None:
+        return None
+    try:
+        record = session.scalar(_identity_query(identity))
+    except MultipleResultsFound:
+        return None
+    if record is None:
+        return None
+    owner = session.scalar(
+        select(Rom)
+        .where(Rom.id == record.rom_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if (
+        owner is None
+        or not owner.missing_from_fs
+        or (record.storage_root_id, record.device, record.inode)
+        != (identity.storage_root_id, identity.device, identity.inode)
+    ):
+        return None
+
+    from handler.database import db_rom_handler
+
+    return db_rom_handler.update_rom(
+        owner.id,
+        {"fs_name": fs_name, "fs_path": fs_path, "missing_from_fs": False},
+        session=session,
+    )
+
+
+@begin_session
 def persist_completed_identity(
     rom_id: int,
     identity: SourceDirectoryIdentity | None,

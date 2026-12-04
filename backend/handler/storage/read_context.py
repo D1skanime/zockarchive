@@ -25,6 +25,7 @@ from exceptions.storage_read import (
     MissingMappedContentError,
     StaleMappedReadError,
     UnreachableMappedStorageError,
+    UnsafeMappedContentError,
 )
 from handler.filesystem.storage_access import open_storage_access
 from handler.filesystem.storage_policy import (
@@ -156,12 +157,15 @@ class MappingReadContext:
             raise MappedReadDeniedError(
                 self.mapping_id, self.expected_revision
             ) from None
+        except UnsafeSymlinkError:
+            raise UnsafeMappedContentError(
+                self.mapping_id, self.expected_revision
+            ) from None
         except (
             InvalidRelativePathError,
             MissingStorageTargetError,
             NonDirectoryStorageTargetError,
             StorageEscapeError,
-            UnsafeSymlinkError,
         ):
             raise MissingMappedContentError(
                 self.mapping_id, self.expected_revision

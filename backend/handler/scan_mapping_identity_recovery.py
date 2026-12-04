@@ -8,7 +8,9 @@ from decorators.database import begin_session
 from handler.database import db_rom_handler
 from handler.database.rom_source_identity_handler import (
     SourceDirectoryIdentity,
-    resolve_rebindable_missing,
+)
+from handler.database.rom_source_identity_handler import (
+    rebind_missing_source_identity as rebind_locked_source_identity,
 )
 from handler.scan_operation_checkpoint import current_checkpoint_command
 from handler.storage.read_context import MappingReadContext
@@ -97,17 +99,11 @@ def rebind_missing_source_identity(entry) -> Rom | None:
         command.mapping_id, command.expected_revision
     ).validate()
     identity = _source_identity(entry, mapping)
-    outcome = resolve_rebindable_missing(identity)
-    if outcome.state != "rebindable_missing" or outcome.rom is None:
-        return None
     target_path = entry.get("logical_fs_path", mapping.relative_path)
-    return db_rom_handler.update_rom(
-        outcome.rom.id,
-        {
-            "fs_name": entry["fs_name"],
-            "fs_path": target_path,
-            "missing_from_fs": False,
-        },
+    return rebind_locked_source_identity(
+        identity,
+        fs_name=entry["fs_name"],
+        fs_path=target_path,
     )
 
 

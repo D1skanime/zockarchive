@@ -55,6 +55,16 @@ class MissingMappedContentError(MappedReadError):
         )
 
 
+class UnsafeMappedContentError(MappedReadError):
+    def __init__(self, mapping_id: int, expected_revision: int) -> None:
+        super().__init__(
+            "unsafe_storage_content",
+            mapping_id,
+            expected_revision,
+            "unsafe",
+        )
+
+
 class MappedReadDeniedError(MappedReadError):
     def __init__(self, mapping_id: int, expected_revision: int) -> None:
         super().__init__(

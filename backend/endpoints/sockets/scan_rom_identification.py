@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import stat
+
 import socketio  # type: ignore
 from sqlalchemy.exc import IntegrityError
 
@@ -8,6 +10,7 @@ from endpoints.sockets.scan_decisions import _should_get_rom_files
 from endpoints.sockets.scan_media import _emit_scanning_rom
 from endpoints.sockets.scan_rom_identification_media import publish_identified_rom_media
 from endpoints.sockets.scan_runtime import STOP_SCAN_FLAG, ScanStats
+from exceptions.storage_exceptions import StorageResolutionError
 from handler.database import db_rom_handler
 from handler.database.catalog_lifecycle_handler import CatalogLifecycleHandler
 from handler.database.rom_source_identity_handler import (
@@ -18,6 +21,7 @@ from handler.database.scan_write_fence import require_scan_write_context
 from handler.filesystem import fs_resource_handler, get_fs_rom_handler
 from handler.filesystem.roms_handler import FSRom
 from handler.filesystem.scan_media_publication import ScanMediaBatch, merge_scan_rom
+from handler.filesystem.storage_policy import StorageOperation
 from handler.redis_handler import redis_client
 from handler.scan_collection_discovery import prepare_selected_legacy_child
 from handler.scan_handler import (
@@ -43,7 +47,7 @@ catalog_lifecycle_handler = CatalogLifecycleHandler()
 def _completed_source_directory_identity(
     fs_rom: FSRom,
 ) -> SourceDirectoryIdentity | None:
-    """Accept only the current mapped directory fact for post-scan persistence."""
+    """Accept a completed mapped directory fact only after a final STAT check."""
     if (
         not fs_rom["nested"]
         or fs_rom.get("mapping_nested_proof_state") == "not_applicable"
@@ -53,19 +57,33 @@ def _completed_source_directory_identity(
     command = current_checkpoint_command()
     if not isinstance(fact, dict) or command is None:
         return None
-    mapping = MappingReadContext(
-        command.mapping_id, command.expected_revision
-    ).validate()
+    context = MappingReadContext(command.mapping_id, command.expected_revision)
+    try:
+        mapping = context.validate()
+    except StorageResolutionError:
+        return None
     if fact.get("storage_root_id") != mapping.storage_root_id:
         return None
     try:
-        return SourceDirectoryIdentity(
+        identity = SourceDirectoryIdentity(
             storage_root_id=fact["storage_root_id"],
             device=fact["device"],
             inode=fact["inode"],
         )
     except (KeyError, ValueError):
         return None
+    relative_path = fs_rom.get("scan_relative_path", fs_rom["fs_name"])
+    try:
+        with context.open(StorageOperation.STAT, relative_path) as source:
+            metadata = source.stat()
+        context.boundary()
+    except StorageResolutionError:
+        return None
+    if not stat.S_ISDIR(metadata.st_mode):
+        return None
+    if (metadata.st_dev, metadata.st_ino) != (identity.device, identity.inode):
+        return None
+    return identity
 
 
 @protect_identification_completion

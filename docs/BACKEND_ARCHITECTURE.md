@@ -92,8 +92,12 @@ failure meaning and do not become optional absence.
 Mapped nested-directory recovery uses an internal source identity, never a public
 path or provider identifier. `FSRomsHandler.get_roms()` captures every ordinary
 mapped nested directory through the shared authorized descriptor `STAT` seam, and
-collection children use that same seam. Only a fully successful scan persists the
-trusted `{storage_root_id, device, inode}` fact against its final `Rom` row. A
+collection children use that same seam. Before persistence, the completed scan
+reopens the exact mapping-relative directory at the active mapping boundary and
+requires the same directory and `{storage_root_id, device, inode}` fact. A
+missing, denied, stale, unsafe, or unreachable child is never inferred as a
+source identity. Only a fully successful scan persists the trusted fact against
+its final `Rom` row. A
 mapped nested entry begins with `mapping_nested_proof_state = "unproven"` and
 becomes `descriptor_rebound` only after a unique persisted same-root descriptor
 rebind. While unproven, it cannot use CRC, MD5, SHA1 missing-ROM lookup or
@@ -101,9 +105,11 @@ retained-identity hash reconnect fallbacks. A successful direct-mapping suffix
 recovery is separately marked `direct_suffix_rebound`; non-mapped or flat scans
 remain `not_applicable` and retain their existing behavior.
 
-Source-identity lookup is confined to the trusted storage root and can rebind only
-one missing owner. Unavailable, conflicting, non-unique, or historical identity is
-a non-destructive no-op. An identical copy has its own source identity and remains
+Source-identity lookup and the missing-owner location update share one locked
+transaction, which rechecks the descriptor record and missing owner before the
+location changes. Lookup is confined to the trusted storage root and can rebind
+only one missing owner. Unavailable, conflicting, non-unique, or historical
+identity is a non-destructive no-op. An identical copy has its own source identity and remains
 an active physical variant. Consequently, absent, conflicting, or non-unique
 historical identity, including 7068 and 7069, remains non-destructive: 7069 is the
 active physical variant and 7068 is missing history. A bounded content proof is
