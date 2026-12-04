@@ -17,7 +17,8 @@ from handler.metadata.flashpoint_handler import FLASHPOINT_PLATFORM_LIST, Flashp
 from handler.metadata.gamelist_handler import GamelistRom
 from handler.metadata.hasheous_handler import HasheousRom
 from handler.metadata.hltb_handler import HLTB_PLATFORM_LIST, HLTBRom
-from handler.metadata.igdb_handler import IGDB_PLATFORM_LIST, IGDBRom
+from handler.metadata.igdb_contracts import IGDBRom
+from handler.metadata.igdb_handler import IGDB_PLATFORM_LIST
 from handler.metadata.libretro_handler import LIBRETRO_PLATFORM_LIST, LibretroRom
 from handler.metadata.moby_handler import MOBYGAMES_PLATFORM_LIST, MobyGamesRom
 from handler.metadata.playmatch_handler import PlaymatchRomMatch

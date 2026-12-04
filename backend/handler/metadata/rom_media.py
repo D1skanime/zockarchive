@@ -19,7 +19,7 @@ from handler.database.provider_media_suppression import candidate_key
 from handler.database.scan_write_fence import current_scan_write_context
 from handler.filesystem import fs_resource_handler
 from handler.filesystem.scan_media_publication import ScanMediaBatch
-from handler.metadata.igdb_handler import IGDBRom
+from handler.metadata.igdb_contracts import IGDBRom
 from models.rom import Rom, RomOwnedMediaRole, derive_owned_media_display_label
 from utils.context import ctx_httpx_client
 

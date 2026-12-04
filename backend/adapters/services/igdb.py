@@ -21,7 +21,7 @@ from utils.provider_diagnostics import report_provider_fault
 from utils.rate_limiter import RateLimiter
 
 if TYPE_CHECKING:
-    from handler.metadata.igdb_handler import TwitchAuth
+    from handler.metadata.igdb_auth import TwitchAuth
 
 # IGDB caps clients at 4 requests per second (max 8 open requests).
 IGDB_MAX_REQUESTS_PER_SECOND: Final[float] = 4
