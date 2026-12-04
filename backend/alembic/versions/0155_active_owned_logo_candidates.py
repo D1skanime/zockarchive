@@ -35,6 +35,14 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    # Remove references and rows that the pre-logo role constraint cannot retain.
+    # This happens while the nullable pointer is still available.
+    op.execute(
+        "UPDATE roms SET active_owned_logo_media_id = NULL "
+        "WHERE active_owned_logo_media_id IN "
+        "(SELECT id FROM rom_owned_media WHERE role = 'logo')"
+    )
+    op.execute("DELETE FROM rom_owned_media WHERE role = 'logo'")
     op.drop_constraint("fk_roms_active_owned_logo_media", "roms", type_="foreignkey")
     op.drop_column("roms", "active_owned_logo_media_id")
     op.drop_constraint("romownedmediarole", "rom_owned_media", type_="check")
