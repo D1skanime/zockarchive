@@ -1,18 +1,24 @@
 import { uniqBy } from "lodash";
 import { defineStore } from "pinia";
-import type { PlatformSchema } from "@/__generated__";
+import type { PlatformSchema, ScannablePlatformSchema } from "@/__generated__";
+import api from "@/services/api";
 import platformApi from "@/services/api/platform";
 
 export type Platform = PlatformSchema;
 
 let platformsFetchPromise: Promise<Platform[]> | null = null;
+let scannablePlatformsFetchPromise: Promise<ScannablePlatformSchema[]> | null =
+  null;
+let scannablePlatformsFetchSequence = 0;
 
 export default defineStore("platforms", {
   state: () => ({
     allPlatforms: [] as Platform[],
+    scannerPlatforms: [] as ScannablePlatformSchema[],
     filesystemPlatforms: [] as Platform[],
     filterText: "" as string,
     fetchingPlatforms: false as boolean,
+    fetchingScannablePlatforms: false as boolean,
   }),
 
   getters: {
@@ -30,11 +36,26 @@ export default defineStore("platforms", {
             p.display_name.toLowerCase().includes(filterText.toLowerCase()),
         )
         .sort((a, b) => a.display_name.localeCompare(b.display_name)),
-    // Existing database platforms + unscanned folders on disk
-    scannablePlatforms: ({ allPlatforms: all, filesystemPlatforms: fs }) =>
-      uniqBy([...all, ...fs], "fs_slug").sort((a, b) =>
-        a.display_name.localeCompare(b.display_name),
-      ),
+    // Scanner choices use the server's mapping-aware projection. Filesystem
+    // rows extend it only when they do not have a catalog counterpart yet.
+    scannablePlatforms: ({
+      allPlatforms: all,
+      scannerPlatforms: scanner,
+      filesystemPlatforms: filesystem,
+    }) => {
+      const catalogFilesystemSlugs = new Set(
+        all.map((platform) => platform.fs_slug),
+      );
+      return uniqBy(
+        [
+          ...scanner,
+          ...filesystem.filter(
+            (platform) => !catalogFilesystemSlugs.has(platform.fs_slug),
+          ),
+        ],
+        "fs_slug",
+      ).sort((a, b) => a.display_name.localeCompare(b.display_name));
+    },
   },
 
   actions: {
@@ -61,6 +82,45 @@ export default defineStore("platforms", {
           platformsFetchPromise = null;
         });
       return platformsFetchPromise;
+    },
+    invalidateScannablePlatforms() {
+      scannablePlatformsFetchSequence += 1;
+      scannablePlatformsFetchPromise = null;
+      this.fetchingScannablePlatforms = false;
+      this.scannerPlatforms = [];
+    },
+    fetchScannablePlatforms(
+      forceRefresh = false,
+    ): Promise<ScannablePlatformSchema[]> {
+      if (!forceRefresh && scannablePlatformsFetchPromise)
+        return scannablePlatformsFetchPromise;
+
+      const requestSequence = ++scannablePlatformsFetchSequence;
+      this.fetchingScannablePlatforms = true;
+      const request = api
+        .get<ScannablePlatformSchema[]>("/platforms/scannable")
+        .then(({ data: platforms }) => {
+          if (requestSequence === scannablePlatformsFetchSequence) {
+            this.scannerPlatforms = platforms;
+          }
+          return platforms;
+        })
+        .catch((error) => {
+          console.error(error);
+          throw error;
+        })
+        .finally(() => {
+          if (requestSequence === scannablePlatformsFetchSequence) {
+            this.fetchingScannablePlatforms = false;
+            scannablePlatformsFetchPromise = null;
+          }
+        });
+      scannablePlatformsFetchPromise = request;
+      return request;
+    },
+    refreshScannablePlatforms(): Promise<ScannablePlatformSchema[]> {
+      this.invalidateScannablePlatforms();
+      return this.fetchScannablePlatforms(true);
     },
     fetchFilesystemPlatforms(): Promise<Platform[]> {
       return new Promise((resolve, reject) => {
@@ -101,6 +161,7 @@ export default defineStore("platforms", {
     },
     reset() {
       this.allPlatforms = [] as Platform[];
+      this.invalidateScannablePlatforms();
       this.filesystemPlatforms = [] as Platform[];
       this.filterText = "";
     },
