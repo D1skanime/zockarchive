@@ -132,6 +132,17 @@ class IGDBMetadataCompanyRole(TypedDict):
     roles: list[str]
 
 
+class IGDBProviderMediaItem(TypedDict):
+    id: str
+    url: str
+
+
+class IGDBProviderMedia(TypedDict):
+    url_covers: list[IGDBProviderMediaItem]
+    url_screenshots: list[IGDBProviderMediaItem]
+    url_artworks: list[IGDBProviderMediaItem]
+
+
 class IGDBMetadata(TypedDict):
     total_rating: str | None
     aggregated_rating: str | None
@@ -163,6 +174,7 @@ class IGDBMetadata(TypedDict):
     expanded_games: list[IGDBRelatedGame]
     ports: list[IGDBRelatedGame]
     similar_games: list[IGDBRelatedGame]
+    provider_media: NotRequired[IGDBProviderMedia]
 
 
 class IGDBRom(BaseRom):
@@ -643,11 +655,41 @@ def build_igdb_rom(
     assert mark_list_expanded(rom_artworks)
 
     localized_name, localized_cover = extract_localized_data(rom, preferred_locale)
-    artwork_urls = [
-        handler.normalize_cover_url(artwork.get("url", "")).replace("t_thumb", "t_720p")
-        for artwork in rom_artworks
-        if artwork.get("url")
-    ]
+
+    def normalized_media(
+        items: Sequence[Mapping[str, object]],
+    ) -> list[IGDBProviderMediaItem]:
+        return [
+            {
+                "id": str(item["id"]),
+                "url": handler.normalize_cover_url(str(item["url"])).replace(
+                    "t_thumb", "t_720p"
+                ),
+            }
+            for item in items
+            if isinstance(item.get("id"), (str, int))
+            and isinstance(item.get("url"), str)
+        ]
+
+    screenshots = normalized_media(rom_screenshots)
+    artworks = normalized_media(rom_artworks)
+    localized_metadata = extract_metadata_from_igdb_rom(handler, rom, platform_igdb_id)
+    localized_metadata["provider_media"] = {
+        "url_covers": [],
+        "url_screenshots": screenshots,
+        "url_artworks": artworks,
+    }
+    cover = rom.get("cover")
+    cover_id = cover.get("id") if isinstance(cover, Mapping) else None
+    if localized_cover and isinstance(cover_id, (str, int)):
+        localized_metadata["provider_media"]["url_covers"] = [
+            {
+                "id": str(cover_id),
+                "url": handler.normalize_cover_url(localized_cover).replace(
+                    "t_thumb", "t_1080p"
+                ),
+            }
+        ]
 
     result = IGDBRom(
         igdb_id=rom["id"],
@@ -657,14 +699,9 @@ def build_igdb_rom(
         url_cover=handler.normalize_cover_url(localized_cover).replace(
             "t_thumb", "t_1080p"
         ),
-        url_screenshots=[
-            handler.normalize_cover_url(s.get("url", "")).replace("t_thumb", "t_720p")
-            for s in rom_screenshots
-            if s.get("url")
-        ]
-        + artwork_urls,
-        url_artworks=artwork_urls,
-        igdb_metadata=extract_metadata_from_igdb_rom(handler, rom, platform_igdb_id),
+        url_screenshots=[item["url"] for item in screenshots],
+        url_artworks=[item["url"] for item in artworks],
+        igdb_metadata=localized_metadata,
     )
     if steam_id := extract_steam_id(rom.get("external_games", [])):
         result["steam_id"] = steam_id

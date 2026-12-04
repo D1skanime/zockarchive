@@ -105,20 +105,39 @@ def discover_provider_media(
     return candidates
 
 
+def _provider_value(provider_rom: IGDBRom | Rom, key: str, default: object) -> object:
+    if isinstance(provider_rom, dict):
+        return provider_rom.get(key, default)
+    return getattr(provider_rom, key, default)
+
+
 def retain_igdb_media(
-    cleaned_data: dict[str, object], igdb_rom: IGDBRom
+    cleaned_data: dict[str, object], igdb_rom: IGDBRom | Rom
 ) -> dict[str, object]:
     """Persist the complete IGDB image inventory for later owned-media refreshes."""
-    artwork_urls = list(igdb_rom.get("url_artworks", []))
+    metadata = _provider_value(igdb_rom, "igdb_metadata", None)
+    existing_media = (
+        metadata.get("provider_media") if isinstance(metadata, dict) else None
+    )
+    artwork_values = _provider_value(igdb_rom, "url_artworks", [])
+    artwork_urls = list(artwork_values) if isinstance(artwork_values, list) else []
+    cover_url = _provider_value(igdb_rom, "url_cover", None)
+    screenshot_values = _provider_value(igdb_rom, "url_screenshots", [])
+    screenshot_urls = (
+        list(screenshot_values) if isinstance(screenshot_values, list) else []
+    )
     media: dict[str, object] = {
-        "url_covers": [igdb_rom["url_cover"]] if igdb_rom.get("url_cover") else [],
-        "url_screenshots": [
-            url
-            for url in igdb_rom.get("url_screenshots", [])
-            if url not in artwork_urls
-        ],
+        "url_covers": [cover_url] if cover_url else [],
+        "url_screenshots": [url for url in screenshot_urls if url not in artwork_urls],
         "url_artworks": artwork_urls,
     }
+    if isinstance(existing_media, dict):
+        # The normalized IGDB response carries the provider-native image IDs.
+        # Keep that inventory instead of reducing suppression identity to URLs.
+        media = {}
+        for key in ("url_covers", "url_screenshots", "url_artworks"):
+            values = existing_media.get(key, [])
+            media[key] = list(values) if isinstance(values, list) else []
     existing_metadata = cleaned_data.get("igdb_metadata")
     retained_metadata = (
         dict(existing_metadata) if isinstance(existing_metadata, dict) else {}
@@ -194,6 +213,15 @@ def persisted_provider_media(rom, provider: str) -> dict[str, object]:
         "url_screenshots": rom.url_screenshots or [],
         "url_artworks": [],
     }
+
+
+def retained_provider_media(rom, provider: str) -> dict[str, object] | None:
+    """Read an explicit provider snapshot without falling back to legacy URLs."""
+    metadata = getattr(rom, f"{provider}_metadata", None)
+    if not isinstance(metadata, dict):
+        return None
+    source = metadata.get("provider_media")
+    return source if isinstance(source, dict) else None
 
 
 def persisted_provider_media_source(rom) -> str:
