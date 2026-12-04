@@ -41,7 +41,7 @@ from handler.filesystem.storage_policy import StorageOperation
 from handler.metadata import meta_gamelist_handler, meta_hltb_handler
 from handler.metadata.rom_media import (
     ProviderMediaOperationError,
-    refresh_provider_owned_media,
+    refresh_provider_media_inventories,
 )
 from handler.metadata.ss_handler import begin_scan as begin_ss_scan
 from handler.metadata.ss_handler import log_scan_summary as log_ss_scan_summary
@@ -132,14 +132,13 @@ async def scan_platforms(
         async def refresh_existing_rom(rom: Rom) -> None:
             async with semaphore:
                 try:
-                    rom, hydrated_provider = await _hydrate_media_urls(
+                    rom, inventories = await _hydrate_media_urls(
                         rom, metadata_sources, metadata_locale
                     )
-                    refreshed, media_failures = await refresh_provider_owned_media(
-                        rom,
-                        rom.updated_at,
-                        hydrated_provider
-                        or (metadata_sources[0] if metadata_sources else "provider"),
+                    refreshed, media_failures = (
+                        await refresh_provider_media_inventories(
+                            rom, rom.updated_at, inventories
+                        )
                     )
                 except (TransportError, DecodingError) as exc:
                     log.warning(

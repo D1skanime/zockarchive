@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, cast
 
 from handler.database import db_rom_handler
 from handler.filesystem import get_fs_rom_handler
@@ -13,6 +13,7 @@ from handler.filesystem.scan_media_publication import (
 from handler.metadata import meta_sgdb_handler
 from handler.metadata.base_handler import UniversalPlatformSlug as UPS
 from handler.metadata.playmatch_handler import PlaymatchRomMatch
+from handler.metadata.rom_media import retain_provider_media_inventory
 from handler.metadata.sgdb_handler import SGDBRom
 from handler.metadata.steam_owned_media import reconcile_steam_patch_media
 from handler.scan_metadata_discovery import (
@@ -116,6 +117,15 @@ async def finalize_metadata_scan(
         )
     if sgdb_hander_rom.get("sgdb_id"):
         rom_attrs["sgdb_id"] = sgdb_hander_rom["sgdb_id"]
+        sgdb_media = sgdb_hander_rom.get("provider_media")
+        if isinstance(sgdb_media, dict):
+            media_metadata: dict[str, object] = {
+                "igdb_metadata": dict(rom_attrs.get("igdb_metadata") or {})
+            }
+            retain_provider_media_inventory(
+                media_metadata, "sgdb", cast(dict[str, object], sgdb_media)
+            )
+            rom_attrs["igdb_metadata"] = media_metadata["igdb_metadata"]
         # Apply SGDB's cover only when it outranks every other source that
         # already produced one under the cover priority, and never over a
         # manually uploaded cover preserved by the UNMATCHED/UPDATE block above.

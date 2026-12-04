@@ -28,7 +28,7 @@ from handler.filesystem.storage_policy import OwnedStorageKind, StorageOperation
 from handler.metadata.rom_media import (
     ProviderMediaOperationError,
     prepare_provider_media_refresh,
-    refresh_provider_owned_media,
+    refresh_provider_media_inventories,
 )
 from models.rom import RomOwnedMediaRole
 from utils.router import APIRouter
@@ -89,11 +89,9 @@ async def refresh_media(
     """Explicitly reconcile provider images without changing user placements."""
     rom = _visible_rom(request, id)
     try:
-        rom, provider, source = await prepare_provider_media_refresh(
-            rom, expected_version
-        )
-        _, failures = await refresh_provider_owned_media(
-            rom, rom.updated_at, provider, source
+        rom, inventories = await prepare_provider_media_refresh(rom, expected_version)
+        _, failures = await refresh_provider_media_inventories(
+            rom, rom.updated_at, inventories
         )
     except ProviderMediaOperationError as exc:
         raise provider_media_conflict(exc.stage) from None

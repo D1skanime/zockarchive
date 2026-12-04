@@ -520,6 +520,17 @@ English and provider fallbacks.
 
 Manual IGDB matching retains its complete cover, screenshot and artwork source inventory in `igdb_metadata.provider_media`. The explicit parent-media refresh chooses that retained provider inventory before legacy URL fields. For older manual matches that retain only a known IGDB id, it restores this inventory from that same provider record before reconciling screenshots and artwork. Provider-media suppressions remain durable and are checked before every candidate is republished.
 
+Provider-owned media is serialized through `RomOwnedMediaSchema` with its concrete
+`provider`, `provider_media_id`, and role. The persisted inventory is keyed by
+actual origin, so IGDB and SteamGridDB candidates are reconciled independently,
+without metadata-source ordering. SteamGridDB grids remain covers, heroes are
+artwork, and logos are logo candidates. Their native IDs, author, dimensions,
+MIME data, and lock state remain in the persisted provider inventory; locked
+entries are excluded before owned-media download. A provider refresh may add a
+non-suppressed candidate, but never selects an active logo or changes a selected
+cover, placement, upload, or optimistic expected-version choice. Legacy URL-only
+IGDB metadata remains readable until the next provider-qualified refresh.
+
 #### Current provider-media refresh
 
 An explicit same-ID choice in the metadata match dialog uses `POST /api/roms/{id}/media/refresh`;

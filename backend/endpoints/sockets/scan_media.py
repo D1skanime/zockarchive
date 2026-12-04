@@ -10,12 +10,14 @@ from handler.database.scan_write_fence import ScanWriteRejected
 from handler.filesystem import fs_resource_handler
 from handler.filesystem.scan_media_publication import ScanMediaBatch
 from handler.filesystem.storage_access import IndeterminateOwnedPublicationError
-from handler.metadata import meta_igdb_handler, meta_steam_handler
+from handler.metadata import meta_igdb_handler, meta_sgdb_handler, meta_steam_handler
 from handler.metadata.pc_match_handler import pc_metadata_match_handler
 from handler.metadata.rom_media import (
     ProviderMediaOperationError,
+    persisted_provider_media,
     retain_igdb_media,
-    retained_provider_media,
+    retain_provider_media_inventory,
+    retained_provider_media_inventories,
 )
 from handler.metadata.steam_merge import normalize_steam
 from handler.scan_handler import MetadataSource
@@ -39,15 +41,16 @@ async def _hydrate_media_urls(
     rom: Rom,
     metadata_sources: list[str],
     metadata_locale: str | None,
-) -> tuple[Rom, str | None]:
-    """Recover provider media URLs when a media-only scan has no cached URLs."""
-    if retained_provider_media(rom, "igdb") is not None:
-        return rom, "igdb"
+) -> tuple[Rom, dict[str, dict[str, object]]]:
+    """Recover actual-origin media inventories without selecting source order."""
+    inventories = retained_provider_media_inventories(rom)
+    if inventories:
+        return rom, inventories
     if rom.url_cover or rom.url_screenshots:
         if rom.igdb_id:
-            return rom, "igdb"
+            return rom, {"igdb": persisted_provider_media(rom, "igdb")}
         if rom.steam_id:
-            return rom, "steam"
+            return rom, {"steam": persisted_provider_media(rom, "steam")}
         raise ProviderMediaOperationError("lookup", "Provider media origin is unknown")
 
     candidates: list[tuple[str, Awaitable[Any]]] = []
@@ -69,6 +72,10 @@ async def _hydrate_media_urls(
                 ),
             )
         )
+    if MetadataSource.SGDB in metadata_sources and rom.sgdb_id:
+        candidates.append(
+            (MetadataSource.SGDB, meta_sgdb_handler.get_rom_by_id(rom.sgdb_id))
+        )
 
     for provider, request in candidates:
         fetched = await request
@@ -76,11 +83,18 @@ async def _hydrate_media_urls(
             url_cover = fetched.get("url_cover")
             url_screenshots = fetched.get("url_screenshots") or []
             url_artworks = fetched.get("url_artworks") or []
+            provider_media = fetched.get("provider_media")
         else:
             url_cover = getattr(fetched, "url_cover", None)
             url_screenshots = getattr(fetched, "url_screenshots", None) or []
             url_artworks = getattr(fetched, "url_artworks", None) or []
-        if not url_cover and not url_screenshots and not url_artworks:
+            provider_media = getattr(fetched, "provider_media", None)
+        if (
+            not url_cover
+            and not url_screenshots
+            and not url_artworks
+            and not isinstance(provider_media, dict)
+        ):
             continue
         changes: dict[str, object] = {
             "url_cover": url_cover,
@@ -88,12 +102,17 @@ async def _hydrate_media_urls(
         }
         if provider == MetadataSource.IGDB:
             data: dict[str, object] = {"igdb_metadata": dict(rom.igdb_metadata or {})}
-            retain_igdb_media(data, fetched)
+            source = retain_igdb_media(data, fetched)
+            retain_provider_media_inventory(data, "igdb", source)
+            changes["igdb_metadata"] = data["igdb_metadata"]
+        elif provider == MetadataSource.SGDB and isinstance(provider_media, dict):
+            data = {"igdb_metadata": dict(rom.igdb_metadata or {})}
+            retain_provider_media_inventory(data, "sgdb", provider_media)
             changes["igdb_metadata"] = data["igdb_metadata"]
         rom = db_rom_handler.update_rom(rom.id, changes)
-        return rom, provider
+        return rom, retained_provider_media_inventories(rom)
 
-    return rom, None
+    return rom, retained_provider_media_inventories(rom)
 
 
 def _refresh_rom_for_scan_emit(rom: Rom) -> Rom:

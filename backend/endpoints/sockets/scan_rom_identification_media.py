@@ -14,8 +14,8 @@ from handler.filesystem.scan_media_publication import (
 from handler.metadata.base_handler import UniversalPlatformSlug as UPS
 from handler.metadata.rom_media import (
     ProviderMediaOperationError,
-    refresh_provider_owned_media,
-    retained_provider_media,
+    refresh_provider_media_inventories,
+    retained_provider_media_inventories,
 )
 from handler.metadata.ss_handler import add_ss_auth_to_url, get_preferred_media_types
 from handler.scan_handler import (
@@ -87,11 +87,11 @@ async def publish_identified_rom_media(
     if catalog_rom is None:
         raise ValueError("Scan catalog target disappeared")
     media_expected_version = catalog_rom.updated_at
-    igdb_media = retained_provider_media(catalog_rom, "igdb")
-    if igdb_media is not None:
+    inventories = retained_provider_media_inventories(catalog_rom)
+    if inventories:
         try:
-            refreshed_rom, media_failures = await refresh_provider_owned_media(
-                catalog_rom, media_expected_version, "igdb", igdb_media
+            refreshed_rom, media_failures = await refresh_provider_media_inventories(
+                catalog_rom, media_expected_version, inventories
             )
             catalog_rom = refreshed_rom
             for failure in media_failures:
