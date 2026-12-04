@@ -82,7 +82,10 @@ Phase 52 migration history is linear: `0149_folder_download_component_kind` prec
    Disc-1 entry to reconcile its inventory, while the earlier Disc-2 catalog
    row remains an honestly missing historical record rather than being merged.
 
-For a PS3 folder, `FSRomsHandler.read_ps3_param_sfo()` reads the optional
+`FSRomsHandler` remains the public import, singleton, and monkeypatch seam for
+ROM scan evidence. Its internal `roms_handler_scan_evidence.py` leaf owns the
+descriptor `STAT` and bounded PS3 read implementations. For a PS3 folder,
+`FSRomsHandler.read_ps3_param_sfo()` reads the optional
 `PS3_GAME/PARAM.SFO` only through the authorized read capability's descriptor
 stream with `binary_file().read(64 * 1024 + 1)`. A missing target contributes no
 SFO evidence and normal filename, title-ID, and metadata fallback continues.

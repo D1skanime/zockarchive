@@ -146,17 +146,18 @@ async def _identify_platform(
         return scan_stats
 
     from handler.scan_collection_discovery import (
-        collection_inventory,
         filesystem_identity,
         identify_collection_game,
         selected_child_legacy_rom,
     )
     from handler.scan_mapping_identity_recovery import recover_mapping_identity
+    from handler.scan_mapping_inventory import prepare_mapping_inventory
 
-    fs_roms, _ = collection_inventory(platform, fs_roms, filesystem_scope_path)
-    # A mapping-backed scan has an authoritative logical root. File names alone
-    # are not identities when a renamed direct folder still has catalog entries.
-    mapping_inventory = current_checkpoint_command() is not None
+    fs_roms, mapping_inventory, fs_rom_names, missing_options = (
+        prepare_mapping_inventory(
+            platform, fs_roms, filesystem_scope_path, get_fs_rom_handler()
+        )
+    )
 
     if len(fs_roms) == 0:
         log.warning(
@@ -168,30 +169,6 @@ async def _identify_platform(
     # Snapshot the missing entries before the sync below clears the flag for any
     # whose file is back, so the skip path can still tell the client about them.
     previously_missing_rom_ids = db_rom_handler.get_missing_rom_ids(platform.id)
-
-    # Flag entries whose file is gone before identifying files, so a renamed or
-    # moved ROM (a new file with no fs_name match) can be reassociated by hash
-    # with its now-missing entry instead of spawning a duplicate. The end-of-scan
-    # call below re-syncs and logs, unmarking any entry that got reassociated.
-    fs_rom_names = [rom["fs_name"] for rom in fs_roms]
-    if filesystem_scope_path is None:
-        from handler.scan_known_paths import present_known_nested_roms
-
-        known_nested = present_known_nested_roms(
-            get_fs_rom_handler(),
-            platform.fs_slug,
-            db_rom_handler.get_rom_filesystem_paths(platform.id),
-        )
-        fs_rom_names.extend(rom.fs_name for rom in known_nested)
-        identities = {
-            filesystem_identity(get_fs_rom_handler(), platform, entry)
-            for entry in fs_roms
-        }
-        identities.update((rom.fs_path, rom.fs_name) for rom in known_nested)
-        missing_options = (
-            {"filesystem_identities": identities} if mapping_inventory else {}
-        )
-        db_rom_handler.mark_missing_roms(platform.id, fs_rom_names, **missing_options)
 
     from handler.scan_inventory_contracts import QuickScanDecision
     from handler.scan_inventory_status import emit_inventory_status
