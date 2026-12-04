@@ -329,9 +329,22 @@ async def refresh_provider_media_inventories(
     """Reconcile every retained actual-origin inventory without source ordering."""
     failures: list[ProviderMediaFailure] = []
     for provider, source in inventories.items():
-        rom, provider_failures = await refresh_provider_owned_media(
-            rom, expected_version, provider, source
-        )
+        try:
+            rom, provider_failures = await refresh_provider_owned_media(
+                rom, expected_version, provider, source
+            )
+        except ProviderMediaOperationError as exc:
+            # Provider inventories are independent. Retain the previous rows
+            # for this origin and reconcile the remaining configured origins.
+            failures.append(
+                ProviderMediaFailure(
+                    provider_media_id=provider,
+                    role=RomOwnedMediaRole.ARTWORK,
+                    stage=exc.stage,
+                    reason=str(exc),
+                )
+            )
+            continue
         expected_version = rom.updated_at
         failures.extend(provider_failures)
     return rom, failures

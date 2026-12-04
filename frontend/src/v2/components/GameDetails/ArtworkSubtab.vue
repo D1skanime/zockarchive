@@ -7,7 +7,7 @@ import {
   ZASkeletonBlock,
   ZATooltip,
 } from "@v2/lib";
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import MediaManagementAction from "@/v2/components/GameDetails/MediaManagementAction.vue";
 import MediaManagementCard from "@/v2/components/GameDetails/MediaManagementCard.vue";
@@ -65,6 +65,12 @@ const {
   recoverFromConflict,
   errorMessage,
 });
+const lightboxIsLogo = computed(
+  () => lightboxIndex.value >= ownedArtwork.value.length,
+);
+const lightboxTitle = computed(() =>
+  lightboxIsLogo.value ? t("rom.logos") : t("rom.artwork"),
+);
 </script>
 
 <template>
@@ -289,7 +295,8 @@ const {
     ]"
     fullscreen
     show-thumbnails
-    :aria-label="t('rom.artwork')"
+    :aria-label="lightboxTitle"
+    :title="lightboxTitle"
     :close-label="t('common.close')"
     @close="lightboxOpen = false"
     ><template #default="{ item, index }"

@@ -146,6 +146,9 @@ async def scan_platforms(
                         rom.id,
                         type(exc).__name__,
                     )
+                    from handler.scan_operation_checkpoint import record_checked_game
+
+                    record_checked_game(rom, outcome="warning")
                     return
                 except ProviderMediaOperationError as exc:
                     log.warning(
@@ -153,9 +156,15 @@ async def scan_platforms(
                         rom.id,
                         exc.stage,
                     )
+                    from handler.scan_operation_checkpoint import record_checked_game
+
+                    record_checked_game(rom, outcome="warning")
                     return
                 except (ValueError, OSError) as exc:
                     log.warning("Media-only refresh failed for %s: %s", rom.id, exc)
+                    from handler.scan_operation_checkpoint import record_checked_game
+
+                    record_checked_game(rom, outcome="warning")
                     return
                 for failure in media_failures:
                     log.warning(
@@ -165,6 +174,10 @@ async def scan_platforms(
                         failure.provider_media_id,
                         failure.reason,
                     )
+                if media_failures:
+                    from handler.scan_operation_checkpoint import record_checked_game
+
+                    record_checked_game(rom, outcome="warning")
                 await scan_stats.increment(
                     socket_manager=socket_manager,
                     scanned_roms=1,

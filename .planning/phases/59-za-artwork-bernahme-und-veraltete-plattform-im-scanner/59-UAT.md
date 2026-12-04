@@ -26,6 +26,26 @@ suite, provider probes, and browser automation remain post-UAT work.
 
 ## Changed-behavior Dev-UAT
 
+### Root Dev-UAT feedback, 2026-12-04
+
+The root browser review passed the scanner projection and multi-logo candidate
+flow on Hades 43, including active-logo persistence, header-only rendering,
+clear-to-title fallback, and the mobile transparent-image preview. It found a
+blocking media-refresh lifecycle failure: the dialog remained pending and a
+later refresh write left the detail's `updated_at` stale, so normal logo
+selection and deletion correctly returned 409. It also found English
+implementation-storage wording and an Artwork title for a logo preview.
+
+The follow-up routes the single-ROM media action through the durable scan
+operation, refreshes the canonical ROM after every terminal state, and keeps
+real concurrent 409 responses protected. Retest one normal configured Dev
+media refresh on Hades 43, wait for its visible terminal result, then select
+and delete a root-created logo candidate. Confirm the operation result is
+explicit for completed, warning, failed, and permission cases, while provider
+errors or empty results preserve the current user selection. On desktop and
+390px mobile in light theme, confirm the concise German copy and that the
+shared viewer says Logo for a logo and Artwork for artwork.
+
 Use a normal configured non-production Dev fixture only. Record the ROM/platform,
 action, result, visible provider/upload provenance, and whether the provider
 returned media, an empty catalog, no access, or a failure. Do not access

@@ -157,9 +157,10 @@ Deleting parent provider media keeps its catalog identity as a tombstone with
 `operator_suppressed=True`, removes its placements and clears its owned path.
 Normal, media-only, COMPLETE and explicit provider refresh preserve this intent.
 During media-only scans, provider transport or decode failures while hydrating
-one ROM are advisory per-ROM failures: the worker logs the ROM and exception
-class, returns only that refresh coroutine, and preserves the normal scan-done
-signal for sibling work. Normal scans and explicit refreshes keep their existing
+one ROM are advisory per-ROM warnings: the worker records the warning on the
+durable operation, keeps every other configured provider origin eligible for
+reconciliation, and preserves the normal scan-done signal for sibling work.
+Normal scans and explicit refreshes keep their existing
 failure semantics.
 Automatic inventory disappearance instead uses a tombstone with
 `operator_suppressed=False`; that candidate may return with a later inventory.
@@ -523,7 +524,10 @@ Manual IGDB matching retains its complete cover, screenshot and artwork source i
 Provider-owned media is serialized through `RomOwnedMediaSchema` with its concrete
 `provider`, `provider_media_id`, and role. The persisted inventory is keyed by
 actual origin, so IGDB and SteamGridDB candidates are reconciled independently,
-without metadata-source ordering. SteamGridDB grids remain covers, heroes are
+without metadata-source ordering. A media-only operation obtains each selected
+origin independently, retains a confirmed empty snapshot only for that origin,
+and continues after an unavailable origin without replacing its last known
+snapshot. SteamGridDB grids remain covers, heroes are
 artwork, and logos are logo candidates. Their native IDs, author, dimensions,
 MIME data, and lock state remain in the persisted provider inventory; locked
 entries are excluded before owned-media download. A provider refresh may add a

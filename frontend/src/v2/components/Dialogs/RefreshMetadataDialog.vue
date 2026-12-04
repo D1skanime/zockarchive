@@ -19,9 +19,7 @@ import { computed, inject, onBeforeUnmount, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import type { Events } from "@/types/emitter";
 import { useLibraryOperation } from "@/v2/composables/useLibraryOperation";
-import { useOwnedMediaRefresh } from "@/v2/composables/useOwnedMediaRefresh";
 import { useSnackbar } from "@/v2/composables/useSnackbar";
-import romApi from "@/v2/data/adapters/legacy/services/api/rom";
 import storeConfig from "@/v2/data/adapters/legacy/stores/config";
 import storeHeartbeat, {
   type MetadataOption,
@@ -56,8 +54,6 @@ const SPECIFIC_PROVIDER_KEYS = new Set(["ra", "sgdb", "hltb"]);
 const { t, locale } = useI18n();
 const emitter = inject<Emitter<Events>>("emitter");
 const snackbar = useSnackbar();
-// A media-only refresh keeps the canonical ROM when partial publication fails.
-const { settleOwnedMediaRefresh } = useOwnedMediaRefresh();
 const romsStore = storeRoms();
 const libraryOperation = useLibraryOperation();
 const show = ref(false);
@@ -319,17 +315,16 @@ async function onScan() {
     const rom = roms.value[0];
     refreshingMedia.value = true;
     try {
-      const settlement = await settleOwnedMediaRefresh(rom.id, rom.updated_at);
-      if (settlement.status === "error") throw settlement.error;
-      romsStore.update(settlement.rom as SimpleRom);
-      romsStore.currentRom = settlement.rom;
-      roms.value = [settlement.rom];
-      if (settlement.status === "provider-media-conflict") {
-        snackbar.error(errorMessage(settlement.error));
+      const operation = await startScanOperation([rom]);
+      if (
+        operation.status === "failed" ||
+        operation.status === "permission-denied"
+      ) {
+        snackbar.error(errorMessage(libraryOperation.actionError.value));
         return;
       }
-      snackbar.success(t("common.refresh"));
       closeDialog();
+      void settleMediaOperation(operation.operationId, rom.id);
     } catch (error) {
       snackbar.error(errorMessage(error));
     } finally {
@@ -338,21 +333,47 @@ async function onScan() {
     return;
   }
 
+  void startScanOperation(roms.value);
+  closeDialog();
+}
+
+async function settleMediaOperation(operationId: string, romId: number) {
+  const terminal = await libraryOperation.waitForTerminal(operationId);
+  try {
+    const canonical = await romsStore.refreshRom(romId);
+    romsStore.update(canonical as SimpleRom);
+    romsStore.currentRom = canonical;
+  } catch (error) {
+    snackbar.error(errorMessage(error));
+    return;
+  }
+  if (terminal.status === "completed") {
+    snackbar.success(t("scan.recovery-completed"));
+  } else if (terminal.status === "completed-with-warnings") {
+    snackbar.warning(t("scan.recovery-completed-with-warnings"));
+  } else if (terminal.status === "permission-denied") {
+    snackbar.error(t("scan.recovery-cause-permission"));
+  } else {
+    snackbar.error(t("scan.recovery-failed"));
+  }
+}
+
+async function startScanOperation(selectedRoms: SimpleRom[]) {
   storedMetadataSources.value = metadataSources.value.map((s) => s.value);
 
   const byPlatform = new Map<number, number[]>();
-  for (const r of roms.value) {
+  for (const r of selectedRoms) {
     const list = byPlatform.get(r.platform_id) ?? [];
     list.push(r.id);
     byPlatform.set(r.platform_id, list);
   }
 
-  if (isBulk.value) {
-    snackbar.info(t("rom.refresh-metadata-bulk", { n: roms.value.length }), {
+  if (selectedRoms.length > 1) {
+    snackbar.info(t("rom.refresh-metadata-bulk", { n: selectedRoms.length }), {
       icon: "mdi-loading mdi-spin",
     });
   } else {
-    const r = roms.value[0];
+    const r = selectedRoms[0];
     snackbar.info(t("rom.refreshing-metadata", { name: r.name ?? r.fs_name }), {
       icon: "mdi-loading mdi-spin",
     });
@@ -373,7 +394,7 @@ async function onScan() {
     : false;
   const operationBase = "rom-refresh-" + String(Date.now());
 
-  void Promise.all(
+  const operations = await Promise.all(
     [...byPlatform].map(([platformId, romIds]) => {
       const operationId = operationBase + "-" + String(platformId);
       return libraryOperation.start(
@@ -403,8 +424,7 @@ async function onScan() {
       );
     }),
   );
-
-  closeDialog();
+  return operations[0];
 }
 function closeDialog() {
   show.value = false;

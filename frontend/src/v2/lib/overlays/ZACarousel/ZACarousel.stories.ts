@@ -40,11 +40,13 @@ const meta: Meta = {
     prevLabel: { control: "text" },
     nextLabel: { control: "text" },
     ariaLabel: { control: "text" },
+    title: { control: "text" },
   },
   args: {
     closeLabel: "Schließen",
     prevLabel: "Zurück",
     nextLabel: "Weiter",
+    title: "Bildschirmfoto",
   },
 };
 

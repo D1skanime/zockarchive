@@ -46,6 +46,7 @@ const props = withDefaults(defineProps<ZACarouselProps<T>>(), {
   prevLabel: "Previous",
   nextLabel: "Next",
   ariaLabel: undefined,
+  title: undefined,
 });
 
 const emit = defineEmits<{
@@ -209,6 +210,7 @@ function onBackdropClick(event: MouseEvent) {
       tabindex="-1"
       @click="onBackdropClick"
     >
+      <h2 v-if="title" class="r-carousel__title">{{ title }}</h2>
       <ZABtn
         type="button"
         icon="mdi-close"
@@ -426,6 +428,16 @@ function onBackdropClick(event: MouseEvent) {
   justify-content: center;
   padding: 56px 80px;
   overflow: hidden;
+}
+
+.r-carousel__title {
+  position: absolute;
+  top: 24px;
+  left: 28px;
+  z-index: 2;
+  margin: 0;
+  color: var(--r-color-overlay-fg);
+  font-size: var(--r-font-size-lg);
 }
 
 .r-carousel__item--fullscreen {

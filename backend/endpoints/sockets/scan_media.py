@@ -93,7 +93,24 @@ async def _hydrate_media_urls(
     data: dict[str, object] = {"igdb_metadata": dict(rom.igdb_metadata or {})}
     changes: dict[str, object] = {}
     for provider, request in candidates:
-        fetched = await request
+        try:
+            fetched = await request
+        except (
+            TransportError,
+            DecodingError,
+            ProviderMediaOperationError,
+            ValueError,
+        ) as exc:
+            # A missing provider must not discard another origin's retained
+            # inventory or prevent the durable media-only operation from
+            # reaching its terminal lifecycle state.
+            log.warning(
+                "Provider media inventory unavailable for ROM %s (%s: %s)",
+                rom.id,
+                provider,
+                type(exc).__name__,
+            )
+            continue
         if isinstance(fetched, dict):
             url_cover = fetched.get("url_cover")
             url_screenshots = fetched.get("url_screenshots") or []
@@ -104,13 +121,6 @@ async def _hydrate_media_urls(
             url_screenshots = getattr(fetched, "url_screenshots", None) or []
             url_artworks = getattr(fetched, "url_artworks", None) or []
             provider_media = getattr(fetched, "provider_media", None)
-        if (
-            not url_cover
-            and not url_screenshots
-            and not url_artworks
-            and not isinstance(provider_media, dict)
-        ):
-            continue
         source: dict[str, object] = {
             "url_covers": [url_cover] if url_cover else [],
             "url_screenshots": url_screenshots,
