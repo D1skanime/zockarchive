@@ -27,6 +27,7 @@ _SUBMODULES = (
     "_component",
     "_owned_media",
     "_social",
+    "_source_identity",
     "_aggregate_properties",
     "_aggregate",
     "_metadata",
@@ -60,3 +61,4 @@ from ._metadata import *  # noqa: F403, E402
 from ._owned_media import *  # noqa: F403, E402
 from ._shared import *  # noqa: F403, E402
 from ._social import *  # noqa: F403, E402
+from ._source_identity import *  # noqa: F403, E402

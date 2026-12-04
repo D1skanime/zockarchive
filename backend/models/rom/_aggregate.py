@@ -67,6 +67,7 @@ if TYPE_CHECKING:
         RomOwnedMediaPlacement,
     )
     from models.rom._social import RomNote, RomUser
+    from models.rom._source_identity import RomSourceDirectoryIdentity
 
 
 class Rom(RomPropertiesMixin, BaseModel):
@@ -278,6 +279,15 @@ class Rom(RomPropertiesMixin, BaseModel):
     )
     rom_users: Mapped[list[RomUser]] = relationship(lazy="raise", back_populates="rom")
     notes: Mapped[list[RomNote]] = relationship(lazy="raise", back_populates="rom")
+    source_directory_identity: Mapped["RomSourceDirectoryIdentity | None"] = (
+        relationship(
+            lazy="raise",
+            back_populates="rom",
+            cascade="all, delete-orphan",
+            single_parent=True,
+            uselist=False,
+        )
+    )
     metadatum: Mapped["RomMetadata"] = relationship(
         lazy="joined", back_populates="rom", uselist=False, viewonly=True
     )
