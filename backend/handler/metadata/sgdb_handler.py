@@ -1,4 +1,5 @@
 import asyncio
+from collections.abc import Mapping
 from typing import Final, Literal, NotRequired, TypedDict
 
 from adapters.services.steamgriddb import SteamGridDBService
@@ -31,6 +32,7 @@ class SGDBResult(TypedDict):
 class SGDBRom(TypedDict):
     sgdb_id: int | None
     url_cover: NotRequired[str]
+    provider_media: NotRequired[dict[str, list[dict[str, object]]]]
 
 
 class SGDBBaseHandler(MetadataHandler):
@@ -81,6 +83,7 @@ class SGDBBaseHandler(MetadataHandler):
             result = SGDBRom(sgdb_id=game["id"])
             if first_resource:
                 result["url_cover"] = first_resource["url"]
+            result["provider_media"] = await self._get_provider_media(game["id"])
             return result
         except Exception as e:
             log.warning(f"Failed to fetch ROM by SteamGridDB ID {sgdb_id}: {e}")
@@ -156,14 +159,17 @@ class SGDBBaseHandler(MetadataHandler):
                     first_resource = next(
                         (res for res in game_details["resources"] if res["url"]), None
                     )
-                    if first_resource:
+                    if first_resource or best_match:
                         log.debug(
                             f"Found match for '{search_term}' -> '{best_match}' (score: {best_score:.3f})"
                         )
-                        return SGDBRom(
-                            sgdb_id=games_by_name[best_match]["id"],
-                            url_cover=first_resource["url"],
+                        result = SGDBRom(sgdb_id=games_by_name[best_match]["id"])
+                        if first_resource:
+                            result["url_cover"] = first_resource["url"]
+                        result["provider_media"] = await self._get_provider_media(
+                            games_by_name[best_match]["id"]
                         )
+                        return result
         except Exception as e:
             log.error(
                 f"Failed to fetch SteamGridDB details for '{', '.join(game_names)}': {e}"
@@ -224,6 +230,57 @@ class SGDBBaseHandler(MetadataHandler):
                 for cover in game_covers
             ],
         )
+
+    async def _get_provider_media(
+        self, game_id: int
+    ) -> dict[str, list[dict[str, object]]]:
+        """Normalize only supported SGDB roles with native identity and attribution."""
+        grids = [
+            item
+            async for item in self.sgdb_service.iter_grids_for_game(
+                game_id,
+                dimensions=(
+                    SGDBDimension.STEAM_VERTICAL,
+                    SGDBDimension.GOG_GALAXY_TILE,
+                    SGDBDimension.GOG_GALAXY_COVER,
+                    SGDBDimension.SQUARE_512,
+                    SGDBDimension.SQUARE_1024,
+                ),
+                types=(SGDBType.STATIC,),
+                is_nsfw=False,
+                is_humor=False,
+                is_epilepsy=False,
+            )
+            if not item.get("lock")
+        ]
+        heroes = [
+            item
+            async for item in self.sgdb_service.iter_heroes_for_game(game_id)
+            if not item.get("lock")
+        ]
+        logos = [
+            item
+            async for item in self.sgdb_service.iter_logos_for_game(game_id)
+            if not item.get("lock")
+        ]
+
+        def candidate(item: Mapping[str, object]) -> dict[str, object]:
+            author = item.get("author")
+            return {
+                "id": str(item["id"]),
+                "url": item["url"],
+                "author": author.get("name", "") if isinstance(author, dict) else "",
+                "mime_type": item.get("mime") or "",
+                "width": item.get("width") or 0,
+                "height": item.get("height") or 0,
+            }
+
+        return {
+            "url_covers": [candidate(item) for item in grids],
+            "url_screenshots": [],
+            "url_artworks": [candidate(item) for item in heroes],
+            "url_logos": [candidate(item) for item in logos],
+        }
 
 
 sgdb_handler = SGDBBaseHandler()
