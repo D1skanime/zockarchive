@@ -35,6 +35,7 @@ from endpoints.sockets.scan import (
 )
 from exceptions.fs_exceptions import FolderStructureNotMatchException
 from exceptions.storage_exceptions import MissingPlatformStorageMappingError
+from handler import scan_mapping_inventory
 from handler.auth.constants import Scope
 from handler.database.roms_handler import SyncedRomFiles
 from handler.database.scan_write_fence import bind_scan_write_context
@@ -1691,7 +1692,7 @@ class TestIdentifyPlatformQuickPcComponents:
             scan_module, "redis_client", Mock(get=Mock(return_value=None))
         )
         mocker.patch.object(
-            scan_module, "current_checkpoint_command", return_value=None
+            scan_mapping_inventory, "current_checkpoint_command", return_value=None
         )
         platform = Platform(name="Windows", slug=UPS.WIN, fs_slug=UPS.WIN)
         platform.id = 1
@@ -1816,7 +1817,7 @@ class TestIdentifyPlatformMarksMissingBeforeScan:
             scan_module, "redis_client", Mock(get=Mock(return_value=None))
         )
         mocker.patch.object(
-            scan_module, "current_checkpoint_command", return_value=None
+            scan_mapping_inventory, "current_checkpoint_command", return_value=None
         )
 
         platform = Platform(name="Test", slug="test", fs_slug="test")
@@ -1900,7 +1901,7 @@ class TestIdentifyPlatformEmitsRestoredRoms:
             scan_module, "redis_client", Mock(get=Mock(return_value=None))
         )
         mocker.patch.object(
-            scan_module, "current_checkpoint_command", return_value=None
+            scan_mapping_inventory, "current_checkpoint_command", return_value=None
         )
 
         platform = Platform(name="Test", slug="test", fs_slug="test")
