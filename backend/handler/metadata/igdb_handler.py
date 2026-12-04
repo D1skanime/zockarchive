@@ -21,9 +21,32 @@ from .base_handler import (
 )
 from .base_handler import UniversalPlatformSlug as UPS
 from .igdb_auth import TwitchAuth
-from .igdb_contracts import IGDBMetadata, IGDBPlatform, IGDBRom
+from .igdb_contracts import (
+    IGDB_AGE_RATING_ORGS,
+    IGDB_AGE_RATINGS,
+    IGDB_PLATFORM_CATEGORIES,
+    IGDBAgeRating,
+    IGDBMetadata,
+    IGDBMetadataCompanyRole,
+    IGDBMetadataFacet,
+    IGDBMetadataMultiplayerMode,
+    IGDBMetadataPlatform,
+    IGDBPlatform,
+    IGDBProviderMedia,
+    IGDBProviderMediaItem,
+    IGDBRelatedGame,
+    IGDBRom,
+)
+from .igdb_rom_builder import (
+    REGION_TO_IGDB_LOCALE,
+    WINDOWS_IGDB_ID,
+)
+from .igdb_rom_builder import _is_steam_external_game as is_steam_external_game
+from .igdb_rom_builder import _localized_data as extract_localized_data
 from .igdb_rom_builder import _metadata as extract_metadata_from_igdb_rom
 from .igdb_rom_builder import _player_count as derive_player_count
+from .igdb_rom_builder import _related_game as build_related_game
+from .igdb_rom_builder import _steam_id as extract_steam_id
 from .igdb_rom_builder import (
     build_igdb_rom,
     get_igdb_preferred_locale,
