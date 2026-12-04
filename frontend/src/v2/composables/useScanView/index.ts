@@ -56,12 +56,26 @@ export function useScanView() {
     query: { tab: "direct" },
   };
 
+  function retainValidScanSelection() {
+    const availableFilesystemSlugs = new Set(
+      scannablePlatforms.value.map((platform) => platform.fs_slug),
+    );
+    platformsToScan.value = platformsToScan.value.filter((filesystemSlug) =>
+      availableFilesystemSlugs.has(filesystemSlug),
+    );
+  }
+
   async function loadMappingReadiness() {
     mappingReadiness.value = "loading";
     try {
-      if (platformsStore.allPlatforms.length === 0) {
-        await platformsStore.fetchPlatforms();
-      }
+      await Promise.all([
+        platformsStore.refreshScannablePlatforms(),
+        platformsStore.fetchFilesystemPlatforms(),
+        platformsStore.allPlatforms.length === 0
+          ? platformsStore.fetchPlatforms()
+          : Promise.resolve(),
+      ]);
+      retainValidScanSelection();
       const readiness = await getDirectFolderMappingReadiness(
         platformsStore.allPlatforms,
       );

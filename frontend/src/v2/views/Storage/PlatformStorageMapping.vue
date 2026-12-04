@@ -303,6 +303,13 @@ async function saveDraft() {
     mapping.value = saved.data;
     stalePreview.value = preview.value;
     editing.value = false;
+    try {
+      await platformsStore.refreshScannablePlatforms();
+    } catch (error) {
+      snackbar.error(
+        safeMessage(error, t("common.error", "Something went wrong")),
+      );
+    }
     await refreshPreview();
     snackbar.success(t("storage.saved", "Storage mapping saved."));
   } catch (error) {
@@ -368,6 +375,13 @@ async function removeCurrentMapping() {
     );
     mapping.value = null;
     preview.value = null;
+    try {
+      await platformsStore.refreshScannablePlatforms();
+    } catch (error) {
+      snackbar.error(
+        safeMessage(error, t("common.error", "Something went wrong")),
+      );
+    }
     snackbar.success(
       t(
         "storage.removed",
