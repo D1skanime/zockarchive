@@ -96,6 +96,13 @@ class DBPlatformsHandler(DBBaseHandler):
         query: Query = None,  # type: ignore
         session: Session = None,  # type: ignore
     ) -> Sequence[Platform]:
+        """Return visible catalog rows that may be offered as scan targets.
+
+        Scanner options project active storage mappings plus currently present
+        physical folders, rather than the historical catalog. ROM count never
+        affects eligibility: mapped empty CPS3 and physical empty legacy folders
+        remain selectable, while a stale missing and unmapped row is excluded.
+        """
         filesystem_slugs = {
             canonicalize_filesystem_slug(fs_slug) for fs_slug in filesystem_platforms
         }

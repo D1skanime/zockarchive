@@ -89,6 +89,12 @@ def get_platforms(
 async def get_scannable_platforms(
     request: Request,
 ) -> list[ScannablePlatformSchema]:
+    """Retrieve visible catalog platforms that currently authorize a scan.
+
+    The historical catalog remains available at ``GET /platforms``. Scanner
+    selection instead follows active mappings or current physical folders, so a
+    missing and unmapped row cannot gain scan authority from its catalog history.
+    """
     perms = get_permissions(request)
     filesystem_platforms = await fs_platform_handler.get_platforms()
     return [
