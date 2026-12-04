@@ -1,6 +1,7 @@
 import binascii
 import hashlib
 import os
+import stat
 import zipfile
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Any, NotRequired, TypedDict
@@ -10,7 +11,10 @@ from exceptions.fs_exceptions import (
     RomAlreadyExistsException,
     RomsNotFoundException,
 )
-from exceptions.storage_exceptions import MissingStorageTargetError
+from exceptions.storage_exceptions import (
+    MissingStorageTargetError,
+    StorageResolutionError,
+)
 from handler.metadata.base_handler import UniversalPlatformSlug as UPS
 from models.platform import Platform
 from models.rom import (
@@ -94,6 +98,8 @@ PICO8_CARTRIDGE_EXTENSION = ".p8.png"
 class FSRom(TypedDict):
     scan_relative_path: NotRequired[str]
     logical_fs_path: NotRequired[str]
+    source_directory_identity: NotRequired[dict[str, int]]
+    mapping_nested_proof_state: NotRequired[str]
     fs_name: str
     flat: bool
     nested: bool
@@ -160,6 +166,26 @@ class FSRomsHandler(RomsDownloadManifestMixin, ExternalFSHandler):
 
     def open_rom_hash(self, relative_path: str):
         return self.open_access(StorageOperation.HASH, relative_path)
+
+    def source_directory_identity(self, relative_path: str) -> dict[str, int] | None:
+        """Return one mapped directory fact without widening scan authority."""
+        if self._inventory_mapping_id is None:
+            return None
+        storage = self.storage
+        if not isinstance(storage, ExternalStorageDescriptor):
+            return None
+        try:
+            with self.open_access(StorageOperation.STAT, relative_path) as source:
+                metadata = source.stat()
+        except (OSError, StorageResolutionError):
+            return None
+        if not stat.S_ISDIR(metadata.st_mode):
+            return None
+        return {
+            "storage_root_id": storage.root_id,
+            "device": metadata.st_dev,
+            "inode": metadata.st_ino,
+        }
 
     async def read_ps3_param_sfo(
         self, *, rom_fs_path: str, rom_fs_name: str
@@ -406,6 +432,12 @@ class FSRomsHandler(RomsDownloadManifestMixin, ExternalFSHandler):
                 isinstance(source, str) for source in sources
             ):
                 entry["grouped_source_files"] = sources
+            if entry["nested"]:
+                identity = self.source_directory_identity(
+                    "/".join(part for part in (rel_roms_path, entry["fs_name"]) if part)
+                )
+                if identity is not None:
+                    entry["source_directory_identity"] = identity
             entries.append(entry)
         return sorted(entries, key=lambda rom: rom["fs_name"])
 

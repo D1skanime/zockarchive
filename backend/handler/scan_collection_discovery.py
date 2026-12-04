@@ -1,6 +1,5 @@
 """One mapping-backed inventory for manually confirmed collection folders."""
 
-import stat
 from dataclasses import replace
 from pathlib import PurePosixPath
 
@@ -75,13 +74,14 @@ def collection_inventory(platform, entries, filesystem_scope_path=None):
                 children = directory.scan()
             if len(children) > 4096:
                 raise ValueError("collection_child_inventory_limit")
+            child_handler = FSRomsHandler.for_mapping(mapping, row.parent_relative_path)
             for name in sorted(children):
                 child = row.parent_relative_path + "/" + name
                 if child in parents:
                     continue
-                with context.open(StorageOperation.STAT, child) as source:
-                    if not stat.S_ISDIR(source.stat().st_mode):
-                        continue
+                identity = child_handler.source_directory_identity(name)
+                if identity is None:
+                    continue
                 inventory.append(
                     {
                         **template,
@@ -94,6 +94,7 @@ def collection_inventory(platform, entries, filesystem_scope_path=None):
                             for p in (mapping.relative_path, row.parent_relative_path)
                             if p
                         ),
+                        "source_directory_identity": identity,
                     }
                 )
         except MissingMappedContentError:
