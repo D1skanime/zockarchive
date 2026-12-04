@@ -17,6 +17,7 @@ from endpoints.responses.rom import (
     RomOwnedMediaReorderRequest,
     RomOwnedMediaSchema,
 )
+from endpoints.responses.rom_detail import OwnedLogoSelectionRequest
 from exceptions.endpoint_exceptions import RomNotFoundInDatabaseException
 from handler.auth.constants import Scope
 from handler.auth.dependencies import assert_rom_visible
@@ -227,14 +228,20 @@ async def upload_media(
             path, mime_type = await fs_resource_handler.store_owned_media_audio(
                 rom, content, extension
             )
-        elif role in {RomOwnedMediaRole.ARTWORK, RomOwnedMediaRole.COVER}:
+        elif role in {
+            RomOwnedMediaRole.ARTWORK,
+            RomOwnedMediaRole.COVER,
+            RomOwnedMediaRole.LOGO,
+        }:
             if len(content) > _IMAGE_LIMIT:
                 raise ValueError("Owned media image exceeds the 10 MiB limit")
             path, mime_type = await fs_resource_handler.store_owned_media_image(
                 rom, role, content
             )
         else:
-            raise ValueError("Only cover, artwork and soundtrack uploads are accepted")
+            raise ValueError(
+                "Only cover, artwork, logo and soundtrack uploads are accepted"
+            )
         applied = db_rom_handler.create_owned_upload_media(
             id, expected_version, role, label, mime_type, path
         )
@@ -246,6 +253,20 @@ async def upload_media(
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail=str(exc)
         ) from exc
+    return _detailed_rom_response(id, request)
+
+
+@protected_route(router.put, "/{id}/media/logo", [Scope.ROMS_WRITE])
+async def select_logo_media(
+    request: Request, id: int, payload: OwnedLogoSelectionRequest
+) -> DetailedRomSchema:
+    """Select or clear the one optional logo without changing gallery placements."""
+    _visible_rom(request, id)
+    _conflict(
+        db_rom_handler.set_active_owned_logo_media(
+            id, payload.media_id, payload.expected_version
+        )
+    )
     return _detailed_rom_response(id, request)
 
 
