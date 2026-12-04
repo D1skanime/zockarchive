@@ -58,7 +58,7 @@ export function useScanView() {
 
   function retainValidScanSelection() {
     const availableFilesystemSlugs = new Set(
-      scannablePlatforms.value.map((platform) => platform.fs_slug),
+      scannablePlatforms.value.map((platform) => platform.selection_key),
     );
     platformsToScan.value = platformsToScan.value.filter((filesystemSlug) =>
       availableFilesystemSlugs.has(filesystemSlug),
@@ -254,7 +254,7 @@ export function useScanView() {
           ? resolveMediaOnlyScope(
               platformsToScan.value,
               sortedPlatforms.value.map((platform) => ({
-                fsSlug: platform.fs_slug,
+                fsSlug: platform.selection_key,
                 platformId: platform.id,
               })),
             )

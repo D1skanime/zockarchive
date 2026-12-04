@@ -43,17 +43,17 @@ export default defineStore("platforms", {
       scannerPlatforms: scanner,
       filesystemPlatforms: filesystem,
     }) => {
-      const catalogFilesystemSlugs = new Set(
-        all.map((platform) => platform.fs_slug),
+      const catalogSelectionKeys = new Set(
+        all.map((platform) => platform.selection_key),
       );
       return uniqBy(
         [
           ...scanner,
           ...filesystem.filter(
-            (platform) => !catalogFilesystemSlugs.has(platform.fs_slug),
+            (platform) => !catalogSelectionKeys.has(platform.selection_key),
           ),
         ],
-        "fs_slug",
+        "selection_key",
       ).sort((a, b) => a.display_name.localeCompare(b.display_name));
     },
   },

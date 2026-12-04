@@ -140,7 +140,7 @@ const {
               <PlatformSelect
                 v-model="platformsToScan"
                 :items="sortedPlatforms"
-                item-key="fs_slug"
+                item-key="selection_key"
                 :label="t('common.platforms')"
                 prefix-label="stacked"
                 prepend-inner-icon="mdi-controller"
