@@ -44,24 +44,33 @@ async def _hydrate_media_urls(
 ) -> tuple[Rom, dict[str, dict[str, object]]]:
     """Recover actual-origin media inventories without selecting source order."""
     inventories = retained_provider_media_inventories(rom)
-    if inventories:
-        return rom, inventories
-    if rom.url_cover or rom.url_screenshots:
+    if not inventories and (rom.url_cover or rom.url_screenshots):
         if rom.igdb_id:
-            return rom, {"igdb": persisted_provider_media(rom, "igdb")}
-        if rom.steam_id:
-            return rom, {"steam": persisted_provider_media(rom, "steam")}
-        raise ProviderMediaOperationError("lookup", "Provider media origin is unknown")
+            inventories["igdb"] = persisted_provider_media(rom, "igdb")
+        elif rom.steam_id:
+            inventories["steam"] = persisted_provider_media(rom, "steam")
+        else:
+            raise ProviderMediaOperationError(
+                "lookup", "Provider media origin is unknown"
+            )
 
     candidates: list[tuple[str, Awaitable[Any]]] = []
-    if MetadataSource.IGDB in metadata_sources and rom.igdb_id:
+    if (
+        MetadataSource.IGDB in metadata_sources
+        and rom.igdb_id
+        and "igdb" not in inventories
+    ):
         candidates.append(
             (
                 MetadataSource.IGDB,
                 meta_igdb_handler.get_rom_by_id(rom, rom.igdb_id),
             )
         )
-    if MetadataSource.STEAM in metadata_sources and rom.steam_id:
+    if (
+        MetadataSource.STEAM in metadata_sources
+        and rom.steam_id
+        and "steam" not in inventories
+    ):
         candidates.append(
             (
                 MetadataSource.STEAM,
@@ -72,11 +81,17 @@ async def _hydrate_media_urls(
                 ),
             )
         )
-    if MetadataSource.SGDB in metadata_sources and rom.sgdb_id:
+    if (
+        MetadataSource.SGDB in metadata_sources
+        and rom.sgdb_id
+        and "sgdb" not in inventories
+    ):
         candidates.append(
             (MetadataSource.SGDB, meta_sgdb_handler.get_rom_by_id(rom.sgdb_id))
         )
 
+    data: dict[str, object] = {"igdb_metadata": dict(rom.igdb_metadata or {})}
+    changes: dict[str, object] = {}
     for provider, request in candidates:
         fetched = await request
         if isinstance(fetched, dict):
@@ -96,23 +111,31 @@ async def _hydrate_media_urls(
             and not isinstance(provider_media, dict)
         ):
             continue
-        changes: dict[str, object] = {
-            "url_cover": url_cover,
+        source: dict[str, object] = {
+            "url_covers": [url_cover] if url_cover else [],
             "url_screenshots": url_screenshots,
+            "url_artworks": url_artworks,
         }
+        if isinstance(provider_media, dict):
+            source = provider_media
         if provider == MetadataSource.IGDB:
-            data: dict[str, object] = {"igdb_metadata": dict(rom.igdb_metadata or {})}
             source = retain_igdb_media(data, fetched)
-            retain_provider_media_inventory(data, "igdb", source)
-            changes["igdb_metadata"] = data["igdb_metadata"]
-        elif provider == MetadataSource.SGDB and isinstance(provider_media, dict):
-            data = {"igdb_metadata": dict(rom.igdb_metadata or {})}
-            retain_provider_media_inventory(data, "sgdb", provider_media)
-            changes["igdb_metadata"] = data["igdb_metadata"]
-        rom = db_rom_handler.update_rom(rom.id, changes)
-        return rom, retained_provider_media_inventories(rom)
+        retain_provider_media_inventory(data, provider, source)
+        inventories[provider] = source
+        if not rom.url_cover and url_cover and "url_cover" not in changes:
+            changes["url_cover"] = url_cover
+        if (
+            not rom.url_screenshots
+            and url_screenshots
+            and "url_screenshots" not in changes
+        ):
+            changes["url_screenshots"] = url_screenshots
 
-    return rom, retained_provider_media_inventories(rom)
+    if changes or data["igdb_metadata"] != rom.igdb_metadata:
+        changes["igdb_metadata"] = data["igdb_metadata"]
+        rom = db_rom_handler.update_rom(rom.id, changes)
+
+    return rom, retained_provider_media_inventories(rom) or inventories
 
 
 def _refresh_rom_for_scan_emit(rom: Rom) -> Rom:
