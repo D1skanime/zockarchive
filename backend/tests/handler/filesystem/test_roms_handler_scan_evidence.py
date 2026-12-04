@@ -13,12 +13,15 @@ from exceptions.storage_exceptions import (
     StoragePolicyDenied,
     UnsafeSymlinkError,
 )
+from exceptions.storage_read import StaleMappedReadError
 from handler.filesystem.roms_handler import FSRomsHandler
 from handler.filesystem.storage_access import ReadCapability
+from handler.filesystem.storage_policy import StorageOperation
 from handler.metadata.ps3_title_id import (
     extract_title_id_from_sfo,
     resolve_ps3_title_id,
 )
+from handler.storage.read_context import MappingReadContext
 from models.storage import PlatformStorageMapping, StorageRoot
 
 
@@ -172,3 +175,52 @@ def test_missing_storage_target_is_the_only_suppressed_storage_error(
         asyncio.run(handler.read_ps3_param_sfo(rom_fs_path="PS3", rom_fs_name="Game"))
         is None
     )
+
+
+def test_stale_mapping_before_sfo_read_remains_a_typed_failure(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    root_path = tmp_path / "library"
+    platform_root = root_path / "PS3"
+    platform_root.mkdir(parents=True)
+    root = StorageRoot(
+        id=31,
+        name="PS3 revision fixture",
+        container_path=str(root_path),
+        active=True,
+        mode="external_read_only",
+    )
+    mapping = PlatformStorageMapping(
+        id=41,
+        platform_id=10,
+        storage_root_id=root.id,
+        relative_path="PS3",
+        version=7,
+    )
+    mapping.storage_root = root
+    handler = FSRomsHandler.for_mapping(mapping)
+    _write_sfo(platform_root / "Game (BCES01693)", _sfo_with_title_id("BCES01693"))
+
+    class RevisionChangedRepository:
+        def get_mapping(self, mapping_id: int):
+            assert mapping_id == mapping.id
+            mapping.version = 8
+            return mapping
+
+    context = MappingReadContext(
+        mapping_id=mapping.id,
+        expected_revision=7,
+        repository=RevisionChangedRepository(),
+    )
+    monkeypatch.setattr(
+        handler,
+        "open_rom_read",
+        lambda relative_path: context.open(StorageOperation.READ, relative_path),
+    )
+
+    with pytest.raises(StaleMappedReadError):
+        asyncio.run(
+            handler.read_ps3_param_sfo(
+                rom_fs_path="PS3", rom_fs_name="Game (BCES01693)"
+            )
+        )
