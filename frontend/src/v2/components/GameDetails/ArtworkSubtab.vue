@@ -7,6 +7,7 @@ import {
   ZASkeletonBlock,
   ZATooltip,
 } from "@v2/lib";
+import { ref } from "vue";
 import { useI18n } from "vue-i18n";
 import MediaManagementAction from "@/v2/components/GameDetails/MediaManagementAction.vue";
 import MediaManagementCard from "@/v2/components/GameDetails/MediaManagementCard.vue";
