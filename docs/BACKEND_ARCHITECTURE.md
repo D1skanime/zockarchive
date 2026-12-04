@@ -623,7 +623,7 @@ project's file-size gate:
 - ROM-level owned media: `RomMediaMutationMixin` in `roms_media.py` (ROM
   owned-media upload/provider reconciliation, background-audio selection),
   `RomMediaPlacementMixin` in `roms_media_placements.py` (gallery-surface
-  placement/deletion), `RomMediaSteamMixin` in `roms_media_steam.py`
+  placement/deletion and the nullable active-logo pointer), `RomMediaSteamMixin` in `roms_media_steam.py`
   (Steam scan-time inventory reconciliation), `RomMediaCleanupMixin` in
   `roms_media_cleanup.py` (locked reference reads and the owned-media
   cleanup intent lifecycle).
