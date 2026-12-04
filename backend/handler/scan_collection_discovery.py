@@ -1,6 +1,5 @@
 """One mapping-backed inventory for manually confirmed collection folders."""
 
-import stat
 from dataclasses import replace
 from pathlib import PurePosixPath
 
@@ -8,7 +7,7 @@ from sqlalchemy import select
 
 from decorators.database import begin_session
 from exceptions.storage_read import MissingMappedContentError
-from handler.filesystem import use_fs_rom_handler
+from handler.filesystem import get_fs_rom_handler, use_fs_rom_handler
 from handler.filesystem.roms_handler import FSRomsHandler
 from handler.filesystem.storage_policy import StorageOperation
 from handler.scan_collection_policy import digest_path, mapping_binding
@@ -52,6 +51,7 @@ def collection_inventory(platform, entries, filesystem_scope_path=None):
         return entries, False
     context = MappingReadContext(command.mapping_id, command.expected_revision)
     mapping = context.validate()
+    handler = get_fs_rom_handler()
     rows = get_collection_folders(mapping)
     if not rows:
         return entries, False
@@ -79,32 +79,23 @@ def collection_inventory(platform, entries, filesystem_scope_path=None):
                 child = row.parent_relative_path + "/" + name
                 if child in parents:
                     continue
-                try:
-                    with context.open(StorageOperation.STAT, child) as source:
-                        metadata = source.stat()
-                except MissingMappedContentError:
+                identity = handler.source_directory_identity(child)
+                if identity is None:
                     continue
-                if not stat.S_ISDIR(metadata.st_mode):
-                    continue
-                inventory.append(
-                    {
-                        **template,
-                        "fs_name": name,
-                        "flat": False,
-                        "nested": True,
-                        "scan_relative_path": child,
-                        "logical_fs_path": "/".join(
-                            p
-                            for p in (mapping.relative_path, row.parent_relative_path)
-                            if p
-                        ),
-                        "source_directory_identity": {
-                            "storage_root_id": mapping.storage_root_id,
-                            "device": metadata.st_dev,
-                            "inode": metadata.st_ino,
-                        },
-                    }
-                )
+                child_entry = {
+                    **template,
+                    "fs_name": name,
+                    "flat": False,
+                    "nested": True,
+                    "scan_relative_path": child,
+                    "logical_fs_path": "/".join(
+                        p
+                        for p in (mapping.relative_path, row.parent_relative_path)
+                        if p
+                    ),
+                }
+                child_entry["source_directory_identity"] = identity
+                inventory.append(child_entry)
         except MissingMappedContentError:
             continue
     return inventory, True
