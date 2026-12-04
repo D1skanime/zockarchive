@@ -9,6 +9,7 @@
 // Metadata-provider links live in the Metadata tab, not the header.
 // Genre/franchise belong in the Overview tab info grid.
 import { ZAIcon, ZAPlatformIcon, ZATag, ZATooltip } from "@v2/lib";
+import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import GameActions from "@/v2/components/GameActions/GameActions.vue";
 import MainSiblingToggle from "@/v2/components/GameDetails/MainSiblingToggle.vue";
@@ -32,13 +33,26 @@ const props = defineProps<{
 }>();
 
 const actions = useGameActions(() => props.rom);
+const logoFailed = ref(false);
+const activeLogoUrl = computed(() => props.rom.active_owned_logo_content_url);
+
+watch(activeLogoUrl, () => {
+  logoFailed.value = false;
+});
 </script>
 
 <template>
   <div class="r-v2-det-header">
     <div class="r-v2-det-header__title-row">
       <h1 class="r-v2-det-header__title">
-        {{ title }}
+        <img
+          v-if="activeLogoUrl && !logoFailed"
+          class="r-v2-det-header__logo"
+          :src="activeLogoUrl"
+          :alt="title"
+          @error="logoFailed = true"
+        />
+        <span v-else>{{ title }}</span>
       </h1>
       <PrevNextNav :rom-id="rom.id" :platform-id="rom.platform_id" />
     </div>
@@ -141,6 +155,13 @@ const actions = useGameActions(() => props.rom);
   color: var(--r-color-fg-heading);
   text-shadow: 0 2px 20px var(--r-color-title-shadow);
 }
+.r-v2-det-header__logo {
+  display: block;
+  max-width: 100%;
+  max-height: calc(var(--r-font-size-4xl) * 2);
+  object-fit: contain;
+  object-position: left center;
+}
 
 .r-v2-det-header__meta {
   display: flex;
@@ -210,5 +231,9 @@ html[data-bp~="sm-and-down"] .r-v2-det-header__meta,
 html[data-bp~="sm-and-down"] .r-v2-det-header__tags,
 html[data-bp~="sm-and-down"] .r-v2-det-header__versions {
   justify-content: center;
+}
+html[data-bp~="sm-and-down"] .r-v2-det-header__logo {
+  margin: 0 auto;
+  object-position: center;
 }
 </style>

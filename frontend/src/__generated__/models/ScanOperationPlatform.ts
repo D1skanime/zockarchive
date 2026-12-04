@@ -6,3 +6,4 @@ export type ScanOperationPlatform = {
     id: number;
     name: string;
 };
+

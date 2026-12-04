@@ -13,3 +13,4 @@ export type ScanOperationResultQuery = {
     platform_id?: (number | null);
     outcome?: 'all' | 'action-required' | 'unidentified' | 'failed' | 'warning' | 'completed' | 'indexed' | 'skipped';
 };
+

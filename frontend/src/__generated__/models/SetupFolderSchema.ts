@@ -9,3 +9,4 @@ export type SetupFolderSchema = {
     suggested_platform?: (string | null);
     excluded?: boolean;
 };
+

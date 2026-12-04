@@ -9,3 +9,4 @@ export type SetupFolderMappingSchema = {
     mapping_id?: (number | null);
     relative_path: string;
 };
+

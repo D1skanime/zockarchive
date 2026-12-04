@@ -3,6 +3,7 @@ import { expect, within } from "storybook/test";
 import type { PcComponentSchema } from "@/__generated__";
 import type { DetailedRom } from "@/v2/data/adapters/legacy/stores/roms";
 import { compositionParameters } from "@/v2/storybook/compositionInventory";
+import GameHeader from "./GameHeader.vue";
 import MediaManagementAction from "./MediaManagementAction.vue";
 import MediaManagementCard from "./MediaManagementCard.vue";
 import MediaTab from "./MediaTab.vue";
@@ -17,7 +18,10 @@ const syntheticRom = {
   files: [],
   updated_at: "2026-11-05T00:00:00Z",
   active_owned_cover_media_id: 101,
+  active_owned_logo_media_id: 104,
+  active_owned_logo_content_url: "/assets/default/album_cover.jpg",
   original_cover_path_large: "/assets/default/album_cover.jpg",
+  sibling_roms: [],
   owned_media: [
     {
       id: 101,
@@ -31,6 +35,28 @@ const syntheticRom = {
       display_label: "Übersichtsbild",
       owned_path: "roms/24/owned-media/overview-story.webp",
       placements: [{ id: 1, media_id: 102, surface: "overview", position: 0 }],
+    },
+    {
+      id: 103,
+      role: "logo",
+      state: "active",
+      display_label: "Community wordmark upload",
+      origin: "upload",
+      provider: null,
+      provider_media_id: null,
+      owned_path: "roms/24/owned-media/logo-upload-story.png",
+      placements: [],
+    },
+    {
+      id: 104,
+      role: "logo",
+      state: "active",
+      display_label: "SteamGridDB wordmark",
+      origin: "provider",
+      provider: "steamgriddb",
+      provider_media_id: "logo-24",
+      owned_path: "roms/24/owned-media/logo-provider-story.png",
+      placements: [],
     },
   ],
   owned_media_placements: [
@@ -168,5 +194,53 @@ export const DLCMedienseite: Story = {
     setup: () => ({ refreshSyntheticComponent, syntheticComponent }),
     template:
       '<PcDlcMediaTab :rom-id="24" :component="syntheticComponent" :refresh="refreshSyntheticComponent" />',
+  }),
+};
+
+export const AktivesTitelLogoDunkel: Story = {
+  name: "Aktives Titellogo, dunkel",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Zwei Logo-Kandidaten dokumentieren Upload- und SteamGridDB-Provenienz. Nur der aktivierte Kandidat ersetzt den großen Detailtitel.",
+      },
+    },
+  },
+  render: () => ({
+    components: { GameHeader },
+    setup: () => ({ syntheticRom }),
+    template: `
+      <div class="r-v2 r-v2-dark" style="max-width:720px; padding:24px; background:var(--r-color-bg)">
+        <GameHeader :rom="syntheticRom" title="Cyberpunk 2077" platform-label="Windows" :verified="false" :regions="[]" :languages="[]" :tags="[]" />
+      </div>
+    `,
+  }),
+};
+
+export const TextTitelFallbackHell: Story = {
+  name: "Texttitel-Fallback, hell",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Ohne aktive Logo-URL bleibt auch ein langer Spielname als sichtbare und zugängliche H1 erhalten.",
+      },
+    },
+  },
+  render: () => ({
+    components: { GameHeader },
+    setup: () => ({
+      fallbackRom: {
+        ...syntheticRom,
+        active_owned_logo_media_id: null,
+        active_owned_logo_content_url: null,
+      },
+    }),
+    template: `
+      <div class="r-v2 r-v2-light" style="max-width:720px; padding:24px; background:var(--r-color-bg)">
+        <GameHeader :rom="fallbackRom" title="The Exceptionally Long Game Title That Must Remain Readable Without A Logo" platform-label="Windows" :verified="false" :regions="[]" :languages="[]" :tags="[]" />
+      </div>
+    `,
   }),
 };

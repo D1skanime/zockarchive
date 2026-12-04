@@ -40,3 +40,4 @@ export type ScannablePlatformSchema = {
     readonly display_name: string;
     readonly firmware_count: number;
 };
+

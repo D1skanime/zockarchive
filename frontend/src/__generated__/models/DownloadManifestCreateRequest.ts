@@ -9,3 +9,4 @@ export type DownloadManifestCreateRequest = {
     whole_folder?: (boolean | null);
     prepare_only?: boolean;
 };
+

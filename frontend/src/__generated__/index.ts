@@ -119,6 +119,8 @@ export type { IGDBMetadataCompanyRole } from './models/IGDBMetadataCompanyRole';
 export type { IGDBMetadataFacet } from './models/IGDBMetadataFacet';
 export type { IGDBMetadataMultiplayerMode } from './models/IGDBMetadataMultiplayerMode';
 export type { IGDBMetadataPlatform } from './models/IGDBMetadataPlatform';
+export type { IGDBProviderMedia } from './models/IGDBProviderMedia';
+export type { IGDBProviderMediaItem } from './models/IGDBProviderMediaItem';
 export type { IGDBRelatedGame } from './models/IGDBRelatedGame';
 export type { InviteLinkSchema } from './models/InviteLinkSchema';
 export type { JobStatus } from './models/JobStatus';
