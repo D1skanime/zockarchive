@@ -10,6 +10,7 @@ from exceptions.fs_exceptions import (
     RomAlreadyExistsException,
     RomsNotFoundException,
 )
+from exceptions.storage_exceptions import MissingStorageTargetError
 from handler.metadata.base_handler import UniversalPlatformSlug as UPS
 from models.platform import Platform
 from models.rom import (
@@ -181,9 +182,10 @@ class FSRomsHandler(RomsDownloadManifestMixin, ExternalFSHandler):
         except ValueError:
             return None
         try:
-            with self.open_rom_read(relative_path) as source:
-                return source.read(64 * 1024 + 1)
-        except (FileNotFoundError, OSError, ValueError):
+            with self.open_rom_read(relative_path) as capability:
+                with capability.binary_file() as source:
+                    return source.read(64 * 1024 + 1)
+        except MissingStorageTargetError:
             return None
 
     @staticmethod
