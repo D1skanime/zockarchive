@@ -196,8 +196,13 @@ async def test_media_only_refreshes_existing_roms_without_filesystem_identificat
     )
     db = mocker.patch.object(scan_module, "db_rom_handler")
     db.get_roms_scalar.return_value = [rom]
+    mocker.patch.object(
+        scan_module, "_hydrate_media_urls", AsyncMock(return_value=(rom, {}))
+    )
     refresh = mocker.patch.object(
-        scan_module, "refresh_provider_owned_media", AsyncMock(return_value=(rom, []))
+        scan_module,
+        "refresh_provider_media_inventories",
+        AsyncMock(return_value=(rom, [])),
     )
     manager = mocker.patch.object(scan_module, "_get_socket_manager")
     manager.return_value.emit = AsyncMock()
@@ -213,7 +218,7 @@ async def test_media_only_refreshes_existing_roms_without_filesystem_identificat
     stats = await scan_platforms(platform_ids=[7], metadata_sources=[], media_only=True)
 
     db.get_roms_scalar.assert_called_once_with(platform_ids=[7])
-    refresh.assert_awaited_once_with(rom, rom.updated_at, "provider")
+    refresh.assert_awaited_once_with(rom, rom.updated_at, {})
     fs_platforms.assert_not_awaited()
     assert stats.scanned_roms == 1
 
@@ -238,10 +243,13 @@ async def test_media_only_filters_selected_existing_rom_ids(mocker):
     )
     db = mocker.patch.object(scan_module, "db_rom_handler")
     db.get_roms_scalar.return_value = [first, second]
+    mocker.patch.object(
+        scan_module, "_hydrate_media_urls", AsyncMock(return_value=(second, {}))
+    )
     refresh = mocker.patch.object(
         scan_module,
-        "refresh_provider_owned_media",
-        AsyncMock(side_effect=lambda rom, version, provider: (rom, [])),
+        "refresh_provider_media_inventories",
+        AsyncMock(side_effect=lambda rom, version, inventories: (rom, [])),
     )
     manager = mocker.patch.object(scan_module, "_get_socket_manager")
     manager.return_value.emit = AsyncMock()
@@ -256,7 +264,7 @@ async def test_media_only_filters_selected_existing_rom_ids(mocker):
     )
 
     db.get_roms_scalar.assert_called_once_with(platform_ids=[7])
-    refresh.assert_awaited_once_with(second, second.updated_at, "provider")
+    refresh.assert_awaited_once_with(second, second.updated_at, {})
     assert stats.scanned_roms == 1
 
 
@@ -1374,6 +1382,7 @@ class TestIdentifyRomReassociation:
     async def test_pc_automation_runs_after_the_final_scan_write(self, patched, mocker):
         """Fresh review evidence must observe the final post-scan version."""
         db = patched
+        events: list[tuple[object, ...]] = []
         platform = Platform(name="Windows", slug="win", fs_slug="win")
         platform.id = 1
         scanned_rom = MagicMock(is_identified=False, steam_id=None)
@@ -1381,6 +1390,18 @@ class TestIdentifyRomReassociation:
             id=99,
             is_identified=False,
             igdb_metadata=None,
+            url_cover="",
+            url_manual="",
+            url_screenshots=[],
+            ss_metadata={},
+            gamelist_metadata={},
+            launchbox_metadata={},
+            ra_metadata={},
+        )
+        final_rom = MagicMock(
+            id=99,
+            is_identified=False,
+            igdb_metadata={},
             url_cover="",
             url_manual="",
             url_screenshots=[],
@@ -1402,10 +1423,18 @@ class TestIdentifyRomReassociation:
             "from_orm_with_factory",
             return_value=MagicMock(model_dump=MagicMock(return_value={})),
         )
+
+        async def observe_automation(*args):
+            events.append(("automation", args[2]))
+
+        def retain_media_snapshot(*args, **_kwargs):
+            events.append(("metadata-write", args[0], args[1]))
+            return final_rom
+
         process_automation = mocker.patch.object(
             scan_module,
             "process_pc_automation_after_scan",
-            AsyncMock(),
+            AsyncMock(side_effect=observe_automation),
             create=True,
         )
         mocker.patch.object(
@@ -1426,6 +1455,7 @@ class TestIdentifyRomReassociation:
 
         publish = mocker.patch.object(scan_module, "publish_rom_resources", AsyncMock())
         db.get_rom.return_value = durable_rom
+        db.update_rom.side_effect = retain_media_snapshot
 
         await _identify_rom(
             platform=platform,
@@ -1453,8 +1483,12 @@ class TestIdentifyRomReassociation:
             scan_module.fs_resource_handler, durable_rom, durable_rom, complete=False
         )
         db.get_rom.assert_called_with(99)
+        assert events == [
+            ("metadata-write", 99, {"igdb_metadata": {}}),
+            ("automation", final_rom),
+        ]
         process_automation.assert_awaited_once_with(
-            platform, scanned_rom, durable_rom, True
+            platform, scanned_rom, final_rom, True
         )
 
     async def test_metadata_only_preserves_existing_resource_paths(

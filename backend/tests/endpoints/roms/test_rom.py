@@ -3,6 +3,7 @@ import json
 import os
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import cast
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -11,6 +12,7 @@ from fastapi.testclient import TestClient
 
 import endpoints.roms as roms_endpoint
 from config.config_manager import MetadataMediaType
+from endpoints.responses.rom import SimpleRomSchema
 from handler.database import db_collection_handler, db_rom_handler
 from handler.database.base_handler import sync_session
 from handler.filesystem.resources_handler import FSResourcesHandler
@@ -22,6 +24,7 @@ from handler.filesystem.storage_composition import (
 from handler.filesystem.storage_policy import OwnedStorageKind
 from handler.filesystem.storage_resolver import StorageRootHealthSnapshot
 from handler.metadata.flashpoint_handler import FlashpointHandler, FlashpointRom
+from handler.metadata.igdb_contracts import IGDBMetadata
 from handler.metadata.igdb_handler import IGDBHandler, IGDBRom
 from handler.metadata.launchbox_handler.handler import LaunchboxHandler
 from handler.metadata.launchbox_handler.types import LaunchboxRom
@@ -131,6 +134,51 @@ def test_get_rom(client: TestClient, access_token: str, rom: Rom):
 
     body = response.json()
     assert body["id"] == rom.id
+
+
+def test_get_rom_serializes_legacy_url_only_igdb_provider_media(
+    client: TestClient, access_token: str, rom: Rom
+):
+    """Existing URL-only snapshots remain readable before a native-ID refresh."""
+    legacy_artwork = "https://images.igdb.com/igdb/image/upload/t_720p/legacy.jpg"
+    with sync_session.begin() as session:
+        saved_rom = session.get(Rom, rom.id)
+        assert saved_rom is not None
+        saved_rom.igdb_metadata = {
+            "provider_media": {
+                "url_covers": [],
+                "url_screenshots": [],
+                "url_artworks": [legacy_artwork],
+            }
+        }
+
+    response = client.get(
+        f"/api/roms/{rom.id}",
+        headers={"Authorization": f"Bearer {access_token}"},
+    )
+
+    assert response.status_code == status.HTTP_200_OK
+    assert response.json()["igdb_metadata"]["provider_media"]["url_artworks"] == [
+        legacy_artwork
+    ]
+
+
+def test_scan_schema_serializes_legacy_url_only_igdb_provider_media(rom: Rom):
+    """The scan socket uses the lightweight schema against the same rows."""
+    legacy_screenshot = "https://images.igdb.com/igdb/image/upload/t_720p/legacy.jpg"
+    rom.igdb_metadata = {
+        "provider_media": {
+            "url_covers": [],
+            "url_screenshots": [legacy_screenshot],
+            "url_artworks": [],
+        }
+    }
+
+    response = SimpleRomSchema.from_orm_with_factory(rom)
+
+    metadata = response.model_dump()["igdb_metadata"]
+    assert metadata is not None
+    assert metadata["provider_media"]["url_screenshots"] == [legacy_screenshot]
 
 
 def test_get_rom_serializes_steam_identity_and_observational_provenance(
@@ -973,6 +1021,18 @@ def test_update_rom_records_manual_title_summary_and_pc_release_authority(
         igdb_id=MOCK_IGDB_ID,
         name="Kingdom Come: Deliverance II",
         url_artworks=["https://images.igdb.com/igdb/image/upload/t_720p/artwork.jpg"],
+        igdb_metadata=cast(
+            IGDBMetadata,
+            {
+                "provider_media": {
+                    "url_covers": [],
+                    "url_screenshots": [],
+                    "url_artworks": [
+                        "https://images.igdb.com/igdb/image/upload/t_720p/artwork.jpg"
+                    ],
+                }
+            },
+        ),
     ),
 )
 @patch.object(
@@ -998,6 +1058,9 @@ def test_update_rom_uses_igdb_artwork_without_persisting_its_url(
     assert response.status_code == status.HTTP_200_OK
     assert response.json()["igdb_id"] == MOCK_IGDB_ID
     assert response.json()["name"] == "Kingdom Come: Deliverance II"
+    assert response.json()["igdb_metadata"]["provider_media"]["url_artworks"] == [
+        "https://images.igdb.com/igdb/image/upload/t_720p/artwork.jpg"
+    ]
     get_rom_by_id_mock.assert_awaited_once()
     publish_igdb_mock.assert_awaited_once()
 

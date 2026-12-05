@@ -79,7 +79,10 @@ class TestGetIGDBPreferredLocale:
         rom.regions = ["Japan", "USA"]
         config = MagicMock(SCAN_REGION_PRIORITY=["JP", "us"])
 
-        with patch("handler.metadata.igdb_handler.cm.get_config", return_value=config):
+        with patch(
+            "handler.metadata.igdb_rom_builder.cm.get_config",
+            return_value=config,
+        ):
             locale = get_igdb_preferred_locale(rom)
 
         assert locale == "ja-JP"
@@ -101,7 +104,10 @@ class TestPcStructuredMetadata:
     def test_builds_owned_importable_artwork_urls(self):
         game = _make_game(1, "PC Game")
         game["artworks"] = [
-            {"url": "//images.igdb.com/igdb/image/upload/t_thumb/artwork-a.jpg"},
+            {
+                "id": 71,
+                "url": "//images.igdb.com/igdb/image/upload/t_thumb/artwork-a.jpg",
+            },
             {"url": ""},
         ]
         handler = MagicMock()
@@ -112,9 +118,7 @@ class TestPcStructuredMetadata:
         assert result["url_artworks"] == [
             "https://images.igdb.com/igdb/image/upload/t_720p/artwork-a.jpg"
         ]
-        assert result["url_screenshots"] == [
-            "https://images.igdb.com/igdb/image/upload/t_720p/artwork-a.jpg"
-        ]
+        assert result["url_screenshots"] == []
 
     def test_extracts_role_aware_metadata_and_windows_release_date(self):
         game = _make_game(1, "PC Game")
@@ -163,9 +167,7 @@ class TestPcStructuredMetadata:
         assert metadata["companies"] == [
             "First Developer",
             "Publisher One",
-            "Publisher One",
             "Developer and Publisher",
-            "",
         ]
         assert metadata["first_release_date"] == 1_500_000_000
 

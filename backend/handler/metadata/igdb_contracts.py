@@ -70,10 +70,21 @@ class IGDBProviderMediaItem(TypedDict):
     url: str
 
 
+IGDBProviderMediaValue = str | IGDBProviderMediaItem
+
+
 class IGDBProviderMedia(TypedDict):
-    url_covers: list[IGDBProviderMediaItem]
-    url_screenshots: list[IGDBProviderMediaItem]
-    url_artworks: list[IGDBProviderMediaItem]
+    """Provider media accepts legacy URL snapshots and current native-ID entries.
+
+    Older catalog rows retained IGDB image URLs before provider-native image IDs
+    were persisted. Keep those snapshots readable so their URL-derived
+    suppression identity remains stable until a later provider refresh replaces
+    them with native-ID entries.
+    """
+
+    url_covers: list[IGDBProviderMediaValue]
+    url_screenshots: list[IGDBProviderMediaValue]
+    url_artworks: list[IGDBProviderMediaValue]
 
 
 class IGDBMetadata(TypedDict):

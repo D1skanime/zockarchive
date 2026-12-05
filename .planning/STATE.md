@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
 status: completed
-stopped_at: Phase 59 abgeschlossen, Root Dev-UAT und vollständige Accept-Regression offen
-last_updated: "2026-12-05T12:02:18.202Z"
+stopped_at: Gate 08 regression correction ready for the authoritative full gate
+last_updated: "2026-12-05T13:32:00Z"
 last_activity: 2026-12-05
 progress:
   total_phases: 59
@@ -38,10 +38,12 @@ progress:
 
 ## Latest quick task
 
-- 261203-sdb completed after human UAT approval: the public metadata enum
-  reexport now has a direct runtime regression contract for its PS3 and
-  Windows members. The scoped disposable MariaDB test run and Trunk check
-  passed. No product code, browser simulation, or full suite ran.
+- 261205-gate08-regression-contracts repairs the accepted Phase 59 Gate 08
+  contracts. It keeps historical URL-only IGDB media snapshots serializable,
+  preserves their URL-derived suppression identity, and aligns extracted
+  frontend test seams without weakening behavioral assertions. Targeted MariaDB
+  tests, focused Vitest, TypeScript, and scoped Trunk passed. The authoritative
+  full regression gate remains pending.
 
 - 261203-s8w completed: removed the four unnecessary `attr-defined`
   suppressions from the extracted scanner's Windows and PS3 platform checks.
@@ -793,7 +795,9 @@ See: .planning/PROJECT.md (updated 2026-08-31)
 
 Phase: 59 (ZA: Artwork-Übernahme und veraltete Plattform im Scanner) — UAT
 Plan: 8 of 8
-Status: Phase 59 implementation complete; Root Dev-UAT pending. Provider remediation is deferred to a new job.
+Status: Phase 59 implementation complete; Gate 08 correction is ready for the
+authoritative full regression. Provider remediation remains deferred to a new
+job.
 Last activity: 2026-12-05
 
 Phase40 belongs to ki-run job 261103-4b37. It retains the existing media implementation commits, corrects the exact Storybook language ledger, records the PC-component manual endpoint as owned-resource mutation authority, and refreshes stale DLC navigation source expectations. Targeted technical checks passed: catalog, focused behavior tests, 1,760 frontend tests through the prescribed targeted command, typecheck, temporary-output production build, Storybook build and 369 Storybook interactions. The final isolated MariaDB selection passed 350 tests with 0 failures, 0 errors, and 1 expected permission skip after the runner began copying and read-only mounting the canonical committed PC fixture. The deterministic gate's reproducing MariaDB CI shard 5 then passed 728 tests with 0 failures, errors, or skips after Config persistence rollback restored the original singleton state on serialization/replacement failures. Wave 8 decomposed component-only response, ORM, and database-mutation boundaries: its isolated MariaDB selection passed 20 tests with zero failures/errors/skips, and the prescribed backend targeted check passed 373 tests with one expected skip. Independent review correction Wave 9 moved main-game artwork and soundtrack upload to the documented media composites, filters local tracks by supported audio extension, adds the DLC gallery empty-state contract and repairs visible translations across all 18 locales. Wave 10 replaces the duplicate background Storybook fixture with distinct bright/dark art, adds fallback-only and interactively verified art-to-fallback states, and supplies the localized carousel close label for main-game artwork and DLC media. Its 29 focused tests, typecheck, scoped Trunk, Storybook build, and the 127-test frontend quick selection passed. The normal `frontend/dist` remains an unrelated non-writable generated directory, so the production build used `/tmp/za-261103-4b37-vite-build`; no generated project output was changed. Human UAT still needs `/rom/24?tab=media`, `/rom/24/dlc/20?tab=media`, and the Storybook media/background groups.
@@ -1348,6 +1352,7 @@ Recent decisions affecting current work:
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------ | ------------------------------------------------------------------------------------------------------------------- |
+| 261205-gate08-regression-contracts | Repair Phase 59 post-acceptance regression contracts and legacy IGDB response compatibility | 2026-12-05 | this commit | [Gate 08 regression contracts](./quick/261205-gate08-regression-contracts/) |
 | 261204-2k4 | Add and run approved Phase 58 regression tests and correct extraction-seam regressions | 2026-12-04 | this commit | [Phase 58 regression evidence](./quick/261204-2k4-add-and-run-approved-phase-58-regression/) |
 | 261204-cws | Add post-UAT direct regression coverage for accepted Phase 58 PS3 scan and rename behavior | 2026-12-04 | this commit | [Phase 58 post-UAT tests](./quick/261204-cws-add-post-uat-direct-regression-coverage-/) |
 | 261204-ec4 | Repair MariaDB read-context regression expectation | 2026-12-04 | this commit | [Storage read-context regression](./quick/261204-ec4-repair-the-full-suite-mariadb-test-isola/) |

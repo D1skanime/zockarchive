@@ -5,6 +5,10 @@ const source = readFileSync(
   "src/v2/components/GameDetails/ArtworkSubtab.vue",
   "utf8",
 );
+const logic = readFileSync(
+  "src/v2/components/GameDetails/useArtworkMedia.ts",
+  "utf8",
+);
 
 const locale = (name: string) =>
   JSON.parse(
@@ -13,11 +17,11 @@ const locale = (name: string) =>
 
 describe("ArtworkSubtab owned artwork management", () => {
   it("keeps artwork candidates distinct from ordered background placements", () => {
-    expect(source).toContain("ownedArtwork");
-    expect(source).toContain("hasPlacement");
-    expect(source).toContain("togglePlacement");
-    expect(source).toContain("setOwnedMediaPlacement");
-    expect(source).toContain("removeOwnedMediaPlacement");
+    expect(logic).toContain("ownedArtwork");
+    expect(logic).toContain("hasPlacement");
+    expect(logic).toContain("togglePlacement");
+    expect(logic).toContain("setOwnedMediaPlacement");
+    expect(logic).toContain("removeOwnedMediaPlacement");
     expect(source).toContain("t('rom.add-as-background')");
     expect(source).toContain("t('rom.remove-as-background')");
     expect(source).toContain("t('rom.add-to-overview')");
@@ -29,17 +33,17 @@ describe("ArtworkSubtab owned artwork management", () => {
     expect(source).toContain("ZADropzone");
     expect(source).toContain('const canManage = useCan("rom.edit", scope)');
     expect(source).not.toContain('useCan("rom.delete", scope)');
-    expect(source).toContain("uploadOwnedMedia");
-    expect(source).toContain('role: "artwork"');
+    expect(logic).toContain("uploadOwnedMedia");
+    expect(logic).toContain('role: "artwork"');
     expect(source).toContain("item.origin === 'upload'");
     expect(source).toContain('tone="danger"');
-    expect(source).toContain("deleteOwnedMedia");
-    expect(source).toContain("romsStore.refreshRom");
+    expect(logic).toContain("deleteOwnedMedia");
+    expect(logic).toContain("refreshCanonical");
   });
 
   it("restores authoritative state before reporting an ordering conflict", () => {
-    expect(source).toContain("response?.status === 409");
-    expect(source).toContain("await refreshCanonical()");
+    expect(logic).toContain("error.response?.status === 409");
+    expect(logic).toContain("await refreshCanonical()");
     expect(source).not.toContain("common.move-up");
     expect(source).not.toContain("common.move-down");
   });

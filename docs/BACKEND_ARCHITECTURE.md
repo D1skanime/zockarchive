@@ -541,7 +541,9 @@ persisted provider inventory; locked entries are excluded before owned-media
 download. A provider refresh may add a non-suppressed candidate, but never
 selects an active logo or changes a selected cover, placement, upload, or
 optimistic expected-version choice. Legacy URL-only IGDB metadata remains
-readable until the next provider-qualified refresh.
+readable in detail and scan response projections until the next
+provider-qualified refresh. Those URL values keep their URL-derived suppression
+identity; a response never invents a native provider ID for historical rows.
 
 `PUT /api/roms/{id}/media/logo` makes the optional active-logo choice under the
 ROM version lock. It accepts only an active, same-ROM `logo` candidate and may
