@@ -1536,3 +1536,13 @@ Plans:
 - [ ] `59-06-PLAN.md` - Add only officially supported provider roles to shared reconciliation.
 - [ ] `59-07-PLAN.md` - Extend v2 media management and render the active detail-header logo.
 - [ ] `59-08-PLAN.md` - Repair four existing mocks, document contracts and hand off to Dev-UAT.
+
+### Phase 60: ZA: Provider-Medien vollständig und einzeln verifizieren
+
+**Goal:** [To be planned]
+**Requirements**: TBD
+**Depends on:** Phase 59
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 60 to break down)
