@@ -33,6 +33,7 @@ import {
 import ZABtn from "@/v2/lib/primitives/ZABtn/ZABtn.vue";
 import ZAIcon from "@/v2/lib/primitives/ZAIcon/ZAIcon.vue";
 import type { ZACarouselProps } from "./types";
+import { useCarouselNavigation } from "./useCarouselNavigation";
 
 defineOptions({ inheritAttrs: false });
 
@@ -65,8 +66,23 @@ defineSlots<{
 
 // ---- Derived ---------------------------------------------------------------
 
-const total = computed(() => props.items.length);
-const hasMany = computed(() => total.value > 1);
+const {
+  activeItem,
+  close,
+  go,
+  hasMany,
+  jumpTo,
+  onKeydown,
+  safeIndex,
+  total,
+  transitionName,
+} = useCarouselNavigation({
+  items: () => props.items,
+  modelValue: () => props.modelValue,
+  loop: () => props.loop,
+  fullscreen: () => props.fullscreen,
+  emit,
+});
 
 const showArrowsResolved = computed(() =>
   props.showArrows !== undefined ? props.showArrows : hasMany.value,
@@ -74,89 +90,6 @@ const showArrowsResolved = computed(() =>
 const showCounterResolved = computed(() =>
   props.showCounter !== undefined ? props.showCounter : hasMany.value,
 );
-
-const safeIndex = computed(() => {
-  if (total.value === 0) return 0;
-  const i = Math.max(0, Math.min(props.modelValue, total.value - 1));
-  return i;
-});
-const activeItem = computed<T | undefined>(() => props.items[safeIndex.value]);
-
-// `direction` drives the slide direction of the <Transition> below. Updated
-// before we emit a new index so the transition class on the way out matches
-// the arrow that was pressed.
-type Direction = "next" | "prev";
-const direction = ref<Direction>("next");
-const transitionName = computed(() =>
-  direction.value === "next" ? "r-carousel-next" : "r-carousel-prev",
-);
-
-// ---- Navigation ------------------------------------------------------------
-
-function go(step: 1 | -1) {
-  if (total.value === 0) return;
-  direction.value = step === 1 ? "next" : "prev";
-  let next = safeIndex.value + step;
-  if (next < 0) {
-    if (!props.loop) return;
-    next = total.value - 1;
-  } else if (next >= total.value) {
-    if (!props.loop) return;
-    next = 0;
-  }
-  if (next === safeIndex.value) return;
-  if (step === 1) emit("next");
-  else emit("prev");
-  emit("update:modelValue", next);
-}
-
-function jumpTo(index: number) {
-  if (index < 0 || index >= total.value || index === safeIndex.value) return;
-  direction.value = index > safeIndex.value ? "next" : "prev";
-  emit("update:modelValue", index);
-}
-
-function close() {
-  emit("close");
-}
-
-// ---- Keyboard --------------------------------------------------------------
-
-function onKeydown(event: KeyboardEvent) {
-  // Don't hijack typing in inputs that may live inside slots.
-  const target = event.target as HTMLElement | null;
-  const tag = target?.tagName;
-  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
-
-  switch (event.key) {
-    case "ArrowRight":
-      event.preventDefault();
-      go(1);
-      break;
-    case "ArrowLeft":
-      event.preventDefault();
-      go(-1);
-      break;
-    case "Home":
-      if (total.value > 0) {
-        event.preventDefault();
-        jumpTo(0);
-      }
-      break;
-    case "End":
-      if (total.value > 0) {
-        event.preventDefault();
-        jumpTo(total.value - 1);
-      }
-      break;
-    case "Escape":
-      if (props.fullscreen) {
-        event.preventDefault();
-        close();
-      }
-      break;
-  }
-}
 
 onMounted(() => {
   if (props.fullscreen) window.addEventListener("keydown", onKeydown);

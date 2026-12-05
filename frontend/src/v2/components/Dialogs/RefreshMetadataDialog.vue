@@ -19,6 +19,7 @@ import { computed, inject, onBeforeUnmount, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import type { Events } from "@/types/emitter";
 import { useLibraryOperation } from "@/v2/composables/useLibraryOperation";
+import { useSingleRomMediaRefresh } from "@/v2/composables/useSingleRomMediaRefresh";
 import { useSnackbar } from "@/v2/composables/useSnackbar";
 import storeConfig from "@/v2/data/adapters/legacy/stores/config";
 import storeHeartbeat, {
@@ -57,7 +58,6 @@ const snackbar = useSnackbar();
 const romsStore = storeRoms();
 const libraryOperation = useLibraryOperation();
 const show = ref(false);
-const refreshingMedia = ref(false);
 const roms = ref<SimpleRom[]>([]);
 const heartbeat = storeHeartbeat();
 const configStore = storeConfig();
@@ -307,55 +307,32 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : t("common.error");
 }
 
+const { refreshingMedia, refresh: refreshSingleRomMedia } =
+  useSingleRomMediaRefresh({
+    startOperation: (rom) => startScanOperation([rom]),
+    waitForTerminal: libraryOperation.waitForTerminal,
+    refreshRom: (romId) => romsStore.refreshRom(romId),
+    applyCanonicalRom: (rom) => {
+      romsStore.update(rom);
+      romsStore.currentRom = rom;
+    },
+    actionError: libraryOperation.actionError,
+    errorMessage,
+    translate: (key) => t(key),
+    notify: snackbar,
+  });
+
 async function onScan() {
   if (roms.value.length === 0) return;
 
   if (scanType.value === "media" && !isBulk.value) {
-    if (refreshingMedia.value) return;
     const rom = roms.value[0];
-    refreshingMedia.value = true;
-    try {
-      const operation = await startScanOperation([rom]);
-      if (
-        operation.status === "failed" ||
-        operation.status === "permission-denied"
-      ) {
-        snackbar.error(errorMessage(libraryOperation.actionError.value));
-        return;
-      }
-      closeDialog();
-      void settleMediaOperation(operation.operationId, rom.id);
-    } catch (error) {
-      snackbar.error(errorMessage(error));
-    } finally {
-      refreshingMedia.value = false;
-    }
+    if (await refreshSingleRomMedia(rom)) closeDialog();
     return;
   }
 
   void startScanOperation(roms.value);
   closeDialog();
-}
-
-async function settleMediaOperation(operationId: string, romId: number) {
-  const terminal = await libraryOperation.waitForTerminal(operationId);
-  try {
-    const canonical = await romsStore.refreshRom(romId);
-    romsStore.update(canonical as SimpleRom);
-    romsStore.currentRom = canonical;
-  } catch (error) {
-    snackbar.error(errorMessage(error));
-    return;
-  }
-  if (terminal.status === "completed") {
-    snackbar.success(t("scan.recovery-completed"));
-  } else if (terminal.status === "completed-with-warnings") {
-    snackbar.warning(t("scan.recovery-completed-with-warnings"));
-  } else if (terminal.status === "permission-denied") {
-    snackbar.error(t("scan.recovery-cause-permission"));
-  } else {
-    snackbar.error(t("scan.recovery-failed"));
-  }
 }
 
 async function startScanOperation(selectedRoms: SimpleRom[]) {
