@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from handler.filesystem import get_fs_rom_handler
+from config.config_manager import MetadataMediaType
+from handler.filesystem import fs_resource_handler, get_fs_rom_handler
 from handler.filesystem.scan_media_publication import preserve_current_scan_media
 from handler.scan_metadata_discovery import (
     _apply_metadata_handler_fields,
@@ -97,7 +98,7 @@ def apply_provider_metadata(context: Any, resolved: tuple[Any, ...], _runtime: A
         MetadataSource.LIBRETRO: {
             "handler": libretro_handler_rom,
             "id_field": "libretro_id",
-            "metadata_field": None,
+            "metadata_field": "libretro_metadata",
         },
         MetadataSource.SGDB: {
             "handler": {},
@@ -140,6 +141,23 @@ def apply_provider_metadata(context: Any, resolved: tuple[Any, ...], _runtime: A
         for name, fields in metadata_handlers.items()
         if fields["handler"].get(fields["id_field"])
     ]
+
+    # Libretro's Named Titles are neither screenshots nor provider-owned media:
+    # they use the existing title-screen URL/path contract.  A confirmed
+    # Libretro match with no Named Title deliberately clears only its previous
+    # title-screen metadata; a failed or absent match leaves prior scan data
+    # untouched through the usual update preservation path.
+    if libretro_handler_rom.get("libretro_id"):
+        title_screens = libretro_handler_rom.get("url_title_screens") or []
+        if title_screens:
+            rom_attrs["libretro_metadata"] = {
+                "title_screen_url": title_screens[0],
+                "title_screen_path": (
+                    f"{fs_resource_handler.get_media_resources_path(platform.id, rom.id, MetadataMediaType.TITLE_SCREEN)}/title_screen.png"
+                ),
+            }
+        else:
+            rom_attrs["libretro_metadata"] = {}
 
     # Apply metadata priority order
     priority_ordered = get_priority_ordered_metadata_sources(

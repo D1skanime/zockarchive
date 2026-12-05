@@ -181,6 +181,12 @@ class Rom(RomPropertiesMixin, BaseModel):
     gamelist_metadata: Mapped[dict[str, Any] | None] = mapped_column(
         CustomJSON(), default=dict
     )
+    # Libretro has no descriptive metadata, but its separately managed title
+    # screen needs the same durable URL/path contract as ScreenScraper and
+    # local gamelist media.
+    libretro_metadata: Mapped[dict[str, Any] | None] = mapped_column(
+        CustomJSON(), default=dict
+    )
     manual_metadata: Mapped[dict[str, Any] | None] = mapped_column(
         CustomJSON(), default=dict
     )

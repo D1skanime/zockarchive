@@ -11,9 +11,11 @@ def continue_playing_screenshot(rom: Rom, latest_save: Save | None) -> str | Non
     if latest_save is not None and latest_save.screenshot is not None:
         return latest_save.screenshot.download_path
 
-    title_screen = (rom.ss_metadata or {}).get("title_screen_path") or (
-        rom.gamelist_metadata or {}
-    ).get("title_screen_path")
+    title_screen = (
+        (rom.ss_metadata or {}).get("title_screen_path")
+        or (rom.gamelist_metadata or {}).get("title_screen_path")
+        or (rom.libretro_metadata or {}).get("title_screen_path")
+    )
     if title_screen:
         return f"{FRONTEND_RESOURCES_PATH}/{title_screen}"
 

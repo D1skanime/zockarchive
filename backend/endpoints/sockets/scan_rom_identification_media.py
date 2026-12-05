@@ -130,6 +130,7 @@ async def publish_identified_rom_media(
         (MetadataSource.SS, "ss_metadata"),
         (MetadataSource.GAMELIST, "gamelist_metadata"),
         (MetadataSource.LAUNCHBOX, "launchbox_metadata"),
+        (MetadataSource.LIBRETRO, "libretro_metadata"),
     ):
         if source not in metadata_sources:
             continue

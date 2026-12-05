@@ -103,6 +103,7 @@ class GamelistExporter:
             "title_screen": [
                 ss.get("title_screen_path", ""),
                 gl.get("title_screen_path", ""),
+                (rom.libretro_metadata or {}).get("title_screen_path", ""),
             ],
             "bezel": [ss.get("bezel_path", "")],
         }

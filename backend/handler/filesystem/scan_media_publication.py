@@ -374,6 +374,7 @@ def preserve_scan_media_references(scanned, previous):
         "ss_metadata",
         "gamelist_metadata",
         "launchbox_metadata",
+        "libretro_metadata",
         "ra_metadata",
     ):
         wanted = deepcopy(getattr(scanned, field) or {})

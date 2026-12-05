@@ -67,6 +67,7 @@ class RomPropertiesMixin:
         ra_metadata: Mapped[dict[str, Any] | None]
         launchbox_metadata: Mapped[dict[str, Any] | None]
         gamelist_metadata: Mapped[dict[str, Any] | None]
+        libretro_metadata: Mapped[dict[str, Any] | None]
         updated_at: Mapped[datetime]
 
         # Defined out-of-line on Rom via column_property, in _aggregate.py
