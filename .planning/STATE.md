@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
 status: completed
-stopped_at: Gate 08 regression correction ready for the authoritative full gate
-last_updated: "2026-12-05T13:32:00Z"
+stopped_at: Gate 09 type-contract correction ready for the authoritative full gate
+last_updated: "2026-12-05T13:39:00Z"
 last_activity: 2026-12-05
 progress:
   total_phases: 59
@@ -44,6 +44,10 @@ progress:
   frontend test seams without weakening behavioral assertions. Targeted MariaDB
   tests, focused Vitest, TypeScript, and scoped Trunk passed. The authoritative
   full regression gate remains pending.
+
+- 261205-gate09-igdb-media-union aligns the current native-ID IGDB producer
+  with that legacy-compatible response union. Scoped Trunk passed; no tests
+  were added or run for this gate repair.
 
 - 261203-s8w completed: removed the four unnecessary `attr-defined`
   suppressions from the extracted scanner's Windows and PS3 platform checks.
@@ -1352,6 +1356,7 @@ Recent decisions affecting current work:
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------ | ------------------------------------------------------------------------------------------------------------------- |
+| 261205-gate09-igdb-media-union | Align the IGDB producer with the legacy media response union | 2026-12-05 | this commit | [Gate 09 IGDB media union](./quick/261205-gate09-igdb-media-union/) |
 | 261205-gate08-regression-contracts | Repair Phase 59 post-acceptance regression contracts and legacy IGDB response compatibility | 2026-12-05 | this commit | [Gate 08 regression contracts](./quick/261205-gate08-regression-contracts/) |
 | 261204-2k4 | Add and run approved Phase 58 regression tests and correct extraction-seam regressions | 2026-12-04 | this commit | [Phase 58 regression evidence](./quick/261204-2k4-add-and-run-approved-phase-58-regression/) |
 | 261204-cws | Add post-UAT direct regression coverage for accepted Phase 58 PS3 scan and rename behavior | 2026-12-04 | this commit | [Phase 58 post-UAT tests](./quick/261204-cws-add-post-uat-direct-regression-coverage-/) |

@@ -1,7 +1,7 @@
 """Normalize IGDB game records into the provider's internal ROM contract."""
 
 from collections.abc import Mapping, Sequence
-from typing import Protocol
+from typing import Protocol, cast
 
 import pydash
 
@@ -21,6 +21,7 @@ from .igdb_contracts import (
     IGDBMetadataMultiplayerMode,
     IGDBMetadataPlatform,
     IGDBProviderMediaItem,
+    IGDBProviderMediaValue,
     IGDBRelatedGame,
     IGDBRom,
 )
@@ -407,8 +408,8 @@ def build_igdb_rom(
     metadata = _metadata(handler, rom, platform_igdb_id)
     metadata["provider_media"] = {
         "url_covers": [],
-        "url_screenshots": normalized_screenshots,
-        "url_artworks": normalized_artworks,
+        "url_screenshots": cast(list[IGDBProviderMediaValue], normalized_screenshots),
+        "url_artworks": cast(list[IGDBProviderMediaValue], normalized_artworks),
     }
     cover = rom.get("cover")
     if (
