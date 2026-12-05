@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
-status: verifying
-stopped_at: Completed 58-04-PLAN.md; constrained UAT remains pending
-last_updated: "2026-12-04T00:55:25.579Z"
-last_activity: 2026-12-04
+status: completed
+stopped_at: Phase 59 abgeschlossen, Root Dev-UAT und vollständige Accept-Regression offen
+last_updated: "2026-12-05T12:02:18.202Z"
+last_activity: 2026-12-05
 progress:
-  total_phases: 58
-  completed_phases: 48
-  total_plans: 403
-  completed_plans: 372
+  total_phases: 59
+  completed_phases: 49
+  total_plans: 411
+  completed_plans: 380
   percent: 83
 ---
 
@@ -20,6 +20,7 @@ progress:
 
 ### Roadmap Evolution
 
+- Phase 59 added: ZA artwork adoption and stale scanner-platform reconciliation (job 261204-05fc).
 - Phase 56 added: ZA resumable ZIP downloads without a full archive cache (job 261202-852c).
 - Phase 57 added: ZA PS3 Title-ID identification, scanner reconciliation, and shared download eligibility (job 261203-eb68).
 - Phase 57 implemented: bounded PARAM.SFO Title-ID evidence, existing exact
@@ -786,14 +787,14 @@ Uncharted data remains pending until the supplied older Dev instance is updated.
 See: .planning/PROJECT.md (updated 2026-08-31)
 
 **Core value:** RomM adapts to an existing game archive without requiring or permitting any change to the archive's files, directories, or organization.
-**Current focus:** Phase 58 — ZA: PS3-Scanabbrüche und doppelte Katalogeinträge nach Umbenennen beheben
+**Current focus:** Phase 59 — Dev-UAT handoff; provider remediation deferred to a new job
 
 ## Current Position
 
-Phase: 58 (ZA: PS3-Scanabbrüche und doppelte Katalogeinträge nach Umbenennen beheben) — EXECUTING
-Plan: 4 of 4
-Status: Phase complete — ready for verification
-Last activity: 2026-12-04 - Completed quick task 261204-ec4: Corrected stale unsafe-symlink expectations and audited Gate07 skip accounting.
+Phase: 59 (ZA: Artwork-Übernahme und veraltete Plattform im Scanner) — UAT
+Plan: 8 of 8
+Status: Phase 59 implementation complete; Root Dev-UAT pending. Provider remediation is deferred to a new job.
+Last activity: 2026-12-05
 
 Phase40 belongs to ki-run job 261103-4b37. It retains the existing media implementation commits, corrects the exact Storybook language ledger, records the PC-component manual endpoint as owned-resource mutation authority, and refreshes stale DLC navigation source expectations. Targeted technical checks passed: catalog, focused behavior tests, 1,760 frontend tests through the prescribed targeted command, typecheck, temporary-output production build, Storybook build and 369 Storybook interactions. The final isolated MariaDB selection passed 350 tests with 0 failures, 0 errors, and 1 expected permission skip after the runner began copying and read-only mounting the canonical committed PC fixture. The deterministic gate's reproducing MariaDB CI shard 5 then passed 728 tests with 0 failures, errors, or skips after Config persistence rollback restored the original singleton state on serialization/replacement failures. Wave 8 decomposed component-only response, ORM, and database-mutation boundaries: its isolated MariaDB selection passed 20 tests with zero failures/errors/skips, and the prescribed backend targeted check passed 373 tests with one expected skip. Independent review correction Wave 9 moved main-game artwork and soundtrack upload to the documented media composites, filters local tracks by supported audio extension, adds the DLC gallery empty-state contract and repairs visible translations across all 18 locales. Wave 10 replaces the duplicate background Storybook fixture with distinct bright/dark art, adds fallback-only and interactively verified art-to-fallback states, and supplies the localized carousel close label for main-game artwork and DLC media. Its 29 focused tests, typecheck, scoped Trunk, Storybook build, and the 127-test frontend quick selection passed. The normal `frontend/dist` remains an unrelated non-writable generated directory, so the production build used `/tmp/za-261103-4b37-vite-build`; no generated project output was changed. Human UAT still needs `/rom/24?tab=media`, `/rom/24/dlc/20?tab=media`, and the Storybook media/background groups.
 
@@ -1541,9 +1542,9 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-Last session: 2026-12-04T00:55:25.554Z
-Stopped at: Completed 58-04-PLAN.md; constrained UAT remains pending
-Resume file: None
+Last session: 2026-12-05T12:01:19.972Z
+Stopped at: Phase 59 abgeschlossen, Root Dev-UAT und vollständige Accept-Regression offen
+Resume file: .planning/phases/59-za-artwork-bernahme-und-veraltete-plattform-im-scanner/59-UAT.md
 
 ## Quick Task 261105-mnt
 

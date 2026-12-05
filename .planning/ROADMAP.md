@@ -1510,3 +1510,29 @@ Plans:
 - [ ] `58-02-PLAN.md` - Persist root-scoped descriptor identity needed to prove future directory renames.
 - [ ] `58-03-PLAN.md` - Rebind only unique recorded directory identity and preserve variant/history projection.
 - [ ] `58-04-PLAN.md` - Document contracts and run constrained Dev/UAT verification.
+
+### Phase 59: ZA: Artwork-Übernahme und veraltete Plattform im Scanner
+
+**Goal:** Operators can select only current mapping-backed scan targets, while normal scans preserve role-correct provider media and games retain managed logo candidates with one optional active detail-header logo.
+**Requirements**: SCAN-59-01, MEDIA-59-01, MEDIA-59-02, MEDIA-59-03, LOGO-59-01, LOGO-59-02, LOGO-59-03, TEST-59-01, DOC-59-01
+**Depends on:** Phase 58
+**Success Criteria** (what must be TRUE):
+
+1. A corrected mapping is reflected after reload/refresh across API, store and Scan without a name-specific CPS3 rule, while a valid mapped zero-ROM CPS3 remains selectable.
+2. Normal scan preserves IGDB artwork separately from screenshots, and all approved provider roles use the existing owned-media, provenance, rights and suppression lifecycle without overwriting user choices.
+3. A game can retain multiple uploaded or provider logo candidates, with exactly zero or one active logo chosen atomically; suppression, permissions and transparency remain preserved.
+4. Only an active logo replaces the visible GameDetail header title; removing or clearing it restores an accessible textual fallback, and logos are never offered as artwork, screenshot or background placements.
+5. The four approved existing scanner test mocks use the canonical extracted seam with unchanged assertions; before human UAT no new tests or suite runs are claimed.
+6. Backend/frontend architecture documentation, existing Storybook media states and concise Dev-UAT instructions describe the implemented ownership, provenance and accessibility contracts.
+
+**Plans:** 8/8 plans complete
+
+Plans:
+- [ ] `59-01-PLAN.md` - Verify provider API, role and licence boundaries and document the shared lifecycle.
+- [ ] `59-02-PLAN.md` - Make backend scanner platform projection mapping-aware.
+- [ ] `59-03-PLAN.md` - Refresh the platform cache and Scan selector after mapping changes.
+- [ ] `59-04-PLAN.md` - Add owned logo candidates and atomic nullable active-logo API contract.
+- [ ] `59-05-PLAN.md` - Retain role-correct IGDB artwork through normal scan reconciliation.
+- [ ] `59-06-PLAN.md` - Add only officially supported provider roles to shared reconciliation.
+- [ ] `59-07-PLAN.md` - Extend v2 media management and render the active detail-header logo.
+- [ ] `59-08-PLAN.md` - Repair four existing mocks, document contracts and hand off to Dev-UAT.

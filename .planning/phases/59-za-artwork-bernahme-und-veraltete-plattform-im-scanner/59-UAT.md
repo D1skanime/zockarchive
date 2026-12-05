@@ -117,3 +117,25 @@ After explicit human Dev-UAT approval, create and run the deferred deterministic
 scanner, IGDB/SGDB role, provenance, suppression, and active-logo lifecycle
 coverage named in `59-VALIDATION.md`. No live provider call or click simulation
 is part of that follow-up.
+
+## Closure handoff, 2026-12-05
+
+The branch retains commit `92fc0270d`, which added provider-refresh and role
+projection changes after the original Phase 59 plan review. It is preserved for
+the follow-up job, not treated as accepted provider remediation. Its evidence is
+limited to focused static checks and Root's earlier retained-inventory browser
+observations. It has no independent review, no focused backend regression for
+the new data flows, and no fresh upstream-provider proof.
+
+The next job must create a dedicated GSD phase before changing this area. Its
+plan and independent review must cover retained inventory plus a newly returned
+candidate, origin-local provider errors, deletion suppression across identity
+changes, uploaded/active-media preservation, SS/LaunchBox/local role projection,
+Libretro title/logo separation, provenance, and the ScreenScraper infrastructure
+heartbeat versus authenticated account/media status. It must then run the
+approved focused backend tests and record fixture, cached, blocked, and actual
+upstream evidence separately.
+
+This job makes no further provider change, does not run a complete regression,
+and does not claim browser verification. Root Dev-UAT and the later `ki-run
+accept` regression remain the required gates before any merge or push.
