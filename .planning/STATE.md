@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
 status: completed
-stopped_at: Phase 59 accepted-UAT direct logic tests ready for the authoritative full gate
-last_updated: "2026-12-05T13:48:00Z"
+stopped_at: Gate 11 logo test schema correction ready for the authoritative full gate
+last_updated: "2026-12-05T14:39:00Z"
 last_activity: 2026-12-05
 progress:
   total_phases: 59
@@ -37,6 +37,13 @@ progress:
 - Phase 51 added: ZA: Medien bei bestehender Zuordnung nachladen und bewusste Löschungen erhalten.
 
 ## Latest quick task
+
+- 261205-gate11-logo-test-schema completed: the post-UAT logo composable test
+  fixture now provides every required generated media-schema field rather than
+  hiding an incomplete fixture behind a type cast. Focused Vitest passed 7
+  tests, frontend typecheck passed, and scoped Trunk passed. Only test and GSD
+  documentation files changed. The authoritative full regression gate remains
+  pending.
 
 - 261205-phase59-accepted-uat-tests completed after human Live-UAT approval.
   Direct composable tests now cover sequential multiple-logo upload, protected

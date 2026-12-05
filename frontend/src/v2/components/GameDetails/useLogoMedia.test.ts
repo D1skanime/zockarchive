@@ -31,7 +31,13 @@ function logo(id: number): RomOwnedMediaSchema {
     placements: [],
     role: "logo",
     state: "active",
-  } as RomOwnedMediaSchema;
+    mime_type: "image/png",
+    owned_path: `roms/43/media/upload/logo-${id}.png`,
+    provider: null,
+    provider_media_id: null,
+    created_at: "2026-12-05T12:00:00Z",
+    updated_at: "2026-12-05T12:00:00Z",
+  };
 }
 
 function currentRom(activeLogoId: number | null = null): DetailedRom {
