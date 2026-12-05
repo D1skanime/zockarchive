@@ -1378,6 +1378,7 @@ Recent decisions affecting current work:
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------ | ------------------------------------------------------------------------------------------------------------------- |
+| 261205-m90-quality-gate-befund-job-bindung-der-phas | Make the authoritative job-to-phase binding explicit in the Phase 60 GSD context | 2026-12-05 | this commit | [Phase 60 job binding](./quick/261205-m90-quality-gate-befund-job-bindung-der-phas/) |
 | 261205-gate09-igdb-media-union | Align the IGDB producer with the legacy media response union | 2026-12-05 | this commit | [Gate 09 IGDB media union](./quick/261205-gate09-igdb-media-union/) |
 | 261205-gate08-regression-contracts | Repair Phase 59 post-acceptance regression contracts and legacy IGDB response compatibility | 2026-12-05 | this commit | [Gate 08 regression contracts](./quick/261205-gate08-regression-contracts/) |
 | 261204-2k4 | Add and run approved Phase 58 regression tests and correct extraction-seam regressions | 2026-12-04 | this commit | [Phase 58 regression evidence](./quick/261204-2k4-add-and-run-approved-phase-58-regression/) |

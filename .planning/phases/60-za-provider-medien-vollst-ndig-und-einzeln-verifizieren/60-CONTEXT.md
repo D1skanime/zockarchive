@@ -17,6 +17,14 @@ Phase 59 and commits `92fc0270d`, `4135db4ff`, and `7b9855d22` are starting
 evidence, not automatic acceptance. Their current implementation must be
 preserved where correct and changed only where the data-flow audit proves a
 remaining gap.
+
+## Authoritative Job Binding
+
+This phase is bound to ki-run job `261205-f3bf`. The authoritative manifest
+is `.planning/ki-run/261205-f3bf.json`; its required, relative `phase_dir` is
+`.planning/phases/60-za-provider-medien-vollst-ndig-und-einzeln-verifizieren`.
+The manifest mapping is the source of truth for this job-to-phase association
+and must remain identical to this context.
 </domain>
 
 <decisions>
