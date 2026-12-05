@@ -52,6 +52,29 @@ returned media, an empty catalog, no access, or a failure. Do not access
 production/NAS, deploy, or invoke a provider outside the normal configured Dev
 workflow.
 
+### Individual provider retest ledger, 2026-12-05
+
+Run each selected provider separately in the normal media-refresh dialog. A
+completed operation with retained inventory is not proof of a fresh upstream
+response. The outcome must state one of `fresh response`, `retained/cache`,
+`code-only`, `disabled`, or `blocked`.
+
+| Provider | Supported candidate roles | Current evidence and retest boundary |
+| --- | --- | --- |
+| IGDB | cover, screenshot, artwork | Isolated Dev refresh retained inventory. Fresh upstream response is unproven; it has no title-logo producer. |
+| Steam | cover, screenshot | Isolated Dev refresh retained inventory. It does not produce artwork or title logos. |
+| SteamGridDB | grid cover, hero artwork, logo | Isolated Dev refresh retained inventory. Verify concrete provider labels and suppression without treating cache reuse as fresh API evidence. |
+| ScreenScraper | box cover, screenshot, fanart artwork, wheel/wheel-hd logo | The selector can be green while authenticated account/media requests fail. `infraInfos` only checks infrastructure; record 403/no access as blocked and preserve prior candidates. |
+| LaunchBox | Fanart - Background artwork, Clear Logo logo | Existing public bulk/index and local image adapter only. Do not live-crawl public HTML or claim a disabled source responded. |
+| Libretro | box cover, Named Snaps screenshot, Named Logos logo | Code-proven role mapping. Named Titles remain separate and never become screenshot/background candidates. Use an eligible local fixture only after approval. |
+| ES-DE gamelist | local fanart and marquee fields | Parser-only/local semantics. Do not claim every layout has either field or turn marquee into a title logo. |
+| MobyGames, RetroAchievements, Flashpoint, HowLongToBeat, Hasheous, Playmatch, TGDB | Existing roles only | No new artwork/logo role is inferred. Missing key, disabled selector, identity-only data, platform-logo-only data, or proxy data must be recorded honestly as blocked/unsupported. |
+
+For a selected eligible source with retained media, introduce no manual database
+cleanup. Refresh it normally and confirm that a genuinely returned extra role is
+added through the same owned-media list, a failure preserves the old inventory,
+and suppressed items, uploads, placements, and the active logo stay unchanged.
+
 1. Correct a stale platform mapping, reload, then refresh Scan. Confirm the
    stale unmapped option disappears while a real mapped CPS3 platform with zero
    ROMs remains selectable and scan-capable.

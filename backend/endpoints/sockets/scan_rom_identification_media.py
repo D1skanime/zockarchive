@@ -12,9 +12,16 @@ from handler.filesystem.scan_media_publication import (
     publish_rom_resources,
 )
 from handler.metadata.base_handler import UniversalPlatformSlug as UPS
+from handler.metadata.provider_media_projection import (
+    launchbox_provider_media,
+    libretro_provider_media,
+    provider_response_matches_id,
+    screenscraper_provider_media,
+)
 from handler.metadata.rom_media import (
     ProviderMediaOperationError,
     refresh_provider_media_inventories,
+    retain_provider_media_inventory,
     retained_provider_media_inventories,
 )
 from handler.metadata.ss_handler import add_ss_auth_to_url, get_preferred_media_types
@@ -86,6 +93,9 @@ async def publish_identified_rom_media(
     catalog_rom = db_rom_handler.get_rom(catalog_rom.id)
     if catalog_rom is None:
         raise ValueError("Scan catalog target disappeared")
+    catalog_rom = _retain_identified_provider_media(
+        catalog_rom, scanned_rom, metadata_sources
+    )
     media_expected_version = catalog_rom.updated_at
     inventories = retained_provider_media_inventories(catalog_rom)
     if inventories:
@@ -210,3 +220,42 @@ async def publish_identified_rom_media(
         selected=MetadataSource.STEAM in metadata_sources,
         completed=record_identification_completion,
     )
+
+
+def _retain_identified_provider_media(
+    catalog_rom: Rom, scanned_rom: Rom, metadata_sources: list[str]
+) -> Rom:
+    """Persist role-correct media from confirmed normal-scan provider responses."""
+    data: dict[str, object] = {"igdb_metadata": dict(catalog_rom.igdb_metadata or {})}
+    projections = (
+        (
+            MetadataSource.SS,
+            "ss_id",
+            catalog_rom.ss_id,
+            screenscraper_provider_media,
+        ),
+        (
+            MetadataSource.LAUNCHBOX,
+            "launchbox_id",
+            catalog_rom.launchbox_id,
+            launchbox_provider_media,
+        ),
+        (
+            MetadataSource.LIBRETRO,
+            "libretro_id",
+            catalog_rom.libretro_id,
+            libretro_provider_media,
+        ),
+    )
+    for provider, identifier, expected_id, projector in projections:
+        if provider not in metadata_sources:
+            continue
+        if not provider_response_matches_id(scanned_rom, identifier, expected_id):
+            continue
+        retain_provider_media_inventory(data, provider, projector(scanned_rom))
+    if data["igdb_metadata"] == catalog_rom.igdb_metadata:
+        return catalog_rom
+    updated = db_rom_handler.update_rom(
+        catalog_rom.id, {"igdb_metadata": data["igdb_metadata"]}
+    )
+    return updated or catalog_rom

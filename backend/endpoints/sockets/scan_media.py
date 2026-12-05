@@ -10,8 +10,19 @@ from handler.database.scan_write_fence import ScanWriteRejected
 from handler.filesystem import fs_resource_handler
 from handler.filesystem.scan_media_publication import ScanMediaBatch
 from handler.filesystem.storage_access import IndeterminateOwnedPublicationError
-from handler.metadata import meta_igdb_handler, meta_sgdb_handler, meta_steam_handler
+from handler.metadata import (
+    meta_igdb_handler,
+    meta_launchbox_handler,
+    meta_sgdb_handler,
+    meta_ss_handler,
+    meta_steam_handler,
+)
 from handler.metadata.pc_match_handler import pc_metadata_match_handler
+from handler.metadata.provider_media_projection import (
+    launchbox_provider_media,
+    provider_response_matches_id,
+    screenscraper_provider_media,
+)
 from handler.metadata.rom_media import (
     ProviderMediaOperationError,
     persisted_provider_media,
@@ -54,26 +65,22 @@ async def _hydrate_media_urls(
                 "lookup", "Provider media origin is unknown"
             )
 
-    candidates: list[tuple[str, Awaitable[Any]]] = []
-    if (
-        MetadataSource.IGDB in metadata_sources
-        and rom.igdb_id
-        and "igdb" not in inventories
-    ):
+    candidates: list[tuple[str, str, int | str, Awaitable[Any]]] = []
+    if MetadataSource.IGDB in metadata_sources and rom.igdb_id:
         candidates.append(
             (
                 MetadataSource.IGDB,
+                "igdb_id",
+                rom.igdb_id,
                 meta_igdb_handler.get_rom_by_id(rom, rom.igdb_id),
             )
         )
-    if (
-        MetadataSource.STEAM in metadata_sources
-        and rom.steam_id
-        and "steam" not in inventories
-    ):
+    if MetadataSource.STEAM in metadata_sources and rom.steam_id:
         candidates.append(
             (
                 MetadataSource.STEAM,
+                "steam_id",
+                rom.steam_id,
                 meta_steam_handler.get_rom_by_id(
                     rom.steam_id,
                     platform_slug=rom.platform_slug,
@@ -81,18 +88,53 @@ async def _hydrate_media_urls(
                 ),
             )
         )
+    if MetadataSource.SGDB in metadata_sources and rom.sgdb_id:
+        candidates.append(
+            (
+                MetadataSource.SGDB,
+                "sgdb_id",
+                rom.sgdb_id,
+                meta_sgdb_handler.get_rom_by_id(rom.sgdb_id),
+            )
+        )
     if (
-        MetadataSource.SGDB in metadata_sources
-        and rom.sgdb_id
-        and "sgdb" not in inventories
+        MetadataSource.SS in metadata_sources
+        and rom.ss_id
+        and meta_ss_handler.is_enabled()
     ):
         candidates.append(
-            (MetadataSource.SGDB, meta_sgdb_handler.get_rom_by_id(rom.sgdb_id))
+            (
+                MetadataSource.SS,
+                "ss_id",
+                rom.ss_id,
+                meta_ss_handler.get_rom_by_id(
+                    rom,
+                    rom.ss_id,
+                    metadata_locale=metadata_locale,
+                ),
+            )
+        )
+    if (
+        MetadataSource.LAUNCHBOX in metadata_sources
+        and rom.launchbox_id
+        and meta_launchbox_handler.is_enabled()
+    ):
+        candidates.append(
+            (
+                MetadataSource.LAUNCHBOX,
+                "launchbox_id",
+                rom.launchbox_id,
+                meta_launchbox_handler.get_rom_by_id(
+                    rom.launchbox_id,
+                    fs_name=rom.fs_name,
+                    platform_slug=rom.platform_slug,
+                ),
+            )
         )
 
     data: dict[str, object] = {"igdb_metadata": dict(rom.igdb_metadata or {})}
     changes: dict[str, object] = {}
-    for provider, request in candidates:
+    for provider, identifier, expected_id, request in candidates:
         try:
             fetched = await request
         except (
@@ -109,6 +151,13 @@ async def _hydrate_media_urls(
                 rom.id,
                 provider,
                 type(exc).__name__,
+            )
+            continue
+        if not provider_response_matches_id(fetched, identifier, expected_id):
+            log.warning(
+                "Provider media inventory did not confirm ROM %s (%s)",
+                rom.id,
+                provider,
             )
             continue
         if isinstance(fetched, dict):
@@ -130,6 +179,10 @@ async def _hydrate_media_urls(
             source = provider_media
         if provider == MetadataSource.IGDB:
             source = retain_igdb_media(data, fetched)
+        elif provider == MetadataSource.SS:
+            source = screenscraper_provider_media(fetched)
+        elif provider == MetadataSource.LAUNCHBOX:
+            source = launchbox_provider_media(fetched)
         retain_provider_media_inventory(data, provider, source)
         inventories[provider] = source
         if not rom.url_cover and url_cover and "url_cover" not in changes:

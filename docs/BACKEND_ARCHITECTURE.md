@@ -525,15 +525,23 @@ Provider-owned media is serialized through `RomOwnedMediaSchema` with its concre
 `provider`, `provider_media_id`, and role. The persisted inventory is keyed by
 actual origin, so IGDB and SteamGridDB candidates are reconciled independently,
 without metadata-source ordering. A media-only operation obtains each selected
-origin independently, retains a confirmed empty snapshot only for that origin,
-and continues after an unavailable origin without replacing its last known
-snapshot. SteamGridDB grids remain covers, heroes are
-artwork, and logos are logo candidates. Their native IDs, author, dimensions,
-MIME data, and lock state remain in the persisted provider inventory; locked
-entries are excluded before owned-media download. A provider refresh may add a
-non-suppressed candidate, but never selects an active logo or changes a selected
-cover, placement, upload, or optimistic expected-version choice. Legacy URL-only
-IGDB metadata remains readable until the next provider-qualified refresh.
+origin independently, even if that origin already has retained candidates. A
+response must confirm the expected provider ID before it replaces that origin's
+snapshot. An unavailable, disabled, denied, or unconfirmed response leaves its
+last known snapshot intact, while a confirmed empty response retires only that
+origin's inventory. SteamGridDB grids remain covers, heroes are artwork, and
+logos are logo candidates. ScreenScraper maps game `fanart` and `wheel`/`wheel-hd`
+to artwork and logo candidates. LaunchBox maps only its game `Fanart - Background`
+and `Clear Logo` image types to those roles. Libretro keeps Named Snaps,
+Named Titles, and Named Logos separate, and publishes only Snaps as screenshots
+and Logos as logo candidates. The local ES-DE gamelist parser retains its own
+fanart and marquee semantics and is not treated as a remote provider inventory.
+Their native IDs, author, dimensions, MIME data, and lock state remain in the
+persisted provider inventory; locked entries are excluded before owned-media
+download. A provider refresh may add a non-suppressed candidate, but never
+selects an active logo or changes a selected cover, placement, upload, or
+optimistic expected-version choice. Legacy URL-only IGDB metadata remains
+readable until the next provider-qualified refresh.
 
 `PUT /api/roms/{id}/media/logo` makes the optional active-logo choice under the
 ROM version lock. It accepts only an active, same-ROM `logo` candidate and may
@@ -552,6 +560,9 @@ reconciling it. A confirmed catalog,
 including an empty catalog, replaces the retained provider snapshot. An empty
 snapshot never retires catalog rows, placements, selected covers, uploads, or
 `provider_media_suppressions`; a lookup failure leaves the prior snapshot intact.
+ScreenScraper's selector heartbeat checks the unauthenticated infrastructure
+response (`infraInfos`); it is intentionally not evidence that the separate
+authenticated account or game-media request will succeed.
 
 `refresh_provider_owned_media` discovers provider-qualified stable candidates.
 `handler/database/provider_media_inventory.py` owns the active, provider-owned
