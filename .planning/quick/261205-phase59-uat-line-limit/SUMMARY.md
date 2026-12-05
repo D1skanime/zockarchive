@@ -42,8 +42,12 @@ The affected SFCs are now smaller than their main-branch versions:
   main-integrity, and GSD-contract checks; it identified only the line-limit
   finding corrected here.
 
+After the scoped commit, the same temporary-output Quick Gate completed green:
+repository hygiene, naming, host contracts, frontend typecheck, Trunk, secret
+scan, protected paths, line limits, test-integrity, project separation,
+main-integrity, and the Phase 59 GSD contract all passed. The frontend-unit and
+pytest-MariaDB steps were correctly skipped before human UAT.
+
 No tests, test suites, browser actions, provider probes, production/NAS access,
-or service changes were performed. The normal Quick Gate's host-contract step
-requires a clean product worktree, so the final clean-gate run belongs after
-this scoped commit. The UAT remains Root-run browser work and is not claimed by
-this summary.
+or service changes were performed. The UAT remains Root-run browser work and is
+not claimed by this summary.
