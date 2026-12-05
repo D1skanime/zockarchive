@@ -68,7 +68,7 @@ class LibretroThumbnailsService:
 
     async def fetch_listing(
         self, system_name: str, art_type: LibretroArtType
-    ) -> list[str]:
+    ) -> list[str] | None:
         """Return the list of art filenames for a given system + art type.
 
         Cached in Redis with a 24h TTL to avoid hammering the libretro server.
@@ -101,11 +101,11 @@ class LibretroThumbnailsService:
                 exc.status,
                 url,
             )
-            return []
+            return None
         except aiohttp.client_exceptions.ClientError as exc:
             report_provider_fault(exc)
             log.warning("Libretro listing request failed for URL %s: %s", url, exc)
-            return []
+            return None
 
         parser = _AnchorHrefParser()
         parser.feed(body)

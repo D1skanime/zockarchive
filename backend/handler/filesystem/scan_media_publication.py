@@ -370,6 +370,7 @@ def preserve_scan_media_references(scanned, previous):
         return value
 
     scanned._pending_scan_media = {}
+    clear_fields = set(getattr(scanned, "_clear_scan_media_fields", set()))
     for field in (
         "ss_metadata",
         "gamelist_metadata",
@@ -380,7 +381,11 @@ def preserve_scan_media_references(scanned, previous):
         wanted = deepcopy(getattr(scanned, field) or {})
         scanned._pending_scan_media[field] = wanted
         prior = getattr(previous, field) or {}
-        held = retain(wanted, prior) if wanted else deepcopy(prior)
+        held = (
+            {}
+            if field in clear_fields
+            else retain(wanted, prior) if wanted else deepcopy(prior)
+        )
         if field == "ra_metadata" and prior.get("achievements"):
             held["achievements"] = deepcopy(prior["achievements"])
         setattr(scanned, field, held)
@@ -410,6 +415,22 @@ def merge_scan_rom(scanned, *, session=None):
     from handler.database import db_rom_handler
 
     preserve_current_scan_media(scanned, session=session)
+    # An explicitly confirmed empty special-media response must be associated
+    # under the same scan batch as its prior reference. This leaves cleanup of
+    # the old owned path to the established cleanup-intent lifecycle instead
+    # of restoring a stale title screen or deleting it out of band.
+    if getattr(scanned, "_clear_scan_media_fields", None):
+        from handler.filesystem import fs_resource_handler
+
+        with ScanMediaBatch(
+            scanned.id, scanned.platform_id, fs_resource_handler.storage
+        ) as unit:
+            return unit.publish_and_associate(
+                lambda transaction: db_rom_handler.add_rom(
+                    scanned, session=transaction
+                ),
+                session=session,
+            )
     return db_rom_handler.add_rom(scanned, session=session)
 
 

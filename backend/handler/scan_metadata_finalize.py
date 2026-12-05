@@ -158,6 +158,16 @@ async def finalize_metadata_scan(
             )
     rom_attrs["missing_from_fs"] = False
     scanned_rom = Rom(**rom_attrs)
+    # A confirmed Libretro match with no Named Title is a real empty result,
+    # not a transport failure. Carry that distinction through media-reference
+    # preservation so the old title-screen path is retired, while an absent
+    # match still keeps its prior fallback.
+    if (
+        libretro_handler_rom.get("libretro_id")
+        and libretro_handler_rom.get("title_screens_checked")
+        and not libretro_handler_rom.get("url_title_screens")
+    ):
+        scanned_rom._clear_scan_media_fields = {"libretro_metadata"}
     preserve_current_scan_media(scanned_rom)
     steam_metadata = steam_updates.get("metadata")
     has_steam_metadata = isinstance(steam_metadata, dict) and bool(steam_metadata)

@@ -188,6 +188,7 @@ def _apply_metadata_handler_fields(
             "url_artworks",
             "url_logos",
             "url_title_screens",
+            "title_screens_checked",
             "media",
             "metadata",
         }:
