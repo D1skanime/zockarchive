@@ -7,10 +7,8 @@ from typing import Any
 from config.config_manager import MetadataMediaType
 from handler.filesystem import fs_resource_handler, get_fs_rom_handler
 from handler.filesystem.scan_media_publication import preserve_current_scan_media
-from handler.scan_metadata_discovery import (
-    _apply_metadata_handler_fields,
-    get_priority_ordered_metadata_sources,
-)
+from handler.scan_metadata_discovery import get_priority_ordered_metadata_sources
+from handler.scan_metadata_fields import _apply_metadata_handler_fields
 from handler.scan_types import MetadataSource, ScanType
 from logger.formatter import highlight as hl
 from logger.logger import log
