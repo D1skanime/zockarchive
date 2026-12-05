@@ -21,6 +21,11 @@ progress:
 ### Roadmap Evolution
 
 - Phase 60 added: ZA provider media complete, role-correct, individual verification (job 261205-f3bf).
+- Phase 60 implemented: provider refresh and role contracts were audited against
+  the current baseline; Libretro Named Titles now use the existing durable
+  title-screen lifecycle with explicit empty/error/deactivated handling.
+  Static validation and independent review passed. Human browser UAT remains
+  required; post-UAT tests are intentionally deferred.
 - Phase 59 added: ZA artwork adoption and stale scanner-platform reconciliation (job 261204-05fc).
 - Phase 56 added: ZA resumable ZIP downloads without a full archive cache (job 261202-852c).
 - Phase 57 added: ZA PS3 Title-ID identification, scanner reconciliation, and shared download eligibility (job 261203-eb68).

@@ -1554,7 +1554,7 @@ Plans:
 **Plans:** 4 plans
 
 Plans:
-- [ ] `60-01-PLAN.md` - Route Libretro title-screen metadata through the existing scan publication lifecycle without role conflation.
-- [ ] `60-02-PLAN.md` - Audit and complete explicit per-origin refresh and role projection invariants.
-- [ ] `60-03-PLAN.md` - Document the complete provider matrix and architecture boundaries after implementation.
-- [ ] `60-04-PLAN.md` - Run allowed focused technical evidence, independent review, and hand off blocking human UAT.
+- [x] `60-01-PLAN.md` - Route Libretro title-screen metadata through the existing scan publication lifecycle without role conflation.
+- [x] `60-02-PLAN.md` - Audit and complete explicit per-origin refresh and role projection invariants.
+- [x] `60-03-PLAN.md` - Document the complete provider matrix and architecture boundaries after implementation.
+- [x] `60-04-PLAN.md` - Run allowed focused technical evidence, independent review, and hand off blocking human UAT.
