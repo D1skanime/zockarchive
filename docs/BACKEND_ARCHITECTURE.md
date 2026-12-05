@@ -157,9 +157,10 @@ Deleting parent provider media keeps its catalog identity as a tombstone with
 `operator_suppressed=True`, removes its placements and clears its owned path.
 Normal, media-only, COMPLETE and explicit provider refresh preserve this intent.
 During media-only scans, provider transport or decode failures while hydrating
-one ROM are advisory per-ROM failures: the worker logs the ROM and exception
-class, returns only that refresh coroutine, and preserves the normal scan-done
-signal for sibling work. Normal scans and explicit refreshes keep their existing
+one ROM are advisory per-ROM warnings: the worker records the warning on the
+durable operation, keeps every other configured provider origin eligible for
+reconciliation, and preserves the normal scan-done signal for sibling work.
+Normal scans and explicit refreshes keep their existing
 failure semantics.
 Automatic inventory disappearance instead uses a tombstone with
 `operator_suppressed=False`; that candidate may return with a later inventory.
@@ -383,7 +384,7 @@ Architecture analysis: 2026-10-15.
 
 ### API and download surfaces
 
-The REST routers are included under /api in backend/main.py. Current central areas are /auth and /users, /platforms, /roms, /collections, /search, /music, /saves, /states, /screenshots, /firmware, /devices, /sync, /storage, /tasks, /config, /heartbeat, /stats, /logs, /streaming, /export and /feeds. PC-specific routes are implemented in backend/endpoints/roms/pc_metadata.py, pc_component_resources.py and pc_automation.py. Download manifests are created by POST /api/roms/{rom_id}/download-manifests; member reads are under /api/download-manifests/{manifest_id}/files/{public_id}; selected folder attachments are under /api/download-manifests/{manifest_id}/attachment; transfer sessions are under /api/download-transfer-sessions. Chunked ROM upload is in backend/endpoints/roms/upload.py.
+The REST routers are included under /api in backend/main.py. Current central areas are /auth and /users, /platforms, /roms, /collections, /search, /music, /saves, /states, /screenshots, /firmware, /devices, /sync, /storage, /tasks, /config, /heartbeat, /stats, /logs, /streaming, /export and /feeds. `GET /platforms` remains the historical visible catalog, while `GET /platforms/scannable` projects only visible database rows with an active PlatformStorageMapping or a canonical fs_slug in the current filesystem inventory. The scanner projection never uses ROM count or a platform name as authority, so valid empty mapped or physical platforms remain eligible and stale missing/unmapped catalog rows do not. PC-specific routes are implemented in backend/endpoints/roms/pc_metadata.py, pc_component_resources.py and pc_automation.py. Download manifests are created by POST /api/roms/{rom_id}/download-manifests; member reads are under /api/download-manifests/{manifest_id}/files/{public_id}; selected folder attachments are under /api/download-manifests/{manifest_id}/attachment; transfer sessions are under /api/download-transfer-sessions. Chunked ROM upload is in backend/endpoints/roms/upload.py.
 
 ### Resumable manifest ZIP integrity
 
@@ -520,6 +521,38 @@ English and provider fallbacks.
 
 Manual IGDB matching retains its complete cover, screenshot and artwork source inventory in `igdb_metadata.provider_media`. The explicit parent-media refresh chooses that retained provider inventory before legacy URL fields. For older manual matches that retain only a known IGDB id, it restores this inventory from that same provider record before reconciling screenshots and artwork. Provider-media suppressions remain durable and are checked before every candidate is republished.
 
+Provider-owned media is serialized through `RomOwnedMediaSchema` with its concrete
+`provider`, `provider_media_id`, and role. The persisted inventory is keyed by
+actual origin, so IGDB and SteamGridDB candidates are reconciled independently,
+without metadata-source ordering. A media-only operation obtains each selected
+origin independently, even if that origin already has retained candidates. A
+response must confirm the expected provider ID before it replaces that origin's
+snapshot. An unavailable, disabled, denied, or unconfirmed response leaves its
+last known snapshot intact, while a confirmed empty response retires only that
+origin's inventory. SteamGridDB grids remain covers, heroes are artwork, and
+logos are logo candidates. ScreenScraper maps game `fanart` and `wheel`/`wheel-hd`
+to artwork and logo candidates. LaunchBox maps only its game `Fanart - Background`
+and `Clear Logo` image types to those roles. Libretro keeps Named Snaps,
+Named Titles, and Named Logos separate, and publishes only Snaps as screenshots
+and Logos as logo candidates. The local ES-DE gamelist parser retains its own
+fanart and marquee semantics and is not treated as a remote provider inventory.
+Their native IDs, author, dimensions, MIME data, and lock state remain in the
+persisted provider inventory; locked entries are excluded before owned-media
+download. A provider refresh may add a non-suppressed candidate, but never
+selects an active logo or changes a selected cover, placement, upload, or
+optimistic expected-version choice. Legacy URL-only IGDB metadata remains
+readable in detail and scan response projections until the next
+provider-qualified refresh. Those URL values keep their URL-derived suppression
+identity; a response never invents a native provider ID for historical rows.
+
+`PUT /api/roms/{id}/media/logo` makes the optional active-logo choice under the
+ROM version lock. It accepts only an active, same-ROM `logo` candidate and may
+clear the pointer; deleting the selected candidate clears it in the same catalog
+mutation. Detail serialization exposes the selected candidate only through its
+authorized owned-media content route, not its owned storage path. Logo candidates
+are therefore not gallery placements and cannot become artwork, screenshots, or
+backgrounds.
+
 #### Current provider-media refresh
 
 An explicit same-ID choice in the metadata match dialog uses `POST /api/roms/{id}/media/refresh`;
@@ -529,6 +562,9 @@ reconciling it. A confirmed catalog,
 including an empty catalog, replaces the retained provider snapshot. An empty
 snapshot never retires catalog rows, placements, selected covers, uploads, or
 `provider_media_suppressions`; a lookup failure leaves the prior snapshot intact.
+ScreenScraper's selector heartbeat checks the unauthenticated infrastructure
+response (`infraInfos`); it is intentionally not evidence that the separate
+authenticated account or game-media request will succeed.
 
 `refresh_provider_owned_media` discovers provider-qualified stable candidates.
 `handler/database/provider_media_inventory.py` owns the active, provider-owned
@@ -623,7 +659,7 @@ project's file-size gate:
 - ROM-level owned media: `RomMediaMutationMixin` in `roms_media.py` (ROM
   owned-media upload/provider reconciliation, background-audio selection),
   `RomMediaPlacementMixin` in `roms_media_placements.py` (gallery-surface
-  placement/deletion), `RomMediaSteamMixin` in `roms_media_steam.py`
+  placement/deletion and the nullable active-logo pointer), `RomMediaSteamMixin` in `roms_media_steam.py`
   (Steam scan-time inventory reconciliation), `RomMediaCleanupMixin` in
   `roms_media_cleanup.py` (locked reference reads and the owned-media
   cleanup intent lifecycle).

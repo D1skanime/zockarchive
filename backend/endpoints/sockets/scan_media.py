@@ -10,8 +10,26 @@ from handler.database.scan_write_fence import ScanWriteRejected
 from handler.filesystem import fs_resource_handler
 from handler.filesystem.scan_media_publication import ScanMediaBatch
 from handler.filesystem.storage_access import IndeterminateOwnedPublicationError
-from handler.metadata import meta_igdb_handler, meta_steam_handler
+from handler.metadata import (
+    meta_igdb_handler,
+    meta_launchbox_handler,
+    meta_sgdb_handler,
+    meta_ss_handler,
+    meta_steam_handler,
+)
 from handler.metadata.pc_match_handler import pc_metadata_match_handler
+from handler.metadata.provider_media_projection import (
+    launchbox_provider_media,
+    provider_response_matches_id,
+    screenscraper_provider_media,
+)
+from handler.metadata.rom_media import (
+    ProviderMediaOperationError,
+    persisted_provider_media,
+    retain_igdb_media,
+    retain_provider_media_inventory,
+    retained_provider_media_inventories,
+)
 from handler.metadata.steam_merge import normalize_steam
 from handler.scan_handler import MetadataSource
 from logger.logger import log
@@ -34,16 +52,26 @@ async def _hydrate_media_urls(
     rom: Rom,
     metadata_sources: list[str],
     metadata_locale: str | None,
-) -> tuple[Rom, str | None]:
-    """Recover provider media URLs when a media-only scan has no cached URLs."""
-    if rom.url_cover or rom.url_screenshots:
-        return rom, metadata_sources[0] if metadata_sources else "provider"
+) -> tuple[Rom, dict[str, dict[str, object]]]:
+    """Recover actual-origin media inventories without selecting source order."""
+    inventories = retained_provider_media_inventories(rom)
+    if not inventories and (rom.url_cover or rom.url_screenshots):
+        if rom.igdb_id:
+            inventories["igdb"] = persisted_provider_media(rom, "igdb")
+        elif rom.steam_id:
+            inventories["steam"] = persisted_provider_media(rom, "steam")
+        else:
+            raise ProviderMediaOperationError(
+                "lookup", "Provider media origin is unknown"
+            )
 
-    candidates: list[tuple[str, Awaitable[Any]]] = []
+    candidates: list[tuple[str, str, int | str, Awaitable[Any]]] = []
     if MetadataSource.IGDB in metadata_sources and rom.igdb_id:
         candidates.append(
             (
                 MetadataSource.IGDB,
+                "igdb_id",
+                rom.igdb_id,
                 meta_igdb_handler.get_rom_by_id(rom, rom.igdb_id),
             )
         )
@@ -51,6 +79,8 @@ async def _hydrate_media_urls(
         candidates.append(
             (
                 MetadataSource.STEAM,
+                "steam_id",
+                rom.steam_id,
                 meta_steam_handler.get_rom_by_id(
                     rom.steam_id,
                     platform_slug=rom.platform_slug,
@@ -58,27 +88,117 @@ async def _hydrate_media_urls(
                 ),
             )
         )
+    if MetadataSource.SGDB in metadata_sources and rom.sgdb_id:
+        candidates.append(
+            (
+                MetadataSource.SGDB,
+                "sgdb_id",
+                rom.sgdb_id,
+                meta_sgdb_handler.get_rom_by_id(rom.sgdb_id),
+            )
+        )
+    if (
+        MetadataSource.SS in metadata_sources
+        and rom.ss_id
+        and meta_ss_handler.is_enabled()
+    ):
+        candidates.append(
+            (
+                MetadataSource.SS,
+                "ss_id",
+                rom.ss_id,
+                meta_ss_handler.get_rom_by_id(
+                    rom,
+                    rom.ss_id,
+                    metadata_locale=metadata_locale,
+                ),
+            )
+        )
+    if (
+        MetadataSource.LAUNCHBOX in metadata_sources
+        and rom.launchbox_id
+        and meta_launchbox_handler.is_enabled()
+    ):
+        candidates.append(
+            (
+                MetadataSource.LAUNCHBOX,
+                "launchbox_id",
+                rom.launchbox_id,
+                meta_launchbox_handler.get_rom_by_id(
+                    rom.launchbox_id,
+                    fs_name=rom.fs_name,
+                    platform_slug=rom.platform_slug,
+                ),
+            )
+        )
 
-    for provider, request in candidates:
-        fetched = await request
+    data: dict[str, object] = {"igdb_metadata": dict(rom.igdb_metadata or {})}
+    changes: dict[str, object] = {}
+    for provider, identifier, expected_id, request in candidates:
+        try:
+            fetched = await request
+        except (
+            TransportError,
+            DecodingError,
+            ProviderMediaOperationError,
+            ValueError,
+        ) as exc:
+            # A missing provider must not discard another origin's retained
+            # inventory or prevent the durable media-only operation from
+            # reaching its terminal lifecycle state.
+            log.warning(
+                "Provider media inventory unavailable for ROM %s (%s: %s)",
+                rom.id,
+                provider,
+                type(exc).__name__,
+            )
+            continue
+        if not provider_response_matches_id(fetched, identifier, expected_id):
+            log.warning(
+                "Provider media inventory did not confirm ROM %s (%s)",
+                rom.id,
+                provider,
+            )
+            continue
         if isinstance(fetched, dict):
             url_cover = fetched.get("url_cover")
             url_screenshots = fetched.get("url_screenshots") or []
+            url_artworks = fetched.get("url_artworks") or []
+            provider_media = fetched.get("provider_media")
         else:
             url_cover = getattr(fetched, "url_cover", None)
             url_screenshots = getattr(fetched, "url_screenshots", None) or []
-        if not url_cover and not url_screenshots:
-            continue
-        rom = db_rom_handler.update_rom(
-            rom.id,
-            {
-                "url_cover": url_cover,
-                "url_screenshots": url_screenshots,
-            },
-        )
-        return rom, provider
+            url_artworks = getattr(fetched, "url_artworks", None) or []
+            provider_media = getattr(fetched, "provider_media", None)
+        source: dict[str, object] = {
+            "url_covers": [url_cover] if url_cover else [],
+            "url_screenshots": url_screenshots,
+            "url_artworks": url_artworks,
+        }
+        if isinstance(provider_media, dict):
+            source = provider_media
+        if provider == MetadataSource.IGDB:
+            source = retain_igdb_media(data, fetched)
+        elif provider == MetadataSource.SS:
+            source = screenscraper_provider_media(fetched)
+        elif provider == MetadataSource.LAUNCHBOX:
+            source = launchbox_provider_media(fetched)
+        retain_provider_media_inventory(data, provider, source)
+        inventories[provider] = source
+        if not rom.url_cover and url_cover and "url_cover" not in changes:
+            changes["url_cover"] = url_cover
+        if (
+            not rom.url_screenshots
+            and url_screenshots
+            and "url_screenshots" not in changes
+        ):
+            changes["url_screenshots"] = url_screenshots
 
-    return rom, None
+    if changes or data["igdb_metadata"] != rom.igdb_metadata:
+        changes["igdb_metadata"] = data["igdb_metadata"]
+        rom = db_rom_handler.update_rom(rom.id, changes)
+
+    return rom, retained_provider_media_inventories(rom) or inventories
 
 
 def _refresh_rom_for_scan_emit(rom: Rom) -> Rom:

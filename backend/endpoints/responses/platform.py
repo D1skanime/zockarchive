@@ -1,5 +1,7 @@
 from pydantic import ConfigDict, Field, computed_field, field_validator
 
+from utils.platform_slugs import canonicalize_filesystem_slug
+
 from .base import BaseModel, UTCDatetime
 from .firmware import FirmwareSchema
 
@@ -51,6 +53,16 @@ class PlatformSchema(BaseModel):
     def firmware_count(self) -> int:
         return len(self.firmware)
 
+    @computed_field  # type: ignore
+    @property
+    def selection_key(self) -> str:
+        """Return the canonical filesystem identity used by scanner selection."""
+        return canonicalize_filesystem_slug(self.fs_slug)
+
     @field_validator("firmware")
     def sort_files(cls, v: list[FirmwareSchema]) -> list[FirmwareSchema]:
         return sorted(v, key=lambda x: x.file_name)
+
+
+class ScannablePlatformSchema(PlatformSchema):
+    pass

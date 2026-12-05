@@ -193,6 +193,9 @@ class Rom(RomPropertiesMixin, BaseModel):
     active_owned_cover_media_id: Mapped[int | None] = mapped_column(
         ForeignKey("rom_owned_media.id", ondelete="SET NULL"), default=None
     )
+    active_owned_logo_media_id: Mapped[int | None] = mapped_column(
+        ForeignKey("rom_owned_media.id", ondelete="SET NULL"), default=None
+    )
     url_cover: Mapped[str | None] = mapped_column(
         Text, default="", doc="URL to cover image stored in IGDB"
     )
@@ -247,6 +250,9 @@ class Rom(RomPropertiesMixin, BaseModel):
     )
     active_owned_cover_media: Mapped["RomOwnedMedia | None"] = relationship(
         foreign_keys=[active_owned_cover_media_id], post_update=True
+    )
+    active_owned_logo_media: Mapped["RomOwnedMedia | None"] = relationship(
+        foreign_keys=[active_owned_logo_media_id], post_update=True
     )
     owned_media_placements: Mapped[list[RomOwnedMediaPlacement]] = relationship(
         lazy="raise",

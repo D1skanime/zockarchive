@@ -19,9 +19,8 @@ import { computed, inject, onBeforeUnmount, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import type { Events } from "@/types/emitter";
 import { useLibraryOperation } from "@/v2/composables/useLibraryOperation";
-import { useOwnedMediaRefresh } from "@/v2/composables/useOwnedMediaRefresh";
+import { useSingleRomMediaRefresh } from "@/v2/composables/useSingleRomMediaRefresh";
 import { useSnackbar } from "@/v2/composables/useSnackbar";
-import romApi from "@/v2/data/adapters/legacy/services/api/rom";
 import storeConfig from "@/v2/data/adapters/legacy/stores/config";
 import storeHeartbeat, {
   type MetadataOption,
@@ -56,12 +55,9 @@ const SPECIFIC_PROVIDER_KEYS = new Set(["ra", "sgdb", "hltb"]);
 const { t, locale } = useI18n();
 const emitter = inject<Emitter<Events>>("emitter");
 const snackbar = useSnackbar();
-// A media-only refresh keeps the canonical ROM when partial publication fails.
-const { settleOwnedMediaRefresh } = useOwnedMediaRefresh();
 const romsStore = storeRoms();
 const libraryOperation = useLibraryOperation();
 const show = ref(false);
-const refreshingMedia = ref(false);
 const roms = ref<SimpleRom[]>([]);
 const heartbeat = storeHeartbeat();
 const configStore = storeConfig();
@@ -311,48 +307,50 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : t("common.error");
 }
 
+const { refreshingMedia, refresh: refreshSingleRomMedia } =
+  useSingleRomMediaRefresh({
+    startOperation: (rom) => startScanOperation([rom]),
+    waitForTerminal: libraryOperation.waitForTerminal,
+    refreshRom: (romId) => romsStore.refreshRom(romId),
+    applyCanonicalRom: (rom) => {
+      romsStore.update(rom);
+      romsStore.currentRom = rom;
+    },
+    actionError: libraryOperation.actionError,
+    errorMessage,
+    translate: (key) => t(key),
+    notify: snackbar,
+  });
+
 async function onScan() {
   if (roms.value.length === 0) return;
 
   if (scanType.value === "media" && !isBulk.value) {
-    if (refreshingMedia.value) return;
     const rom = roms.value[0];
-    refreshingMedia.value = true;
-    try {
-      const settlement = await settleOwnedMediaRefresh(rom.id, rom.updated_at);
-      if (settlement.status === "error") throw settlement.error;
-      romsStore.update(settlement.rom as SimpleRom);
-      romsStore.currentRom = settlement.rom;
-      roms.value = [settlement.rom];
-      if (settlement.status === "provider-media-conflict") {
-        snackbar.error(errorMessage(settlement.error));
-        return;
-      }
-      snackbar.success(t("common.refresh"));
-      closeDialog();
-    } catch (error) {
-      snackbar.error(errorMessage(error));
-    } finally {
-      refreshingMedia.value = false;
-    }
+    if (await refreshSingleRomMedia(rom)) closeDialog();
     return;
   }
 
+  void startScanOperation(roms.value);
+  closeDialog();
+}
+
+async function startScanOperation(selectedRoms: SimpleRom[]) {
   storedMetadataSources.value = metadataSources.value.map((s) => s.value);
 
   const byPlatform = new Map<number, number[]>();
-  for (const r of roms.value) {
+  for (const r of selectedRoms) {
     const list = byPlatform.get(r.platform_id) ?? [];
     list.push(r.id);
     byPlatform.set(r.platform_id, list);
   }
 
-  if (isBulk.value) {
-    snackbar.info(t("rom.refresh-metadata-bulk", { n: roms.value.length }), {
+  if (selectedRoms.length > 1) {
+    snackbar.info(t("rom.refresh-metadata-bulk", { n: selectedRoms.length }), {
       icon: "mdi-loading mdi-spin",
     });
   } else {
-    const r = roms.value[0];
+    const r = selectedRoms[0];
     snackbar.info(t("rom.refreshing-metadata", { name: r.name ?? r.fs_name }), {
       icon: "mdi-loading mdi-spin",
     });
@@ -373,7 +371,7 @@ async function onScan() {
     : false;
   const operationBase = "rom-refresh-" + String(Date.now());
 
-  void Promise.all(
+  const operations = await Promise.all(
     [...byPlatform].map(([platformId, romIds]) => {
       const operationId = operationBase + "-" + String(platformId);
       return libraryOperation.start(
@@ -403,8 +401,7 @@ async function onScan() {
       );
     }),
   );
-
-  closeDialog();
+  return operations[0];
 }
 function closeDialog() {
   show.value = false;

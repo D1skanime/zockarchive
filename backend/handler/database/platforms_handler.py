@@ -8,6 +8,7 @@ from sqlalchemy.orm import Query, QueryableAttribute, Session, load_only, select
 from decorators.database import begin_session
 from models.platform import Platform
 from models.rom import Rom
+from models.storage import PlatformStorageMapping
 from utils.platform_slugs import canonicalize_filesystem_slug
 
 from .base_handler import DBBaseHandler
@@ -85,6 +86,42 @@ class DBPlatformsHandler(DBBaseHandler):
             query = query.options(load_only(*only_fields))
 
         return session.scalars(query.order_by(Platform.name.asc())).unique().all()
+
+    @begin_session
+    @with_firmware
+    def get_scannable_platforms(
+        self,
+        filesystem_platforms: Sequence[str],
+        hidden_platform_ids: Sequence[int] | None = None,
+        query: Query = None,  # type: ignore
+        session: Session = None,  # type: ignore
+    ) -> Sequence[Platform]:
+        """Return visible catalog rows that may be offered as scan targets.
+
+        Scanner options project active storage mappings plus currently present
+        physical folders, rather than the historical catalog. ROM count never
+        affects eligibility: mapped empty CPS3 and physical empty legacy folders
+        remain selectable, while a stale missing and unmapped row is excluded.
+        """
+        filesystem_slugs = {
+            canonicalize_filesystem_slug(fs_slug) for fs_slug in filesystem_platforms
+        }
+        query = query.options(
+            selectinload(
+                Platform.storage_mappings.and_(PlatformStorageMapping.active.is_(True))
+            )
+        )
+
+        if hidden_platform_ids:
+            query = query.filter(Platform.id.not_in(hidden_platform_ids))
+
+        platforms = session.scalars(query.order_by(Platform.name.asc())).unique().all()
+        return [
+            platform
+            for platform in platforms
+            if platform.storage_mappings
+            or canonicalize_filesystem_slug(platform.fs_slug) in filesystem_slugs
+        ]
 
     @begin_session
     @with_firmware

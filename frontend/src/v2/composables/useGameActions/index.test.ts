@@ -27,7 +27,8 @@ const grantedActions: { value: Set<ActionKey> | null } = { value: null };
 vi.mock("vue-i18n", () => ({
   useI18n: () => ({ t: (key: string) => key }),
 }));
-vi.mock("vue-router", () => ({
+vi.mock("vue-router", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("vue-router")>()),
   useRouter: () => ({ push }),
 }));
 vi.mock("@/composables/useFavoriteToggle", () => ({

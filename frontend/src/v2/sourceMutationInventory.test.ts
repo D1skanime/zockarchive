@@ -127,6 +127,13 @@ const routeAuthorities = [
   },
   {
     method: "PUT",
+    route: /^\/roms\/\{[^}]+\}\/media\/logo$/,
+    operation: "WRITE",
+    storageClass: "database",
+    forbidden: false,
+  },
+  {
+    method: "PUT",
     route: /^\/roms\/\{[^}]+\}\/media\/(?:local|owned)-background-audio$/,
     operation: "WRITE",
     storageClass: "database",

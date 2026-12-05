@@ -52,6 +52,7 @@ function platform(id: number, fsSlug: string, displayName: string): Platform {
     id,
     slug: fsSlug,
     fs_slug: fsSlug,
+    selection_key: fsSlug,
     rom_count: id * 12,
     name: displayName,
     display_name: displayName,

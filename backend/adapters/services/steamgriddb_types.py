@@ -72,6 +72,36 @@ class SGDBGrid(TypedDict):
     author: SGDBGridAuthor
 
 
+class SGDBHero(TypedDict):
+    id: int
+    score: int
+    width: NotRequired[int]
+    height: NotRequired[int]
+    nsfw: NotRequired[bool]
+    humor: NotRequired[bool]
+    epilepsy: NotRequired[bool]
+    lock: NotRequired[bool]
+    mime: NotRequired[SGDBMime]
+    url: str
+    thumb: str
+    author: SGDBGridAuthor
+
+
+class SGDBLogo(TypedDict):
+    id: int
+    score: int
+    width: NotRequired[int]
+    height: NotRequired[int]
+    nsfw: NotRequired[bool]
+    humor: NotRequired[bool]
+    epilepsy: NotRequired[bool]
+    lock: NotRequired[bool]
+    mime: NotRequired[SGDBMime]
+    url: str
+    thumb: str
+    author: SGDBGridAuthor
+
+
 class SGDBGame(TypedDict):
     id: int
     name: str
@@ -80,3 +110,5 @@ class SGDBGame(TypedDict):
 
 
 SGDBGridList = PaginatedResponse[SGDBGrid]
+SGDBHeroList = PaginatedResponse[SGDBHero]
+SGDBLogoList = PaginatedResponse[SGDBLogo]

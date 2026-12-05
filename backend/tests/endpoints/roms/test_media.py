@@ -120,6 +120,52 @@ def test_replace_owned_background_audio_returns_hydrated_selection(
     assert response.json()["owned_background_audio_media_ids"] == [track.media.id]
 
 
+def test_logo_selection_is_atomic_clearable_and_version_guarded(
+    client: TestClient, access_token: str, rom: Rom
+) -> None:
+    logo = db_rom_handler.create_owned_upload_media(
+        rom.id,
+        rom.updated_at,
+        RomOwnedMediaRole.LOGO,
+        "title-logo.png",
+        "image/png",
+        "roms/1/media/upload/title-logo.png",
+    )
+    assert logo is not None
+    headers = {"Authorization": f"Bearer {access_token}"}
+
+    selected = client.put(
+        f"/api/roms/{rom.id}/media/logo",
+        headers=headers,
+        json={
+            "media_id": logo.media.id,
+            "expected_version": logo.rom.updated_at.isoformat(),
+        },
+    )
+
+    assert selected.status_code == status.HTTP_200_OK
+    assert selected.json()["active_owned_logo_media_id"] == logo.media.id
+    selected_version = selected.json()["updated_at"]
+
+    stale = client.put(
+        f"/api/roms/{rom.id}/media/logo",
+        headers=headers,
+        json={
+            "media_id": None,
+            "expected_version": logo.rom.updated_at.isoformat(),
+        },
+    )
+    assert stale.status_code == status.HTTP_409_CONFLICT
+
+    cleared = client.put(
+        f"/api/roms/{rom.id}/media/logo",
+        headers=headers,
+        json={"media_id": None, "expected_version": selected_version},
+    )
+    assert cleared.status_code == status.HTTP_200_OK
+    assert cleared.json()["active_owned_logo_media_id"] is None
+
+
 async def test_provider_delete_removes_owned_file_and_keeps_tombstone(
     client: TestClient, access_token: str, rom: Rom, monkeypatch
 ) -> None:
@@ -163,7 +209,9 @@ def test_explicit_refresh_preserves_suppression_policy(
     client, access_token, rom, monkeypatch
 ):
     refresh = AsyncMock(return_value=(rom, []))
-    monkeypatch.setattr("endpoints.roms.media.refresh_provider_owned_media", refresh)
+    monkeypatch.setattr(
+        "endpoints.roms.media.refresh_provider_media_inventories", refresh
+    )
     response = client.post(
         f"/api/roms/{rom.id}/media/refresh",
         headers={"Authorization": f"Bearer {access_token}"},
@@ -179,10 +227,13 @@ def test_explicit_refresh_hands_prepared_catalog_to_owned_media_reconciliation(
     prepared = db_rom_handler.update_rom(rom.id, {"igdb_id": 73})
     assert prepared is not None
     source = {"url_screenshots": ["https://images.example/current.webp"]}
-    prepare = AsyncMock(return_value=(prepared, "igdb", source))
+    inventories = {"igdb": source}
+    prepare = AsyncMock(return_value=(prepared, inventories))
     refresh = AsyncMock(return_value=(prepared, []))
     monkeypatch.setattr("endpoints.roms.media.prepare_provider_media_refresh", prepare)
-    monkeypatch.setattr("endpoints.roms.media.refresh_provider_owned_media", refresh)
+    monkeypatch.setattr(
+        "endpoints.roms.media.refresh_provider_media_inventories", refresh
+    )
 
     response = client.post(
         f"/api/roms/{rom.id}/media/refresh",
@@ -198,7 +249,7 @@ def test_explicit_refresh_hands_prepared_catalog_to_owned_media_reconciliation(
     prepared_rom, requested_version = prepare_call.args
     assert prepared_rom.id == rom.id
     assert requested_version.isoformat() == rom.updated_at.isoformat()
-    refresh.assert_awaited_once_with(prepared, prepared.updated_at, "igdb", source)
+    refresh.assert_awaited_once_with(prepared, prepared.updated_at, inventories)
 
 
 @pytest.mark.parametrize(
@@ -230,7 +281,7 @@ def test_explicit_refresh_identifies_the_partial_candidate_in_its_conflict(
     client: TestClient, access_token: str, rom: Rom, monkeypatch
 ) -> None:
     source = {"url_screenshots": ["https://images.example/current.webp"]}
-    prepare = AsyncMock(return_value=(rom, "igdb", source))
+    prepare = AsyncMock(return_value=(rom, {"igdb": source}))
     refresh = AsyncMock(
         return_value=(
             rom,
@@ -245,7 +296,9 @@ def test_explicit_refresh_identifies_the_partial_candidate_in_its_conflict(
         )
     )
     monkeypatch.setattr("endpoints.roms.media.prepare_provider_media_refresh", prepare)
-    monkeypatch.setattr("endpoints.roms.media.refresh_provider_owned_media", refresh)
+    monkeypatch.setattr(
+        "endpoints.roms.media.refresh_provider_media_inventories", refresh
+    )
 
     response = client.post(
         f"/api/roms/{rom.id}/media/refresh",

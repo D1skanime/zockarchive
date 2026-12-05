@@ -7,3 +7,4 @@ export type SetupFolderAssignmentSchema = {
     disposition?: 'platform' | 'excluded';
     platform_slug?: (string | null);
 };
+

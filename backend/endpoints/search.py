@@ -19,7 +19,7 @@ from handler.metadata import (
     meta_steam_handler,
 )
 from handler.metadata.flashpoint_handler import FlashpointRom
-from handler.metadata.igdb_handler import IGDBRom
+from handler.metadata.igdb_contracts import IGDBRom
 from handler.metadata.launchbox_handler.types import LaunchboxRom
 from handler.metadata.libretro_handler import LibretroRom
 from handler.metadata.moby_handler import MobyGamesRom

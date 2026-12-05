@@ -41,7 +41,7 @@ from handler.filesystem.storage_policy import StorageOperation
 from handler.metadata import meta_gamelist_handler, meta_hltb_handler
 from handler.metadata.rom_media import (
     ProviderMediaOperationError,
-    refresh_provider_owned_media,
+    refresh_provider_media_inventories,
 )
 from handler.metadata.ss_handler import begin_scan as begin_ss_scan
 from handler.metadata.ss_handler import log_scan_summary as log_ss_scan_summary
@@ -132,14 +132,13 @@ async def scan_platforms(
         async def refresh_existing_rom(rom: Rom) -> None:
             async with semaphore:
                 try:
-                    rom, hydrated_provider = await _hydrate_media_urls(
+                    rom, inventories = await _hydrate_media_urls(
                         rom, metadata_sources, metadata_locale
                     )
-                    refreshed, media_failures = await refresh_provider_owned_media(
-                        rom,
-                        rom.updated_at,
-                        hydrated_provider
-                        or (metadata_sources[0] if metadata_sources else "provider"),
+                    refreshed, media_failures = (
+                        await refresh_provider_media_inventories(
+                            rom, rom.updated_at, inventories
+                        )
                     )
                 except (TransportError, DecodingError) as exc:
                     log.warning(
@@ -147,6 +146,9 @@ async def scan_platforms(
                         rom.id,
                         type(exc).__name__,
                     )
+                    from handler.scan_operation_checkpoint import record_checked_game
+
+                    record_checked_game(rom, outcome="warning")
                     return
                 except ProviderMediaOperationError as exc:
                     log.warning(
@@ -154,9 +156,15 @@ async def scan_platforms(
                         rom.id,
                         exc.stage,
                     )
+                    from handler.scan_operation_checkpoint import record_checked_game
+
+                    record_checked_game(rom, outcome="warning")
                     return
                 except (ValueError, OSError) as exc:
                     log.warning("Media-only refresh failed for %s: %s", rom.id, exc)
+                    from handler.scan_operation_checkpoint import record_checked_game
+
+                    record_checked_game(rom, outcome="warning")
                     return
                 for failure in media_failures:
                     log.warning(
@@ -166,6 +174,10 @@ async def scan_platforms(
                         failure.provider_media_id,
                         failure.reason,
                     )
+                if media_failures:
+                    from handler.scan_operation_checkpoint import record_checked_game
+
+                    record_checked_game(rom, outcome="warning")
                 await scan_stats.increment(
                     socket_manager=socket_manager,
                     scanned_roms=1,

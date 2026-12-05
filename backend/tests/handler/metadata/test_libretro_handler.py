@@ -167,8 +167,7 @@ async def test_get_rom_matched_returns_cover_url(handler: LibretroHandler):
 @pytest.mark.asyncio
 async def test_get_rom_fetches_extra_art_when_preferred(handler: LibretroHandler):
     """SCREENSHOT/TITLE_SCREEN/LOGO in SCAN_MEDIA trigger the corresponding
-    Named_Snaps/Named_Titles/Named_Logos fetches; matches land in
-    url_screenshots so the scan_handler artwork loop can pick them up."""
+    Named_Snaps/Named_Titles/Named_Logos fetches without merging their roles."""
     with (
         patch.object(
             handler.service,
@@ -191,10 +190,10 @@ async def test_get_rom_fetches_extra_art_when_preferred(handler: LibretroHandler
     # Box art + three extras = four listings fetched in parallel.
     assert mock_fetch.await_count == 4
     screenshots = result.get("url_screenshots", [])
-    assert len(screenshots) == 3
-    assert any("Named_Snaps" in s for s in screenshots)
-    assert any("Named_Titles" in s for s in screenshots)
-    assert any("Named_Logos" in s for s in screenshots)
+    assert len(screenshots) == 1
+    assert "Named_Snaps" in screenshots[0]
+    assert "Named_Titles" in result["url_title_screens"][0]
+    assert "Named_Logos" in result["url_logos"][0]
     # url_cover still comes from Named_Boxarts.
     assert "Named_Boxarts" in result.get("url_cover", "")
 

@@ -12,3 +12,4 @@ export type ScanOperationTotals = {
     unidentified: number;
     action_required: number;
 };
+

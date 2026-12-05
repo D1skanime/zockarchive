@@ -302,6 +302,33 @@ export function useLibraryOperation() {
       checking.value = false;
     }
   }
+  /**
+   * Observe the persisted operation rather than treating HTTP acceptance as
+   * completion. Callers that mutate a detail view can then reload its
+   * canonical version after every terminal outcome.
+   */
+  function waitForTerminal(operationId: string): Promise<OperationResult> {
+    const terminalStates = new Set([
+      "completed",
+      "completed-with-warnings",
+      "failed",
+      "blocked",
+      "interrupted",
+      "cancelled",
+    ]);
+    return new Promise((resolve) => {
+      const stop = watch(
+        server.snapshot,
+        (next) => {
+          if (next?.id === operationId && terminalStates.has(next.state)) {
+            stop();
+            resolve(project(next));
+          }
+        },
+        { immediate: true },
+      );
+    });
+  }
   async function mutate(
     kind: "cancel" | "resume" | "retry",
     itemIds: readonly (string | number)[] = [],
@@ -376,6 +403,7 @@ export function useLibraryOperation() {
     resume: () => mutate("resume"),
     retry: (ids?: readonly string[]) => mutate("retry", ids),
     retryStatus,
+    waitForTerminal,
     dispose,
   };
 }

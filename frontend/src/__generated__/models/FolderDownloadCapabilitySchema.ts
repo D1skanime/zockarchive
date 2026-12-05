@@ -11,3 +11,4 @@ export type FolderDownloadCapabilitySchema = {
     member_count: number;
     total_size_bytes: number;
 };
+

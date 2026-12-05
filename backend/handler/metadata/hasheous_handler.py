@@ -15,7 +15,7 @@ from utils.provider_diagnostics import report_provider_fault
 
 from .base_handler import BaseRom, MetadataHandler
 from .base_handler import UniversalPlatformSlug as UPS
-from .igdb_handler import (
+from .igdb_contracts import (
     IGDB_AGE_RATINGS,
     IGDBMetadata,
     IGDBMetadataPlatform,

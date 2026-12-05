@@ -8,6 +8,7 @@ from contextlib import nullcontext
 from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import PurePosixPath
+from typing import cast
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 import httpx
@@ -18,12 +19,19 @@ from handler.database.provider_media_suppression import candidate_key
 from handler.database.scan_write_fence import current_scan_write_context
 from handler.filesystem import fs_resource_handler
 from handler.filesystem.scan_media_publication import ScanMediaBatch
-from handler.metadata.igdb_handler import IGDBRom
+from handler.metadata.igdb_contracts import IGDBRom
 from models.rom import Rom, RomOwnedMediaRole, derive_owned_media_display_label
 from utils.context import ctx_httpx_client
 
 _MAX_PROVIDER_MEDIA = 500
 _IMAGE_LIMIT = 10 * 1024 * 1024
+_PROVIDER_MEDIA_KEYS = (
+    "url_covers",
+    "url_screenshots",
+    "url_artworks",
+    "url_logos",
+)
+_PROVIDER_INVENTORIES_KEY = "provider_media_inventories"
 
 
 @dataclass(frozen=True, slots=True)
@@ -89,7 +97,7 @@ def _candidate(
 def discover_provider_media(
     provider: str, media: dict[str, object]
 ) -> list[ProviderMediaCandidate]:
-    """Return the complete persisted cover, screenshot and artwork inventory."""
+    """Return the complete persisted role-preserving provider inventory."""
     if not provider or len(provider) > 100:
         raise ValueError("Provider is invalid")
     candidates: list[ProviderMediaCandidate] = []
@@ -97,6 +105,7 @@ def discover_provider_media(
         ("url_covers", RomOwnedMediaRole.COVER),
         ("url_screenshots", RomOwnedMediaRole.SCREENSHOT),
         ("url_artworks", RomOwnedMediaRole.ARTWORK),
+        ("url_logos", RomOwnedMediaRole.LOGO),
     ):
         values = media.get(key, [])
         if not isinstance(values, list) or len(values) > _MAX_PROVIDER_MEDIA:
@@ -105,20 +114,39 @@ def discover_provider_media(
     return candidates
 
 
+def _provider_value(provider_rom: IGDBRom | Rom, key: str, default: object) -> object:
+    if isinstance(provider_rom, dict):
+        return provider_rom.get(key, default)
+    return getattr(provider_rom, key, default)
+
+
 def retain_igdb_media(
-    cleaned_data: dict[str, object], igdb_rom: IGDBRom
+    cleaned_data: dict[str, object], igdb_rom: IGDBRom | Rom
 ) -> dict[str, object]:
     """Persist the complete IGDB image inventory for later owned-media refreshes."""
-    artwork_urls = list(igdb_rom.get("url_artworks", []))
+    metadata = _provider_value(igdb_rom, "igdb_metadata", None)
+    existing_media = (
+        metadata.get("provider_media") if isinstance(metadata, dict) else None
+    )
+    artwork_values = _provider_value(igdb_rom, "url_artworks", [])
+    artwork_urls = list(artwork_values) if isinstance(artwork_values, list) else []
+    cover_url = _provider_value(igdb_rom, "url_cover", None)
+    screenshot_values = _provider_value(igdb_rom, "url_screenshots", [])
+    screenshot_urls = (
+        list(screenshot_values) if isinstance(screenshot_values, list) else []
+    )
     media: dict[str, object] = {
-        "url_covers": [igdb_rom["url_cover"]] if igdb_rom.get("url_cover") else [],
-        "url_screenshots": [
-            url
-            for url in igdb_rom.get("url_screenshots", [])
-            if url not in artwork_urls
-        ],
+        "url_covers": [cover_url] if cover_url else [],
+        "url_screenshots": [url for url in screenshot_urls if url not in artwork_urls],
         "url_artworks": artwork_urls,
     }
+    if isinstance(existing_media, dict):
+        # The normalized IGDB response carries the provider-native image IDs.
+        # Keep that inventory instead of reducing suppression identity to URLs.
+        media = {}
+        for key in _PROVIDER_MEDIA_KEYS:
+            values = existing_media.get(key, [])
+            media[key] = list(values) if isinstance(values, list) else []
     existing_metadata = cleaned_data.get("igdb_metadata")
     retained_metadata = (
         dict(existing_metadata) if isinstance(existing_metadata, dict) else {}
@@ -126,6 +154,26 @@ def retain_igdb_media(
     retained_metadata["provider_media"] = media
     cleaned_data["igdb_metadata"] = retained_metadata
     return media
+
+
+def retain_provider_media_inventory(
+    cleaned_data: dict[str, object], provider: str, media: dict[str, object]
+) -> dict[str, object]:
+    """Persist one actual-origin inventory without changing another provider's rows."""
+    existing_metadata = cleaned_data.get("igdb_metadata")
+    metadata = dict(existing_metadata) if isinstance(existing_metadata, dict) else {}
+    raw_inventories = metadata.get(_PROVIDER_INVENTORIES_KEY)
+    inventories = dict(raw_inventories) if isinstance(raw_inventories, dict) else {}
+    legacy_igdb = metadata.get("provider_media")
+    if "igdb" not in inventories and isinstance(legacy_igdb, dict):
+        inventories["igdb"] = legacy_igdb
+    inventories[provider] = {
+        key: list(values) if isinstance(values := media.get(key), list) else []
+        for key in _PROVIDER_MEDIA_KEYS
+    }
+    metadata[_PROVIDER_INVENTORIES_KEY] = inventories
+    cleaned_data["igdb_metadata"] = metadata
+    return inventories[provider]
 
 
 async def publish_igdb(rom: Rom, media: dict[str, object] | None) -> Rom:
@@ -196,12 +244,38 @@ def persisted_provider_media(rom, provider: str) -> dict[str, object]:
     }
 
 
-def persisted_provider_media_source(rom) -> str:
-    """Choose the retained provider inventory before using legacy URL fields."""
+def retained_provider_media(rom, provider: str) -> dict[str, object] | None:
+    """Read an explicit provider snapshot without falling back to legacy URLs."""
+    metadata = getattr(rom, f"{provider}_metadata", None)
+    if provider != "igdb":
+        metadata = getattr(rom, "igdb_metadata", None)
+    if not isinstance(metadata, dict):
+        return None
+    inventories = metadata.get(_PROVIDER_INVENTORIES_KEY)
+    if isinstance(inventories, dict):
+        source = inventories.get(provider)
+        if isinstance(source, dict):
+            return source
+    source = metadata.get("provider_media")
+    return source if provider == "igdb" and isinstance(source, dict) else None
+
+
+def retained_provider_media_inventories(rom) -> dict[str, dict[str, object]]:
+    """Return every persisted provider inventory keyed by its actual origin."""
     metadata = getattr(rom, "igdb_metadata", None)
-    if isinstance(metadata, dict) and isinstance(metadata.get("provider_media"), dict):
-        return "igdb"
-    return "provider"
+    inventories: dict[str, dict[str, object]] = {}
+    if isinstance(metadata, dict):
+        source = metadata.get(_PROVIDER_INVENTORIES_KEY)
+        if isinstance(source, dict):
+            inventories = {
+                provider: values
+                for provider, values in source.items()
+                if isinstance(provider, str) and isinstance(values, dict)
+            }
+        legacy = metadata.get("provider_media")
+        if "igdb" not in inventories and isinstance(legacy, dict):
+            inventories["igdb"] = legacy
+    return inventories
 
 
 async def prepare_provider_media_refresh(rom, expected_version):
@@ -211,23 +285,34 @@ async def prepare_provider_media_refresh(rom, expected_version):
     It deliberately never retires rows, placements, cover selection, uploads,
     or suppression records. A lookup failure leaves the prior snapshot intact.
     """
-    provider = persisted_provider_media_source(rom)
-    source = persisted_provider_media(rom, provider)
-    if not rom.igdb_id:
-        return rom, provider, source
-
-    from handler.metadata import meta_igdb_handler
-
-    try:
-        igdb_rom = await meta_igdb_handler.get_rom_by_id(rom, rom.igdb_id)
-    except httpx.RequestError as exc:
-        raise ProviderMediaOperationError(
-            "lookup", "Provider catalog could not be retrieved"
-        ) from exc
-    if not igdb_rom.get("igdb_id"):
-        raise ProviderMediaOperationError("lookup", "Provider catalog was not found")
+    inventories = retained_provider_media_inventories(rom)
     data: dict[str, object] = {"igdb_metadata": dict(rom.igdb_metadata or {})}
-    source = retain_igdb_media(data, igdb_rom)
+    if rom.igdb_id:
+        from handler.metadata import meta_igdb_handler
+
+        try:
+            igdb_rom = await meta_igdb_handler.get_rom_by_id(rom, rom.igdb_id)
+        except httpx.RequestError as exc:
+            raise ProviderMediaOperationError(
+                "lookup", "Provider catalog could not be retrieved"
+            ) from exc
+        if not igdb_rom.get("igdb_id"):
+            raise ProviderMediaOperationError(
+                "lookup", "Provider catalog was not found"
+            )
+        source = retain_igdb_media(data, igdb_rom)
+        retain_provider_media_inventory(data, "igdb", source)
+    if rom.sgdb_id:
+        from handler.metadata import meta_sgdb_handler
+
+        sgdb_rom = await meta_sgdb_handler.get_rom_by_id(rom.sgdb_id)
+        sgdb_source = sgdb_rom.get("provider_media")
+        if sgdb_rom.get("sgdb_id") and isinstance(sgdb_source, dict):
+            retain_provider_media_inventory(
+                data, "sgdb", cast(dict[str, object], sgdb_source)
+            )
+    if data["igdb_metadata"] == rom.igdb_metadata:
+        return rom, inventories
     updated = db_rom_handler.update_rom(
         rom.id,
         {"igdb_metadata": data["igdb_metadata"]},
@@ -235,7 +320,34 @@ async def prepare_provider_media_refresh(rom, expected_version):
     )
     if updated is None:
         raise ProviderMediaOperationError("publication", "Media catalog changed")
-    return updated, "igdb", source
+    return updated, retained_provider_media_inventories(updated)
+
+
+async def refresh_provider_media_inventories(
+    rom, expected_version, inventories: dict[str, dict[str, object]]
+):
+    """Reconcile every retained actual-origin inventory without source ordering."""
+    failures: list[ProviderMediaFailure] = []
+    for provider, source in inventories.items():
+        try:
+            rom, provider_failures = await refresh_provider_owned_media(
+                rom, expected_version, provider, source
+            )
+        except ProviderMediaOperationError as exc:
+            # Provider inventories are independent. Retain the previous rows
+            # for this origin and reconcile the remaining configured origins.
+            failures.append(
+                ProviderMediaFailure(
+                    provider_media_id=provider,
+                    role=RomOwnedMediaRole.ARTWORK,
+                    stage=exc.stage,
+                    reason=str(exc),
+                )
+            )
+            continue
+        expected_version = rom.updated_at
+        failures.extend(provider_failures)
+    return rom, failures
 
 
 async def refresh_provider_owned_media(

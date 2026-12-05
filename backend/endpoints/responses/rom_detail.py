@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from datetime import datetime
 from typing import TypedDict
 
 from fastapi import Request
@@ -183,6 +184,8 @@ class DetailedRomSchema(RomSchema, OriginalCoverSourceSchema):
     all_user_notes: list[UserNoteSchema]
     owned_media: list[RomOwnedMediaSchema] = Field(default_factory=list)
     active_owned_cover_media_id: int | None = None
+    active_owned_logo_media_id: int | None = None
+    active_owned_logo_content_url: str | None = None
     owned_media_placements: list[RomOwnedMediaPlacementSchema] = Field(
         default_factory=list
     )
@@ -325,7 +328,28 @@ class DetailedRomSchema(RomSchema, OriginalCoverSourceSchema):
             for s in shared_states
         ]
 
-        return cls.model_validate(db_rom)
+        response = cls.model_validate(db_rom)
+        selected_id = db_rom.active_owned_logo_media_id
+        selected = next(
+            (
+                media
+                for media in db_rom.owned_media
+                if media.id == selected_id
+                and media.role is RomOwnedMediaRole.LOGO
+                and media.state is RomOwnedMediaState.ACTIVE
+                and media.owned_path
+            ),
+            None,
+        )
+        if selected is None:
+            return response
+        return response.model_copy(
+            update={
+                "active_owned_logo_content_url": (
+                    f"/api/roms/{db_rom.id}/media/{selected.id}/content"
+                )
+            }
+        )
 
     @field_validator("user_saves")
     def sort_user_saves(cls, v: list[SaveSchema]) -> list[SaveSchema]:
@@ -338,6 +362,13 @@ class DetailedRomSchema(RomSchema, OriginalCoverSourceSchema):
     @field_validator("user_screenshots")
     def sort_user_screenshots(cls, v: list[ScreenshotSchema]) -> list[ScreenshotSchema]:
         return sorted(v, key=lambda x: x.created_at, reverse=True)
+
+
+class OwnedLogoSelectionRequest(BaseModel):
+    """Versioned selection of an owner-scoped logo candidate, or no logo."""
+
+    media_id: int | None = Field(default=None, gt=0)
+    expected_version: datetime
 
 
 class RomFiltersDict(TypedDict):

@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
-status: verifying
-stopped_at: Completed 58-04-PLAN.md; constrained UAT remains pending
-last_updated: "2026-12-04T00:55:25.579Z"
-last_activity: 2026-12-04
+status: completed
+stopped_at: Gate 11 logo test schema correction ready for the authoritative full gate
+last_updated: "2026-12-05T14:39:00Z"
+last_activity: 2026-12-05
 progress:
-  total_phases: 58
-  completed_phases: 48
-  total_plans: 403
-  completed_plans: 372
+  total_phases: 59
+  completed_phases: 49
+  total_plans: 411
+  completed_plans: 380
   percent: 83
 ---
 
@@ -20,6 +20,7 @@ progress:
 
 ### Roadmap Evolution
 
+- Phase 59 added: ZA artwork adoption and stale scanner-platform reconciliation (job 261204-05fc).
 - Phase 56 added: ZA resumable ZIP downloads without a full archive cache (job 261202-852c).
 - Phase 57 added: ZA PS3 Title-ID identification, scanner reconciliation, and shared download eligibility (job 261203-eb68).
 - Phase 57 implemented: bounded PARAM.SFO Title-ID evidence, existing exact
@@ -37,10 +38,32 @@ progress:
 
 ## Latest quick task
 
-- 261203-sdb completed after human UAT approval: the public metadata enum
-  reexport now has a direct runtime regression contract for its PS3 and
-  Windows members. The scoped disposable MariaDB test run and Trunk check
-  passed. No product code, browser simulation, or full suite ran.
+- 261205-gate11-logo-test-schema completed: the post-UAT logo composable test
+  fixture now provides every required generated media-schema field rather than
+  hiding an incomplete fixture behind a type cast. Focused Vitest passed 7
+  tests, frontend typecheck passed, and scoped Trunk passed. Only test and GSD
+  documentation files changed. The authoritative full regression gate remains
+  pending.
+
+- 261205-phase59-accepted-uat-tests completed after human Live-UAT approval.
+  Direct composable tests now cover sequential multiple-logo upload, protected
+  active-logo selection and clearing, recovered version conflicts, and generic
+  mutation errors. The directly affected isolated media endpoint contract also
+  passed. The targeted Vitest run passed 7 tests, the Phase 34 MariaDB target
+  passed 15 tests with 2 warnings, and scoped Trunk passed. Only test and GSD
+  documentation files changed. The authoritative full regression gate remains
+  pending.
+
+- 261205-gate08-regression-contracts repairs the accepted Phase 59 Gate 08
+  contracts. It keeps historical URL-only IGDB media snapshots serializable,
+  preserves their URL-derived suppression identity, and aligns extracted
+  frontend test seams without weakening behavioral assertions. Targeted MariaDB
+  tests, focused Vitest, TypeScript, and scoped Trunk passed. The authoritative
+  full regression gate remains pending.
+
+- 261205-gate09-igdb-media-union aligns the current native-ID IGDB producer
+  with that legacy-compatible response union. Scoped Trunk passed; no tests
+  were added or run for this gate repair.
 
 - 261203-s8w completed: removed the four unnecessary `attr-defined`
   suppressions from the extracted scanner's Windows and PS3 platform checks.
@@ -786,14 +809,16 @@ Uncharted data remains pending until the supplied older Dev instance is updated.
 See: .planning/PROJECT.md (updated 2026-08-31)
 
 **Core value:** RomM adapts to an existing game archive without requiring or permitting any change to the archive's files, directories, or organization.
-**Current focus:** Phase 58 — ZA: PS3-Scanabbrüche und doppelte Katalogeinträge nach Umbenennen beheben
+**Current focus:** Phase 59 — Dev-UAT handoff; provider remediation deferred to a new job
 
 ## Current Position
 
-Phase: 58 (ZA: PS3-Scanabbrüche und doppelte Katalogeinträge nach Umbenennen beheben) — EXECUTING
-Plan: 4 of 4
-Status: Phase complete — ready for verification
-Last activity: 2026-12-04 - Completed quick task 261204-ec4: Corrected stale unsafe-symlink expectations and audited Gate07 skip accounting.
+Phase: 59 (ZA: Artwork-Übernahme und veraltete Plattform im Scanner) — UAT
+Plan: 8 of 8
+Status: Phase 59 implementation complete; Gate 08 correction is ready for the
+authoritative full regression. Provider remediation remains deferred to a new
+job.
+Last activity: 2026-12-05
 
 Phase40 belongs to ki-run job 261103-4b37. It retains the existing media implementation commits, corrects the exact Storybook language ledger, records the PC-component manual endpoint as owned-resource mutation authority, and refreshes stale DLC navigation source expectations. Targeted technical checks passed: catalog, focused behavior tests, 1,760 frontend tests through the prescribed targeted command, typecheck, temporary-output production build, Storybook build and 369 Storybook interactions. The final isolated MariaDB selection passed 350 tests with 0 failures, 0 errors, and 1 expected permission skip after the runner began copying and read-only mounting the canonical committed PC fixture. The deterministic gate's reproducing MariaDB CI shard 5 then passed 728 tests with 0 failures, errors, or skips after Config persistence rollback restored the original singleton state on serialization/replacement failures. Wave 8 decomposed component-only response, ORM, and database-mutation boundaries: its isolated MariaDB selection passed 20 tests with zero failures/errors/skips, and the prescribed backend targeted check passed 373 tests with one expected skip. Independent review correction Wave 9 moved main-game artwork and soundtrack upload to the documented media composites, filters local tracks by supported audio extension, adds the DLC gallery empty-state contract and repairs visible translations across all 18 locales. Wave 10 replaces the duplicate background Storybook fixture with distinct bright/dark art, adds fallback-only and interactively verified art-to-fallback states, and supplies the localized carousel close label for main-game artwork and DLC media. Its 29 focused tests, typecheck, scoped Trunk, Storybook build, and the 127-test frontend quick selection passed. The normal `frontend/dist` remains an unrelated non-writable generated directory, so the production build used `/tmp/za-261103-4b37-vite-build`; no generated project output was changed. Human UAT still needs `/rom/24?tab=media`, `/rom/24/dlc/20?tab=media`, and the Storybook media/background groups.
 
@@ -1347,6 +1372,8 @@ Recent decisions affecting current work:
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------ | ------------------------------------------------------------------------------------------------------------------- |
+| 261205-gate09-igdb-media-union | Align the IGDB producer with the legacy media response union | 2026-12-05 | this commit | [Gate 09 IGDB media union](./quick/261205-gate09-igdb-media-union/) |
+| 261205-gate08-regression-contracts | Repair Phase 59 post-acceptance regression contracts and legacy IGDB response compatibility | 2026-12-05 | this commit | [Gate 08 regression contracts](./quick/261205-gate08-regression-contracts/) |
 | 261204-2k4 | Add and run approved Phase 58 regression tests and correct extraction-seam regressions | 2026-12-04 | this commit | [Phase 58 regression evidence](./quick/261204-2k4-add-and-run-approved-phase-58-regression/) |
 | 261204-cws | Add post-UAT direct regression coverage for accepted Phase 58 PS3 scan and rename behavior | 2026-12-04 | this commit | [Phase 58 post-UAT tests](./quick/261204-cws-add-post-uat-direct-regression-coverage-/) |
 | 261204-ec4 | Repair MariaDB read-context regression expectation | 2026-12-04 | this commit | [Storage read-context regression](./quick/261204-ec4-repair-the-full-suite-mariadb-test-isola/) |
@@ -1541,9 +1568,9 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-Last session: 2026-12-04T00:55:25.554Z
-Stopped at: Completed 58-04-PLAN.md; constrained UAT remains pending
-Resume file: None
+Last session: 2026-12-05T12:01:19.972Z
+Stopped at: Phase 59 abgeschlossen, Root Dev-UAT und vollständige Accept-Regression offen
+Resume file: .planning/phases/59-za-artwork-bernahme-und-veraltete-plattform-im-scanner/59-UAT.md
 
 ## Quick Task 261105-mnt
 

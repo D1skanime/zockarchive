@@ -7,6 +7,7 @@ import type { IGDBMetadataCompanyRole } from './IGDBMetadataCompanyRole';
 import type { IGDBMetadataFacet } from './IGDBMetadataFacet';
 import type { IGDBMetadataMultiplayerMode } from './IGDBMetadataMultiplayerMode';
 import type { IGDBMetadataPlatform } from './IGDBMetadataPlatform';
+import type { IGDBProviderMedia } from './IGDBProviderMedia';
 import type { IGDBRelatedGame } from './IGDBRelatedGame';
 export type RomIGDBMetadata = {
     total_rating?: (string | null);
@@ -39,5 +40,6 @@ export type RomIGDBMetadata = {
     expanded_games?: Array<IGDBRelatedGame>;
     ports?: Array<IGDBRelatedGame>;
     similar_games?: Array<IGDBRelatedGame>;
+    provider_media?: IGDBProviderMedia;
 };
 

@@ -74,14 +74,14 @@ function activeScrappers(p: Platform) {
 
 defineOptions({ inheritAttrs: false });
 
-type PlatformKey = "id" | "slug" | "fs_slug";
+type PlatformKey = "id" | "slug" | "fs_slug" | "selection_key";
 
 interface Props {
   modelValue?: number | string | number[] | string[] | null;
   items: Platform[];
   /** Which Platform field the v-model binds to. Default `id`.
    *  `slug` is used by FolderMapping (the table works in slug space)
-   *  `fs_slug` is used by Scan (mixes database platforms and folders) */
+   *  `selection_key` is used by Scan (mixes database platforms and folders) */
   itemKey?: PlatformKey;
   multiple?: boolean;
   searchable?: boolean;

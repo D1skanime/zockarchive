@@ -67,8 +67,13 @@ vi.mock("@/v2/data/adapters/legacy/stores/config", () => ({
 }));
 vi.mock("@/v2/data/adapters/legacy/stores/platforms", () => ({
   default: () => ({
-    scannablePlatforms: ref([{ id: 3, fs_slug: "win", display_name: "PC" }]),
+    scannablePlatforms: ref([
+      { id: 3, fs_slug: "win", selection_key: "win", display_name: "PC" },
+    ]),
     allPlatforms: [{ id: 3 }],
+    refreshScannablePlatforms: vi.fn().mockResolvedValue(undefined),
+    fetchFilesystemPlatforms: vi.fn().mockResolvedValue(undefined),
+    fetchPlatforms: vi.fn().mockResolvedValue(undefined),
   }),
 }));
 vi.mock("@/v2/data/adapters/legacy/stores/scanning", () => ({

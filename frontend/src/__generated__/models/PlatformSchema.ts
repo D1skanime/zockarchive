@@ -39,5 +39,9 @@ export type PlatformSchema = {
     missing_from_fs: boolean;
     readonly display_name: string;
     readonly firmware_count: number;
+    /**
+     * Return the canonical filesystem identity used by scanner selection.
+     */
+    readonly selection_key: string;
 };
 

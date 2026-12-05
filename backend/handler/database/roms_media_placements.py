@@ -1,9 +1,11 @@
 """Gallery-surface placement and deletion of ROM-level owned media.
 
 Placement selects which active owned-media rows appear on a given gallery
-surface (overview, background, soundtrack); deletion tombstones
-provider-sourced media (so a later scan can resurrect or re-suppress it)
-but hard-deletes uploads.
+surface (overview, background, soundtrack). The same locked catalog mutation
+owns the optional active-logo pointer, which accepts only an active logo from
+the same ROM and is cleared before a selected candidate is deleted. Deletion
+tombstones provider-sourced media (so a later scan can resurrect or
+re-suppress it) but hard-deletes uploads.
 """
 
 from datetime import datetime, timezone
@@ -139,6 +141,39 @@ class RomMediaPlacementMixin:
         return rom
 
     @begin_session
+    def set_active_owned_logo_media(
+        self,
+        rom_id: int,
+        media_id: int | None,
+        expected_updated_at: datetime,
+        session: Session = None,  # type: ignore
+    ) -> Rom | None:
+        """Select one active logo candidate, or clear the optional reference."""
+        rom = self._get_locked_owned_media_rom(session, rom_id, expected_updated_at)
+        if rom is None:
+            return None
+        if media_id is not None:
+            media = next(
+                (
+                    item
+                    for item in rom.owned_media
+                    if item.id == media_id
+                    and item.role is RomOwnedMediaRole.LOGO
+                    and item.state is RomOwnedMediaState.ACTIVE
+                    and item.owned_path
+                ),
+                None,
+            )
+            if media is None:
+                return None
+            rom.active_owned_logo_media_id = media.id
+        else:
+            rom.active_owned_logo_media_id = None
+        rom.updated_at = datetime.now(timezone.utc)
+        session.flush()
+        return rom
+
+    @begin_session
     def delete_owned_media(
         self,
         rom_id: int,
@@ -164,6 +199,8 @@ class RomMediaPlacementMixin:
             rom.path_cover_l = rom.original_cover_path_l
             rom.path_cover_s = rom.original_cover_path_s
             rom.url_cover = rom.original_cover_url
+        if rom.active_owned_logo_media_id == media_id:
+            rom.active_owned_logo_media_id = None
         owned_paths = [media.owned_path] if media.owned_path else []
         if media.origin == RomOwnedMediaOrigin.PROVIDER:
             for placement in list(media.placements):

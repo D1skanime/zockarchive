@@ -38,6 +38,8 @@ class LibretroRom(TypedDict):
     libretro_id: str | None
     url_cover: NotRequired[str]
     url_screenshots: NotRequired[list[str]]
+    url_title_screens: NotRequired[list[str]]
+    url_logos: NotRequired[list[str]]
     name: NotRequired[str]
 
 
@@ -138,9 +140,9 @@ class LibretroHandler(MetadataHandler):
         Always fetches Named_Boxarts (used for `url_cover` and `libretro_id`).
         Additionally fetches Named_Snaps / Named_Titles / Named_Logos when the
         matching MetadataMediaType (SCREENSHOT / TITLE_SCREEN / LOGO) is in
-        SCAN_MEDIA, and appends any matches to `url_screenshots` so the
-        scan_handler artwork loop picks them up. `name` is deliberately
-        omitted, since libretro artwork filenames aren't proper game names.
+        SCAN_MEDIA. Each source category remains separate: a logo is never a
+        screenshot or a background. `name` is deliberately omitted, since
+        libretro artwork filenames aren't proper game names.
         """
         platform = self.get_platform(platform_slug)
         if not platform or not platform["libretro_slug"]:
@@ -167,13 +169,17 @@ class LibretroHandler(MetadataHandler):
             system_name, LibretroArtType.BOX_ART, matched
         )
 
-        url_screenshots: list[str] = []
+        extra_urls: dict[LibretroArtType, list[str]] = {
+            LibretroArtType.SCREENSHOT: [],
+            LibretroArtType.TITLE_SCREEN: [],
+            LibretroArtType.LOGO: [],
+        }
         for art_type, listing in zip(extra_art_types, listings[1:], strict=False):
             if not listing:
                 continue
             extra = self._find_matching_art(fs_name, listing)
             if extra:
-                url_screenshots.append(
+                extra_urls[art_type].append(
                     LibretroThumbnailsService.build_art_url(
                         system_name, art_type, extra
                     )
@@ -183,8 +189,12 @@ class LibretroHandler(MetadataHandler):
             libretro_id=libretro_id_for(matched),
             url_cover=url_cover,
         )
-        if url_screenshots:
-            rom["url_screenshots"] = url_screenshots
+        if extra_urls[LibretroArtType.SCREENSHOT]:
+            rom["url_screenshots"] = extra_urls[LibretroArtType.SCREENSHOT]
+        if extra_urls[LibretroArtType.TITLE_SCREEN]:
+            rom["url_title_screens"] = extra_urls[LibretroArtType.TITLE_SCREEN]
+        if extra_urls[LibretroArtType.LOGO]:
+            rom["url_logos"] = extra_urls[LibretroArtType.LOGO]
         return rom
 
 

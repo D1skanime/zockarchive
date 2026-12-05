@@ -25,4 +25,6 @@ export interface ZACarouselProps<TItem> {
   nextLabel?: string;
   /** Accessibility label for the carousel region. */
   ariaLabel?: string;
+  /** Optional visible, localised heading for fullscreen viewers. */
+  title?: string;
 }

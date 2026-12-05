@@ -324,6 +324,7 @@ describe("maximum-grant source mutation controls", () => {
       service: source("src/services/api/rom.ts"),
       media: source("src/v2/components/GameDetails/MediaTab.vue"),
       artwork: source("src/v2/components/GameDetails/ArtworkSubtab.vue"),
+      artworkLogic: source("src/v2/components/GameDetails/useArtworkMedia.ts"),
       screenshots: source(
         "src/v2/components/GameDetails/ScreenshotsSubtab.vue",
       ),
@@ -338,7 +339,8 @@ describe("maximum-grant source mutation controls", () => {
     expect(files.media).toContain('controls: "media-panel-screenshots"');
     expect(files.media).toContain('tabId: "media-tab-screenshots"');
     expect(files.media).toContain('id="media-panel-screenshots"');
-    expect(files.artwork).toContain("owned_media");
+    expect(files.artwork).toContain("useArtworkMedia");
+    expect(files.artworkLogic).toContain("owned_media");
   });
 
   it("keeps provider screenshot candidates on owned-media content routes", () => {

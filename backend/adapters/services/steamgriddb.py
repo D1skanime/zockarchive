@@ -1,7 +1,7 @@
 import http
 import itertools
 import json
-from collections.abc import AsyncIterator, Collection
+from collections.abc import AsyncIterator, Collection, Mapping
 from typing import Literal, cast
 
 import aiohttp
@@ -10,10 +10,15 @@ import yarl
 from aiohttp.client import ClientTimeout
 
 from adapters.services.steamgriddb_types import (
+    PaginatedResponse,
     SGDBDimension,
     SGDBGame,
     SGDBGrid,
     SGDBGridList,
+    SGDBHero,
+    SGDBHeroList,
+    SGDBLogo,
+    SGDBLogoList,
     SGDBMime,
     SGDBStyle,
     SGDBTag,
@@ -171,6 +176,70 @@ class SteamGridDBService:
             for result in results:
                 yield result
 
+            offset += len(results)
+            if len(results) < page_size or offset >= response["total"]:
+                break
+
+    async def _get_game_media_page[T: Mapping[str, object]](
+        self, endpoint: str, game_id: int, limit: int | None, page_number: int | None
+    ) -> PaginatedResponse[T]:
+        params: dict[str, list[str]] = {}
+        if limit is not None:
+            params["limit"] = [str(limit)]
+        if page_number is not None:
+            params["page"] = [str(page_number)]
+        base_url = self.url.joinpath(endpoint, "game", str(game_id))
+        url = base_url.with_query(**params) if params else base_url
+        response = await self._request(str(url))
+        if not response:
+            return cast(
+                PaginatedResponse[T],
+                {"page": 0, "total": 0, "limit": limit or 50, "data": []},
+            )
+        return cast(PaginatedResponse[T], response)
+
+    async def get_heroes_for_game(
+        self, game_id: int, *, limit: int | None = None, page_number: int | None = None
+    ) -> SGDBHeroList:
+        """Retrieve documented SteamGridDB hero candidates by game ID."""
+        return cast(
+            SGDBHeroList,
+            await self._get_game_media_page("heroes", game_id, limit, page_number),
+        )
+
+    async def iter_heroes_for_game(self, game_id: int) -> AsyncIterator[SGDBHero]:
+        """Iterate every documented SteamGridDB hero candidate."""
+        async for item in self._iter_game_media("heroes", game_id):
+            yield cast(SGDBHero, item)
+
+    async def get_logos_for_game(
+        self, game_id: int, *, limit: int | None = None, page_number: int | None = None
+    ) -> SGDBLogoList:
+        """Retrieve documented SteamGridDB logo candidates by game ID."""
+        return cast(
+            SGDBLogoList,
+            await self._get_game_media_page("logos", game_id, limit, page_number),
+        )
+
+    async def iter_logos_for_game(self, game_id: int) -> AsyncIterator[SGDBLogo]:
+        """Iterate every documented SteamGridDB logo candidate."""
+        async for item in self._iter_game_media("logos", game_id):
+            yield cast(SGDBLogo, item)
+
+    async def _iter_game_media(
+        self, endpoint: str, game_id: int
+    ) -> AsyncIterator[Mapping]:
+        page_size = 50
+        offset = 0
+        for page_number in itertools.count(start=0):
+            response: PaginatedResponse[Mapping[str, object]] = (
+                await self._get_game_media_page(
+                    endpoint, game_id, page_size, page_number
+                )
+            )
+            results = response["data"]
+            for result in results:
+                yield result
             offset += len(results)
             if len(results) < page_size or offset >= response["total"]:
                 break

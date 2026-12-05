@@ -22,6 +22,7 @@ from handler.filesystem import fs_resource_handler, get_fs_rom_handler
 from handler.filesystem.roms_handler import FSRom
 from handler.filesystem.scan_media_publication import ScanMediaBatch, merge_scan_rom
 from handler.filesystem.storage_policy import StorageOperation
+from handler.metadata.rom_media import retain_igdb_media
 from handler.redis_handler import redis_client
 from handler.scan_collection_discovery import prepare_selected_legacy_child
 from handler.scan_handler import (
@@ -267,6 +268,11 @@ async def _identify_rom(
         metadata_only=metadata_only,
         socket_manager=socket_manager,
     )
+
+    # `scan_rom` has normalized the IGDB response but it is still transient here.
+    # Retain its role and native-ID inventory on the row that merge_scan_rom writes.
+    if scanned_rom.igdb_id and isinstance(scanned_rom.igdb_metadata, dict):
+        retain_igdb_media({"igdb_metadata": scanned_rom.igdb_metadata}, scanned_rom)
 
     await scan_stats.increment(
         socket_manager=socket_manager,

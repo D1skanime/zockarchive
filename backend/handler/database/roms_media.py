@@ -156,6 +156,7 @@ class RomMediaMutationMixin:
             not in {
                 RomOwnedMediaRole.COVER,
                 RomOwnedMediaRole.ARTWORK,
+                RomOwnedMediaRole.LOGO,
                 RomOwnedMediaRole.SOUNDTRACK,
             }
             or not owned_path
@@ -204,6 +205,7 @@ class RomMediaMutationMixin:
                 RomOwnedMediaRole.COVER,
                 RomOwnedMediaRole.SCREENSHOT,
                 RomOwnedMediaRole.ARTWORK,
+                RomOwnedMediaRole.LOGO,
             }
             or not owned_path
             or owned_path.startswith("/")

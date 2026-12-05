@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from hashlib import sha256
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
@@ -14,6 +15,7 @@ def _rom():
         updated_at=datetime(2026, 9, 30, tzinfo=timezone.utc),
         platform_id=1,
         igdb_id=None,
+        sgdb_id=None,
         igdb_metadata=None,
         url_cover="https://cdn.example/cover.webp",
         url_screenshots=["https://cdn.example/shot.webp"],
@@ -77,6 +79,23 @@ def test_discovery_does_not_read_rom_metadata_source():
     )
 
 
+def test_legacy_url_only_artwork_keeps_stable_suppression_identity():
+    legacy_url = "https://images.example/artwork.webp?width=1280&height=720"
+
+    candidates = rom_media.discover_provider_media(
+        "igdb", {"url_artworks": [legacy_url]}
+    )
+
+    assert len(candidates) == 1
+    assert candidates[0].role is rom_media.RomOwnedMediaRole.ARTWORK
+    normalized_url = "https://images.example/artwork.webp?height=720&width=1280"
+    assert candidates[0].url == normalized_url
+    assert (
+        candidates[0].provider_media_id
+        == f"url-sha256:{sha256(normalized_url.encode()).hexdigest()}"
+    )
+
+
 @pytest.mark.asyncio
 async def test_prepare_refresh_replaces_same_igdb_snapshot_with_current_catalog(
     monkeypatch,
@@ -93,28 +112,42 @@ async def test_prepare_refresh_replaces_same_igdb_snapshot_with_current_catalog(
         "url_artworks": [],
     }
     lookup = AsyncMock(return_value=current_catalog)
+    provider_source = {
+        "url_covers": ["https://images.example/cover.webp"],
+        "url_screenshots": ["https://images.example/new.webp"],
+        "url_artworks": [],
+    }
+    source = {
+        **provider_source,
+        "url_logos": [],
+    }
     updated = SimpleNamespace(
-        id=73, updated_at=datetime(2026, 10, 1, tzinfo=timezone.utc)
+        id=73,
+        updated_at=datetime(2026, 10, 1, tzinfo=timezone.utc),
+        igdb_metadata={
+            "provider_media": source,
+            "provider_media_inventories": {"igdb": source},
+        },
     )
     update = MagicMock(return_value=updated)
     monkeypatch.setattr("handler.metadata.meta_igdb_handler.get_rom_by_id", lookup)
     monkeypatch.setattr(rom_media.db_rom_handler, "update_rom", update)
 
-    refreshed, provider, source = await rom_media.prepare_provider_media_refresh(
+    refreshed, inventories = await rom_media.prepare_provider_media_refresh(
         rom, rom.updated_at
     )
 
     assert refreshed is updated
-    assert provider == "igdb"
-    assert source == {
-        "url_covers": ["https://images.example/cover.webp"],
-        "url_screenshots": ["https://images.example/new.webp"],
-        "url_artworks": [],
-    }
+    assert inventories == {"igdb": source}
     lookup.assert_awaited_once_with(rom, 73)
     update.assert_called_once_with(
         73,
-        {"igdb_metadata": {"provider_media": source}},
+        {
+            "igdb_metadata": {
+                "provider_media": provider_source,
+                "provider_media_inventories": {"igdb": source},
+            }
+        },
         expected_updated_at=rom.updated_at,
     )
     assert rom.igdb_metadata["provider_media"]["url_screenshots"] == [
