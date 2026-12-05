@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
 status: completed
-stopped_at: Gate 09 type-contract correction ready for the authoritative full gate
-last_updated: "2026-12-05T13:39:00Z"
+stopped_at: Phase 59 accepted-UAT direct logic tests ready for the authoritative full gate
+last_updated: "2026-12-05T13:48:00Z"
 last_activity: 2026-12-05
 progress:
   total_phases: 59
@@ -37,6 +37,15 @@ progress:
 - Phase 51 added: ZA: Medien bei bestehender Zuordnung nachladen und bewusste Löschungen erhalten.
 
 ## Latest quick task
+
+- 261205-phase59-accepted-uat-tests completed after human Live-UAT approval.
+  Direct composable tests now cover sequential multiple-logo upload, protected
+  active-logo selection and clearing, recovered version conflicts, and generic
+  mutation errors. The directly affected isolated media endpoint contract also
+  passed. The targeted Vitest run passed 7 tests, the Phase 34 MariaDB target
+  passed 15 tests with 2 warnings, and scoped Trunk passed. Only test and GSD
+  documentation files changed. The authoritative full regression gate remains
+  pending.
 
 - 261205-gate08-regression-contracts repairs the accepted Phase 59 Gate 08
   contracts. It keeps historical URL-only IGDB media snapshots serializable,
