@@ -344,8 +344,8 @@ and the rest of the accessible detail metadata continue to use the title.
 
 Single-ROM media refreshes use the durable scan-operation lifecycle and reload
 the canonical ROM after every terminal state before later media mutations use
-its version. Artwork and logo previews share ZACarousel; its visible title
-follows the opened role.
+its version. Artwork and logo previews each use ZACarousel with a title that
+follows their role.
 
 MediaTab has manual, screenshots, artwork, Logos, and soundtrack subtabs. Its
 owned-artwork and logo mutations share `useOwnedMediaMutation`, which owns
