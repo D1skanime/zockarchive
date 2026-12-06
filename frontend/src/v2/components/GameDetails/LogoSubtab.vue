@@ -71,13 +71,13 @@ function mediaProvenance(item: RomOwnedMediaSchema) {
             icon="mdi-format-title"
             :caption="t('rom.clear-active-logo')"
             :label="t('rom.clear-active-logo')"
-            :loading="mutation.mutatingId === activeLogoId"
+            :loading="mutation.mutatingId.value === activeLogoId"
             @click="clearLogo"
           />
           <MediaUploadControl
             :available="canManage"
-            :loading="mutation.uploading"
-            :disabled="mutation.uploading"
+            :loading="mutation.uploading.value"
+            :disabled="mutation.uploading.value"
             :label="t('rom.upload-logo')"
             :hint="t('rom.owned-media-image-hint')"
             @upload="uploadDropzone?.open()"
@@ -92,7 +92,7 @@ function mediaProvenance(item: RomOwnedMediaSchema) {
         :input-label="t('rom.upload-logo')"
         accept="image/png,image/jpeg,image/webp,image/gif"
         multiple
-        :disabled="mutation.uploading || !canManage"
+        :disabled="mutation.uploading.value || !canManage"
         @files="uploadLogos"
       />
       <p
@@ -136,7 +136,7 @@ function mediaProvenance(item: RomOwnedMediaSchema) {
                     : t('rom.select-active-logo')
                 "
                 :selected="activeLogoId === item.id"
-                :loading="mutation.mutatingId === item.id"
+                :loading="mutation.mutatingId.value === item.id"
                 @click="selectLogo(item)"
               />
               <MediaManagementAction
@@ -144,7 +144,7 @@ function mediaProvenance(item: RomOwnedMediaSchema) {
                 tone="danger"
                 :caption="t('common.delete')"
                 :label="t('common.delete')"
-                :loading="mutation.mutatingId === item.id"
+                :loading="mutation.mutatingId.value === item.id"
                 @click="deleteLogo(item)"
               />
             </div>

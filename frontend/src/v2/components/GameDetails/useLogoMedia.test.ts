@@ -2,6 +2,7 @@ import { mount } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { defineComponent, ref } from "vue";
 import type { RomOwnedMediaSchema } from "@/__generated__";
+import type { OwnedMediaMutationContext } from "@/v2/components/GameDetails/useOwnedMediaMutation";
 import type { DetailedRom } from "@/v2/data/adapters/legacy/stores/roms";
 import { useLogoMedia } from "./useLogoMedia";
 
@@ -55,20 +56,82 @@ function setup(activeLogoId: number | null = null) {
   const uploadProgress = ref<Record<string, number>>({});
   const mutatingId = ref<number | null>(null);
   const refreshCanonical = vi.fn().mockResolvedValue(undefined);
-  const recoverFromConflict = vi.fn().mockResolvedValue(false);
-  const errorMessage = vi.fn(() => "request failed");
+  const recoverFromConflict = vi
+    .fn<(error: unknown) => Promise<boolean>>()
+    .mockResolvedValue(false);
+  const errorMessage = vi.fn<(error: unknown) => string>(
+    () => "request failed",
+  );
+  const mutation: OwnedMediaMutationContext = {
+    uploading,
+    uploadProgress,
+    mutatingId,
+    errorMessage,
+    recoverFromConflict,
+    async runMutation(mediaId, action, successMessage) {
+      if (mutatingId.value !== null) return;
+      mutatingId.value = mediaId;
+      try {
+        await action();
+        await refreshCanonical();
+        if (successMessage) mocks.success(successMessage);
+      } catch (error) {
+        if (!(await recoverFromConflict(error)))
+          mocks.error(errorMessage(error));
+      } finally {
+        mutatingId.value = null;
+      }
+    },
+    async uploadMedia(role, files) {
+      if (uploading.value || files.length === 0) return;
+      uploading.value = true;
+      uploadProgress.value = Object.fromEntries(
+        files.map((file) => [file.name, 0]),
+      );
+      let expectedVersion = current.value.updated_at;
+      let uploadedCount = 0;
+      let failed = false;
+      try {
+        for (const file of files) {
+          try {
+            const { data: updatedRom } = await mocks.uploadOwnedMedia({
+              romId: current.value.id,
+              role,
+              file,
+              expectedVersion,
+              onUploadProgress: (event: ProgressEvent) => {
+                uploadProgress.value[file.name] = event.total
+                  ? Math.round((event.loaded / event.total) * 100)
+                  : 0;
+              },
+            });
+            expectedVersion = updatedRom.updated_at;
+            uploadedCount += 1;
+          } catch (error) {
+            if (await recoverFromConflict(error)) break;
+            failed = true;
+          }
+        }
+        if (uploadedCount > 0) {
+          await refreshCanonical();
+          mocks.success(mocks.translate("common.uploaded-n"));
+        }
+        if (failed)
+          mocks.error(mocks.translate("rom.owned-media-upload-failed"));
+      } finally {
+        uploading.value = false;
+        uploadProgress.value = {};
+      }
+    },
+    deleteMedia: vi.fn(async () => undefined),
+  };
   let actions!: ReturnType<typeof useLogoMedia>;
   const wrapper = mount(
     defineComponent({
       setup() {
         actions = useLogoMedia({
           rom: () => current.value,
-          uploading,
-          uploadProgress,
-          mutatingId,
-          refreshCanonical,
-          recoverFromConflict,
-          errorMessage,
+          mutation,
         });
         return () => null;
       },
