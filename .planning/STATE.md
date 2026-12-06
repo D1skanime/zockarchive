@@ -1387,6 +1387,7 @@ Recent decisions affecting current work:
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------ | ------------------------------------------------------------------------------------------------------------------- |
+| 261206-txf | Extract the Phase 61 provider-media admission and refresh policy below the line limit | 2026-12-06 | this commit | [Provider-media refresh extraction](./quick/261206-txf-extract-phase-61-provider-media-admissio/) |
 | 261206-tbi | Repair the seven Phase 61 LogoSubtab TypeScript errors | 2026-12-06 | d445f7c89 | [LogoSubtab typecheck repair](./quick/261206-tbi-phase-61-logosubtab-typescript-typecheck/) |
 | 261206-tk8 | Migrate every production discover_provider_media caller | 2026-12-06 | 18b2ffe17 | [Provider-media caller tuple migration](./quick/261206-tk8-phase-61-code-review-befund-alle-produkt/) |
 | 261205-mbo-quality-gate-befund-zeilenlimits-von-sca | Split scan-media reconciliation and metadata field projection below the 450-line limits | 2026-12-05 | this commit | [Gate line-limit repair](./quick/261205-mbo-quality-gate-befund-zeilenlimits-von-sca/) |

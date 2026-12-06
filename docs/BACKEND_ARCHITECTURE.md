@@ -611,6 +611,12 @@ active cover, background placement, or active logo. ScreenScraper and LaunchBox
 use the same identity-and-role suppression and owned-media reconciliation as the
 other supported remote origins.
 
+`rom_media.py` owns provider-media identity normalization and persisted per-origin
+inventories. Its refresh exports remain the compatibility facade for existing
+callers. `provider_media_refresh.py` owns bounded admission, suppression-aware
+refresh, download, and locked publication. This is one policy path, not an
+additional scanner or resolver.
+
 `refresh_provider_owned_media` discovers provider-qualified stable candidates.
 `handler/database/provider_media_inventory.py` owns both the candidate-keyed
 reusable lookup and the all-active provider-origin inventory indexed by role.
