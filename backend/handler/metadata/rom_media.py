@@ -8,13 +8,21 @@ from contextlib import nullcontext
 from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import PurePosixPath
-from typing import cast
+from secrets import token_bytes
+from typing import Callable, cast
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 import httpx
 from fastapi import status
 
-from handler.database import db_provider_media_inventory_handler, db_rom_handler
+from handler.database import (
+    db_provider_media_inventory_handler,
+    db_rom_handler,
+)
+from handler.database.provider_media_inventory import (
+    admit_provider_media_by_role,
+    admit_provider_media_candidates,
+)
 from handler.database.provider_media_suppression import candidate_key
 from handler.database.scan_write_fence import current_scan_write_context
 from handler.filesystem import fs_resource_handler
@@ -23,7 +31,7 @@ from handler.metadata.igdb_contracts import IGDBRom
 from models.rom import Rom, RomOwnedMediaRole, derive_owned_media_display_label
 from utils.context import ctx_httpx_client
 
-_MAX_PROVIDER_MEDIA = 500
+_MAX_PROVIDER_MEDIA_PER_ROLE = 10
 _IMAGE_LIMIT = 10 * 1024 * 1024
 _PROVIDER_MEDIA_KEYS = (
     "url_covers",
@@ -61,6 +69,14 @@ class ProviderMediaOperationError(ValueError):
         self.stage = stage
 
 
+def _normalization_failure(
+    provider: str, role: RomOwnedMediaRole
+) -> ProviderMediaFailure:
+    return ProviderMediaFailure(
+        provider, role, "normalization", "Invalid provider media"
+    )
+
+
 def normalize_provider_url(value: str) -> str:
     """Normalize an HTTPS URL to the stable identity used for refreshes."""
     parsed = urlsplit(value)
@@ -96,11 +112,12 @@ def _candidate(
 
 def discover_provider_media(
     provider: str, media: dict[str, object]
-) -> list[ProviderMediaCandidate]:
+) -> tuple[list[ProviderMediaCandidate], list[ProviderMediaFailure]]:
     """Return the complete persisted role-preserving provider inventory."""
     if not provider or len(provider) > 100:
         raise ValueError("Provider is invalid")
     candidates: list[ProviderMediaCandidate] = []
+    failures: list[ProviderMediaFailure] = []
     for key, role in (
         ("url_covers", RomOwnedMediaRole.COVER),
         ("url_screenshots", RomOwnedMediaRole.SCREENSHOT),
@@ -108,10 +125,15 @@ def discover_provider_media(
         ("url_logos", RomOwnedMediaRole.LOGO),
     ):
         values = media.get(key, [])
-        if not isinstance(values, list) or len(values) > _MAX_PROVIDER_MEDIA:
-            raise ValueError("Provider media list is invalid or exceeds the limit")
-        candidates.extend(_candidate(provider, value, role) for value in values)
-    return candidates
+        if not isinstance(values, list):
+            failures.append(_normalization_failure(provider, role))
+            continue
+        for value in values:
+            try:
+                candidates.append(_candidate(provider, value, role))
+            except ValueError:
+                failures.append(_normalization_failure(provider, role))
+    return candidates, failures
 
 
 def _provider_value(provider_rom: IGDBRom | Rom, key: str, default: object) -> object:
@@ -167,10 +189,7 @@ def retain_provider_media_inventory(
     legacy_igdb = metadata.get("provider_media")
     if "igdb" not in inventories and isinstance(legacy_igdb, dict):
         inventories["igdb"] = legacy_igdb
-    inventories[provider] = {
-        key: list(values) if isinstance(values := media.get(key), list) else []
-        for key in _PROVIDER_MEDIA_KEYS
-    }
+    inventories[provider] = dict(media)
     metadata[_PROVIDER_INVENTORIES_KEY] = inventories
     cleaned_data["igdb_metadata"] = metadata
     return inventories[provider]
@@ -324,34 +343,92 @@ async def prepare_provider_media_refresh(rom, expected_version):
 
 
 async def refresh_provider_media_inventories(
-    rom, expected_version, inventories: dict[str, dict[str, object]]
+    rom,
+    expected_version,
+    inventories: dict[str, dict[str, object]],
+    *,
+    selection_seed: bytes | None = None,
+    chooser: Callable[[tuple[str, str, RomOwnedMediaRole]], bytes] | None = None,
 ):
     """Reconcile every retained actual-origin inventory without source ordering."""
     failures: list[ProviderMediaFailure] = []
+    candidates_by_provider: dict[str, list[ProviderMediaCandidate]] = {}
+    candidates_by_role: dict[RomOwnedMediaRole, list[ProviderMediaCandidate]] = {}
     for provider, source in inventories.items():
         try:
-            rom, provider_failures = await refresh_provider_owned_media(
-                rom, expected_version, provider, source
+            candidates, normalization_failures = discover_provider_media(
+                provider, source
             )
-        except ProviderMediaOperationError as exc:
-            # Provider inventories are independent. Retain the previous rows
-            # for this origin and reconcile the remaining configured origins.
-            failures.append(
-                ProviderMediaFailure(
-                    provider_media_id=provider,
-                    role=RomOwnedMediaRole.ARTWORK,
-                    stage=exc.stage,
-                    reason=str(exc),
-                )
+        except ValueError:
+            failures.extend(
+                _normalization_failure(provider, role)
+                for role in {
+                    RomOwnedMediaRole.COVER,
+                    RomOwnedMediaRole.SCREENSHOT,
+                    RomOwnedMediaRole.ARTWORK,
+                    RomOwnedMediaRole.LOGO,
+                }
             )
             continue
+        candidates_by_provider[provider] = candidates
+        failures.extend(normalization_failures)
+        for candidate in candidates:
+            candidates_by_role.setdefault(candidate.role, []).append(candidate)
+
+    active_by_role = (
+        db_provider_media_inventory_handler.get_active_provider_media_by_role(rom.id)
+    )
+    all_candidates = [
+        candidate
+        for candidates in candidates_by_provider.values()
+        for candidate in candidates
+    ]
+    suppressed = db_rom_handler.get_provider_media_suppressions(rom.id, all_candidates)
+    seed = selection_seed if selection_seed is not None else token_bytes(32)
+    approved_by_provider: dict[str, set[tuple[str, str, RomOwnedMediaRole]]] = {}
+    for role, candidates in candidates_by_role.items():
+        active = active_by_role.get(role, {})
+        admitted = admit_provider_media_candidates(
+            rom.id,
+            role,
+            (candidate_key(candidate) for candidate in candidates),
+            active,
+            seed,
+            chooser,
+        )
+        reusable = set(active).intersection(
+            candidate_key(candidate) for candidate in candidates
+        )
+        for key in admitted | reusable:
+            if key not in suppressed:
+                approved_by_provider.setdefault(key[0], set()).add(key)
+
+    for provider, candidates in candidates_by_provider.items():
+        approved = approved_by_provider.get(provider, set())
+        if not approved:
+            continue
+        rom, provider_failures = await refresh_provider_owned_media(
+            rom,
+            expected_version,
+            provider,
+            candidates=[
+                candidate
+                for candidate in candidates
+                if candidate_key(candidate) in approved
+            ],
+        )
         expected_version = rom.updated_at
         failures.extend(provider_failures)
     return rom, failures
 
 
 async def refresh_provider_owned_media(
-    rom, expected_version, provider: str, source: dict[str, object] | None = None
+    rom,
+    expected_version,
+    provider: str,
+    source: dict[str, object] | None = None,
+    *,
+    candidates: list[ProviderMediaCandidate] | None = None,
 ):
     """Refresh persisted provider images within their publication transaction."""
     if not isinstance(provider, str) or not provider:
@@ -359,24 +436,43 @@ async def refresh_provider_owned_media(
     source = source if source is not None else persisted_provider_media(rom, provider)
     failures: list[ProviderMediaFailure] = []
     try:
-        candidates = discover_provider_media(provider, source)
+        if candidates is None:
+            candidate_list, normalization_failures = discover_provider_media(
+                provider, source
+            )
+            apply_role_admission = True
+        else:
+            candidate_list, normalization_failures = candidates, []
+            apply_role_admission = False
     except ValueError as exc:
         raise ProviderMediaOperationError(
             "normalization", "Provider media catalog is invalid"
         ) from exc
-    suppressed = db_rom_handler.get_provider_media_suppressions(rom.id, candidates)
-    active = db_provider_media_inventory_handler.get_active_provider_media(
-        rom.id, candidates
+    failures.extend(normalization_failures)
+    suppressed = db_rom_handler.get_provider_media_suppressions(rom.id, candidate_list)
+    active_by_role = (
+        db_provider_media_inventory_handler.get_active_provider_media_by_role(rom.id)
     )
-    for candidate in candidates:
+    if apply_role_admission:
+        seed = token_bytes(32)
+        approved = admit_provider_media_by_role(
+            rom.id,
+            (
+                (candidate.role, candidate_key(candidate))
+                for candidate in candidate_list
+            ),
+            active_by_role,
+            seed,
+        )
+        candidate_list = [
+            candidate
+            for candidate in candidate_list
+            if candidate_key(candidate) in approved
+        ]
+    for candidate in candidate_list:
         if candidate_key(candidate) in suppressed:
             continue
-        reusable = active.get(candidate_key(candidate))
-        if (
-            reusable is not None
-            and isinstance(reusable.owned_path, str)
-            and reusable.owned_path
-        ):
+        if candidate_key(candidate) in active_by_role.get(candidate.role, {}):
             continue
         path = None
         unit = None
@@ -404,6 +500,19 @@ async def refresh_provider_owned_media(
                     path=path,
                 ):
                     kwargs = {"session": session} if session is not None else {}
+                    locked_active = db_provider_media_inventory_handler.get_active_provider_media_by_role(
+                        rom.id, **kwargs
+                    ).get(
+                        candidate.role, {}
+                    )
+                    if candidate_key(candidate) in locked_active:
+                        raise ProviderMediaOperationError(
+                            "publication", "Provider media was already published"
+                        )
+                    if len(locked_active) >= _MAX_PROVIDER_MEDIA_PER_ROLE:
+                        raise ProviderMediaOperationError(
+                            "publication", "Provider media role capacity reached"
+                        )
                     applied = db_rom_handler.reconcile_provider_owned_media(
                         rom.id,
                         expected_version,
