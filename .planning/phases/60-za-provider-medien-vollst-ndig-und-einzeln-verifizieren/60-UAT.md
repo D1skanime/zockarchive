@@ -1,8 +1,25 @@
 # Phase 60 UAT: Provider-Medien
 
-Status: Root-Handoff erforderlich, noch nicht als UAT-bereit bestätigt. Es gab
-keine Browser-Automation, keine Live-Abfrage eines Fremdproviders, keinen
-Produktions-/NAS-/Team4S-Zugriff und keinen Merge, Push oder Release.
+Status: Live-UAT am 2026-12-06 vom Menschen freigegeben. Die folgenden
+ursprünglichen Handoff-Schritte bleiben als Prüfprotokoll erhalten. Kein Merge,
+Push, Release oder neuer Produktcode gehört zu diesem Abschluss-Quick.
+
+## Freigabe und Folgeabgrenzung
+
+Die Freigabe umfasst den bisherigen Phase-60-Umfang auf
+`ki/za-261205-f3bf`, einschließlich der UAT-Korrekturen und der danach
+hinzugefügten direkten Regressionstests. Der Koordinator übernimmt als Nächstes
+die volle Regression, `accept`, Main-Integration und die offizielle Beta.
+
+Der belegte externe Libretro-Listingfehler bleibt offen: ein 404 wird sichtbar
+gewarnt und bewahrt vorhandene Daten, ist aber kein bestätigter erfolgreicher
+Named-Title-Abruf.
+
+Der Cyberpunk-Kataloggrenzfall sowie die neue Medien-UX, maximal zehn zufällige
+Covers, Artworks, Screenshots und Logos pro Spiel, ein separater Logos-Reiter,
+löschbares Provider-Artwork und strikt getrennte Medientypen, sind ausdrücklich
+ein neuer GSD-KI-Run auf neuem Branch. Sie sind nicht Teil dieser Freigabe und
+werden hier weder implementiert noch als behoben ausgegeben.
 
 ## Root-Handoff vor Browser-UAT
 

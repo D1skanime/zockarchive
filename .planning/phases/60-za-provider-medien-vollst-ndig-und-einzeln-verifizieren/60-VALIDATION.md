@@ -16,8 +16,11 @@
 | UAT-Korrektur, Python-`compileall` mit temporärem `PYTHONPYCACHEPREFIX` | grün |
 | UAT-Korrektur, `trunk fmt` und `trunk check` für Libretro-Adapter, ScanSettings und Backend-Architekturdokumentation | grün |
 | UAT-Korrektur, `frontend: npm run typecheck` und `npm run build` | grün; bestehende `:deep`, Chunk-Größe und Drittanbieter-`eval`-Warnungen, kein Fehler |
+| Menschliche Live-UAT, 2026-12-06 | freigegeben; aktueller Phase-60-Umfang zur Koordinator-Regression zurückgegeben |
+| Post-UAT direkte Backend-Regression | Phase-34-Runner für Libretro, Providerdiagnostik sowie selektierte Scan-Grenzen grün |
+| Post-UAT direkte Frontend-Regression | 2 Dateien, 10 Tests für Scan-Settings-Lifecycle und Formularbindung grün |
 
-## Nicht durchgeführt
+## Vor der UAT nicht durchgeführt
 
 Keine neuen oder geänderten Tests, keine vollständige Testsuite, keine
 Browser-Automation/Sichtprüfung, keine temporäre Laufzeitinstanz, keine neuen
@@ -36,9 +39,8 @@ aktueller Ersatzendpunkt wurde weder gesucht noch eingebaut.
 
 ## Nach menschlicher UAT
 
-Automatisierte Regression bleibt offen für: Libretro Titel aktiviert/deaktiviert/
-Fehler/bestätigt leer, Pfad-Cleanup, Refresh mit altem Inventar plus neuem
-Kandidaten, Unterdrückung nach Löschen, Idempotenz/Reload, Upload-/Auswahlschutz,
-Rollenprojektion, Plattformvarianten und Migration 0156. Sie darf erst über
-einen künftig ausdrücklich freigegebenen, nicht-destruktiven Testvertrag
-nachgewiesen werden.
+Der Koordinator führt die vollständige Regression nach diesem Abschluss aus.
+Die direkte Post-UAT-Abdeckung ist in Quick `261206-jdn` dokumentiert. Der
+externe Libretro-Listing-404 bleibt ein offener Live-Quellenbefund. Der
+Cyberpunk-Kataloggrenzfall und die neue Medien-UX sind bewusst ausgeklammert
+und werden nur als separater Folgeauftrag auf neuem Branch behandelt.
