@@ -51,11 +51,11 @@ from .ss_platforms import (
 )
 from .ss_scan_state import (  # noqa: F401
     ACCEPTABLE_FILE_EXTENSIONS_BY_PLATFORM_SLUG,
-    SS_TAG_REGEX,
     _is_daily_quota_error,
     _is_notgame,
     add_ss_auth_to_url,
     begin_scan,
+    extract_ss_id_from_filename,
     get_preferred_languages,
     get_preferred_media_types,
     get_preferred_regions,
@@ -87,14 +87,6 @@ class SSHandler(SSMatchingMixin, MetadataHandler):
             return False
 
         return bool(response.get("response", {}))
-
-    @staticmethod
-    def extract_ss_id_from_filename(fs_name: str) -> int | None:
-        """Extract ScreenScraper ID from filename tag like (ss-12345)."""
-        match = SS_TAG_REGEX.search(fs_name)
-        if match:
-            return int(match.group(1))
-        return None
 
     async def _search_rom(
         self, search_term: str, platform_ss_id: int, split_game_name: bool = False
@@ -276,7 +268,7 @@ class SSHandler(SSMatchingMixin, MetadataHandler):
         if not platform_ss_id:
             return SSRom(ss_id=None)
 
-        ss_id_from_tag = self.extract_ss_id_from_filename(file_name)
+        ss_id_from_tag = extract_ss_id_from_filename(file_name)
         if ss_id_from_tag:
             log.debug(f"Found ScreenScraper ID tag in filename: {ss_id_from_tag}")
             rom_by_id = await self.get_rom_by_id(

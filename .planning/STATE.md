@@ -53,6 +53,12 @@ progress:
 
 ## Latest quick task
 
+- 261206-uld completed: moved the internal ScreenScraper filename-tag ID
+  extraction next to its existing regular expression in `ss_scan_state`,
+  reducing `ss_handler.py` from 452 to 444 physical lines without changing
+  provider, PS3 fallback, or metadata behavior. Scoped Trunk and whitespace
+  checks passed. No tests or browser resources were used before Live-UAT.
+
 - 261205-gate11-logo-test-schema completed: the post-UAT logo composable test
   fixture now provides every required generated media-schema field rather than
   hiding an incomplete fixture behind a type cast. Focused Vitest passed 7

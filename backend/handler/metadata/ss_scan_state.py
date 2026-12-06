@@ -31,6 +31,12 @@ SS_TAG_REGEX = re.compile(r"\(ssfr-(\d+)\)", re.IGNORECASE)
 _ISO_EXTENSIONS: Final = frozenset({"iso", "cue", "chd", "gdi", "cdi", "bin"})
 
 
+def extract_ss_id_from_filename(fs_name: str) -> int | None:
+    """Extract the ScreenScraper ID from a filename tag."""
+    match = SS_TAG_REGEX.search(fs_name)
+    return int(match.group(1)) if match else None
+
+
 @dataclass
 class _ScanState:
     """The ScreenScraper bookkeeping that lives for the length of one scan."""
