@@ -1387,6 +1387,7 @@ Recent decisions affecting current work:
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------ | ------------------------------------------------------------------------------------------------------------------- |
+| 261206-ug4 | Extract PS3 ScreenScraper exact-serial selection below the handler limit | 2026-12-06 | this commit | [PS3 ScreenScraper exact-serial selection extraction](./quick/261206-ug4-extract-ps3-screenscraper-exact-serial-s/) |
 | 261206-uay | Suppress duplicate PS3 ScreenScraper serial probes when Title-ID evidence conflicts | 2026-12-06 | 21b2c7029 | [PS3 ScreenScraper duplicate serial probe correction](./quick/261206-uay-fix-ps3-screenscraper-duplicate-serial-p/) |
 | 261206-txf | Extract the Phase 61 provider-media admission and refresh policy below the line limit | 2026-12-06 | this commit | [Provider-media refresh extraction](./quick/261206-txf-extract-phase-61-provider-media-admissio/) |
 | 261206-tbi | Repair the seven Phase 61 LogoSubtab TypeScript errors | 2026-12-06 | d445f7c89 | [LogoSubtab typecheck repair](./quick/261206-tbi-phase-61-logosubtab-typescript-typecheck/) |

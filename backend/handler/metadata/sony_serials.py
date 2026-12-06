@@ -62,6 +62,23 @@ def extract_ps3_serial(value: str) -> str | None:
     return match.group("serial").replace("-", "").upper()
 
 
+def get_ps3_screenscraper_serial_candidate(
+    platform_id: int,
+    ps3_title_id: str | None,
+    ps3_title_id_conflict: bool,
+    file_name: str,
+) -> str | None:
+    """Return exact PS3 release evidence only when it can safely reach ScreenScraper.
+
+    Conflicting Title-ID evidence cannot authorize a provider release lookup.
+    """
+    if platform_id != PS3_PROVIDER_PLATFORM_IDS["screenscraper"]:
+        return None
+    if ps3_title_id_conflict:
+        return None
+    return ps3_title_id if ps3_title_id is not None else extract_ps3_serial(file_name)
+
+
 def prepare_ps3_serial_title_term(
     search_term: str, provider: str, platform_id: int
 ) -> str:
