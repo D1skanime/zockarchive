@@ -249,6 +249,46 @@ async def test_libretro_actual_listing_failure_reports_game(monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_libretro_404_listing_becomes_provider_unavailable_warning(monkeypatch):
+    from adapters.services.libretro_thumbnails_types import LibretroArtType
+
+    monkeypatch.setattr(
+        libretro_thumbnails,
+        "async_cache",
+        SimpleNamespace(get=AsyncMock(return_value=None), set=AsyncMock()),
+    )
+    response = SimpleNamespace(raise_for_status=Mock(side_effect=response_error(404)))
+    token = ctx_aiohttp_session.set(
+        SimpleNamespace(get=AsyncMock(return_value=response))
+    )
+    try:
+        with bind_metadata_results() as results:
+            assert (
+                await resolve_provider_fetch(
+                    "libretro",
+                    libretro_thumbnails.LibretroThumbnailsService().fetch_listing(
+                        "Synthetic", LibretroArtType.BOX_ART
+                    ),
+                    "Affected.bin",
+                    [],
+                )
+                == []
+            )
+        assert results == [
+            {
+                "auxiliary_path": "Affected.bin",
+                "provider": "libretro",
+                "mapping_id": None,
+                "expected_revision": None,
+                "outcome": "warning",
+                "cause_code": "metadata_provider_unavailable",
+            }
+        ]
+    finally:
+        ctx_aiohttp_session.reset(token)
+
+
+@pytest.mark.asyncio
 async def test_launchbox_missing_cache_is_not_a_successful_nomatch(monkeypatch):
     from handler.metadata.launchbox_handler import remote_source
 

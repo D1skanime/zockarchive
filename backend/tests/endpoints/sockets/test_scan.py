@@ -145,6 +145,7 @@ def direct_scan_attempt(request):
         "TestScreenScraperScanReporting",
         "TestIdentifyRomReassociation",
         "TestIdentifyPlatformQuickPcComponents",
+        "TestIdentifyPlatformSelectedRomFence",
         "TestIdentifyPlatformMarksMissingBeforeScan",
         "TestIdentifyPlatformEmitsRestoredRoms",
         "TestIdentifyPlatformFirmwareReporting",
@@ -1833,6 +1834,108 @@ class TestIdentifyPlatformQuickPcComponents:
             socket_manager=ANY,
             scan_stats=ANY,
         )
+
+
+class TestIdentifyPlatformSelectedRomFence:
+    async def test_targeted_scan_never_processes_unselected_entries(self, mocker):
+        from handler import windows_quick_execution
+
+        mocker.patch.object(
+            scan_module, "redis_client", Mock(get=Mock(return_value=None))
+        )
+        mocker.patch.object(
+            scan_mapping_inventory, "current_checkpoint_command", return_value=None
+        )
+        checked = mocker.patch("handler.scan_operation_checkpoint.record_checked_game")
+        completed = mocker.patch(
+            "handler.scan_operation_checkpoint.record_completed_game"
+        )
+
+        platform = Platform(name="Test", slug="test", fs_slug="test")
+        platform.id = 1
+        platform.missing_from_fs = False
+        db_platform = mocker.patch.object(scan_module, "db_platform_handler")
+        db_platform.get_platform_by_fs_slug.return_value = platform
+        db_platform.add_platform.return_value = platform
+        mocker.patch.object(
+            scan_module, "scan_platform", AsyncMock(return_value=platform)
+        )
+        mocker.patch.object(
+            scan_module.PlatformSchema,
+            "model_validate",
+            return_value=Mock(model_dump=Mock(return_value={})),
+        )
+        get_firmware = mocker.patch.object(
+            scan_module.fs_firmware_handler, "get_firmware", AsyncMock()
+        )
+        selected_entry: FSRom = {
+            "fs_name": "Selected.zip",
+            "flat": True,
+            "nested": False,
+            "files": [],
+            "crc_hash": "",
+            "md5_hash": "",
+            "sha1_hash": "",
+            "ra_hash": "",
+        }
+        unselected_entry: FSRom = {
+            **selected_entry,
+            "fs_name": "Unselected.zip",
+        }
+        mocker.patch.object(
+            scan_module.fs_rom_handler,
+            "get_roms",
+            AsyncMock(return_value=[selected_entry, unselected_entry]),
+        )
+        mocker.patch.object(
+            scan_mapping_inventory,
+            "prepare_mapping_inventory",
+            return_value=(
+                [selected_entry, unselected_entry],
+                False,
+                ["Selected.zip", "Unselected.zip"],
+                {},
+            ),
+        )
+        selected_rom = Mock(id=41, fs_name="Selected.zip")
+        unselected_rom = Mock(id=99, fs_name="Unselected.zip")
+        db_rom = mocker.patch.object(scan_module, "db_rom_handler")
+        db_rom.get_roms_by_fs_name.return_value = {
+            "Selected.zip": selected_rom,
+            "Unselected.zip": unselected_rom,
+        }
+        db_rom.get_missing_rom_ids.return_value = set()
+        db_firmware = mocker.patch.object(scan_module, "db_firmware_handler")
+
+        inspect = mocker.patch.object(
+            windows_quick_execution,
+            "inspect_discovered_game",
+            AsyncMock(return_value=None),
+        )
+        identify = mocker.patch.object(scan_module, "_identify_rom", AsyncMock())
+
+        await scan_module._identify_platform(
+            platform_slug="test",
+            scan_type=ScanType.QUICK,
+            fs_platforms=["test"],
+            roms_ids=[selected_rom.id],
+            metadata_sources=[],
+            launchbox_remote_enabled=False,
+            playmatch_enabled=False,
+            socket_manager=AsyncMock(),
+            scan_stats=AsyncMock(),
+        )
+
+        identify.assert_awaited_once()
+        assert identify.await_args.kwargs["rom"] is selected_rom
+        inspect.assert_awaited_once()
+        assert inspect.await_args.args[2] is selected_rom
+        get_firmware.assert_not_awaited()
+        db_rom.bulk_mark_present.assert_not_called()
+        db_rom.mark_missing_roms.assert_not_called()
+        db_firmware.mark_missing_firmware.assert_not_called()
+        checked.assert_not_called()
+        completed.assert_not_called()
 
 
 class TestIdentifyPlatformMarksMissingBeforeScan:
