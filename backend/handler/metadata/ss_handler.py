@@ -289,14 +289,19 @@ class SSHandler(SSMatchingMixin, MetadataHandler):
                     f"ScreenScraper ID {ss_id_from_tag} from filename tag not found in ScreenScraper"
                 )
 
-        # PS3 serials are release identifiers, not catalog identity keys. A
-        # successful exact provider result is more precise than a later title
-        # search, while missing/failed results retain the existing fallback.
+        # PS3 serials are release identifiers, not catalog identity keys.
+        # Conflicting release evidence cannot authorize an exact provider lookup.
+        # Successful exact results remain more precise than title search, while
+        # missing/failed results retain the existing fallback.
         if platform_ss_id == PS3_SS_ID:
             serial_number = (
-                ps3_title_id
-                if ps3_title_id is not None
-                else (None if ps3_title_id_conflict else extract_ps3_serial(file_name))
+                None
+                if ps3_title_id_conflict
+                else (
+                    ps3_title_id
+                    if ps3_title_id is not None
+                    else extract_ps3_serial(file_name)
+                )
             )
             if serial_number:
                 try:
