@@ -6,8 +6,9 @@ Produktions-/NAS-/Team4S-Zugriff und keinen Merge, Push oder Release.
 
 ## Root-Handoff vor Browser-UAT
 
-- Checkout: Branch `ki/za-261205-f3bf`, Commit mit statischen Nachweisen
-  `d19ff06c5795`.
+- Checkout: Branch `ki/za-261205-f3bf`; die Produktcode-Revision mit
+  statischen Nachweisen ist `d19ff06c5795`. Root bindet den laufenden Dienst
+  vor UAT an den aktuellen Branch-Head.
 - Bereits laufender Dev-Endpunkt: `http://127.0.0.1:3100`. Die Startseite und
   `/api/heartbeat` antworteten 200; geschützte Bibliotheksendpunkte antworten
   ohne Anmeldung 401.
