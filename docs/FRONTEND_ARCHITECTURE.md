@@ -326,12 +326,14 @@ Scan.vue supports discovery, metadata-only, media-only, hash, update, and comple
 
 ### Media, saves, states, and downloads
 
-MediaTab includes Cover, manual, screenshots, artwork, Active backgrounds,
-Active overview images, and soundtrack. The two active-media tabs provide the
-ordered placement view for both screenshots and artwork, so Artwork does not
-repeat selected backgrounds as an inert second gallery. ArtworkSubtab also
-manages role-specific logo candidates through the existing owned-media upload,
-refresh, preview, selection, clear, and delete flows. A logo has concrete
+MediaTab includes Cover, manual, screenshots, artwork, Logos, Active
+backgrounds, Active overview images, and soundtrack. The two active-media tabs
+provide the ordered placement view for both screenshots and artwork, so Artwork
+does not repeat selected backgrounds as an inert second gallery. LogoSubtab is
+a URL-persisted peer surface with its own role-local `useOwnedMediaMutation`
+context and the existing `useLogoMedia` API lifecycle. It supports multiple
+logo candidates with zero or one active logo, but no background or overview
+placement actions. A logo has concrete
 upload/provider provenance, never exposes background or gallery-placement
 actions, and its version conflict recovery refreshes the canonical detail.
 
@@ -345,7 +347,108 @@ the canonical ROM after every terminal state before later media mutations use
 its version. Artwork and logo previews share ZACarousel; its visible title
 follows the opened role.
 
-MediaTab has manual, screenshots, artwork, and soundtrack subtabs. ManualSubtab uses PDF/Markdown viewers; ScreenshotsSubtab delegates provider and personal/community screenshot actions to one useScreenshotManagement instance. The composable retains separate provider-media and personal-gallery IDs, current-resource useCan scopes, own-user guards and danger confirmation. Provider deletion copy describes durable exclusion from scans and manual refreshes; no separate hide or restore action is exposed. One provider lane includes placement, deletion confirmation and explicit refresh; manual IGDB matches retain their image inventory so this refresh can reconcile screenshots and artwork after legacy URL fields have been consumed. A 409 response reconciles once without replaying mutations. Canonical getRom results commit through setCurrentRom and update only while the route/user generation is current, preserving gallery and detail updates without stale navigation writes. Uploads use one local in-flight batch guard and the existing gallery upload service/progress store. Complete uploads reset progress only after a current canonical refresh; partial/all failures retain records and report settled counts and server detail. Obsolete completions cannot reset progress, notify or write state. Newly observed own-gallery IDs are exposed without changing order. Equal filenames retain the service's existing filename-keyed progress limitation. ScreenshotManagementCard is a presentation-only feature composite with discriminated provider, mine and community items. Provider and personal IDs have separate key namespaces. Its preview and footer actions are separate controls. Screenshot cards use the same transparent bg-elevated surface as SettingsSection bodies; the sticky upload toolbar combines a cloud/title control and secondary hint on softly brand-tinted settings glass, with a gentle dashed border, local backdrop blur and a restrained hover/drag tint. Opaque overlay-panel tokens are reserved for overlays. Footer actions use visible icon-and-caption labels, violet overview and blue background accents, and an outlined danger treatment for deletion. No separate hide action is exposed. Footer actions retain the 44px touch-target minimum independently of the most recent input modality, including compatibility mouse events after touch. Community exposes preview only, and provider placement order is displayed from one while stored zero-based positions and ordering remain unchanged. Placement buttons retain crown and landscape identity glyphs in both states. Selection adds a small decorative check and stronger localized translucent accent/frame; unselected actions use a quieter tint. Captions wrap within the shared optical sizing and spacing family. ScreenshotsSubtab keeps a single overlay ZADropzone around the full gallery, including its first sticky toolbar. The toolbar calls open; only the files event enters the lifecycle upload handler. The screenshot inner scroller owns desktop sticky top zero. On sm-and-down its local overflow becomes visible and its dropzone uses natural height, so the existing document scroller owns sticky below --r-nav-h. MediaTab and the default/Overview ScreenshotsTab contracts remain unchanged. Responsive columns measure the actual gallery width and existing wrap-grid navigation treats each visible, enabled native button as its own spatial cell, including upload, provider refresh, previews and footer actions. It measures responsive visual rows, keeps the existing native keyboard handling and excludes disabled or layout-hidden controls through the shared navigation contract. Inline actions await canonical settlement and rendering before restoring a native button focus lost through disabling, using the same action or a surviving local fallback. Restoration is bound to the ROM generation and authenticated identity, yields to subsequent pointer/focus interaction, and leaves confirmation dialogs in control while open. Each source retains its loaded order and exact URL sequence in ZACarousel; source-keyed selection survives canonical replacements and closes if the active item disappears. Closing restores the invoking preview or a surviving toolbar control. Before uploads the subtab captures the visible card key and viewport offset in the actual scroll owner; after confirmed new IDs and current settlement/render it compensates only measured displacement, abandoning restoration after user scroll, entity-generation or scroll-owner changes. New confirmed personal IDs are marked without taking focus. DOM/lightbox state remains in the subtab; ArtworkSubtab displays scraped/owned art; SoundtrackPanel initializes its local playlist before any computed playback state reads it, then plays selected local soundtrack files through the existing authorized ROM-file content route after its canonical selection refresh has rendered. The same scanned top-level soundtrack directory remains a manifest-backed extra component, so local playback never replaces the normal per-file game-download flow. SaveDataTab uploads, lists, deletes, downloads, and changes visibility for saves and states through save.ts and state.ts. DownloadSelectionDialog shows selected safe relative paths and their selected size without relabeling a partial selection as complete. It creates the existing bounded manifest only from opaque selected IDs. In standard mode, useBrowserDownloadQueue uses the backend-owned `standard_delivery.source_kind`: a true one-member file source uses its existing authorized file URL, while any folder source uses the generated attachment ZIP even for one selected member so its relative destination is retained. Multiple members likewise use one ZIP attachment. Browser completion and checksum verification remain unobservable. Enhanced mode keeps the File System Access capability check, per-member transfer sessions, destination-preserving writes, progress, cancellation, retry and resume behavior. A backend-approved `ready` known-size file or folder source creates one opaque, server-resolved manifest for the bounded whole-source action. A `preparable` source follows that same action, but only the authorized manifest POST may prepare its verified inventory; the browser never receives or infers source paths, members, hashes, size eligibility, or a preparatory manifest. Existing PC and PS3 single-file delivery remains unchanged. Unsupported enhanced-mode browsers fall back to the standard attachment flow. Sources below the server-owned eligibility boundary or without complete size evidence remain on their established ordinary download path. Metadata lookup and local-media review remain in their dedicated metadata and media panels, not in Game Download. downloadHash.worker.ts keeps hashing off the main thread.
+MediaTab has manual, screenshots, artwork, Logos, and soundtrack subtabs. Its
+owned-artwork and logo mutations share `useOwnedMediaMutation`, which owns
+local upload progress and locking, API-error presentation, expected-version
+409 recovery, confirmation-compatible deletion, and canonical refresh. The
+role-specific composables retain their API calls and policy boundaries. Artwork
+may still manage its own background and overview placements. LogoSubtab never
+offers either placement. Deleting provider artwork uses the same protected
+owned-media route and confirmation as uploads: the server remains responsible
+for authorization, placement cleanup, durable provider suppression, and the
+canonical response. Tabs and actions use existing focusable primitives in
+native DOM order, v2 tokens, and `data-bp` responsive rules. Storybook and
+behavioral coverage for this extraction are deferred until explicit post-UAT
+authorization. ManualSubtab uses PDF/Markdown viewers; ScreenshotsSubtab
+delegates provider and personal/community screenshot actions to one
+useScreenshotManagement instance. The composable retains separate
+provider-media and personal-gallery IDs, current-resource useCan scopes,
+own-user guards and danger confirmation. Provider deletion copy describes
+durable exclusion from scans and manual refreshes; no separate hide or restore
+action is exposed. One provider lane includes placement, deletion confirmation
+and explicit refresh; manual IGDB matches retain their image inventory so this
+refresh can reconcile screenshots and artwork after legacy URL fields have
+been consumed. A 409 response reconciles once without replaying mutations.
+Canonical getRom results commit through setCurrentRom and update only while
+the route/user generation is current, preserving gallery and detail updates
+without stale navigation writes. Uploads use one local in-flight batch guard
+and the existing gallery upload service/progress store. Complete uploads reset
+progress only after a current canonical refresh; partial/all failures retain
+records and report settled counts and server detail. Obsolete completions
+cannot reset progress, notify or write state. Newly observed own-gallery IDs
+are exposed without changing order. Equal filenames retain the service's
+existing filename-keyed progress limitation. ScreenshotManagementCard is a
+presentation-only feature composite with discriminated provider, mine and
+community items. Provider and personal IDs have separate key namespaces. Its
+preview and footer actions are separate controls. Screenshot cards use the
+same transparent bg-elevated surface as SettingsSection bodies; the sticky
+upload toolbar combines a cloud/title control and secondary hint on softly
+brand-tinted settings glass, with a gentle dashed border, local backdrop blur
+and a restrained hover/drag tint. Opaque overlay-panel tokens are reserved for
+overlays. Footer actions use visible icon-and-caption labels, violet overview
+and blue background accents, and an outlined danger treatment for deletion. No
+separate hide action is exposed. Footer actions retain the 44px touch-target
+minimum independently of the most recent input modality, including
+compatibility mouse events after touch. Community exposes preview only, and
+provider placement order is displayed from one while stored zero-based
+positions and ordering remain unchanged. Placement buttons retain crown and
+landscape identity glyphs in both states. Selection adds a small decorative
+check and stronger localized translucent accent/frame; unselected actions use
+a quieter tint. Captions wrap within the shared optical sizing and spacing
+family. ScreenshotsSubtab keeps a single overlay ZADropzone around the full
+gallery, including its first sticky toolbar. The toolbar calls open; only the
+files event enters the lifecycle upload handler. The screenshot inner scroller
+owns desktop sticky top zero. On sm-and-down its local overflow becomes
+visible and its dropzone uses natural height, so the existing document scroller
+owns sticky below --r-nav-h. MediaTab and the default/Overview ScreenshotsTab
+contracts remain unchanged. Responsive columns measure the actual gallery
+width and existing wrap-grid navigation treats each visible, enabled native
+button as its own spatial cell, including upload, provider refresh, previews
+and footer actions. It measures responsive visual rows, keeps the existing
+native keyboard handling and excludes disabled or layout-hidden controls
+through the shared navigation contract. Inline actions await canonical
+settlement and rendering before restoring a native button focus lost through
+disabling, using the same action or a surviving local fallback. Restoration is
+bound to the ROM generation and authenticated identity, yields to subsequent
+pointer/focus interaction, and leaves confirmation dialogs in control while
+open. Each source retains its loaded order and exact URL sequence in
+ZACarousel; source-keyed selection survives canonical replacements and closes
+if the active item disappears. Closing restores the invoking preview or a
+surviving toolbar control. Before uploads the subtab captures the visible card
+key and viewport offset in the actual scroll owner; after confirmed new IDs
+and current settlement/render it compensates only measured displacement,
+abandoning restoration after user scroll, entity-generation or scroll-owner
+changes. New confirmed personal IDs are marked without taking focus.
+DOM/lightbox state remains in the subtab; ArtworkSubtab displays scraped/owned
+art; SoundtrackPanel initializes its local playlist before any computed
+playback state reads it, then plays selected local soundtrack files through the
+existing authorized ROM-file content route after its canonical selection
+refresh has rendered. The same scanned top-level soundtrack directory remains
+a manifest-backed extra component, so local playback never replaces the normal
+per-file game-download flow. SaveDataTab uploads, lists, deletes, downloads,
+and changes visibility for saves and states through save.ts and state.ts.
+DownloadSelectionDialog shows selected safe relative paths and their selected
+size without relabeling a partial selection as complete. It creates the
+existing bounded manifest only from opaque selected IDs. In standard mode,
+useBrowserDownloadQueue uses the backend-owned `standard_delivery.source_kind`:
+a true one-member file source uses its existing authorized file URL, while any
+folder source uses the generated attachment ZIP even for one selected member
+so its relative destination is retained. Multiple members likewise use one ZIP
+attachment. Browser completion and checksum verification remain unobservable.
+Enhanced mode keeps the File System Access capability check, per-member
+transfer sessions, destination-preserving writes, progress, cancellation,
+retry and resume behavior. A backend-approved `ready` known-size file or
+folder source creates one opaque, server-resolved manifest for the bounded
+whole-source action. A `preparable` source follows that same action, but only
+the authorized manifest POST may prepare its verified inventory; the browser
+never receives or infers source paths, members, hashes, size eligibility, or a
+preparatory manifest. Existing PC and PS3 single-file delivery remains
+unchanged. Unsupported enhanced-mode browsers fall back to the standard
+attachment flow. Sources below the server-owned eligibility boundary or
+without complete size evidence remain on their established ordinary download
+path. Metadata lookup and local-media review remain in their dedicated
+metadata and media panels, not in Game Download. downloadHash.worker.ts keeps
+hashing off the main thread.
 
 Standard folder-download attachments are streamed ZIP64 files. They preserve the
 persisted manifest's relative paths, including a single selected folder member,
