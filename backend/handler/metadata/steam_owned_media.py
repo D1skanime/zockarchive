@@ -96,8 +96,10 @@ async def reconcile_steam_patch_media(
         return False
 
     try:
-        candidates = discover_provider_media("steam", source)
+        candidates, failures = discover_provider_media("steam", source)
     except ValueError:
+        return False
+    if failures:
         return False
     identities = [candidate.provider_media_id for candidate in candidates]
     if len(identities) != len(set(identities)):

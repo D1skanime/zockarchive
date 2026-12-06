@@ -28,7 +28,12 @@ async def prepare_searched_cover(
     rom: Rom, source_url: str, fetch_url: str
 ) -> PreparedSearchedCover:
     """Reuse one retained candidate per URL or stage a new immutable resource."""
-    candidate = discover_provider_media("cover-search", {"url_covers": [source_url]})[0]
+    candidates, failures = discover_provider_media(
+        "cover-search", {"url_covers": [source_url]}
+    )
+    if failures or not candidates:
+        raise ValueError("Provider media is invalid")
+    candidate = candidates[0]
     if db_rom_handler.get_provider_media_suppressions(rom.id, [candidate]):
         raise ValueError("This cover was explicitly deleted")
     existing = next(

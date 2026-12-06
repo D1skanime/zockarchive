@@ -103,11 +103,14 @@ class ParentCoverMutationMixin:
         identities = {"original-source": "Original cover"}
         for source_url in source_urls:
             try:
-                candidate = discover_provider_media(
+                candidates, failures = discover_provider_media(
                     "legacy-cover", {"url_covers": [source_url]}
-                )[0]
+                )
             except ValueError:
                 continue
+            if failures or not candidates:
+                continue
+            candidate = candidates[0]
             identities[candidate.provider_media_id] = candidate.display_label
         for identity, label in identities.items():
             media = next(

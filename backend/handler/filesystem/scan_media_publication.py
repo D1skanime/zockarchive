@@ -363,9 +363,12 @@ async def publish_rom_resources(handler, rom, previous, *, complete=False):
     for key, values in source.items():
         for url in values:
             try:
-                candidates.extend(discover_provider_media("provider", {key: [url]}))
+                discovered, failures = discover_provider_media("provider", {key: [url]})
             except ValueError:
                 continue
+            if failures:
+                continue
+            candidates.extend(discovered)
     suppressed = db_rom_handler.get_provider_media_suppressions(rom.id, candidates)
     skipped = {
         (item.url, item.role)
