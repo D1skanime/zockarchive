@@ -24,6 +24,9 @@ const ScreenshotsSubtab = defineAsyncComponent(
 const ArtworkSubtab = defineAsyncComponent(
   () => import("@/v2/components/GameDetails/ArtworkSubtab.vue"),
 );
+const LogoSubtab = defineAsyncComponent(
+  () => import("@/v2/components/GameDetails/LogoSubtab.vue"),
+);
 
 const props = defineProps<{
   rom: DetailedRom;
@@ -40,6 +43,7 @@ const validSubtabs = [
   "manual",
   "screenshots",
   "artwork",
+  "logos",
   "backgrounds",
   "overview-images",
   "soundtrack",
@@ -115,6 +119,13 @@ const subtabDefs = computed<ZATabNavItem[]>(() => [
     icon: "mdi-palette-outline",
     controls: "media-panel-artwork",
     tabId: "media-tab-artwork",
+  },
+  {
+    id: "logos",
+    label: t("rom.logos"),
+    icon: "mdi-format-title",
+    controls: "media-panel-logos",
+    tabId: "media-tab-logos",
   },
   {
     id: "backgrounds",
@@ -234,6 +245,16 @@ const coverTarget = computed<PcCoverMediaTarget>(() => ({
         aria-labelledby="media-tab-artwork"
       >
         <ArtworkSubtab :rom="rom" />
+      </section>
+
+      <section
+        id="media-panel-logos"
+        v-show="subTab === 'logos'"
+        class="r-v2-media__panel"
+        role="tabpanel"
+        aria-labelledby="media-tab-logos"
+      >
+        <LogoSubtab :rom="rom" />
       </section>
 
       <section
