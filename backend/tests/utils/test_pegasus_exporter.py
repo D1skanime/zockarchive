@@ -40,6 +40,7 @@ def _mock_rom(**overrides) -> Rom:
         "tags": None,
         "ss_metadata": None,
         "gamelist_metadata": None,
+        "libretro_metadata": None,
         "path_cover_l": None,
         "path_screenshots": None,
         "path_video": None,

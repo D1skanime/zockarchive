@@ -1387,6 +1387,7 @@ Recent decisions affecting current work:
 | 261206-jsu-phase60-uat-abschluss | Record approved Phase 60 UAT and coordinator handoff without product changes | 2026-12-06 | this commit | [Phase 60 UAT closure](./quick/261206-jsu-phase60-uat-abschluss/) |
 | 261206-jwb-frontend-typecheck-test-fixtures | Repair Phase 60 post-UAT test fixture type contracts | 2026-12-06 | this commit | [Frontend test type repair](./quick/261206-jwb-frontend-typecheck-test-fixtures/) |
 | 261206-kpc-libretro-404-test-contract | Correct the Phase 60 Libretro 404 regression contract | 2026-12-06 | this commit | [Libretro 404 test contract](./quick/261206-kpc-libretro-404-test-contract/) |
+| 261206-wrm-pegasus-test-fixture-contract | Complete the Pegasus ROM test double for Libretro media | 2026-12-06 | this commit | [Pegasus fixture contract](./quick/261206-wrm-pegasus-test-fixture-contract/) |
 | 261205-gate09-igdb-media-union | Align the IGDB producer with the legacy media response union | 2026-12-05 | this commit | [Gate 09 IGDB media union](./quick/261205-gate09-igdb-media-union/) |
 | 261205-gate08-regression-contracts | Repair Phase 59 post-acceptance regression contracts and legacy IGDB response compatibility | 2026-12-05 | this commit | [Gate 08 regression contracts](./quick/261205-gate08-regression-contracts/) |
 | 261204-2k4 | Add and run approved Phase 58 regression tests and correct extraction-seam regressions | 2026-12-04 | this commit | [Phase 58 regression evidence](./quick/261204-2k4-add-and-run-approved-phase-58-regression/) |
