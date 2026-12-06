@@ -20,6 +20,15 @@ progress:
 
 ### Roadmap Evolution
 
+- Phase 61 added: ZA random provider-media quota, dedicated logo media tab,
+  provider-artwork deletion, and PS3 ScreenScraper serial de-duplication
+  (job 261206-b825).
+- Phase 61 implemented: provider media is role-wide admission-bounded before
+  download, Logos has a dedicated v2 media subtab, permitted provider artwork
+  uses the existing deletion lifecycle, and the existing PS3 serial guard was
+  audited. Independent plan and code reviews plus typecheck, build, and scoped
+  lint passed. Root browser UAT and explicitly authorized post-UAT tests remain
+  open; the verifier records `human_needed` rather than claiming acceptance.
 - Phase 60 added: ZA provider media complete, role-correct, individual verification (job 261205-f3bf).
 - Phase 60 implemented: provider refresh and role contracts were audited against
   the current baseline; Libretro Named Titles now use the existing durable
@@ -1378,6 +1387,8 @@ Recent decisions affecting current work:
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------ | ------------------------------------------------------------------------------------------------------------------- |
+| 261206-tbi | Repair the seven Phase 61 LogoSubtab TypeScript errors | 2026-12-06 | d445f7c89 | [LogoSubtab typecheck repair](./quick/261206-tbi-phase-61-logosubtab-typescript-typecheck/) |
+| 261206-tk8 | Migrate every production discover_provider_media caller | 2026-12-06 | 18b2ffe17 | [Provider-media caller tuple migration](./quick/261206-tk8-phase-61-code-review-befund-alle-produkt/) |
 | 261205-mbo-quality-gate-befund-zeilenlimits-von-sca | Split scan-media reconciliation and metadata field projection below the 450-line limits | 2026-12-05 | this commit | [Gate line-limit repair](./quick/261205-mbo-quality-gate-befund-zeilenlimits-von-sca/) |
 | 261205-m90-quality-gate-befund-job-bindung-der-phas | Make the authoritative job-to-phase binding explicit in the Phase 60 GSD context | 2026-12-05 | this commit | [Phase 60 job binding](./quick/261205-m90-quality-gate-befund-job-bindung-der-phas/) |
 | 261205-xax-za-dev-uat-bereitschaft-nach-widerrufene | Correct Phase 60 evidence and Root Dev handoff after the isolated-test withdrawal | 2026-12-06 | this commit | [Dev UAT handoff correction](./quick/261205-xax-za-dev-uat-bereitschaft-nach-widerrufene/) |

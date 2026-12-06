@@ -76,7 +76,10 @@ completed: 2026-12-06
 
 ## Verification
 
-- `cd frontend && npm run typecheck` - passed.
+- The original implementation state recorded `cd frontend && npm run typecheck` as
+  passing on 2026-12-06. The later authoritative result is the failed command
+  recorded in `61-VALIDATION.md`; this historical summary is not evidence of a
+  current passing typecheck.
 - `cd frontend && npm run build` - passed. Existing warnings from unrelated legacy `:deep` CSS, dependency `eval`, and chunk-size diagnostics were emitted.
 - `trunk check docs/FRONTEND_ARCHITECTURE.md` - passed.
 

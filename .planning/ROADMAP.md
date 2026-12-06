@@ -1558,3 +1558,28 @@ Plans:
 - [x] `60-02-PLAN.md` - Audit and complete explicit per-origin refresh and role projection invariants.
 - [x] `60-03-PLAN.md` - Document the complete provider matrix and architecture boundaries after implementation.
 - [x] `60-04-PLAN.md` - Run allowed focused technical evidence, independent review, and hand off blocking human UAT.
+
+### Phase 61: ZA: Zufallsquote, Logos-Reiter, Provider-Loeschung und PS3-Serienabfrage
+
+**Goal:** Provider-media refreshes admit a reproducible random role-wide sample without discarding protected owned media, operators manage logos in a dedicated role-correct tab and delete permitted provider artwork through the existing lifecycle, while the existing PS3 serial fallback guard is statically audited and preserved.
+**Requirements**: CONTEXT-61 (locked Phase 61 decisions)
+**Depends on:** Phase 60
+**Success Criteria** (what must be TRUE):
+
+1. Provider-owned adoption is role-local, reproducible for a refresh, sampled from the complete valid cross-provider role population, bounded to ten before download, and does not let an invalid or oversized role discard another valid role.
+2. Retained inventories, uploads, active cover/background/logo selections, placements, suppression, version fencing and historic over-cap rows remain authoritative; historic excess is never bulk-deleted.
+3. Logos are a dedicated MediaTab peer with multiple candidates and zero-or-one active selection, never artwork/background/overview placement; provider artwork deletion reuses the protected owned-media lifecycle.
+4. The existing `tried_ps3_serial` handoff is preserved as a one-exact-probe local guard, with hash/name fallback intact and no PS3 refactor.
+5. Documentation, independent review, only typecheck/lint/build evidence, and Root UAT handoff are truthful; tests, Storybook, browser, provider, database and container work need explicit post-UAT authorization.
+
+**Plans:** 4 plans in 3 waves
+
+Plans:
+- [x] `61-00-PLAN.md` - Independent pre-implementation review gate.
+- [x] `61-01-PLAN.md` - Backend role-wide provider-media admission and retention policy.
+- [x] `61-02-PLAN.md` - Dedicated Logos subtab and existing provider-artwork deletion reuse.
+- [x] `61-03-PLAN.md` - Static PS3 audit, allowed technical evidence, and Root UAT handoff.
+
+**Wave 1:** 61-00
+**Wave 2:** 61-01, 61-02
+**Wave 3:** 61-03
