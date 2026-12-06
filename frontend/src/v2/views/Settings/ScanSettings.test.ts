@@ -69,7 +69,7 @@ function config(overrides: Record<string, unknown> = {}): Config {
     GAMELIST_MEDIA_IMAGE: "screenshot",
     PEGASUS_AUTO_EXPORT_ON_SCAN: false,
     ...overrides,
-  } as Config;
+  } as unknown as Config;
 }
 
 function mountSettings() {

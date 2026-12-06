@@ -22,7 +22,8 @@ const ToggleStub = {
 const SelectStub = {
   ...PriorityListStub,
   name: "SelectStub",
-  template: "<div class='select-stub' :data-disabled='disabled' />",
+  template:
+    "<div class='select-stub' :data-disabled='disabled' :data-model='String(modelValue)' />",
 };
 
 function form(): ScanForm {
@@ -122,11 +123,11 @@ describe("ScanSettingsForm", () => {
     model.gamelistExport = true;
     model.gamelistThumbnail = "physical";
     const wrapper = mountForm(model);
-    const children = selects(wrapper);
+    const children = wrapper.findAll(".select-stub");
 
-    expect(children[0].props("modelValue")).toEqual(["box2d"]);
-    expect(children[1].props("modelValue")).toBe("physical");
-    expect(children[2].props("modelValue")).toBe("screenshot");
-    expect(children[1].props("disabled")).toBe(false);
+    expect(children[0].attributes("data-model")).toBe("box2d");
+    expect(children[1].attributes("data-model")).toBe("physical");
+    expect(children[2].attributes("data-model")).toBe("screenshot");
+    expect(children[1].attributes("data-disabled")).toBe("false");
   });
 });
