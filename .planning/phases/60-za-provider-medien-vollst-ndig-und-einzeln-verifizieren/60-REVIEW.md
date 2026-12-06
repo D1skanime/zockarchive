@@ -14,3 +14,16 @@ Fix:
 
 Finaler Review: PASS. Keine weiteren belegbaren Sicherheits-, Migrations- oder
 Rollenvermischungsbefunde. Named Snaps, Titles und Logos bleiben getrennt.
+
+## Nachtrag zur widerrufenen Testumgebung, 2026-12-06
+
+Es gab in diesem Quick-Schritt keine Produktcodeänderung. Der bestehende
+Code-Review bleibt für die bereits geprüften Änderungen gültig, ist aber kein
+Ersatz für die offenen automatisierten Regressionen. Ein frischer unabhängiger
+Review der Nachweis- und Handoff-Änderungen fand zunächst drei UAT-Schritte,
+deren Scan oder Refresh einen Fremdprovider hätte kontaktieren können, sowie
+eine unpräzise Bezeichnung des Commits als getestet. Die UAT begrenzt diese
+Fälle nun auf bereits lokale Zustände und hält die Scan- oder Refresh-Fälle
+bei möglichem Fremdproviderkontakt offen. Der Commit ist als statisch
+nachgewiesen beschrieben. Finales Ergebnis: PASS für die Dokumentations-
+korrektur, offene Test- und Browsernachweise bleiben offen.

@@ -61,9 +61,15 @@ and must remain identical to this context.
 - ScreenScraper infrastructure health and authenticated account/media access
   are separate facts. A green infrastructure check is not a successful
   authenticated media request; no credentials are changed or exposed.
-- No new tests are authored before human UAT. Existing focused tests may be
-  run after implementation; full suites, browser automation, production/NAS
-  access, and live provider probes remain out of scope.
+- The briefly requested isolated test environment was explicitly withdrawn on
+  2026-12-06. Do not create a stack, container, database, volume, migration,
+  or tokenized test target for this phase. The existing ZA-Dev service may be
+  checked read-only through normal app and API health paths, but destructive
+  pytest routes must not target its real library.
+- Automated provider-media regression remains open: the known backend targets
+  require the withdrawn isolated database contract. Browser checks belong to
+  Root. No external provider probe, browser automation, production/NAS access,
+  credential change, or invented live result is permitted.
 
 ### Review and completion
 - An independent plan review is required before product changes, with material
@@ -125,8 +131,10 @@ and must remain identical to this context.
 ## Deferred Ideas
 
 - Fresh upstream-provider confirmation, browser appearance and interaction,
-  and post-approval deterministic regression tests are human-UAT or later
-  regular-regression work.
+  and the currently blocked automated regression targets remain open. Root
+  owns the existing Dev browser UAT after it verifies the served branch and a
+  usable library; this agent must not label UAT ready before that handoff is
+  confirmed.
 - Adding unsupported roles to identity-only or platform-only providers is out
   of scope.
 </deferred>
