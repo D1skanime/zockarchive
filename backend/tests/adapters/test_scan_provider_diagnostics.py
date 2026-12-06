@@ -272,7 +272,7 @@ async def test_libretro_404_listing_becomes_provider_unavailable_warning(monkeyp
                     "Affected.bin",
                     [],
                 )
-                == []
+                is None
             )
         assert results == [
             {
