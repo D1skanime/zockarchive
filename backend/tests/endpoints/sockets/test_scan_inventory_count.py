@@ -1,5 +1,6 @@
 """The public scan total counts the same selected games as scan execution."""
 
+from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
@@ -84,6 +85,51 @@ async def test_scan_total_uses_selected_collection_inventory(
             filesystem_scope_path=scope,
         )
     assert result.total_roms == expected
+
+
+@pytest.mark.asyncio
+async def test_scan_total_counts_only_requested_rom_ids(mapped, monkeypatch):
+    from handler.storage.read_context import MappingReadContext
+
+    selected_id = 41
+    mapping = MappingReadContext(mapped.id, mapped.version).validate()
+    handler = FSRomsHandler.for_mapping(mapping)
+    from endpoints.sockets import scan_platform_execution as execution
+    from endpoints.sockets import scan_platform_identification as identification
+    from handler.filesystem import use_fs_rom_handler
+
+    monkeypatch.setattr(identification, "get_fs_rom_handler", lambda: handler)
+    monkeypatch.setattr(execution, "require_scan_write_context", lambda: None)
+    monkeypatch.setattr(execution, "_get_socket_manager", lambda: AsyncMock())
+    listed_platform_ids: list[list[int]] = []
+
+    def get_roms_scalar(*, platform_ids):
+        listed_platform_ids.append(platform_ids)
+        return [SimpleNamespace(id=selected_id), SimpleNamespace(id=99)]
+
+    monkeypatch.setattr(execution.db_rom_handler, "get_roms_scalar", get_roms_scalar)
+
+    async def identify(**kwargs):
+        return kwargs["scan_stats"]
+
+    monkeypatch.setattr(execution, "_identify_platform", identify)
+    command = MappedScanCommand(
+        mapping.id,
+        mapping.version,
+        ScanTrigger.MANUAL,
+        ScanScope.PLATFORM,
+        "quick",
+    )
+    with bind_checkpoint_command(command), use_fs_rom_handler(handler):
+        result = await scan.scan_platforms(
+            platform_ids=[mapping.platform_id],
+            roms_ids=[selected_id],
+            metadata_sources=[],
+            filesystem_platform_scope=["test_platform_slug"],
+        )
+
+    assert result.total_roms == 1
+    assert listed_platform_ids == [[mapping.platform_id]]
 
 
 @pytest.mark.asyncio

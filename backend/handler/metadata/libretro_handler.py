@@ -39,6 +39,7 @@ class LibretroRom(TypedDict):
     url_cover: NotRequired[str]
     url_screenshots: NotRequired[list[str]]
     url_title_screens: NotRequired[list[str]]
+    title_screens_checked: NotRequired[bool]
     url_logos: NotRequired[list[str]]
     name: NotRequired[str]
 
@@ -174,7 +175,12 @@ class LibretroHandler(MetadataHandler):
             LibretroArtType.TITLE_SCREEN: [],
             LibretroArtType.LOGO: [],
         }
+        title_screens_checked = False
         for art_type, listing in zip(extra_art_types, listings[1:], strict=False):
+            if art_type is LibretroArtType.TITLE_SCREEN:
+                # ``None`` is an adapter failure, while an empty list is a
+                # successful provider response with no matching title image.
+                title_screens_checked = listing is not None
             if not listing:
                 continue
             extra = self._find_matching_art(fs_name, listing)
@@ -193,6 +199,8 @@ class LibretroHandler(MetadataHandler):
             rom["url_screenshots"] = extra_urls[LibretroArtType.SCREENSHOT]
         if extra_urls[LibretroArtType.TITLE_SCREEN]:
             rom["url_title_screens"] = extra_urls[LibretroArtType.TITLE_SCREEN]
+        if LibretroArtType.TITLE_SCREEN in extra_art_types:
+            rom["title_screens_checked"] = title_screens_checked
         if extra_urls[LibretroArtType.LOGO]:
             rom["url_logos"] = extra_urls[LibretroArtType.LOGO]
         return rom

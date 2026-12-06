@@ -103,6 +103,7 @@ async def prepare_scan_metadata_context(
                 "launchbox_metadata": rom.launchbox_metadata,
                 "hasheous_metadata": rom.hasheous_metadata,
                 "gamelist_metadata": rom.gamelist_metadata,
+                "libretro_metadata": rom.libretro_metadata,
                 "flashpoint_metadata": rom.flashpoint_metadata,
                 "hltb_metadata": rom.hltb_metadata,
             }

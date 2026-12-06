@@ -1,10 +1,13 @@
 """Tests for the libretro thumbnails metadata handler."""
 
 import hashlib
-from unittest.mock import AsyncMock, patch
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, Mock, patch
 
+import aiohttp
 import pytest
 
+from adapters.services import libretro_thumbnails
 from adapters.services.libretro_thumbnails import LibretroThumbnailsService
 from adapters.services.libretro_thumbnails_types import LibretroArtType
 from config.config_manager import MetadataMediaType
@@ -14,6 +17,8 @@ from handler.metadata.libretro_handler import (
     _strip_paren_tags,
     libretro_id_for,
 )
+from utils.context import ctx_aiohttp_session
+from utils.provider_diagnostics import ProviderUnavailable
 
 # Sample directory listing for Sony - PlayStation
 PSX_LISTING = [
@@ -255,6 +260,89 @@ async def test_get_rom_empty_listing_returns_empty(handler: LibretroHandler):
         result = await handler.get_rom("Whatever.iso", "psx")
 
     assert result == {"libretro_id": None}
+
+
+@pytest.mark.asyncio
+async def test_get_rom_keeps_box_art_when_optional_title_listing_fails(
+    handler: LibretroHandler,
+):
+    with (
+        patch.object(
+            handler.service,
+            "fetch_listing",
+            AsyncMock(return_value=PSX_LISTING),
+        ) as fetch_listing,
+        patch(
+            "handler.metadata.libretro_handler.get_preferred_media_types",
+            return_value=[MetadataMediaType.TITLE_SCREEN],
+        ),
+    ):
+        fetch_listing.side_effect = [PSX_LISTING, None]
+        result = await handler.get_rom(
+            "Castlevania - Symphony of the Night (Europe).iso", "psx"
+        )
+
+    assert "Named_Boxarts" in result["url_cover"]
+    assert result["title_screens_checked"] is False
+    assert "url_title_screens" not in result
+
+
+@pytest.mark.asyncio
+async def test_fetch_listing_404_reports_provider_unavailable_without_caching():
+    cache = SimpleNamespace(get=AsyncMock(return_value=None), set=AsyncMock())
+    response = SimpleNamespace(
+        raise_for_status=Mock(
+            side_effect=aiohttp.ClientResponseError(
+                SimpleNamespace(real_url="https://provider.invalid"),
+                (),
+                status=404,
+                message="Synthetic missing listing",
+            )
+        )
+    )
+    token = ctx_aiohttp_session.set(
+        SimpleNamespace(get=AsyncMock(return_value=response))
+    )
+    try:
+        with (
+            patch.object(libretro_thumbnails, "async_cache", cache),
+            patch.object(libretro_thumbnails, "report_provider_fault") as report_fault,
+        ):
+            result = await LibretroThumbnailsService().fetch_listing(
+                "Synthetic", LibretroArtType.BOX_ART
+            )
+    finally:
+        ctx_aiohttp_session.reset(token)
+
+    assert result is None
+    report_fault.assert_called_once()
+    assert isinstance(report_fault.call_args.args[0], ProviderUnavailable)
+    cache.set.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_fetch_listing_valid_empty_response_is_cached_without_provider_fault():
+    cache = SimpleNamespace(get=AsyncMock(return_value=None), set=AsyncMock())
+    response = SimpleNamespace(
+        raise_for_status=Mock(), text=AsyncMock(return_value="<html></html>")
+    )
+    token = ctx_aiohttp_session.set(
+        SimpleNamespace(get=AsyncMock(return_value=response))
+    )
+    try:
+        with (
+            patch.object(libretro_thumbnails, "async_cache", cache),
+            patch.object(libretro_thumbnails, "report_provider_fault") as report_fault,
+        ):
+            result = await LibretroThumbnailsService().fetch_listing(
+                "Synthetic", LibretroArtType.BOX_ART
+            )
+    finally:
+        ctx_aiohttp_session.reset(token)
+
+    assert result == []
+    report_fault.assert_not_called()
+    cache.set.assert_awaited_once()
 
 
 # ---------------------------------------------------------------------------

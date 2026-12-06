@@ -5,7 +5,6 @@ import re
 from contextvars import ContextVar
 from dataclasses import dataclass
 from pathlib import PurePosixPath
-from types import SimpleNamespace
 from uuid import UUID, uuid4
 
 from decorators.database import begin_session
@@ -37,6 +36,13 @@ from handler.filesystem.scan_media_manifest import (
 )
 from handler.filesystem.scan_media_manifest import (
     validate_manifest as validate_manifest,
+)
+from handler.filesystem.scan_media_references import merge_scan_rom as merge_scan_rom
+from handler.filesystem.scan_media_references import (
+    preserve_current_scan_media as preserve_current_scan_media,
+)
+from handler.filesystem.scan_media_references import (
+    preserve_scan_media_references as preserve_scan_media_references,
 )
 from handler.filesystem.storage_access import (
     OwnedCreate,
@@ -340,76 +346,6 @@ def require_scan_media_batch():
     if batch is None:
         raise ValueError("scan_media_batch_required")
     return batch
-
-
-def preserve_scan_media_references(scanned, previous):
-    from copy import deepcopy
-
-    def retain(value, old):
-        if isinstance(value, dict):
-            result = dict(value)
-            for key in set(result) | set(old if isinstance(old, dict) else {}):
-                prior = old.get(key) if isinstance(old, dict) else None
-                if key.endswith("_path") or key.startswith("badge_path"):
-                    result[key] = prior
-                elif isinstance(result.get(key), (dict, list)):
-                    result[key] = retain(result[key], prior)
-            return result
-        if isinstance(value, list):
-            prior = {
-                item.get("id"): item for item in old or [] if isinstance(item, dict)
-            }
-            return [
-                (
-                    retain(item, prior.get(item.get("id"), {}))
-                    if isinstance(item, dict)
-                    else item
-                )
-                for item in value
-            ]
-        return value
-
-    scanned._pending_scan_media = {}
-    for field in (
-        "ss_metadata",
-        "gamelist_metadata",
-        "launchbox_metadata",
-        "ra_metadata",
-    ):
-        wanted = deepcopy(getattr(scanned, field) or {})
-        scanned._pending_scan_media[field] = wanted
-        prior = getattr(previous, field) or {}
-        held = retain(wanted, prior) if wanted else deepcopy(prior)
-        if field == "ra_metadata" and prior.get("achievements"):
-            held["achievements"] = deepcopy(prior["achievements"])
-        setattr(scanned, field, held)
-    for field in ("path_cover_s", "path_cover_l", "path_manual", "path_screenshots"):
-        setattr(scanned, field, deepcopy(getattr(previous, field)))
-
-
-@begin_session
-def preserve_current_scan_media(scanned, *, session=None):
-    from handler.database import db_rom_handler
-
-    snapshot = db_rom_handler.locked_scan_media_references(
-        scanned.id, snapshot=True, session=session
-    )
-    current = SimpleNamespace(**snapshot) if snapshot is not None else None
-    if current is None:
-        raise ValueError("scan_media_catalog_missing")
-    pending = getattr(scanned, "_pending_scan_media", None)
-    preserve_scan_media_references(scanned, current)
-    if pending is not None:
-        scanned._pending_scan_media = pending
-    return scanned
-
-
-@begin_session
-def merge_scan_rom(scanned, *, session=None):
-    from handler.database import db_rom_handler
-
-    preserve_current_scan_media(scanned, session=session)
-    return db_rom_handler.add_rom(scanned, session=session)
 
 
 async def publish_rom_resources(handler, rom, previous, *, complete=False):

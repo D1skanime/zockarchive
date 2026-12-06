@@ -1536,3 +1536,25 @@ Plans:
 - [ ] `59-06-PLAN.md` - Add only officially supported provider roles to shared reconciliation.
 - [ ] `59-07-PLAN.md` - Extend v2 media management and render the active detail-header logo.
 - [ ] `59-08-PLAN.md` - Repair four existing mocks, document contracts and hand off to Dev-UAT.
+
+### Phase 60: ZA: Provider-Medien vollständig und einzeln verifizieren
+
+**Goal:** Explicit provider refreshes discover role-correct new media without discarding retained or user-managed choices, and each provider's actual capability/evidence boundary is documented separately.
+**Requirements**: PMEDIA-60-01, PMEDIA-60-02, PMEDIA-60-03, PMEDIA-60-04, PMEDIA-60-05, DOC-60-01, UAT-60-01
+**Depends on:** Phase 59
+**Success Criteria** (what must be TRUE):
+
+1. A selected eligible provider is consulted during explicit media refresh even when it has retained inventory; identity-confirmed returned media is additive, while empty, unconfirmed, unavailable, or failed results preserve retained data and isolate the affected origin.
+2. ScreenScraper fanart/wheel roles and LaunchBox Fanart - Background/Clear Logo use the existing owned-media lifecycle with provenance, suppression, uploads, placements and active-logo invariants intact.
+3. Libretro Named Snaps, Named Titles, and Named Logos follow distinct screenshot, title-screen, and logo lifecycles. Enabled matched title screens reach the existing dedicated title-screen persistence path and never enter screenshot, artwork, background, or logo candidates.
+4. Provider identity-and-role suppression remains durable; refresh never replaces user uploads, active cover/background selections, or the one-or-none active logo.
+5. Documentation lists IGDB, Steam, SteamGridDB, ScreenScraper, LaunchBox, MobyGames, RetroAchievements, Flashpoint, HowLongToBeat, Hasheous, Playmatch, ES-DE, Libretro, and TGDB with roles, source/configuration, evidence class, and limitations. It separates ScreenScraper infrastructure health from authenticated access and LaunchBox bulk/index/CDN evidence from live HTML.
+6. Existing focused fixture tests, scoped type/lint/build evidence, independent review, and human browser UAT are recorded truthfully. No new pre-UAT tests, suite, browser automation, live provider request, deployment, production/NAS/Team4s access, merge, push, or release occurs.
+
+**Plans:** 4 plans
+
+Plans:
+- [x] `60-01-PLAN.md` - Route Libretro title-screen metadata through the existing scan publication lifecycle without role conflation.
+- [x] `60-02-PLAN.md` - Audit and complete explicit per-origin refresh and role projection invariants.
+- [x] `60-03-PLAN.md` - Document the complete provider matrix and architecture boundaries after implementation.
+- [x] `60-04-PLAN.md` - Run allowed focused technical evidence, independent review, and hand off blocking human UAT.

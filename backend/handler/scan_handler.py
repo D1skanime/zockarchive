@@ -6,7 +6,6 @@ implementation module while callers retain the established import path.
 
 from .scan_metadata_assets import _scan_asset, scan_save, scan_screenshot, scan_state
 from .scan_metadata_discovery import (
-    _apply_metadata_handler_fields,
     _is_steam_only_windows_igdb_recovery,
     _steam_scan_current,
     _windows_igdb_lookup_name,
@@ -20,6 +19,7 @@ from .scan_metadata_discovery import (
     scan_firmware,
     scan_platform,
 )
+from .scan_metadata_fields import _apply_metadata_handler_fields
 from .scan_metadata_pipeline import scan_rom
 from .scan_types import MappedScanCommand, MetadataSource, ScanType
 
