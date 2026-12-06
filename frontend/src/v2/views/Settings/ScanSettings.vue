@@ -675,6 +675,20 @@ html[data-bp~="xs"] .r-v2-scan-settings__toggle-grid {
   gap: 8px;
 }
 
+/* Keep this single save bar and the final setting above the app shell's
+   narrow-screen navigation and the device safe area. */
+html[data-bp~="sm-and-down"] .r-v2-scan-settings {
+  padding-bottom: calc(
+    72px + var(--r-bottom-nav-h) + env(safe-area-inset-bottom) +
+      var(--r-space-2)
+  );
+}
+html[data-bp~="sm-and-down"] .r-v2-scan-settings__bar {
+  bottom: calc(
+    var(--r-bottom-nav-h) + env(safe-area-inset-bottom) + var(--r-space-2)
+  );
+}
+
 .r-v2-scan-settings__bar-enter-active,
 .r-v2-scan-settings__bar-leave-active {
   transition:

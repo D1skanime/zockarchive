@@ -12,7 +12,7 @@ from handler.redis_handler import async_cache
 from logger.logger import log
 from utils import get_version
 from utils.context import ctx_aiohttp_session
-from utils.provider_diagnostics import report_provider_fault
+from utils.provider_diagnostics import ProviderUnavailable, report_provider_fault
 
 LIBRETRO_THUMBNAIL_ROOT = "https://thumbnails.libretro.com"
 LIBRETRO_LISTING_CACHE_KEY = "romm:libretro:listing"
@@ -95,7 +95,10 @@ class LibretroThumbnailsService:
             res.raise_for_status()
             body = await res.text()
         except aiohttp.client_exceptions.ClientResponseError as exc:
-            report_provider_fault(exc)
+            # A missing Apache index is an unavailable source, not a confirmed
+            # empty listing for this system and art role.
+            diagnostic = ProviderUnavailable() if exc.status == 404 else exc
+            report_provider_fault(diagnostic)
             log.warning(
                 "Libretro listing request failed with status %s for URL: %s",
                 exc.status,

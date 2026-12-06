@@ -15,6 +15,40 @@ Fix:
 Finaler Review: PASS. Keine weiteren belegbaren Sicherheits-, Migrations- oder
 Rollenvermischungsbefunde. Named Snaps, Titles und Logos bleiben getrennt.
 
+## UAT correction code review, 2026-12-06
+
+**Reviewer:** independent Phase-60 code reviewer
+**Scope:** Libretro listing-404 diagnostic path, selected-ROM audit, mobile
+Scan Settings save bar, and their documentation.
+
+The review confirmed one material limitation: classifying the observed Apache
+listing 404 makes the failure visible and preserves existing media, but cannot
+restore successful retrieval because no current replacement endpoint was
+evidenced. No upstream alternative was invented or contacted. This is therefore
+not a successful Libretro live-path fix. The correction is accepted only for
+the existing bounded `ProviderUnavailable` path and the unchanged fallback
+contract. Root must retest that the selected ROM receives a visible warning and
+retains its old title-screen path. A successful listing remains blocked/open
+until a valid source is independently established.
+
+The initial scope audit found a real normal-scan boundary defect: unselected
+filesystem entries could reach quick inspection, skipped-recording,
+`bulk_mark_present`, platform-wide missing-ROM/firmware reconciliation, and
+full-inventory totals during a selected metadata scan. The correction filters
+candidates before those paths, skips platform-wide reconciliation, and
+calculates targeted totals from the requested ROM IDs. The BottomNav and
+safe-area offset reuses the sole save bar and has no duplicate action surface.
+
+**Result:** PASS for failure visibility, fallback preservation, corrected
+selected-ROM boundary, and mobile layout correction. BLOCKED/OPEN for
+successful live Libretro title retrieval, pending a separately evidenced source
+and Root UAT.
+
+**Recheck:** PASS. The independent reviewer verified that the selected-ROM
+guards now cover loop candidates, skipped/present writes, checkpoints, totals,
+missing-ROM reconciliation, and firmware reconciliation. The review retains
+the successful Libretro retrieval and Root browser retest as open evidence.
+
 ## Nachtrag zur widerrufenen Testumgebung, 2026-12-06
 
 Es gab in diesem Quick-Schritt keine Produktcodeänderung. Der bestehende

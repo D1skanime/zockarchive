@@ -84,6 +84,7 @@ async def _identify_platform(
     )
 
     platform = db_platform_handler.add_platform(scanned_platform)
+    requested_rom_ids = set(roms_ids)
 
     from handler.scan_operation_worker import persist_active_platform
 
@@ -93,25 +94,28 @@ async def _identify_platform(
     if MetadataSource.GAMELIST in metadata_sources:
         await meta_gamelist_handler.populate_cache(platform)
 
-    # Scanning firmware
-    try:
-        fs_firmware = await fs_firmware_handler.get_firmware(platform.fs_slug)
-    except FirmwareNotFoundException:
-        fs_firmware = []
-
-    if len(fs_firmware) == 0:
-        log.warning(
-            f"{hl(emoji.EMOJI_WARNING, color=LIGHTYELLOW)} No firmware found for {hl(platform.custom_name or platform.name, color=BLUE)}[{hl(platform.fs_slug)}]"
-        )
-    else:
-        log.info(f"{hl(str(len(fs_firmware)))} firmware files found")
-
+    # Firmware reconciliation has platform-wide lifecycle effects. A
+    # ROM-targeted operation must leave that unrelated inventory untouched.
+    fs_firmware = []
     new_firmware = 0
-    for fs_fw in fs_firmware:
-        new_firmware += await _identify_firmware(
-            platform=platform,
-            fs_fw=fs_fw,
-        )
+    if not requested_rom_ids:
+        try:
+            fs_firmware = await fs_firmware_handler.get_firmware(platform.fs_slug)
+        except FirmwareNotFoundException:
+            fs_firmware = []
+
+        if len(fs_firmware) == 0:
+            log.warning(
+                f"{hl(emoji.EMOJI_WARNING, color=LIGHTYELLOW)} No firmware found for {hl(platform.custom_name or platform.name, color=BLUE)}[{hl(platform.fs_slug)}]"
+            )
+        else:
+            log.info(f"{hl(str(len(fs_firmware)))} firmware files found")
+
+        for fs_fw in fs_firmware:
+            new_firmware += await _identify_firmware(
+                platform=platform,
+                fs_fw=fs_fw,
+            )
 
     # `new_firmware_count` is scoped to this scan: the client reports what the
     # scan discovered, not the platform's total firmware library.
@@ -281,13 +285,24 @@ async def _identify_platform(
                 if mapping_inventory
                 else roms_by_fs_name.get(fs_rom["fs_name"])
             )
+            legacy_rom = roms_by_fs_name.get(fs_rom["fs_name"])
+            # A ROM-targeted operation must not inspect, mark present, or
+            # checkpoint unrelated filesystem entries. Keep a possible legacy
+            # mapping candidate so a selected ROM can still be rebound below.
+            if requested_rom_ids and not any(
+                candidate is not None and candidate.id in requested_rom_ids
+                for candidate in (rom, legacy_rom)
+            ):
+                continue
             rom, mapping_rebound = recover_mapping_identity(
                 mapping_inventory,
                 rom,
-                roms_by_fs_name.get(fs_rom["fs_name"]),
+                legacy_rom,
                 fs_rom,
                 selected_child_legacy_rom,
             )
+            if requested_rom_ids and (rom is None or rom.id not in requested_rom_ids):
+                continue
             selected_legacy = selected_child_legacy_rom(rom, fs_rom)
             if selected_legacy is not None or mapping_rebound:
                 # The catalog identity is still rooted at an old mapping. Do
@@ -411,7 +426,7 @@ async def _identify_platform(
 
     missing_roms = (
         db_rom_handler.mark_missing_roms(platform.id, fs_rom_names, **missing_options)
-        if filesystem_scope_path is None
+        if not requested_rom_ids and filesystem_scope_path is None
         else []
     )
     if len(missing_roms) > 0:
@@ -419,8 +434,10 @@ async def _identify_platform(
         for r in missing_roms:
             log.warning(f" - {r.fs_name}")
 
-    missing_firmware = db_firmware_handler.mark_missing_firmware(
-        platform.id, [fw for fw in fs_firmware]
+    missing_firmware = (
+        db_firmware_handler.mark_missing_firmware(platform.id, fs_firmware)
+        if not requested_rom_ids
+        else []
     )
     if len(missing_firmware) > 0:
         log.warning(f"{hl('Missing')} firmware from filesystem:")

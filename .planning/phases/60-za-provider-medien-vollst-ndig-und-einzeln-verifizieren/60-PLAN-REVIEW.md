@@ -14,3 +14,16 @@ eligibility table explicit, and reserves final validation/review/UAT artifacts
 for the dependent final wave.
 
 No product code was changed before this review and revision.
+
+## UAT correction review, 2026-12-06
+
+**Reviewer:** independent Phase-60 plan reviewer
+**Plan:** Quick `261206-0go`, version 2
+**Result:** PASS
+
+The review rejected an unproven upstream replacement and required the existing
+diagnostic path to preserve successful-empty versus failed listing semantics.
+The reviewed version uses the documented listing 404 as a bounded
+`ProviderUnavailable` signal, retains prior media on failure, leaves confirmed
+empty Title listings on the existing cleanup path, and offsets the sole save
+bar above BottomNav and the safe area. No high-severity concern remained.

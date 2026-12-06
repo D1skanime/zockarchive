@@ -135,6 +135,12 @@ terminal-state and worker-ownership fence. A blocked operation has finalized
 scan work and released its lease and dispatch claim, so its visible source
 cause remains available without preventing an independent new scan. An
 interrupted operation retains the slot until the worker-exit fence completes.
+For a ROM-targeted operation, the requested ROM IDs bound both the visible
+total and the normal filesystem loop before quick inventory inspection,
+present-state writes, provider publication, or checkpoints. Unselected ROMs
+are not recorded as skipped merely because they share the selected platform.
+The targeted flow also leaves platform-wide missing-ROM and firmware
+reconciliation untouched.
 Browser restoration first asks for the active slot, which prevents a completed
 operation saved in local storage from obscuring an interrupted operation and
 its supported resume action.
@@ -535,6 +541,10 @@ to artwork and logo candidates. LaunchBox maps only its game `Fanart - Backgroun
 and `Clear Logo` image types to those roles. Libretro keeps Named Snaps,
 Named Titles, and Named Logos separate: Snaps become screenshots, Titles use the
 existing durable title-screen URL/path lifecycle, and Logos become logo candidates.
+Its bounded directory-listing adapter distinguishes a confirmed empty listing
+from an unavailable listing source. A listing 404 records the existing per-ROM
+provider warning and retains cached or persisted title-screen references rather
+than treating it as a successful no-match.
 The local ES-DE gamelist parser retains its own
 fanart and marquee semantics and is not treated as a remote provider inventory.
 Their native IDs, author, dimensions, MIME data, and lock state remain in the
@@ -575,22 +585,22 @@ provider supplies every role. `response` means a confirmed provider response;
 `code-only` are non-live evidence. The Phase 60 verification did not issue
 live third-party requests.
 
-| Provider          | Game-media role / actual source                                                      | Configuration and evidence                                                       | Explicit boundary                                                                                          |
-| ----------------- | ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| IGDB              | cover, screenshot, artwork from typed API response and retained inventory            | selected configured source; code and retained-cache contract                     | no game-logo producer                                                                                      |
-| Steam             | cover, screenshot from typed API response and retained inventory                     | selected configured source; code-only                                            | no artwork or logo contract                                                                                |
-| SteamGridDB       | grid cover, hero artwork, logo from its game response                                | selected configured source; fixture/code and retained cache                      | response can be absent; no inferred roles                                                                  |
-| ScreenScraper     | box cover, screenshot, fanart artwork, wheel/wheel-hd logo                           | selected configured source; code/fixture; authenticated account response blocked | green `infraInfos` health is not account/media authorization; 403 is reported, not retried or changed      |
-| LaunchBox         | `Fanart - Background` artwork and `Clear Logo` logo from Metadata.xml/index/CDN path | configured local/read-only source; code/cache                                    | public LaunchBox HTML was not live-tested and is not an evidence source                                    |
-| MobyGames         | cover and screenshots only                                                           | configured adapter; code-only                                                    | no retained refresh, artwork, or logo contract                                                             |
-| RetroAchievements | cover, screenshots and achievement badges                                            | configured adapter; code-only                                                    | badges are not game logos and have their own resource path                                                 |
-| Flashpoint        | existing cover URL only                                                              | disabled/code-only                                                               | a `Logos` URL segment is not role evidence                                                                 |
-| HowLongToBeat     | cover plus completion metadata                                                       | disabled/code-only                                                               | no artwork or logo contract                                                                                |
-| Hasheous          | identity/proxy and existing image data                                               | disabled/code-only                                                               | not an independent game-logo producer; source identity is retained                                         |
-| Playmatch         | match identity proxy                                                                 | disabled/code-only                                                               | no native game-media or logo producer                                                                      |
-| ES-DE gamelist    | local cover, screenshot, fanart, marquee and title screen                            | local parser/fixture                                                             | local semantics, not a remote inventory or universal layout guarantee                                      |
-| Libretro          | box cover, Named Snaps screenshot, Named Titles title screen, Named Logos logo       | public adapter fixture/code; `SCAN_MEDIA` gates each extra type                  | Named Titles use the existing durable title-screen path, never screenshot/background; no live request here |
-| TGDB              | platform logo                                                                        | code-only                                                                        | a platform logo is never a game logo                                                                       |
+| Provider          | Game-media role / actual source                                                      | Configuration and evidence                                                       | Explicit boundary                                                                                                                             |
+| ----------------- | ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| IGDB              | cover, screenshot, artwork from typed API response and retained inventory            | selected configured source; code and retained-cache contract                     | no game-logo producer                                                                                                                         |
+| Steam             | cover, screenshot from typed API response and retained inventory                     | selected configured source; code-only                                            | no artwork or logo contract                                                                                                                   |
+| SteamGridDB       | grid cover, hero artwork, logo from its game response                                | selected configured source; fixture/code and retained cache                      | response can be absent; no inferred roles                                                                                                     |
+| ScreenScraper     | box cover, screenshot, fanart artwork, wheel/wheel-hd logo                           | selected configured source; code/fixture; authenticated account response blocked | green `infraInfos` health is not account/media authorization; 403 is reported, not retried or changed                                         |
+| LaunchBox         | `Fanart - Background` artwork and `Clear Logo` logo from Metadata.xml/index/CDN path | configured local/read-only source; code/cache                                    | public LaunchBox HTML was not live-tested and is not an evidence source                                                                       |
+| MobyGames         | cover and screenshots only                                                           | configured adapter; code-only                                                    | no retained refresh, artwork, or logo contract                                                                                                |
+| RetroAchievements | cover, screenshots and achievement badges                                            | configured adapter; code-only                                                    | badges are not game logos and have their own resource path                                                                                    |
+| Flashpoint        | existing cover URL only                                                              | disabled/code-only                                                               | a `Logos` URL segment is not role evidence                                                                                                    |
+| HowLongToBeat     | cover plus completion metadata                                                       | disabled/code-only                                                               | no artwork or logo contract                                                                                                                   |
+| Hasheous          | identity/proxy and existing image data                                               | disabled/code-only                                                               | not an independent game-logo producer; source identity is retained                                                                            |
+| Playmatch         | match identity proxy                                                                 | disabled/code-only                                                               | no native game-media or logo producer                                                                                                         |
+| ES-DE gamelist    | local cover, screenshot, fanart, marquee and title screen                            | local parser/fixture                                                             | local semantics, not a remote inventory or universal layout guarantee                                                                         |
+| Libretro          | box cover, Named Snaps screenshot, Named Titles title screen, Named Logos logo       | public adapter fixture/code; `SCAN_MEDIA` gates each extra type                  | Named Titles use the existing durable title-screen path, never screenshot/background; unavailable listings warn per ROM and retain prior data |
+| TGDB              | platform logo                                                                        | code-only                                                                        | a platform logo is never a game logo                                                                                                          |
 
 An explicit refresh queries each selected eligible remote origin even when it
 already has retained inventory. It requires an identifier-confirmed response,

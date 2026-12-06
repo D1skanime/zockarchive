@@ -254,16 +254,29 @@ async def scan_platforms(
             if db_platforms_by_slug.get(platform_slug) is None
         ]
 
+    requested_rom_ids = set(roms_ids)
     total_roms = 0
-    for platform_slug in platforms_to_scan:
-        try:
-            from handler.scan_collection_discovery import count_scan_inventory
-
-            total_roms += await count_scan_inventory(
-                Platform(fs_slug=platform_slug), filesystem_scope_path
+    if requested_rom_ids:
+        # A targeted metadata operation reports the same bounded ROM set that
+        # its scan loop can inspect and persist, not the platform inventory.
+        for platform_slug in platforms_to_scan:
+            platform = db_platforms_by_slug.get(platform_slug)
+            if platform is None:
+                continue
+            total_roms += sum(
+                rom.id in requested_rom_ids
+                for rom in db_rom_handler.get_roms_scalar(platform_ids=[platform.id])
             )
-        except RomsNotFoundException as e:
-            log.error(e)
+    else:
+        for platform_slug in platforms_to_scan:
+            try:
+                from handler.scan_collection_discovery import count_scan_inventory
+
+                total_roms += await count_scan_inventory(
+                    Platform(fs_slug=platform_slug), filesystem_scope_path
+                )
+            except RomsNotFoundException as e:
+                log.error(e)
 
     await scan_stats.update(
         socket_manager=socket_manager,
