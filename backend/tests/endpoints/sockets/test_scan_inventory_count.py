@@ -89,8 +89,11 @@ async def test_scan_total_uses_selected_collection_inventory(
 
 @pytest.mark.asyncio
 async def test_scan_total_counts_only_requested_rom_ids(mapped, monkeypatch):
+    from handler.storage.read_context import MappingReadContext
+
     selected_id = 41
-    handler = FSRomsHandler.for_mapping(mapped)
+    mapping = MappingReadContext(mapped.id, mapped.version).validate()
+    handler = FSRomsHandler.for_mapping(mapping)
     from endpoints.sockets import scan_platform_execution as execution
     from endpoints.sockets import scan_platform_identification as identification
     from handler.filesystem import use_fs_rom_handler
@@ -111,22 +114,22 @@ async def test_scan_total_counts_only_requested_rom_ids(mapped, monkeypatch):
 
     monkeypatch.setattr(execution, "_identify_platform", identify)
     command = MappedScanCommand(
-        mapped.id,
-        mapped.version,
+        mapping.id,
+        mapping.version,
         ScanTrigger.MANUAL,
         ScanScope.PLATFORM,
         "quick",
     )
     with bind_checkpoint_command(command), use_fs_rom_handler(handler):
         result = await scan.scan_platforms(
-            platform_ids=[mapped.platform_id],
+            platform_ids=[mapping.platform_id],
             roms_ids=[selected_id],
             metadata_sources=[],
             filesystem_platform_scope=["test_platform_slug"],
         )
 
     assert result.total_roms == 1
-    assert listed_platform_ids == [[mapped.platform_id]]
+    assert listed_platform_ids == [[mapping.platform_id]]
 
 
 @pytest.mark.asyncio
