@@ -107,6 +107,12 @@ The v2 contract layer in frontend/src/v2/data/contracts.ts models repositories, 
 
 Active v2 component groups include AppShell, Auth, Collections, Dialogs, Gallery, GameActions, GameCard, GameDetails, Home, MatchRom, Platforms, Player, Scan, Settings, shared, and Soundtrack.
 
+`ScanSettings.vue` owns scan-configuration loading, persistence, permissions,
+dirty-state handling, and the leave guard. Its Settings-specific
+`ScanSettingsForm.vue` composite renders the editable priority, media, and
+export controls from that parent-owned form state; it does not create a second
+configuration store or API path.
+
 ---
 
 ## 4. Application Lifecycle
