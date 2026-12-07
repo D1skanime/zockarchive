@@ -53,6 +53,12 @@ progress:
 
 ## Latest quick task
 
+- 261207-910 completed: fixed LogoSubtab's nested upload-progress Ref rendering,
+  added the requested real ScreenScraper service-call PS3 regression coverage,
+  and activated/populated LaunchBox only on the existing Dev service. The
+  guarded targeted backend test, frontend typecheck/build, scoped Trunk and
+  whitespace checks passed; Root desktop/mobile retest remains authoritative.
+
 - 261206-uld completed: moved the internal ScreenScraper filename-tag ID
   extraction next to its existing regular expression in `ss_scan_state`,
   reducing `ss_handler.py` from 452 to 444 physical lines without changing

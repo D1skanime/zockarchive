@@ -30,6 +30,7 @@ const mutation = useOwnedMediaMutation({
   rom: () => props.rom,
   refreshCanonical,
 });
+const { mutatingId, uploading, uploadProgress } = mutation;
 const {
   activeLogoId,
   ownedLogos,
@@ -71,13 +72,13 @@ function mediaProvenance(item: RomOwnedMediaSchema) {
             icon="mdi-format-title"
             :caption="t('rom.clear-active-logo')"
             :label="t('rom.clear-active-logo')"
-            :loading="mutation.mutatingId.value === activeLogoId"
+            :loading="mutatingId === activeLogoId"
             @click="clearLogo"
           />
           <MediaUploadControl
             :available="canManage"
-            :loading="mutation.uploading.value"
-            :disabled="mutation.uploading.value"
+            :loading="uploading"
+            :disabled="uploading"
             :label="t('rom.upload-logo')"
             :hint="t('rom.owned-media-image-hint')"
             @upload="uploadDropzone?.open()"
@@ -92,11 +93,11 @@ function mediaProvenance(item: RomOwnedMediaSchema) {
         :input-label="t('rom.upload-logo')"
         accept="image/png,image/jpeg,image/webp,image/gif"
         multiple
-        :disabled="mutation.uploading.value || !canManage"
+        :disabled="uploading || !canManage"
         @files="uploadLogos"
       />
       <p
-        v-for="(progress, name) in mutation.uploadProgress"
+        v-for="(progress, name) in uploadProgress"
         :key="name"
         class="r-v2-logo__progress"
       >
@@ -136,7 +137,7 @@ function mediaProvenance(item: RomOwnedMediaSchema) {
                     : t('rom.select-active-logo')
                 "
                 :selected="activeLogoId === item.id"
-                :loading="mutation.mutatingId.value === item.id"
+                :loading="mutatingId === item.id"
                 @click="selectLogo(item)"
               />
               <MediaManagementAction
@@ -144,7 +145,7 @@ function mediaProvenance(item: RomOwnedMediaSchema) {
                 tone="danger"
                 :caption="t('common.delete')"
                 :label="t('common.delete')"
-                :loading="mutation.mutatingId.value === item.id"
+                :loading="mutatingId === item.id"
                 @click="deleteLogo(item)"
               />
             </div>
