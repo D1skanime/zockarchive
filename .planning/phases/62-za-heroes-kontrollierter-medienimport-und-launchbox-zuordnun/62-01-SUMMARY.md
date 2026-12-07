@@ -26,13 +26,14 @@ completed: 2026-12-07
 
 - Added the backend Hero enum, selected Hero pointer, protected selection route, and detail content URL.
 - Added a conservative cross-dialect migration and downgrade ledger that never guesses legacy artwork provenance.
+- Generated the frontend contract from a local, non-running FastAPI schema export and passed frontend typecheck.
 - Scoped Trunk check passed for all changed backend source files.
 
 ## Deviations from Plan
 
-### Environment limitation
+### Environment limitation resolved
 
-`npm run generate` was attempted against the configured local development OpenAPI endpoint, but `127.0.0.1:3344` was unavailable. The generated frontend contract was deliberately not hand-edited. It remains an open, non-product-code generation step for the available development backend.
+The configured development endpoint was unavailable. A local FastAPI import exported the schema into `$TMPDIR` with an ephemeral non-secret configuration path, without starting a server, database, container, or external request. The existing generator then produced the committed client artifacts.
 
 ## Self-Check: PASSED
 
