@@ -74,13 +74,13 @@ watch(() => props.url, load, { immediate: true });
 
       <span class="r-v2-mdv__spacer" />
 
-      <ZATooltip :text="t('common.download')">
+      <ZATooltip :text="t('rom.manual-download-local')">
         <template #activator="{ props: activator }">
           <a
             v-bind="activator"
             :href="url"
             :download="fileName"
-            :aria-label="t('common.download')"
+            :aria-label="t('rom.manual-download-local')"
             class="r-v2-mdv__btn"
           >
             <ZAIcon icon="mdi-download" size="18" />
@@ -88,14 +88,14 @@ watch(() => props.url, load, { immediate: true });
         </template>
       </ZATooltip>
 
-      <ZATooltip v-if="redownloadable" :text="t('rom.redownload')">
+      <ZATooltip v-if="redownloadable" :text="t('rom.manual-refresh-source')">
         <template #activator="{ props: activator }">
           <button
             v-bind="activator"
             type="button"
             class="r-v2-mdv__btn"
             :class="{ 'r-v2-mdv__btn--loading': redownloading }"
-            :aria-label="t('rom.redownload')"
+            :aria-label="t('rom.manual-refresh-source')"
             :disabled="redownloading || mutationDisabled"
             @click="emit('redownload')"
           >

@@ -8,6 +8,7 @@ import re
 import shutil
 import subprocess  # nosec B404, all Docker argv are explicit lists
 import tempfile
+import time
 import uuid
 from pathlib import Path
 
@@ -215,8 +216,10 @@ class LifecycleRun:
         self.compose("up", "-d", "--pull", "never", timeout=300)
         sql = self.compose("ps", "-q", "sql").stdout.strip()
         redis = self.compose("ps", "-q", "redis").stdout.strip()
-        if not sql or not redis:
+        app = self.compose("ps", "-q", "app").stdout.strip()
+        if not sql or not redis or not app:
             raise RuntimeError("isolated SQL and Redis services did not start")
+        self.wait_for_app(app)
         network = self.inspect("network", self.project + "_isolated")
         manifest: dict[str, object] = {
             "token": self.token,
@@ -277,6 +280,26 @@ class LifecycleRun:
             self.project, self.project + "_isolated", tuple(volumes)
         )
 
+    def wait_for_app(self, app: str) -> None:
+        """Wait for the exact candidate's local HTTP surface before probing it."""
+
+        probe = (
+            "import urllib.request; "
+            "response=urllib.request.urlopen("
+            "'http://127.0.0.1:8080/api/setup/folders', timeout=2); "
+            "print(response.status)"
+        )
+        for _ in range(30):
+            result = self.command(
+                ["docker", "exec", app, "python", "-c", probe], check=False, timeout=10
+            )
+            if result.returncode == 0:
+                return
+            time.sleep(1)
+        raise RuntimeError(
+            "exact image app readiness endpoint was unavailable after 30s"
+        )
+
     def stage(self, name: str, argv: list[str]) -> dict[str, object]:
         if self.manifest is None:
             raise RuntimeError("unverified lifecycle target")
@@ -284,7 +307,17 @@ class LifecycleRun:
         if not app:
             raise RuntimeError("isolated app service is unavailable")
         result = self.command(["docker", "exec", app, *argv], check=False)
-        return {"exit": result.returncode, "log": self.records[-1]["log"]}
+        log_name = str(self.records[-1]["log"])
+        detail = self.evidence.joinpath(log_name).read_text(encoding="utf-8").strip()
+        if "Connection refused" in detail:
+            detail = "local app HTTP connection refused"
+        elif result.returncode:
+            detail = "command failed without a public-safe detail"
+        return {
+            "exit": result.returncode,
+            "log": log_name,
+            "detail": detail[-600:] if detail else "no command output",
+        }
 
     def upgrade(self, target: ImageObservation) -> None:
         self.env["P63_APP_IMAGE"] = target.immutable_reference

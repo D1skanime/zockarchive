@@ -8,7 +8,14 @@
 //     wires controls by `id`, so raw buttons keep that contract while
 //     the v2 visual is owned by our scoped CSS.
 import { ZAIcon, ZATooltip } from "@v2/lib";
-import { computed } from "vue";
+import {
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  watch,
+} from "vue";
 import VuePdfApp from "vue3-pdf-app";
 import { useI18n } from "vue-i18n";
 import { useThemeMode } from "@/v2/composables/useThemeMode";
@@ -36,6 +43,40 @@ const { isLight } = useThemeMode();
 const pdfTheme = computed<"light" | "dark">(() =>
   isLight.value ? "light" : "dark",
 );
+
+const viewer = ref<HTMLElement>();
+const viewerKey = ref(0);
+let resizeObserver: ResizeObserver | undefined;
+let lastSize = "";
+
+/**
+ * vue3-pdf-app measures its canvas during mount. A PDF pane may still be
+ * hidden or flex-sized at that point, which leaves PDF.js with its fallback
+ * 300x150 canvas. Remount only after a non-zero layout and notify the
+ * existing viewer when a tab, dialog, or responsive layout makes it visible.
+ */
+function refreshAfterLayout() {
+  const element = viewer.value;
+  if (!element || !element.clientWidth || !element.clientHeight) return;
+  const size = `${element.clientWidth}x${element.clientHeight}`;
+  if (size !== lastSize) {
+    lastSize = size;
+    viewerKey.value += 1;
+  }
+  void nextTick(() => window.dispatchEvent(new Event("resize")));
+}
+
+onMounted(() => {
+  if (typeof ResizeObserver !== "undefined") {
+    resizeObserver = new ResizeObserver(() => refreshAfterLayout());
+    if (viewer.value) resizeObserver.observe(viewer.value);
+  }
+  refreshAfterLayout();
+});
+
+onBeforeUnmount(() => resizeObserver?.disconnect());
+
+watch(pdfTheme, () => refreshAfterLayout());
 
 // IDs the library reaches for to wire up the custom toolbar — must
 // match the field names of the `id-config` prop below.
@@ -207,8 +248,9 @@ const ids = {
       </ZATooltip>
     </div>
 
-    <div class="r-v2-pdfv__viewer">
+    <div ref="viewer" class="r-v2-pdfv__viewer">
       <VuePdfApp
+        :key="viewerKey"
         :id-config="ids"
         :config="{ toolbar: false }"
         :theme="pdfTheme"
@@ -331,6 +373,7 @@ html[data-bp~="xs"] .r-v2-pdfv__btn--step {
      would otherwise force the wrap to grow indefinitely). */
   flex: 1;
   min-height: 0;
+  min-width: 0;
 }
 .r-v2-pdfv__app {
   height: 100%;
