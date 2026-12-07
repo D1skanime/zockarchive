@@ -259,6 +259,8 @@ const scanOptions = computed<ScanOption[]>(() => [
   },
 ]);
 const scanType = ref<ScanType>("update");
+const scanActionLabel = () =>
+  scanType.value === "media" ? t("scan.media-only") : t("rom.refresh-metadata");
 
 // Reset scan type back to the safe default if the current selection
 // becomes disabled (e.g. user toggles SKIP_HASH_CALCULATION while the
@@ -287,11 +289,9 @@ onBeforeUnmount(() => {
 const singleRom = computed<SimpleRom | null>(() =>
   roms.value.length === 1 ? roms.value[0] : null,
 );
-const singleRomCover = computed<string | null>(() => {
-  const r = singleRom.value;
-  if (!r) return null;
-  return r.path_cover_small ?? r.url_cover ?? null;
-});
+const singleRomCover = computed(
+  () => singleRom.value?.path_cover_small ?? singleRom.value?.url_cover ?? null,
+);
 const singleRomTitle = computed(() => {
   const r = singleRom.value;
   return r ? (r.name ?? r.fs_name) : "";
@@ -417,9 +417,7 @@ function closeDialog() {
     @close="closeDialog"
   >
     <template #header>
-      <span>{{
-        scanType === "media" ? t("scan.media-only") : t("rom.refresh-metadata")
-      }}</span>
+      <span>{{ scanActionLabel() }}</span>
     </template>
     <template #content>
       <div class="r-v2-refresh">
@@ -710,11 +708,7 @@ function closeDialog() {
         "
         @click="onScan"
       >
-        {{
-          scanType === "media"
-            ? t("scan.media-only")
-            : t("rom.refresh-metadata")
-        }}
+        {{ scanActionLabel() }}
       </ZABtn>
     </template>
   </ZADialog>
