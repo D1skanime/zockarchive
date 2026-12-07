@@ -25,12 +25,18 @@ describe("useOwnedMediaRefresh", () => {
   });
 
   it("returns the API ROM unchanged after a successful refresh", async () => {
-    mocks.refreshOwnedMedia.mockResolvedValue({ data: apiRom });
+    mocks.refreshOwnedMedia.mockResolvedValue({
+      data: { rom: apiRom, provider_media_outcomes: [] },
+    });
     const { useOwnedMediaRefresh } = await import("./index");
 
     await expect(
       useOwnedMediaRefresh().settleOwnedMediaRefresh(19, "version-1"),
-    ).resolves.toEqual({ status: "success", rom: apiRom });
+    ).resolves.toEqual({
+      status: "success",
+      rom: apiRom,
+      providerMediaOutcomes: [],
+    });
     expect(mocks.refreshOwnedMedia).toHaveBeenCalledWith({
       romId: 19,
       expectedVersion: "version-1",

@@ -116,7 +116,7 @@ passed and 25 failed cases. The backend checkpoint is retained as 5,540 passed,
    - Files: `backend/tests/handler/metadata/test_provider_media_projection.py`.
    - Extend expected mappings with the deliberate `url_heroes` projection key
      for ScreenScraper, LaunchBox, and Libretro. For LaunchBox, preserve the
-     accepted Box - Front Cover projection while retaining the assertions that
+     accepted `Box - Front` projection from the original fixture while retaining the assertions that
      unrelated roles are not projected. Do not change provider logic or fixture
      suppression.
    - Verify: from repository root, run

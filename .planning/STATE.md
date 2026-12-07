@@ -1820,3 +1820,17 @@ two stale endpoint response-shape expectations were corrected in the test
 file; their focused Phase34 rerun passed with cleanup/source immutability
 confirmed. No product source, provider, browser, or persistent runtime data
 changed. ki-run owns the later full regression harness.
+
+## Quick Task 261207-qww (2026-12-07)
+
+After the approved Root-UAT, the recovered Phase 62 regression contracts were
+reconciled without product changes. The unchanged LaunchBox fixture supplies
+`Box - Front`; its expectation now verifies the accepted Cover projection and
+retains explicit empty Hero and unrelated-role assertions. The seven targeted
+frontend files passed 77 tests, including Hero authority. The resumed Phase34
+backend run preserved the selected open files; its final projection-only rerun
+passed 4 tests with cleanup and source-immutability confirmation. The
+immutable pre-correction checkpoints remain 1,869 frontend passed plus 25
+repaired identities, 5,540 backend passed plus 10 repaired identities, and
+exactly 10 historical baseline skips. No full regression, product code, browser, provider, or
+persistent runtime mutation was performed.

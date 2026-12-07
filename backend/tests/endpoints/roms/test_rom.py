@@ -1571,7 +1571,11 @@ class TestUpdateMetadataIDs:
         assert body["moby_id"] == MOCK_MOBY_ID
         assert get_rom_by_id_mock.called
 
-    @patch.object(SSHandler, "get_rom_by_id", return_value=SSRom(ss_id=MOCK_SS_ID))
+    @patch.object(
+        SSHandler,
+        "get_rom_by_id",
+        return_value=SSRom(ss_id=MOCK_SS_ID, name="test_rom"),
+    )
     def test_update_rom_ss_id(
         self,
         get_rom_by_id_mock: AsyncMock,
@@ -1591,7 +1595,11 @@ class TestUpdateMetadataIDs:
         assert body["ss_id"] == MOCK_SS_ID
         assert get_rom_by_id_mock.called
 
-    @patch.object(SSHandler, "get_rom_by_id", return_value=SSRom(ss_id=None))
+    @patch.object(
+        SSHandler,
+        "get_rom_by_id",
+        return_value=SSRom(ss_id=MOCK_SS_ID, name="test_rom"),
+    )
     def test_update_rom_ss_id_persists_when_handler_disabled(
         self,
         get_rom_by_id_mock: AsyncMock,
@@ -1913,7 +1921,7 @@ class TestUpdateRawMetadata:
     @patch.object(
         SSHandler,
         "get_rom_by_id",
-        return_value=SSRom(ss_id=MOCK_SS_ID),
+        return_value=SSRom(ss_id=MOCK_SS_ID, name="test_rom"),
     )
     def test_update_raw_ss_metadata(
         self,
@@ -2110,7 +2118,11 @@ class TestUpdateRawMetadata:
         "get_rom_by_id",
         return_value=MobyGamesRom(moby_id=MOCK_MOBY_ID),
     )
-    @patch.object(SSHandler, "get_rom_by_id", return_value=SSRom(ss_id=MOCK_SS_ID))
+    @patch.object(
+        SSHandler,
+        "get_rom_by_id",
+        return_value=SSRom(ss_id=MOCK_SS_ID, name="test_rom"),
+    )
     def test_update_rom_multiple_metadata_ids(
         self,
         igdb_get_rom_by_id_mock: AsyncMock,
@@ -2148,7 +2160,11 @@ class TestUpdateRawMetadata:
         "get_rom_by_id",
         return_value=MobyGamesRom(moby_id=MOCK_MOBY_ID),
     )
-    @patch.object(SSHandler, "get_rom_by_id", return_value=SSRom(ss_id=MOCK_SS_ID))
+    @patch.object(
+        SSHandler,
+        "get_rom_by_id",
+        return_value=SSRom(ss_id=MOCK_SS_ID, name="test_rom"),
+    )
     def test_update_rom_multiple_raw_metadata(
         self,
         igdb_get_rom_by_id_mock: AsyncMock,

@@ -322,6 +322,7 @@ describe("maximum-grant source mutation controls", () => {
   it("uses parent-owned media routes and exposes linked Media tabs", () => {
     const files = {
       service: source("src/services/api/rom.ts"),
+      providerMedia: source("src/services/api/rom-provider-media.ts"),
       media: source("src/v2/components/GameDetails/MediaTab.vue"),
       artwork: source("src/v2/components/GameDetails/ArtworkSubtab.vue"),
       artworkLogic: source("src/v2/components/GameDetails/useArtworkMedia.ts"),
@@ -331,8 +332,8 @@ describe("maximum-grant source mutation controls", () => {
     };
 
     expect(files.service).toContain("getOwnedMedia");
-    expect(files.service).toContain("refreshOwnedMedia");
-    expect(files.service).toContain("/roms/${romId}/media/refresh");
+    expect(files.providerMedia).toContain("refreshOwnedMedia");
+    expect(files.providerMedia).toContain("/roms/${romId}/media/refresh");
     expect(files.media).not.toMatch(/\/soundtracks(?:\/|`|'|")/);
     expect(files.screenshots).not.toMatch(/\/soundtracks(?:\/|`|'|")/);
     expect(files.media).toContain("ZATabNav");
