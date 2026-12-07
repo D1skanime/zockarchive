@@ -20,7 +20,7 @@ progress:
 
 ### Roadmap Evolution
 
-- Phase 62 added: ZA heroes, controlled provider-media import, and safe LaunchBox association (job 261207-60f7).
+- Phase 62 planned: ZA heroes, controlled provider-media import, and safe LaunchBox association (job 261207-60f7). Seven plans begin with an independent review gate, then establish Hero persistence and migration, shared quota admission, v2 presentation, conservative LaunchBox/provider association, bounded manual assessment, documentation, static evidence, and UAT handoff. Tests, Stories, browser automation, external provider traffic, databases, deployments, merges, and pushes remain prohibited before human UAT.
 - Phase 61 added: ZA random provider-media quota, dedicated logo media tab,
   provider-artwork deletion, and PS3 ScreenScraper serial de-duplication
   (job 261206-b825).
