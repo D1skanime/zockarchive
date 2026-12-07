@@ -234,6 +234,8 @@
   "genres": "Gatunki",
   "hash-matchers": "Dopasowywacze hashy",
   "hashes-label": "Hashe",
+  "heroes": "Grafiki hero",
+  "heroes-empty": "Brak grafik hero dla tej gry.",
   "hidden": "Ukryte",
   "how-long-to-beat": "Czas Gry",
   "include-in-soundtrack": "Dodaj do ścieżki dźwiękowej",

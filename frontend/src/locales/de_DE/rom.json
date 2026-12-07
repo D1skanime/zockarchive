@@ -234,6 +234,8 @@
   "genres": "Genres",
   "hash-matchers": "Hash-Matcher",
   "hashes-label": "Hashes",
+  "heroes": "Heldenbilder",
+  "heroes-empty": "Für dieses Spiel sind keine Heldenbilder verfügbar.",
   "hidden": "Versteckt",
   "how-long-to-beat": "Spieldauer",
   "include-in-soundtrack": "Include in soundtrack",

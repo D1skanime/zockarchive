@@ -234,6 +234,8 @@
   "genres": "Žánry",
   "hash-matchers": "Párovače hashů",
   "hashes-label": "Hashe",
+  "heroes": "Hero obrázky",
+  "heroes-empty": "Pro tuto hru nejsou k dispozici žádné hero obrázky.",
   "hidden": "Skryté",
   "how-long-to-beat": "Délka do dokončení",
   "include-in-soundtrack": "Include in soundtrack",

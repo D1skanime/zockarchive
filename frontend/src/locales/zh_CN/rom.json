@@ -234,6 +234,8 @@
   "genres": "类型",
   "hash-matchers": "哈希匹配器",
   "hashes-label": "哈希值",
+  "heroes": "英雄图",
+  "heroes-empty": "此游戏没有可用的英雄图。",
   "hidden": "隐藏",
   "how-long-to-beat": "游戏时长",
   "include-in-soundtrack": "加入原声带",

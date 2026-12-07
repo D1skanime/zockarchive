@@ -234,6 +234,8 @@
   "genres": "類型",
   "hash-matchers": "雜湊匹配器",
   "hashes-label": "雜湊值",
+  "heroes": "英雄圖",
+  "heroes-empty": "此遊戲沒有可用的英雄圖。",
   "hidden": "隱藏",
   "how-long-to-beat": "遊戲時長",
   "include-in-soundtrack": "加入原聲帶",

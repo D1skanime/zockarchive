@@ -234,6 +234,8 @@
   "genres": "Generi",
   "hash-matchers": "Matcher per hash",
   "hashes-label": "Hash",
+  "heroes": "Hero",
+  "heroes-empty": "Nessun hero disponibile per questo gioco.",
   "hidden": "Nascosto",
   "how-long-to-beat": "Durata di Gioco",
   "include-in-soundtrack": "Include in soundtrack",

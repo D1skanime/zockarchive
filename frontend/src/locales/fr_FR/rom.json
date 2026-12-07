@@ -234,6 +234,8 @@
   "genres": "Genres",
   "hash-matchers": "Comparateurs par hachage",
   "hashes-label": "Hachages",
+  "heroes": "Héros",
+  "heroes-empty": "Aucun héros disponible pour ce jeu.",
   "hidden": "Caché",
   "how-long-to-beat": "Durée de Jeu",
   "include-in-soundtrack": "Include in soundtrack",

@@ -234,6 +234,8 @@
   "genres": "ジャンル",
   "hash-matchers": "ハッシュマッチャー",
   "hashes-label": "ハッシュ",
+  "heroes": "ヒーロー画像",
+  "heroes-empty": "このゲームで利用可能なヒーロー画像はありません。",
   "hidden": "非表示",
   "how-long-to-beat": "プレイ時間",
   "include-in-soundtrack": "サウンドトラックに追加",

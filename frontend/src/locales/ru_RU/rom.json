@@ -234,6 +234,8 @@
   "genres": "Жанры",
   "hash-matchers": "Сопоставители по хешу",
   "hashes-label": "Хеши",
+  "heroes": "Hero-арт",
+  "heroes-empty": "Для этой игры нет hero-арта.",
   "hidden": "Скрыто",
   "how-long-to-beat": "Время Прохождения",
   "include-in-soundtrack": "Добавить в саундтрек",

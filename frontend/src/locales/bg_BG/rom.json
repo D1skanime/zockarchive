@@ -234,6 +234,8 @@
   "genres": "Жанрове",
   "hash-matchers": "Хеш разпознавачи",
   "hashes-label": "Хешове",
+  "heroes": "Hero изображения",
+  "heroes-empty": "Няма налични hero изображения за тази игра.",
   "hidden": "Скрито",
   "how-long-to-beat": "How Long to Beat",
   "include-in-soundtrack": "Include in soundtrack",

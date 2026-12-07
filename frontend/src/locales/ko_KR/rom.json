@@ -234,6 +234,8 @@
   "genres": "장르",
   "hash-matchers": "해시 매처",
   "hashes-label": "해시",
+  "heroes": "히어로 이미지",
+  "heroes-empty": "이 게임에 사용할 수 있는 히어로 이미지가 없습니다.",
   "hidden": "숨김",
   "how-long-to-beat": "플레이 시간",
   "include-in-soundtrack": "사운드트랙에 포함",

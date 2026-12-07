@@ -234,6 +234,8 @@
   "genres": "Türler",
   "hash-matchers": "Hash eşleştiriciler",
   "hashes-label": "Hash değerleri",
+  "heroes": "Hero görselleri",
+  "heroes-empty": "Bu oyun için hero görseli yok.",
   "hidden": "Gizli",
   "how-long-to-beat": "Tamamlama Süresi",
   "include-in-soundtrack": "Müzik listesine ekle",

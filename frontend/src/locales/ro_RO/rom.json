@@ -234,6 +234,8 @@
   "genres": "Genuri",
   "hash-matchers": "Asocieri pe bază de hash",
   "hashes-label": "Hash-uri",
+  "heroes": "Imagini hero",
+  "heroes-empty": "Nu sunt disponibile imagini hero pentru acest joc.",
   "hidden": "Ascuns",
   "how-long-to-beat": "Timp de Joc",
   "include-in-soundtrack": "Includeți în coloana sonoră",
