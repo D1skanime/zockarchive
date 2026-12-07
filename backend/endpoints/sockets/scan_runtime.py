@@ -102,6 +102,12 @@ class ScanStats:
     scanned_firmware: int = 0
     new_firmware: int = 0
     owned_content_proof_timeouts: int = 0
+    provider_media_added: int = 0
+    provider_media_present: int = 0
+    provider_media_suppressed: int = 0
+    provider_media_duplicate: int = 0
+    provider_media_missing_association: int = 0
+    provider_media_provider_failure: int = 0
 
     def __post_init__(self):
         # Lock for thread-safe updates
@@ -145,6 +151,12 @@ class ScanStats:
             "scanned_firmware": self.scanned_firmware,
             "new_firmware": self.new_firmware,
             "owned_content_proof_timeouts": self.owned_content_proof_timeouts,
+            "provider_media_added": self.provider_media_added,
+            "provider_media_present": self.provider_media_present,
+            "provider_media_suppressed": self.provider_media_suppressed,
+            "provider_media_duplicate": self.provider_media_duplicate,
+            "provider_media_missing_association": self.provider_media_missing_association,
+            "provider_media_provider_failure": self.provider_media_provider_failure,
         }
 
 

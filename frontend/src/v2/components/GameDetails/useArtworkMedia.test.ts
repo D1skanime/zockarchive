@@ -103,7 +103,10 @@ describe("useArtworkMedia", () => {
   it("restores canonical state before reporting a version conflict", async () => {
     mocks.refreshOwnedMedia.mockRejectedValue({
       axios: true,
-      response: { status: 409 },
+      response: {
+        status: 409,
+        data: { detail: { code: "media_catalog_conflict" } },
+      },
     });
     const { actions, refreshCanonical, wrapper } = setup();
 
@@ -132,7 +135,7 @@ describe("useArtworkMedia", () => {
     expect(refreshCanonical).toHaveBeenCalledOnce();
     expect(mocks.translate).toHaveBeenCalledWith("common.uploaded-n", 1);
     expect(mocks.success).toHaveBeenCalledWith("common.uploaded-n");
-    expect(mocks.error).toHaveBeenCalledWith("rom.owned-media-upload-failed");
+    expect(mocks.error).toHaveBeenCalledWith("second upload failed");
     expect(actions.uploading.value).toBe(false);
     wrapper.unmount();
   });

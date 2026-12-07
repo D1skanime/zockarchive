@@ -48,7 +48,11 @@ class TestUploadSizeLimitMiddleware:
         response = client.post("/api/saves", content=b"x" * 11)
 
         assert response.status_code == 413
-        assert "maximum allowed size" in response.json()["detail"]
+        assert response.json()["detail"] == {
+            "code": "media_too_large",
+            "message": "Request body exceeds the maximum allowed size of 10 bytes",
+            "limit_bytes": 10,
+        }
 
     def test_allows_body_at_the_limit(self):
         client = TestClient(create_test_app(max_size=10))

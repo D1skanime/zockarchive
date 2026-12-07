@@ -1,0 +1,40 @@
+<script setup lang="ts">
+import { computed } from "vue";
+import GameHeader from "@/v2/components/GameDetails/GameHeader.vue";
+import GameHeroBanner from "@/v2/components/GameDetails/GameHeroBanner.vue";
+import type { DetailedRom } from "@/v2/data/adapters/legacy/stores/roms";
+
+const props = defineProps<{
+  rom: DetailedRom;
+  title: string;
+  platformLabel: string;
+  verified: boolean;
+  regions: string[];
+  languages: string[];
+  tags: string[];
+}>();
+
+const hasActiveHero = computed(
+  () =>
+    Boolean(props.rom.active_owned_hero_media_id) &&
+    Boolean(props.rom.active_owned_hero_content_url),
+);
+</script>
+
+<template>
+  <div
+    class="r-v2-det__game-head"
+    :class="{ 'r-v2-det__game-head--with-hero': hasActiveHero }"
+  >
+    <GameHeroBanner :rom="rom" />
+    <GameHeader
+      :rom="rom"
+      :title="title"
+      :platform-label="platformLabel"
+      :verified="verified"
+      :regions="regions"
+      :languages="languages"
+      :tags="tags"
+    />
+  </div>
+</template>

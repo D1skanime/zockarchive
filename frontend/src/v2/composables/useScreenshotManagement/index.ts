@@ -17,6 +17,7 @@ import storeRoms, {
   type DetailedRom,
 } from "@/v2/data/adapters/legacy/stores/roms";
 import storeUpload from "@/v2/data/adapters/legacy/stores/upload";
+import { providerMediaOutcomeMessageFromResponse } from "@/v2/utils/providerMediaOutcomes";
 
 /** Owns screenshot mutations; provider media and personal gallery IDs are separate domains. */
 export function useScreenshotManagement(rom: () => DetailedRom) {
@@ -176,6 +177,7 @@ export function useScreenshotManagement(rom: () => DetailedRom) {
     operation: (context: Context) => Promise<unknown>,
     confirmation?: () => Promise<boolean>,
     successKey?: string,
+    successMessage?: (result: unknown) => string,
   ) {
     if (!active || providerLane || !permitted()) return;
     const context = capture();
@@ -186,10 +188,10 @@ export function useScreenshotManagement(rom: () => DetailedRom) {
     try {
       if (confirmation && !(await confirmation())) return;
       if (!current(context) || !permitted() || providerLane !== token) return;
-      await operation(context);
+      const result = await operation(context);
       const canonical = await refreshCanonical(context);
-      if (canonical && current(context) && successKey)
-        snackbar.success(t(successKey));
+      if (canonical && current(context) && (successKey || successMessage))
+        snackbar.success(successMessage?.(result) ?? t(successKey!));
     } catch (error) {
       if (!current(context)) return;
       try {
@@ -239,6 +241,9 @@ export function useScreenshotManagement(rom: () => DetailedRom) {
         }),
       undefined,
       "common.refresh",
+      (response) =>
+        providerMediaOutcomeMessageFromResponse(response, t) ??
+        t("common.refresh"),
     );
   }
   async function deleteProviderScreenshot(item: RomOwnedMediaSchema) {

@@ -84,6 +84,7 @@ from handler.metadata import (
 from handler.metadata import rom_media as rm
 from handler.metadata.launchbox_handler.media import populate_rom_specific_paths
 from handler.metadata.ss_handler import add_ss_auth_to_url, get_preferred_media_types
+from handler.metadata.ss_provider_selection import update_ss_provider
 from handler.rom_conversion import promote_single_file_to_folder
 from logger.formatter import BLUE
 from logger.formatter import highlight as hl
@@ -1860,16 +1861,15 @@ async def update_rom(
             cleaned_data.update(moby_rom)
     elif rom.moby_id and not cleaned_data["moby_id"]:
         cleaned_data.update({"moby_id": None, "moby_metadata": {}})
-
-    if cleaned_data["ss_id"] and int(cleaned_data["ss_id"]) != rom.ss_id:
-        ss_rom = await meta_ss_handler.get_rom_by_id(
-            rom, cleaned_data["ss_id"], metadata_locale=captured_locale
+    cleaned_data.update(
+        await update_ss_provider(
+            meta_ss_handler,
+            rom,
+            cleaned_data["ss_id"],
+            str(form_data.name or rom.name or rom.fs_name),
+            captured_locale,
         )
-        if ss_rom.get("ss_id"):
-            cleaned_data.update(ss_rom)
-    elif rom.ss_id and not cleaned_data["ss_id"]:
-        cleaned_data.update({"ss_id": None, "ss_metadata": {}})
-
+    )
     if cleaned_data["steam_id"] and int(cleaned_data["steam_id"]) != rom.steam_id:
         steam_rom = await meta_steam_handler.get_rom_by_id(
             int(cleaned_data["steam_id"]),

@@ -1,5 +1,6 @@
 import type {
   CollectionPromotionRequest,
+  ProviderMediaRefreshOutcome,
   ScanOperationSnapshot,
 } from "@/__generated__";
 
@@ -316,6 +317,8 @@ export interface OperationResult {
     metadataMode: MetadataPolicyMode;
     mediaMode: MediaPolicyMode;
   };
+  /** Present only for media-only operations, classified by the backend. */
+  providerMediaOutcomes?: ProviderMediaRefreshOutcome[];
 }
 
 export type ScanStatsTransport = NonNullable<

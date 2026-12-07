@@ -134,6 +134,13 @@ const routeAuthorities = [
   },
   {
     method: "PUT",
+    route: /^\/roms\/\{[^}]+\}\/media\/hero$/,
+    operation: "WRITE",
+    storageClass: "database",
+    forbidden: false,
+  },
+  {
+    method: "PUT",
     route: /^\/roms\/\{[^}]+\}\/media\/(?:local|owned)-background-audio$/,
     operation: "WRITE",
     storageClass: "database",
@@ -1422,6 +1429,7 @@ const reviewedMutationRoutes = [
   /^\/roms\/remove-from-catalog$/,
   /^\/roms\/\{[^}]+\}$/,
   /^\/roms\/\{[^}]+\}\/download-manifests$/,
+  /^\/roms\/\{[^}]+\}\/media\/hero$/,
   /^\/roms\/\{[^}]+\}\/pc-components\/\{[^}]+\}\/notes(?:\/|$)/,
   /^\/roms\/\{[^}]+\}\/(?:manuals|notes|props)(?:\/|\{|$)/,
   /^\/saves(?:\/|$)/,
@@ -1810,6 +1818,18 @@ describe("final active v2 semantic mutation closure", () => {
   });
 
   it("inventories every production v2 module and reachable API service", () => {
+    const [heroSelection] = finalInventorySource(
+      "api.put(`/roms/${romId}/media/hero`, {});",
+      "v2/data/adapters/legacy/services/api/rom.ts",
+    );
+    expect(heroSelection).toMatchObject({
+      method: "PUT",
+      route: "/roms/{rom_id}/media/hero",
+      operation: "WRITE",
+      storageClass: "database",
+      forbidden: false,
+    });
+
     const servicePaths = reachableServicePaths();
     expect(
       servicePaths.map((path) => path.slice(serviceRoot.length + 1)),

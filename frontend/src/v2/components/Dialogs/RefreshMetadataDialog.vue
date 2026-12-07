@@ -12,14 +12,13 @@ import {
   ZATooltip,
 } from "@v2/lib";
 import { useLocalStorage } from "@vueuse/core";
-import axios from "axios";
 import type { Emitter } from "mitt";
 import { storeToRefs } from "pinia";
 import { computed, inject, onBeforeUnmount, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import type { Events } from "@/types/emitter";
 import { useLibraryOperation } from "@/v2/composables/useLibraryOperation";
-import { useSingleRomMediaRefresh } from "@/v2/composables/useSingleRomMediaRefresh";
+import { useRefreshMetadataDialogMedia } from "@/v2/composables/useRefreshMetadataDialogMedia";
 import { useSnackbar } from "@/v2/composables/useSnackbar";
 import storeConfig from "@/v2/data/adapters/legacy/stores/config";
 import storeHeartbeat, {
@@ -259,6 +258,8 @@ const scanOptions = computed<ScanOption[]>(() => [
   },
 ]);
 const scanType = ref<ScanType>("update");
+const scanActionLabel = () =>
+  scanType.value === "media" ? t("scan.media-only") : t("rom.refresh-metadata");
 
 // Reset scan type back to the safe default if the current selection
 // becomes disabled (e.g. user toggles SKIP_HASH_CALCULATION while the
@@ -287,47 +288,37 @@ onBeforeUnmount(() => {
 const singleRom = computed<SimpleRom | null>(() =>
   roms.value.length === 1 ? roms.value[0] : null,
 );
-const singleRomCover = computed<string | null>(() => {
-  const r = singleRom.value;
-  if (!r) return null;
-  return r.path_cover_small ?? r.url_cover ?? null;
-});
+const singleRomCover = computed(
+  () => singleRom.value?.path_cover_small ?? singleRom.value?.url_cover ?? null,
+);
 const singleRomTitle = computed(() => {
   const r = singleRom.value;
   return r ? (r.name ?? r.fs_name) : "";
 });
 
-function errorMessage(error: unknown): string {
-  if (axios.isAxiosError(error)) {
-    const detail = error.response?.data?.detail;
-    if (typeof detail === "string" && detail) return detail;
-    return error.message;
-  }
-
-  return error instanceof Error ? error.message : t("common.error");
-}
-
-const { refreshingMedia, refresh: refreshSingleRomMedia } =
-  useSingleRomMediaRefresh({
-    startOperation: (rom) => startScanOperation([rom]),
-    waitForTerminal: libraryOperation.waitForTerminal,
-    refreshRom: (romId) => romsStore.refreshRom(romId),
-    applyCanonicalRom: (rom) => {
-      romsStore.update(rom);
-      romsStore.currentRom = rom;
-    },
-    actionError: libraryOperation.actionError,
-    errorMessage,
-    translate: (key) => t(key),
-    notify: snackbar,
-  });
+const {
+  lastOutcome: singleRomMediaOutcome,
+  refreshingMedia,
+  refresh: refreshSingleRomMedia,
+} = useRefreshMetadataDialogMedia({
+  startOperation: (rom) => startScanOperation([rom]),
+  waitForTerminal: libraryOperation.waitForTerminal,
+  refreshRom: (romId) => romsStore.refreshRom(romId),
+  applyCanonicalRom: (rom) => {
+    romsStore.update(rom);
+    romsStore.currentRom = rom;
+  },
+  actionError: libraryOperation.actionError,
+  translate: (key) => t(key),
+  notify: snackbar,
+});
 
 async function onScan() {
   if (roms.value.length === 0) return;
 
   if (scanType.value === "media" && !isBulk.value) {
     const rom = roms.value[0];
-    if (await refreshSingleRomMedia(rom)) closeDialog();
+    await refreshSingleRomMedia(rom);
     return;
   }
 
@@ -417,9 +408,7 @@ function closeDialog() {
     @close="closeDialog"
   >
     <template #header>
-      <span>{{
-        scanType === "media" ? t("scan.media-only") : t("rom.refresh-metadata")
-      }}</span>
+      <span>{{ scanActionLabel() }}</span>
     </template>
     <template #content>
       <div class="r-v2-refresh">
@@ -692,6 +681,14 @@ function closeDialog() {
         >
           {{ t("scan.hash-calculation-disabled") }}
         </ZAAlert>
+        <ZAAlert
+          v-if="singleRomMediaOutcome"
+          type="success"
+          density="compact"
+          class="r-v2-refresh__hint"
+        >
+          {{ singleRomMediaOutcome }}
+        </ZAAlert>
       </div>
     </template>
     <template #footer>
@@ -710,7 +707,7 @@ function closeDialog() {
         "
         @click="onScan"
       >
-        {{ t("rom.refresh-metadata") }}
+        {{ scanActionLabel() }}
       </ZABtn>
     </template>
   </ZADialog>

@@ -1,5 +1,6 @@
 import type {
   DetailedRomSchema,
+  OwnedHeroSelectionRequest,
   OwnedLogoSelectionRequest,
 } from "@/__generated__";
 import api from "@/services/api";
@@ -23,4 +24,20 @@ async function setActiveOwnedLogo({
   return api.put<DetailedRomSchema>(`/roms/${romId}/media/logo`, payload);
 }
 
-export default { ...legacyRomApi, setActiveOwnedLogo };
+async function setActiveOwnedHero({
+  romId,
+  mediaId,
+  expectedVersion,
+}: {
+  romId: number;
+  mediaId: number | null;
+  expectedVersion: string;
+}) {
+  const payload: OwnedHeroSelectionRequest = {
+    media_id: mediaId,
+    expected_version: expectedVersion,
+  };
+  return api.put<DetailedRomSchema>(`/roms/${romId}/media/hero`, payload);
+}
+
+export default { ...legacyRomApi, setActiveOwnedHero, setActiveOwnedLogo };

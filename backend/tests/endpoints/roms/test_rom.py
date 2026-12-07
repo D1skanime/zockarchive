@@ -1571,7 +1571,11 @@ class TestUpdateMetadataIDs:
         assert body["moby_id"] == MOCK_MOBY_ID
         assert get_rom_by_id_mock.called
 
-    @patch.object(SSHandler, "get_rom_by_id", return_value=SSRom(ss_id=MOCK_SS_ID))
+    @patch.object(
+        SSHandler,
+        "get_rom_by_id",
+        return_value=SSRom(ss_id=MOCK_SS_ID, name="test_rom"),
+    )
     def test_update_rom_ss_id(
         self,
         get_rom_by_id_mock: AsyncMock,
@@ -1591,15 +1595,23 @@ class TestUpdateMetadataIDs:
         assert body["ss_id"] == MOCK_SS_ID
         assert get_rom_by_id_mock.called
 
-    @patch.object(SSHandler, "get_rom_by_id", return_value=SSRom(ss_id=None))
-    def test_update_rom_ss_id_persists_when_handler_disabled(
+    @patch.object(
+        SSHandler,
+        "get_rom_by_id",
+        return_value=SSRom(ss_id=None),
+    )
+    def test_update_rom_rejects_unconfirmed_ss_id(
         self,
         get_rom_by_id_mock: AsyncMock,
         client: TestClient,
         access_token: str,
         rom: Rom,
     ):
-        """Test that ScreenScraper ID persists when handler is disabled or game not found."""
+        """Test that an unconfirmed ScreenScraper ID is not persisted."""
+        db_rom_handler.update_rom(
+            rom.id,
+            {"igdb_id": MOCK_IGDB_ID, "launchbox_id": MOCK_SS_ID},
+        )
         response = client.put(
             f"/api/roms/{rom.id}",
             headers={"Authorization": f"Bearer {access_token}"},
@@ -1608,7 +1620,9 @@ class TestUpdateMetadataIDs:
         assert response.status_code == status.HTTP_200_OK
 
         body = response.json()
-        assert body["ss_id"] == MOCK_SS_ID
+        assert body["ss_id"] is None
+        assert body["igdb_id"] == MOCK_IGDB_ID
+        assert body["launchbox_id"] == MOCK_SS_ID
         assert get_rom_by_id_mock.called
 
     @patch.object(RAHandler, "get_rom_by_id", return_value=RAGameRom(ra_id=MOCK_RA_ID))
@@ -1913,7 +1927,7 @@ class TestUpdateRawMetadata:
     @patch.object(
         SSHandler,
         "get_rom_by_id",
-        return_value=SSRom(ss_id=MOCK_SS_ID),
+        return_value=SSRom(ss_id=MOCK_SS_ID, name="test_rom"),
     )
     def test_update_raw_ss_metadata(
         self,
@@ -2110,7 +2124,11 @@ class TestUpdateRawMetadata:
         "get_rom_by_id",
         return_value=MobyGamesRom(moby_id=MOCK_MOBY_ID),
     )
-    @patch.object(SSHandler, "get_rom_by_id", return_value=SSRom(ss_id=MOCK_SS_ID))
+    @patch.object(
+        SSHandler,
+        "get_rom_by_id",
+        return_value=SSRom(ss_id=MOCK_SS_ID, name="test_rom"),
+    )
     def test_update_rom_multiple_metadata_ids(
         self,
         igdb_get_rom_by_id_mock: AsyncMock,
@@ -2148,7 +2166,11 @@ class TestUpdateRawMetadata:
         "get_rom_by_id",
         return_value=MobyGamesRom(moby_id=MOCK_MOBY_ID),
     )
-    @patch.object(SSHandler, "get_rom_by_id", return_value=SSRom(ss_id=MOCK_SS_ID))
+    @patch.object(
+        SSHandler,
+        "get_rom_by_id",
+        return_value=SSRom(ss_id=MOCK_SS_ID, name="test_rom"),
+    )
     def test_update_rom_multiple_raw_metadata(
         self,
         igdb_get_rom_by_id_mock: AsyncMock,

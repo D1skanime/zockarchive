@@ -24,6 +24,7 @@ def test_screenscraper_projects_only_its_explicit_game_media_roles() -> None:
         "url_screenshots": ["https://media.example/screenshot.png"],
         "url_artworks": ["https://media.example/fanart.png"],
         "url_logos": ["https://media.example/wheel.png"],
+        "url_heroes": [],
     }
 
 
@@ -40,12 +41,13 @@ def test_launchbox_projects_background_and_clear_logo_without_other_roles() -> N
     }
 
     assert launchbox_provider_media(response) == {
-        "url_covers": [],
+        "url_covers": [{"type": "Box - Front", "url": "https://media.example/box.png"}],
         "url_screenshots": [],
         "url_artworks": [
             {"type": "Fanart - Background", "url": "https://media.example/bg.png"}
         ],
         "url_logos": [{"type": "Clear Logo", "url": "https://media.example/logo.png"}],
+        "url_heroes": [],
     }
 
 
@@ -63,6 +65,7 @@ def test_libretro_does_not_project_titles_or_logos_as_screenshots() -> None:
         "url_screenshots": ["https://media.example/snap.png"],
         "url_artworks": [],
         "url_logos": ["https://media.example/logo.png"],
+        "url_heroes": [],
     }
 
 

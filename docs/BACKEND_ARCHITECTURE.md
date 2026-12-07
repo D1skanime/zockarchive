@@ -155,7 +155,7 @@ its supported resume action.
 - `backend/handler/database/description_state.py` applies narrow provider-text patches with current identity, version/digest and execution-authority checks. Partial provider replies preserve valid variants and all stored manual text. Existing interactive matching and refresh paths use `backend/handler/metadata/manual_description_refresh.py` and the same provider/merge owners.
 - PS3 provider lookups in IGDB, MobyGames and ScreenScraper remove only documented Sony disc and PSN serials: `BCAS`, `BCES`, `BCJS`, `BCKS`, `BCUS`, `BLAS`, `BLES`, `BLJM`, `BLJS`, `BLKS`, `BLUS`, `NPEA`, `NPEB`, `NPHA`, `NPHB`, `NPJA`, `NPJB`, `NPJG`, `NPJJ`, `NPJU`, `NPUB`, `NPUA`, and `NPUH`, each with a compact or hyphenated five-digit suffix. This provider-only preparation never changes source names, preserves unknown title tokens, and retains the original term if removal would leave an empty query. For a PS3 folder, the scanner reads only the bounded `PS3_GAME/PARAM.SFO` through its mapping-scoped read capability and prefers a valid `TITLE_ID`. A differing directory or filename ID records a visible scan conflict and does not issue an exact lookup. ScreenScraper first uses the accepted serial through its existing `serialnum` request; only no exact result continues to the established fuzzy title path. Its local fallback title index is the attributed GameDB-PS3 release fixture, with verbatim GPL-3.0 text and source record next to the data. It is never a provider, media source, regional inference, or catalog merge key. A serial identifies a provider release, never a catalog record to merge.
 - Library images are RomComponentLocalMedia; uploaded/provider media is copied to owned resources as RomOwnedMedia or RomComponentOwnedMedia, with roles and placements. Manual IGDB matching retains the selected cover, screenshot and artwork inventory in IGDB metadata before legacy paths are generated. `handler/metadata/rom_media.py` then uses the same suppression-aware owned-media publisher to populate and later refresh the managed catalog.
-- backend/endpoints/roms/media.py and backend/endpoints/roms/pc_component_resources.py expose owned media. `endpoints.responses.rom` remains the compatibility import facade, while `rom_requests`, `rom_types`, `rom_media`, `rom_schema`, and `rom_detail` own respectively request payloads, shared metadata types, file/media types, common ROM projection, and detailed/simple projections. This keeps Pydantic class identities and existing public imports intact. The v2 detail view selects overview, background and audio placements. A normal parent `pc-metadata-selection` downloads one selected provider or scraper Cover through the bounded HTTPS owned-image store, preserving its verified GIF, WebP, JPEG, or PNG bytes and MIME as a parent-owned `cover` candidate. It then selects that exact row with the existing version-checked parent Cover mutation. The active hero reads `/api/roms/{rom_id}/media/{media_id}/content`, not a generated `path_cover_*` derivative. The lightweight `SimpleRomSchema` factory uses that same endpoint for an eligible selected parent Cover, including scan socket payloads, without exposing the owned path. Component selection retains the corresponding component-owned candidate, and its detail hero reads `/api/roms/{rom_id}/pc-components/{component_id}/media/{media_id}/content`; neither flow can substitute a sibling or parent row. The separate legacy provider/scraper cover downloader preserves an `image/gif` or `image/webp` large cover as validated raw bytes at a matching `.gif` or `.webp` resource path, so its assets-backed hero receives the real MIME and can animate. Its small preview and other static cover inputs retain the existing generated derivatives. Header and decoded-image formats must agree before publication. Generated static thumbnails remain valid for legacy/list use, but do not replace an active owned hero source. Migration 0146 records an existing current cover only for rows whose original-source fields were all absent, preserving recoverable legacy media without creating assets or changing selected candidates. A legacy static derivative without a retained original URL or path is irrecoverable and must not be advertised as an original.
+- backend/endpoints/roms/media.py and backend/endpoints/roms/pc_component_resources.py expose owned media. `endpoints.responses.rom` remains the compatibility import facade, while `rom_requests`, `rom_types`, `rom_media`, `rom_schema`, and `rom_detail` own respectively request payloads, shared metadata types, file/media types, common ROM projection, and detailed/simple projections. This keeps Pydantic class identities and existing public imports intact. The v2 detail view selects overview, background and audio placements. A normal parent `pc-metadata-selection` downloads one selected provider or scraper Cover through the bounded HTTPS owned-image store, preserving its verified GIF, WebP, JPEG, or PNG bytes and MIME as a parent-owned `cover` candidate. It then selects that exact row with the existing version-checked parent Cover mutation. The active hero reads `/api/roms/{rom_id}/media/{media_id}/content`, not a generated `path_cover_*` derivative. Parent owned media verifies images with Pillow and accepts a libmagic-confirmed, bounded `video/webm` container only for the `hero` role, so WebM cannot relax image admission for covers, artwork, screenshots, or logos. The lightweight `SimpleRomSchema` factory uses that same endpoint for an eligible selected parent Cover, including scan socket payloads, without exposing the owned path. Component selection retains the corresponding component-owned candidate, and its detail hero reads `/api/roms/{rom_id}/pc-components/{component_id}/media/{media_id}/content`; neither flow can substitute a sibling or parent row. The separate legacy provider/scraper cover downloader preserves an `image/gif` or `image/webp` large cover as validated raw bytes at a matching `.gif` or `.webp` resource path, so its assets-backed hero receives the real MIME and can animate. Its small preview and other static cover inputs retain the existing generated derivatives. Header and decoded-image formats must agree before publication. Generated static thumbnails remain valid for legacy/list use, but do not replace an active owned hero source. Migration 0146 records an existing current cover only for rows whose original-source fields were all absent, preserving recoverable legacy media without creating assets or changing selected candidates. A legacy static derivative without a retained original URL or path is irrecoverable and must not be advertised as an original.
 
 ### Provider image deletion and placement
 
@@ -535,8 +535,31 @@ origin independently, even if that origin already has retained candidates. A
 response must confirm the expected provider ID before it replaces that origin's
 snapshot. An unavailable, disabled, denied, or unconfirmed response leaves its
 last known snapshot intact, while a confirmed empty response retires only that
-origin's inventory. SteamGridDB grids remain covers, heroes are artwork, and
-logos are logo candidates. ScreenScraper maps game `fanart` and `wheel`/`wheel-hd`
+origin's inventory. SteamGridDB grids remain covers and Heroes are a distinct
+owned-media role, never artwork. Hero inventory explicitly requests and
+paginates both the static and animated provider types, so an `image/webp`
+animation follows the same validated owned-media path as a static image. The
+shared publisher admits no more than ten
+provider-owned rows for each cover, screenshot, artwork, logo, or Hero role;
+uploads, selected rows, legacy excess, and foreign media remain intact. It checks
+suppression and retained identities before I/O, rechecks capacity under the
+publication lock, and reports URL-free added, present, suppressed, duplicate,
+missing-association, or provider-failure outcomes. A bounded download failure
+is per candidate, allowing later eligible candidates to fill remaining capacity
+without replacing retained media. A seeded admission chooses candidates without
+source-order bias, then interleaves providers for publication; only a real
+publication failure admits one bounded successor, so animated candidates use
+normal priority selection without a forced ratio. `added` is emitted only after
+a new owned-media row is published; retained rows are `present` and unattempted
+capacity candidates are not reported as additions. UploadSizeLimitMiddleware
+rejects an oversized multipart request before the body is spooled with the same
+`media_too_large` 413 detail contract as the endpoint's post-multipart 10 MiB
+role check; neither boundary raises the configured upload limit. ScreenScraper
+association is
+title-safe and an unlink removes only that origin's retained inventory and manual
+source eligibility. LaunchBox projects Box Front covers and Screenshot images as
+well as its background artwork and Clear Logo candidates. ScreenScraper maps game
+`fanart` and `wheel`/`wheel-hd`
 to artwork and logo candidates. LaunchBox maps only its game `Fanart - Background`
 and `Clear Logo` image types to those roles. Libretro keeps Named Snaps,
 Named Titles, and Named Logos separate: Snaps become screenshots, Titles use the
@@ -630,7 +653,7 @@ filters durable suppressions, lets matching active rows consume capacity, and
 admits at most ten total provider identities for a ROM role. Selection is
 role-wide and pseudo-random from the complete provider-qualified identity set,
 using one refresh-local seed with an injectable chooser for controlled coverage.
-Neither the seed nor provider transport URLs are persisted, returned, or logged.
+Neither the seed nor provider transport URLs are persisted, returned, or logged. Explicit refresh responses return only role, provider, classified outcome and count. Media-only scans aggregate those same six outcome classes into durable scan statistics, so their terminal UI can explain added, present, suppressed, duplicate, missing-association, and provider-failure results without exposing provider URLs or IDs.
 A role already above the cap is grandfathered: it receives no automatic new
 identity and no automatic deletion. The standalone publisher applies the same
 bounded role policy for direct refreshes.

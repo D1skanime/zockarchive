@@ -41,6 +41,7 @@ from handler.filesystem.storage_policy import StorageOperation
 from handler.metadata import meta_gamelist_handler, meta_hltb_handler
 from handler.metadata.rom_media import (
     ProviderMediaOperationError,
+    provider_media_outcome_counts,
     refresh_provider_media_inventories,
 )
 from handler.metadata.ss_handler import begin_scan as begin_ss_scan
@@ -135,7 +136,7 @@ async def scan_platforms(
                     rom, inventories = await _hydrate_media_urls(
                         rom, metadata_sources, metadata_locale
                     )
-                    refreshed, media_failures = (
+                    refreshed, media_failures, media_outcomes = (
                         await refresh_provider_media_inventories(
                             rom, rom.updated_at, inventories
                         )
@@ -182,6 +183,7 @@ async def scan_platforms(
                     socket_manager=socket_manager,
                     scanned_roms=1,
                     identified_roms=1 if refreshed.is_identified else 0,
+                    **provider_media_outcome_counts(media_outcomes),
                 )
                 await _emit_scanning_rom(socket_manager, refreshed)
 

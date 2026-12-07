@@ -34,6 +34,16 @@
   min-width: 0;
   min-height: 0;
 }
+.r-v2-det__game-head {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  overflow: hidden;
+}
+.r-v2-det__game-head--with-hero {
+  min-height: clamp(15rem, 28vw, 25rem);
+  align-items: end;
+}
 
 .r-v2-det__tabs {
   margin: 14px 0 16px;
@@ -80,6 +90,10 @@ html[data-bp~="sm-and-down"] .r-v2-det__body {
 html[data-bp~="sm-and-down"] .r-v2-det__info {
   flex: none;
   min-height: 0;
+}
+html[data-bp~="sm-and-down"] .r-v2-det__game-head--with-hero {
+  min-height: 19rem;
+  align-items: end;
 }
 html[data-bp~="sm-and-down"] .r-v2-det__panel {
   flex: none;

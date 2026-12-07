@@ -11,13 +11,18 @@ from decorators.auth import protected_route
 from endpoints.responses.rom import (
     DetailedRomSchema,
     OwnedCoverSelectionRequest,
+    ProviderMediaRefreshResponse,
     RomLocalBackgroundAudioRequest,
     RomOwnedBackgroundAudioRequest,
     RomOwnedMediaPlacementMutationRequest,
     RomOwnedMediaReorderRequest,
     RomOwnedMediaSchema,
 )
-from endpoints.responses.rom_detail import OwnedLogoSelectionRequest
+from endpoints.responses.rom_detail import (
+    OwnedHeroSelectionRequest,
+    OwnedLogoSelectionRequest,
+)
+from endpoints.responses.rom_media import ProviderMediaRefreshOutcome
 from exceptions.endpoint_exceptions import RomNotFoundInDatabaseException
 from handler.auth.constants import Scope
 from handler.auth.dependencies import assert_rom_visible
@@ -85,25 +90,30 @@ async def get_media(request: Request, id: int) -> list[RomOwnedMediaSchema]:
 @protected_route(router.post, "/{id}/media/refresh", [Scope.ROMS_WRITE])
 async def refresh_media(
     request: Request, id: int, expected_version: datetime
-) -> DetailedRomSchema:
+) -> ProviderMediaRefreshResponse:
     """Explicitly reconcile provider images without changing user placements."""
     rom = _visible_rom(request, id)
     try:
         rom, inventories = await prepare_provider_media_refresh(rom, expected_version)
-        _, failures = await refresh_provider_media_inventories(
+        _, failures, outcomes = await refresh_provider_media_inventories(
             rom, rom.updated_at, inventories
         )
     except ProviderMediaOperationError as exc:
         raise provider_media_conflict(exc.stage) from None
     except ValueError as exc:
         raise provider_media_conflict("normalization") from exc
-    if failures:
-        if len(failures) > 1:
-            stages = ", ".join(sorted({failure.stage for failure in failures}))
-            raise provider_media_conflict(f"{len(failures)} items ({stages})")
-        failure = failures[0]
-        raise provider_media_conflict(failure.stage, failure.provider_media_id or None)
-    return _detailed_rom_response(id, request)
+    return ProviderMediaRefreshResponse(
+        rom=_detailed_rom_response(id, request),
+        provider_media_outcomes=[
+            ProviderMediaRefreshOutcome(
+                role=outcome.role,
+                provider=outcome.provider,
+                outcome=outcome.outcome,
+                count=outcome.count,
+            )
+            for outcome in outcomes
+        ],
+    )
 
 
 @protected_route(router.get, "/{id}/media/{media_id}/content", [Scope.ROMS_READ])
@@ -229,6 +239,7 @@ async def upload_media(
         elif role in {
             RomOwnedMediaRole.ARTWORK,
             RomOwnedMediaRole.COVER,
+            RomOwnedMediaRole.HERO,
             RomOwnedMediaRole.LOGO,
         }:
             if len(content) > _IMAGE_LIMIT:
@@ -238,7 +249,7 @@ async def upload_media(
             )
         else:
             raise ValueError(
-                "Only cover, artwork, logo and soundtrack uploads are accepted"
+                "Only cover, artwork, hero, logo and soundtrack uploads are accepted"
             )
         applied = db_rom_handler.create_owned_upload_media(
             id, expected_version, role, label, mime_type, path
@@ -248,8 +259,23 @@ async def upload_media(
     except ValueError as exc:
         if path is not None:
             await fs_resource_handler.remove_file(path)
+        detail = str(exc)
+        if "exceeds the 10 MiB limit" in detail:
+            code = "media_too_large"
+            response_status = status.HTTP_413_REQUEST_ENTITY_TOO_LARGE
+        elif detail == "Media catalog changed":
+            code = "media_catalog_conflict"
+            response_status = status.HTTP_409_CONFLICT
+        else:
+            code = "invalid_visual_media"
+            response_status = status.HTTP_422_UNPROCESSABLE_ENTITY
         raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT, detail=str(exc)
+            status_code=response_status,
+            detail={
+                "code": code,
+                "message": detail,
+                **({"limit_bytes": _IMAGE_LIMIT} if code == "media_too_large" else {}),
+            },
         ) from exc
     return _detailed_rom_response(id, request)
 
@@ -262,6 +288,20 @@ async def select_logo_media(
     _visible_rom(request, id)
     _conflict(
         db_rom_handler.set_active_owned_logo_media(
+            id, payload.media_id, payload.expected_version
+        )
+    )
+    return _detailed_rom_response(id, request)
+
+
+@protected_route(router.put, "/{id}/media/hero", [Scope.ROMS_WRITE])
+async def select_hero_media(
+    request: Request, id: int, payload: OwnedHeroSelectionRequest
+) -> DetailedRomSchema:
+    """Select or clear the Hero independently of background placements."""
+    _visible_rom(request, id)
+    _conflict(
+        db_rom_handler.set_active_owned_hero_media(
             id, payload.media_id, payload.expected_version
         )
     )

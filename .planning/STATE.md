@@ -18,8 +18,17 @@ progress:
 
 ## Accumulated Context
 
+### Phase 62 pre-UAT handoff (2026-12-07)
+
+Phase 62 product work, generated API contract, documentation, and static evidence
+are complete on `ki/za-261207-60f7`. Frontend typecheck, production build, and
+scoped Trunk passed. Human browser UAT and post-acceptance fixture tests/Stories
+remain required; no provider, database, container, browser, deployment, merge,
+or push action was performed for this handoff.
+
 ### Roadmap Evolution
 
+- Phase 62 planned: ZA heroes, controlled provider-media import, and safe LaunchBox association (job 261207-60f7). Eight plans begin with an independent review gate, then establish Hero persistence and migration, backend-owned OpenAPI contracts, shared quota admission with authoritative outcomes, generated frontend transport bridges, v2 presentation, conservative LaunchBox/provider association, bounded manual assessment, documentation, static evidence, and UAT handoff. Tests, Stories, browser automation, external provider traffic, databases, deployments, merges, and pushes remain prohibited before human UAT.
 - Phase 61 added: ZA random provider-media quota, dedicated logo media tab,
   provider-artwork deletion, and PS3 ScreenScraper serial de-duplication
   (job 261206-b825).
@@ -52,6 +61,13 @@ progress:
 - Phase 51 added: ZA: Medien bei bestehender Zuordnung nachladen und bewusste Löschungen erhalten.
 
 ## Latest quick task
+
+- 261207-nr1 completed: extracted the dialog-specific one-ROM media-refresh
+  adapter and the Game Details Hero/header composition into focused v2 modules.
+  The terminal media result, canonical-ROM update, Hero layering, and desktop
+  and mobile prop flow remain unchanged. The two quality-gate entry points are
+  now below their limits at 871 and 448 lines. No tests, browser, Docker, or
+  live UAT action was performed.
 
 - 261207-hun is blocked only on the separate ki-run Vitest evidence parser:
   all six named backend regression node IDs passed again in the disposable
@@ -1424,6 +1440,13 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261207-lb5 | Admit animated WebM Heroes and surface provider-media outcomes | 2026-12-07 | committed `1102e0c2f` | [Animated Heroes and visible provider-media outcomes](./quick/261207-lb5-behebe-animierte-heroes-und-sichtbare-me/) |
+| 261207-ltc | Extract Match ROM provider-media success message below dialog baseline | 2026-12-07 | this commit | [Match ROM provider-media message extraction](./quick/261207-ltc-extract-the-match-rom-provider-media-suc/) |
+| 261207-ky4 | Extract Phase 62 additions below legacy file baselines | 2026-12-07 | this commit | [Phase 62 line-limit extraction](./quick/261207-ky4-extrahiere-phase-62-erweiterungen-unter-/) |
+| 261207-krz | Repair Phase 62 HeroSubtab typecheck and preserve reported file-size baselines | 2026-12-07 | this commit | [Phase 62 gate repair](./quick/261207-krz-behebe-phase-62-typecheck-und-zeilenlimi/) |
+| 261207-ndh | Repair merged Hero presentation and provider-media UAT findings | 2026-12-07 | this commit | [Merged Hero and provider-media UAT repair](./quick/261207-ndh-repair-uat-findings-for-merged-hero-pres/) |
+| 261207-p3k | Add direct Phase 62 post-UAT regression contracts | 2026-12-07 | this commit | [Phase 62 post-UAT tests](./quick/261207-p3k-nach-freigegebener-live-uat-ausschlie-li/) |
+| 261207-rvb | Correct two UAT-reviewed recovered regression test contracts | 2026-12-07 | this commit | [Targeted ScreenScraper and Hero authority contracts](./quick/261207-rvb-korrigiere-ausschlie-lich-zwei-uat-befun/) |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------ | ------------------------------------------------------------------------------------------------------------------- |
 | 261206-ug4 | Extract PS3 ScreenScraper exact-serial selection below the handler limit | 2026-12-06 | this commit | [PS3 ScreenScraper exact-serial selection extraction](./quick/261206-ug4-extract-ps3-screenscraper-exact-serial-s/) |
 | 261206-uay | Suppress duplicate PS3 ScreenScraper serial probes when Title-ID evidence conflicts | 2026-12-06 | 21b2c7029 | [PS3 ScreenScraper duplicate serial probe correction](./quick/261206-uay-fix-ps3-screenscraper-duplicate-serial-p/) |
@@ -1757,3 +1780,80 @@ User-authorized Dev integration is deployed from fb2efea9b563946dbb220f7f87a97ee
 ## Phase38 human closure (2026-10-26)
 
 All9 plan summaries exist. Joint UAT recorded2 passed browser checks and2 reasoned skips (physical controller unavailable; existing native desktop limitation explicitly accepted). The phase.complete helper updated phase progress; its last-phase milestone_complete inference was narrowed to phase_complete because the user authorized only phase closure and historical acceptance gates remain open. Its needs-human-verification warning is retained through the original technical report and this accepted limitation, not silently converted to passing native evidence. No application code, runtime, data, unrelated local work or KI setup was changed.
+
+## Quick Task 261207-o3j (2026-12-07)
+
+Root-UAT-Restkorrekturen für Hero-Alpha, provider-ausgeglichene begrenzte
+Medienadmission und das 10-MiB-Uploadfeedback sind implementiert und warten auf
+die erneute Root-UAT. Frontend-Typecheck und -Build sowie die statische
+Python-Kompilierung der geänderten Backendmodule bestanden. Keine Testsuite,
+Browserautomation, Providerabfrage, Medienimport, Merge oder Release wurde
+ausgeführt.
+
+## Quick Task 261207-om2 (2026-12-07)
+
+The Hero-active GameHeader now uses a local transparent contrast gradient
+instead of the broad opaque desktop and mobile backdrop. The existing Hero
+media alpha mask, media behavior, and no-Hero header rendering remain intact.
+Frontend typecheck and production build passed. Root visual UAT on port 3100 is
+still open; no test suite, regression, browser automation, merge, push, or
+release was run.
+
+## Quick Task 261207-ou6 (2026-12-07)
+
+PC Cover cards now present provenance only from their owner response fields:
+provider name or fallback for provider media, upload for personal media, and
+explicitly unknown legacy source for the retained original Cover. The main-game
+and component target contracts, locale catalogs, and architecture documentation
+were updated. Typecheck, production build, locale parity, and locale sorting
+passed. Root UAT on port 3100 remains open; no testsuite, browser automation,
+provider request, media mutation, regression, merge, push, or release ran.
+
+## Quick Task 261207-p3k (2026-12-07)
+
+After accepted Root UAT, direct Phase 62 test contracts now cover provider
+admission/outcomes, ScreenScraper association safety, Hero storage and
+selection, structured upload limits, and frontend outcome/upload behavior.
+The targeted frontend tests (12), typecheck, direct mock-bound Python
+contracts, and scoped Trunk check passed. The authorized disposable Phase34
+aggregate covered the five affected backend files: 144 passed immediately and
+two stale endpoint response-shape expectations were corrected in the test
+file; their focused Phase34 rerun passed with cleanup/source immutability
+confirmed. No product source, provider, browser, or persistent runtime data
+changed. ki-run owns the later full regression harness.
+
+## Quick Task 261207-qww (2026-12-07)
+
+After the approved Root-UAT, the recovered Phase 62 regression contracts were
+reconciled without product changes. The unchanged LaunchBox fixture supplies
+`Box - Front`; its expectation now verifies the accepted Cover projection and
+retains explicit empty Hero and unrelated-role assertions. The seven targeted
+frontend files passed 77 tests, including Hero authority. The resumed Phase34
+backend run preserved the selected open files; its final projection-only rerun
+passed 4 tests with cleanup and source-immutability confirmation. The
+immutable pre-correction checkpoints remain 1,869 frontend passed plus 25
+repaired identities, 5,540 backend passed plus 10 repaired identities, and
+exactly 10 historical baseline skips. No full regression, product code, browser, provider, or
+persistent runtime mutation was performed.
+
+## Quick Task 261207-row (2026-12-07)
+
+Game Details reserves Hero geometry only when both the active owned-Hero ID and
+content URL are present. The shared Hero composition now exposes that state and
+the desktop and mobile min-height plus bottom alignment are modifier-scoped, so
+ROMs without a Hero retain a compact, content-driven header. Frontend typecheck,
+production build, and whitespace checks passed. Root must visually verify one
+Hero and one no-Hero ROM on port 3100 at desktop and mobile widths; no test
+suite, browser automation, Docker resource, provider request, merge, push, or
+release was run.
+
+## Quick Task 261207-rvb (2026-12-07)
+
+The single unconfirmed ScreenScraper endpoint identity was renamed from
+`test_update_rom_ss_id_persists_when_handler_disabled` to
+`test_update_rom_rejects_unconfirmed_ss_id` and restored to the safe
+`SSRom(ss_id=None)` contract. Existing IGDB and LaunchBox IDs stay asserted.
+Hero selection authority assertions were moved into the existing recovered
+semantic-closure identity, avoiding a new checkpoint identity. The renamed
+Phase34 target and exact Vitest closure target passed. No product source,
+checkpoint artifact, browser, provider, Docker, or full regression action ran.

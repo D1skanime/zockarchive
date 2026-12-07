@@ -57,6 +57,7 @@ export function useClassicMatchUpdate() {
             expectedVersion,
           })
         ).data as DetailedRom,
+        providerMediaOutcomes: [],
       };
     } catch (error: unknown) {
       const recovery = await recoverScanReplacement(targetRom.id, error);
@@ -81,6 +82,7 @@ export function useClassicMatchUpdate() {
             expectedVersion: recovery.expectedVersion,
           })
         ).data as DetailedRom,
+        providerMediaOutcomes: [],
       };
     }
   }

@@ -1,6 +1,7 @@
 import { ref, type Ref } from "vue";
 import type { SimpleRom } from "@/v2/data/adapters/legacy/stores/roms";
 import type { OperationResult } from "@/v2/data/contracts";
+import { providerMediaOutcomeMessageFromStats } from "@/v2/utils/providerMediaOutcomes";
 
 interface SingleRomMediaRefreshOptions<TCanonicalRom> {
   startOperation: (rom: SimpleRom) => Promise<OperationResult>;
@@ -26,10 +27,12 @@ export function useSingleRomMediaRefresh<TCanonicalRom>(
   options: SingleRomMediaRefreshOptions<TCanonicalRom>,
 ) {
   const refreshingMedia = ref(false);
+  const lastOutcome = ref<string | null>(null);
 
   async function refresh(rom: SimpleRom): Promise<boolean> {
     if (refreshingMedia.value) return false;
     refreshingMedia.value = true;
+    lastOutcome.value = null;
     try {
       const operation = await options.startOperation(rom);
       if (
@@ -39,8 +42,7 @@ export function useSingleRomMediaRefresh<TCanonicalRom>(
         options.notify.error(options.errorMessage(options.actionError.value));
         return false;
       }
-      void settle(operation.operationId, rom.id);
-      return true;
+      return await settle(operation.operationId, rom.id);
     } catch (error) {
       options.notify.error(options.errorMessage(error));
       return false;
@@ -49,27 +51,37 @@ export function useSingleRomMediaRefresh<TCanonicalRom>(
     }
   }
 
-  async function settle(operationId: string, romId: number) {
+  async function settle(operationId: string, romId: number): Promise<boolean> {
     const terminal = await options.waitForTerminal(operationId);
     try {
       options.applyCanonicalRom(await options.refreshRom(romId));
     } catch (error) {
       options.notify.error(options.errorMessage(error));
-      return;
+      return false;
     }
 
+    const providerMessage = providerMediaOutcomeMessageFromStats(
+      terminal.confirmed?.scan_stats,
+      options.translate,
+    );
     if (terminal.status === "completed") {
-      options.notify.success(options.translate("scan.recovery-completed"));
+      lastOutcome.value =
+        providerMessage ?? options.translate("scan.recovery-completed");
+      options.notify.success(lastOutcome.value);
+      return true;
     } else if (terminal.status === "completed-with-warnings") {
-      options.notify.warning(
-        options.translate("scan.recovery-completed-with-warnings"),
-      );
+      lastOutcome.value =
+        providerMessage ??
+        options.translate("scan.recovery-completed-with-warnings");
+      options.notify.warning(lastOutcome.value);
+      return true;
     } else if (terminal.status === "permission-denied") {
       options.notify.error(options.translate("scan.recovery-cause-permission"));
     } else {
       options.notify.error(options.translate("scan.recovery-failed"));
     }
+    return false;
   }
 
-  return { refreshingMedia, refresh };
+  return { lastOutcome, refreshingMedia, refresh };
 }

@@ -19,6 +19,7 @@ import type { Events } from "@/types/emitter";
 import MatchRomBodyGrid from "@/v2/components/MatchRom/MatchRomBodyGrid.vue";
 import MatchRomBodyList from "@/v2/components/MatchRom/MatchRomBodyList.vue";
 import MatchRomProviderFilter from "@/v2/components/MatchRom/MatchRomProviderFilter.vue";
+import { matchSuccessMessage } from "@/v2/components/MatchRom/matchSuccessMessage";
 import { getPcCandidateCover } from "@/v2/components/MatchRom/types";
 import type {
   ConfirmPayload,
@@ -453,9 +454,7 @@ async function onBodyConfirm(payload: ConfirmPayload) {
     if (!data) return;
     if (data.status === "error") throw data.error;
     if (!matchLanguage.isCurrent(capture)) return;
-    snackbar.success(t("rom.rom-updated-successfully"), {
-      icon: "mdi-check-bold",
-    });
+    snackbar.success(matchSuccessMessage(data, t), { icon: "mdi-check-bold" });
     romsStore.update(data.rom as SimpleRom);
     if (route.name === "rom") romsStore.currentRom = data.rom;
     closeDialog();

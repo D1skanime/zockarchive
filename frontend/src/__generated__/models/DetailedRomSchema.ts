@@ -121,6 +121,8 @@ export type DetailedRomSchema = {
     active_owned_cover_media_id?: (number | null);
     active_owned_logo_media_id?: (number | null);
     active_owned_logo_content_url?: (string | null);
+    active_owned_hero_media_id?: (number | null);
+    active_owned_hero_content_url?: (string | null);
     owned_media_placements?: Array<RomOwnedMediaPlacementSchema>;
     local_background_audio_file_ids?: Array<number>;
     owned_background_audio_media_ids?: Array<number>;

@@ -75,12 +75,14 @@ describe("MediaTab soundtrack access", () => {
     const manual = wrapper.get("[data-manual]").element;
     const soundtrack = wrapper.get("[data-soundtrack]").element;
     const tabs = wrapper.findAll('[role="tab"]');
-    expect(tabs).toHaveLength(8);
+    expect(tabs).toHaveLength(9);
     expect(tabs[2].attributes("aria-controls")).toBe("media-panel-screenshots");
     expect(tabs[2].attributes("id")).toBe("media-tab-screenshots");
     expect(
       wrapper.get("#media-panel-screenshots").attributes("aria-labelledby"),
     ).toBe("media-tab-screenshots");
+    expect(tabs[4].attributes("aria-controls")).toBe("media-panel-heroes");
+    expect(tabs[4].attributes("id")).toBe("media-tab-heroes");
 
     await tabs[2].trigger("keydown", { key: "ArrowDown" });
     await flushPromises();

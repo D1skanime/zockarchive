@@ -33,6 +33,46 @@ const approvedSettingsDigests: Record<string, string> = {
   zh_CN: "3b048e416b79c4f6cd3469272c23061f2d2ee43a8d2d1e47f4eb78e604c901df",
   zh_TW: "413e959e9a821746dd5a6e51eb307f1491f189157f88eb8a6105579dbbab76b9",
 };
+const approvedRomDigests: Record<string, string> = {
+  bg_BG: "e610a3f9254fb98a9bd3527846554633f999153e1ca762a2e0de6c7eab2b10b1",
+  cs_CZ: "2ac0fe56e7773a4d60574f5874857c1f34ba0d2a10e48d51cddef46046d94f93",
+  de_DE: "84aae4277d4d339802d492a8ad381e6ee22c42c59dd657e630631bb2b103d727",
+  en_GB: "6dfdaa3a7b863f361f9550d8c2bcdca95e0d2eeb1417e9a13b7880f977a9713b",
+  en_US: "ae8e4212f96df643550a90c60b3007729342d18eb04d9d46c7c2ebe9d8d7b7d5",
+  es_ES: "bee8cdd6fe20ee4d2257f7e9e950117e3f496fcd66c323bf75c18366eef21761",
+  fr_FR: "5e5e46c378ca8237581d998bbd41cc8fcdc766a473b74afc376a2197f8fccd9e",
+  hu_HU: "0c4dff6390bb41455148b7141bbcdb619f5649940da3641e98fd58c55bd4d87d",
+  it_IT: "7d141b4c84d081d5ac1362cd067d6c80620cf8eec6434cc4e6e10f1c1c3fa597",
+  ja_JP: "671e69c467d1eb23384a96ab6ba2fc4dff709932138473c3c1472a48d3fb78b4",
+  ko_KR: "4334cfd1284cae78024e0c629c1e1991bfc509194845eaa7d1fdda76a6c91612",
+  pl_PL: "08aca530ba569d27d971102efa926193d3ff77d9c7da9077777a45b287fb20e4",
+  pt_BR: "2305f0b94cfe38682da8b510e1a17af1f58efdf736f2269e8e0fc5b2cbe6c419",
+  ro_RO: "94586066be3c334a497e4dd6736a9f4a3e30eb526d9d9ca2dc7f0b69b15e6f34",
+  ru_RU: "01767a3e8bfd8b5d72ac75669d1d5c04b570cac2fcd552d5ae3e6fea8a4459a5",
+  tr_TR: "d5ac10f92ffd8efa1f0b1d1dde156023be646de9577700bf00f5a5e6df3fa8d1",
+  zh_CN: "b2ea5f1a816382a9d690ee22d426f9289d8c4f47aba59b2bc9cc279ed3b15493",
+  zh_TW: "6c987e78d7fc88f1749cae7b530452cc4eef3655e9e280e9e28bae97bf3868c5",
+};
+const approvedScanDigests: Record<string, string> = {
+  bg_BG: "08ab67c42d3604d4be7baa69fd6518a5db3174910002a58d8432551c19e5b201",
+  cs_CZ: "4a73686c0e5c20cefa3b85e8001d892047ef87cf57d2d816da272f0e836983a7",
+  de_DE: "b43e6326f30dcf9ca98789cf75e07e2c4abd3be3ad2b0d88a5d9a4968743e325",
+  en_GB: "4a5742808160de5eadf513194cb868fa80d13aceacf33265bea8532dc43ec684",
+  en_US: "3a22f39dda67ee3f5532d7c058f983cff7ee3beb276139f9ddb3743b27bf5824",
+  es_ES: "ebbd74e4832b2fd787d51ee05a88aaba8edcb0538030e374c8236e6a2bd6750c",
+  fr_FR: "3a8d67241c08d35981218a4071294affe696e3426f352a84633f15a3d96f5475",
+  hu_HU: "ca467a20b80aa3cad60dc9f989de306063a64243d908ed475c46890b04517ac3",
+  it_IT: "a35f91bed66dd6def315b30cfe92574bb78d37c6b9a8f2e7559bc5c5436e0c4f",
+  ja_JP: "d0084c85e1d022fb4f2e7589d18631bd614c018f2e09cae693992d16814768af",
+  ko_KR: "0ab35cf7544f775b4770ff60eefd6fa42df97ce7a376fca419c3d9a17fb8aab7",
+  pl_PL: "bcf8a82cb88396e39858255e85bcd6ff72797879142b2e8002fd4fe6860ef3c5",
+  pt_BR: "baf1c1db1ccc210bf228639459177f500548dbea5b1007511a75a8aba283f098",
+  ro_RO: "5a9d089656012f971771262afb5af91de36164599ade561218e1d6c0014854c1",
+  ru_RU: "dde1d403634b15214a34d1bcae3ea7916b136892b15f5536825ff530f4247a22",
+  tr_TR: "a66a1be1c9918a4ddbf2a4141aa3a0a080a698001a0cbef2e72aaa03fe033209",
+  zh_CN: "48c0bc659e300985ba2e61586522103ac7aefb878e3723dbb1fe8e88397368b7",
+  zh_TW: "e941bbaea0825e8c5721484518eeae663dd414059cc5984ad662b8abc8c2c7fd",
+};
 
 describe("localized product identity", () => {
   it("covers all eighteen supported languages", () => {
@@ -56,7 +96,9 @@ describe("localized product identity", () => {
           Record<string, string>
         >;
         expect(digest(values), namespace).toBe(
-          approvedMediaDigests[locale]?.[namespace] ??
+          (namespace === "rom" ? approvedRomDigests[locale] : undefined) ??
+            (namespace === "scan" ? approvedScanDigests[locale] : undefined) ??
+            approvedMediaDigests[locale]?.[namespace] ??
             (namespace === "settings"
               ? approvedSettingsDigests[locale]
               : undefined) ??

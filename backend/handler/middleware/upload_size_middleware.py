@@ -43,7 +43,11 @@ class UploadSizeLimitMiddleware:
                 declared_size = int(content_length)
             except ValueError:
                 response = JSONResponse(
-                    {"detail": "Invalid Content-Length header"}, status_code=400
+                    {
+                        "code": "invalid_content_length",
+                        "detail": "Invalid Content-Length header",
+                    },
+                    status_code=400,
                 )
                 await response(scope, receive, send)
                 return
@@ -51,10 +55,14 @@ class UploadSizeLimitMiddleware:
             if declared_size > self.max_size:
                 response = JSONResponse(
                     {
-                        "detail": (
-                            f"Request body exceeds the maximum allowed size of "
-                            f"{self.max_size} bytes"
-                        )
+                        "detail": {
+                            "code": "media_too_large",
+                            "message": (
+                                "Request body exceeds the maximum allowed size of "
+                                f"{self.max_size} bytes"
+                            ),
+                            "limit_bytes": self.max_size,
+                        },
                     },
                     status_code=413,
                 )

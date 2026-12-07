@@ -24,6 +24,7 @@ def screenscraper_provider_media(response: object) -> dict[str, object]:
         "url_screenshots": _urls(metadata.get("screenshot_url")),
         "url_artworks": _urls(metadata.get("fanart_url")),
         "url_logos": _urls(metadata.get("logo_url")),
+        "url_heroes": [],
     }
 
 
@@ -35,6 +36,8 @@ def launchbox_provider_media(response: object) -> dict[str, object]:
     images = metadata.get("images")
     if not isinstance(images, list):
         return _empty_media()
+    covers: list[dict[str, Any]] = []
+    screenshots: list[dict[str, Any]] = []
     artworks: list[dict[str, Any]] = []
     logos: list[dict[str, Any]] = []
     for image in images:
@@ -44,15 +47,29 @@ def launchbox_provider_media(response: object) -> dict[str, object]:
         if not isinstance(url, str) or not url:
             continue
         candidate = dict(image)
-        if image_type == "Fanart - Background":
+        if image_type in {
+            "Box - Front",
+            "Box - Front - Reconstructed",
+            "Fanart - Box - Front",
+            "Box - 3D",
+            "Amazon Poster",
+            "Epic Games Poster",
+            "GOG Poster",
+            "Steam Poster",
+        }:
+            covers.append(candidate)
+        elif isinstance(image_type, str) and "Screenshot" in image_type:
+            screenshots.append(candidate)
+        elif image_type == "Fanart - Background":
             artworks.append(candidate)
         elif image_type == "Clear Logo":
             logos.append(candidate)
     return {
-        "url_covers": [],
-        "url_screenshots": [],
+        "url_covers": covers,
+        "url_screenshots": screenshots,
         "url_artworks": artworks,
         "url_logos": logos,
+        "url_heroes": [],
     }
 
 
@@ -63,6 +80,7 @@ def libretro_provider_media(response: object) -> dict[str, object]:
         "url_screenshots": _url_list(_response_value(response, "url_screenshots")),
         "url_artworks": [],
         "url_logos": _url_list(_response_value(response, "url_logos")),
+        "url_heroes": [],
     }
 
 
@@ -88,4 +106,5 @@ def _empty_media() -> dict[str, object]:
         "url_screenshots": [],
         "url_artworks": [],
         "url_logos": [],
+        "url_heroes": [],
     }

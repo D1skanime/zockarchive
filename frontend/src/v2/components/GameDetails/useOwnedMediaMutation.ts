@@ -37,15 +37,33 @@ export function useOwnedMediaMutation({
   const uploadProgress = ref<Record<string, number>>({});
 
   function errorMessage(error: unknown) {
-    if (axios.isAxiosError(error))
-      return typeof error.response?.data?.detail === "string"
-        ? error.response.data.detail
-        : error.message;
+    if (axios.isAxiosError(error)) {
+      const detail = error.response?.data?.detail;
+      const status = error.response?.status;
+      const code =
+        typeof detail === "object" && detail !== null
+          ? (detail as { code?: unknown }).code
+          : error.response?.data?.code;
+      if (status === 413 || code === "media_too_large")
+        return t("rom.owned-media-upload-too-large");
+      if (code === "invalid_visual_media")
+        return t("rom.owned-media-upload-failed");
+      if (typeof detail === "object" && detail !== null) {
+        const message = (detail as { message?: unknown }).message;
+        if (typeof message === "string") return message;
+      }
+      return typeof detail === "string" ? detail : error.message;
+    }
     return error instanceof Error ? error.message : String(error);
   }
 
   async function recoverFromConflict(error: unknown) {
-    if (axios.isAxiosError(error) && error.response?.status === 409) {
+    if (
+      axios.isAxiosError(error) &&
+      error.response?.status === 409 &&
+      (error.response.data?.detail === "Media catalog changed" ||
+        error.response.data?.detail?.code === "media_catalog_conflict")
+    ) {
       await refreshCanonical();
       snackbar.warning(t("rom.owned-media-order-conflict"));
       return true;
@@ -80,7 +98,7 @@ export function useOwnedMediaMutation({
     );
     let expectedVersion = rom().updated_at;
     let uploadedCount = 0;
-    let failed = false;
+    let uploadFailure: string | null = null;
     try {
       for (const file of files) {
         try {
@@ -99,14 +117,14 @@ export function useOwnedMediaMutation({
           uploadedCount += 1;
         } catch (error) {
           if (await recoverFromConflict(error)) break;
-          failed = true;
+          uploadFailure ??= errorMessage(error);
         }
       }
       if (uploadedCount > 0) {
         await refreshCanonical();
         snackbar.success(t("common.uploaded-n", uploadedCount));
       }
-      if (failed) snackbar.error(t("rom.owned-media-upload-failed"));
+      if (uploadFailure) snackbar.error(uploadFailure);
     } finally {
       uploading.value = false;
       uploadProgress.value = {};

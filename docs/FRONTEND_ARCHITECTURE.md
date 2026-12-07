@@ -316,7 +316,7 @@ screenshot and artwork placements by owner and surface, retain their persisted
 order, identify the origin, open the shared gallery, and remove only a
 placement. The main-game manual experience remains unchanged.
 
-PcComponents exposes parent-game components. PcDlcDetails loads the parent and selects the requested DLC or expansion. `PcCoverMediaTab` is the shared visible composite for retained owner-scoped Cover candidates. It keeps the parent original source separate from uploads, uses the shared gallery for previews, and accepts validated animated GIF/WebP candidates without flattening them. When a main-game owned Cover is selected, `GameDetails` deliberately sends the hero to `/api/roms/{romId}/media/{mediaId}/content` instead of a generated `path_cover_*` derivative. When no owned candidate is active, the legacy hero continues to read its stored `path_cover_l` assets path, whose GIF/WebP suffix now matches the validated raw source bytes. When a DLC has `active_owned_cover_media_id`, `PcDlcDetail` resolves only that component-owned `cover` and uses `/api/roms/{romId}/pc-components/{componentId}/media/{mediaId}/content`; it uses component-local static media only when no active owned Cover exists. This keeps the visible hero equal to the selected catalog item and retains GIF/WebP animation after reload without exposing an owned resource path or borrowing a parent/sibling candidate. The detail hero never uses an overview placement as a cover override. `ActiveMediaPlacementManager` is the shared feature composite behind the parent and component Active backgrounds and Active overview images tabs. It presents a source-labelled ordered surface catalog with placement-only removal and shared carousel preview. A required awaitable refresh callback carries mutations through the parent version update, preserving owner boundaries and current component state.
+PcComponents exposes parent-game components. PcDlcDetails loads the parent and selects the requested DLC or expansion. `PcCoverMediaTab` is the shared visible composite for retained owner-scoped Cover candidates. It keeps the parent original source separate from uploads, uses the shared gallery for previews, and accepts validated animated GIF/WebP candidates without flattening them. Its main-game and component target adapters carry the response-owned origin and provider fields so each candidate states provider or upload provenance. The retained parent original has no response provenance and is explicitly labelled as an unknown legacy source, never inferred from a URL, path, filename, or provider ID. When a main-game owned Cover is selected, `GameDetails` deliberately sends the hero to `/api/roms/{romId}/media/{mediaId}/content` instead of a generated `path_cover_*` derivative. When no owned candidate is active, the legacy hero continues to read its stored `path_cover_l` assets path, whose GIF/WebP suffix now matches the validated raw source bytes. When a DLC has `active_owned_cover_media_id`, `PcDlcDetail` resolves only that component-owned `cover` and uses `/api/roms/{romId}/pc-components/{componentId}/media/{mediaId}/content`; it uses component-local static media only when no active owned Cover exists. This keeps the visible hero equal to the selected catalog item and retains GIF/WebP animation after reload without exposing an owned resource path or borrowing a parent/sibling candidate. The detail hero never uses an overview placement as a cover override. `ActiveMediaPlacementManager` is the shared feature composite behind the parent and component Active backgrounds and Active overview images tabs. It presents a source-labelled ordered surface catalog with placement-only removal and shared carousel preview. A required awaitable refresh callback carries mutations through the parent version update, preserving owner boundaries and current component state.
 
 The MediaManagement catalogue renders the productive `MediaTab` and `PcDlcMediaTab` with synthetic owners rather than a copied page shell. Both owner types expose dedicated Active backgrounds and Active overview images views, while cover/poster selection remains separate from artwork.
 
@@ -326,7 +326,7 @@ Scan.vue supports discovery, metadata-only, media-only, hash, update, and comple
 
 ### Media, saves, states, and downloads
 
-MediaTab includes Cover, manual, screenshots, artwork, Logos, Active
+MediaTab includes Cover, manual, screenshots, artwork, Heroes, Logos, Active
 backgrounds, Active overview images, and soundtrack. The two active-media tabs
 provide the ordered placement view for both screenshots and artwork, so Artwork
 does not repeat selected backgrounds as an inert second gallery. LogoSubtab is
@@ -337,15 +337,37 @@ placement actions. A logo has concrete
 upload/provider provenance, never exposes background or gallery-placement
 actions, and its version conflict recovery refreshes the canonical detail.
 
+HeroSubtab uses the same owned-media lifecycle as the other role-local tabs,
+including upload, suppression, deletion, provider/upload/unknown provenance and
+canonical conflict recovery. Its Hero-specific labels describe upload, selection,
+and active-Hero removal, while WebP and WebM previews remain animated. The
+`GameHeroBanner` is a background layer of the shared game head, not a separate
+card: an alpha mask on the media source preserves the independently selected
+page background and
+the centred desktop, top-biased mobile focal strategy protects the head content.
+Static media use an image and supported video MIME uses muted looping inline
+video without controls. Loading/error and reduced motion preserve the layout
+and stop decoration without changing selected media.
+The media-refresh result is backend-classified and URL-free; frontend transport
+never reclassifies candidates. Browser UAT and fixture-backed tests remain the
+post-acceptance coverage boundary.
+
 GameHeader renders an active logo only in the detail title position through the
 authorized content URL. Its image alternative remains the game title; a failed,
 cleared, or absent logo renders the textual title instead, while cards, search,
-and the rest of the accessible detail metadata continue to use the title.
+and the rest of the accessible detail metadata continue to use the title. When
+an active Hero URL is present, the header replaces its normal backdrop with a
+local transparent contrast gradient for readable title, metadata, and actions.
+That treatment fades at the edges and does not replace the Hero media alpha mask
+or the independently selected page background. Headers without a Hero keep
+their existing backdrop.
 
 Single-ROM media refreshes use the durable scan-operation lifecycle and reload
 the canonical ROM after every terminal state before later media mutations use
-its version. Artwork and logo previews each use ZACarousel with a title that
-follows their role.
+its version. Their backend-classified terminal summary remains visible in the
+refresh dialog after the operation as well as being announced by the snackbar.
+Artwork and logo previews each use ZACarousel with a title that follows their
+role.
 
 MediaTab has manual, screenshots, artwork, Logos, and soundtrack subtabs. Its
 owned-artwork and logo mutations share `useOwnedMediaMutation`, which owns
@@ -469,9 +491,12 @@ the administrator can retry the same request. UAT verifies a same-ID refresh, a 
 a deleted provider URL alias, manual-media preservation, retry after failure,
 and visible partial or error feedback.
 
-Successful explicit media refreshes install their returned canonical ROM in the
-ROM store, the displayed detail and the dialog payload before success feedback
-or close. A changed manual match that persists metadata but receives the owned
+Visual uploads classify the middleware's pre-body 413 and the endpoint's
+post-multipart 413 as the same `media_too_large` response and show the localized
+10 MiB limit; invalid content, storage errors, and actual 409 catalog conflicts
+remain distinct. Successful explicit media refreshes install their returned
+canonical ROM in the ROM store, the displayed detail and the dialog payload before success feedback
+or close. Provider-media refreshes summarize the server's URL-free outcome counts for added, present, suppressed, duplicate, missing association, and provider failure. The same summary is reconstructed from persisted scan counters after a single-ROM media-only operation. Metadata-only operations remain separate and do not publish provider media. A changed manual match that persists metadata but receives the owned
 media publication 409 reloads that same canonical ROM before retry, retains its
 selected candidate, and reports the server detail as a partial result rather
 than full success.

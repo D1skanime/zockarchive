@@ -1583,3 +1583,27 @@ Plans:
 **Wave 1:** 61-00
 **Wave 2:** 61-01, 61-02
 **Wave 3:** 61-03
+
+### Phase 62: ZA: Heroes, kontrollierter Medienimport und LaunchBox-Zuordnung
+
+**Goal:** Operators manage Heroes as a first-class, animated-capable owned-media role while automatic imports remain quota-bounded and provenance-safe, and provider associations, including LaunchBox, never retain unsafe matches.
+**Requirements**: CONTEXT-62
+**Depends on:** Phase 61
+**Plans:** 8 plans in 6 waves
+
+Plans:
+- [x] `62-00-PLAN.md` - Independently review the role, admission, association, and UI boundaries before product work.
+- [x] `62-01-PLAN.md` - Add the durable Hero role, regenerated OpenAPI contract, safe selected reference, and downgrade-safe evidence-backed legacy migration.
+- [x] `62-02-PLAN.md` - Extend shared provider discovery and bounded admission to all five roles, with server-authoritative refresh outcomes.
+- [x] `62-03-PLAN.md` - Project LaunchBox media completely and make association and unlink conservative.
+- [x] `62-04-PLAN.md` - Deliver the v2 Hero management subtab against the generated contract and independent, accessible header banner.
+- [x] `62-05-PLAN.md` - Render authoritative media refresh outcomes with locale coverage, and assess manual behavior read-only.
+- [x] `62-06-PLAN.md` - Update architecture documentation, record allowed evidence, and hand off UAT.
+- [x] `62-07-PLAN.md` - Regenerate and bridge the backend-owned media refresh outcome contract into existing frontend transports.
+
+**Wave 1:** 62-00
+**Wave 2:** 62-01
+**Wave 3:** 62-02, 62-04
+**Wave 4:** 62-03, 62-07
+**Wave 5:** 62-05
+**Wave 6:** 62-06

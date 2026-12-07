@@ -339,6 +339,7 @@ async def _identify_rom(
         metadata_only=metadata_only,
         newly_added=newly_added,
         socket_manager=socket_manager,
+        scan_stats=scan_stats,
     )
     identity = _completed_source_directory_identity(fs_rom)
     if identity is not None:

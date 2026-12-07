@@ -8,6 +8,7 @@ const props = defineProps<{
   label: string;
   newlyUploaded?: boolean;
   imageLoading?: "eager" | "lazy";
+  mimeType?: string;
 }>();
 const emit = defineEmits<{ preview: [] }>();
 const { t } = useI18n();
@@ -36,6 +37,16 @@ watch(
         <span v-if="failed" class="za-shot__fallback">{{
           t("rom.screenshots-preview-unavailable")
         }}</span>
+        <video
+          v-if="mimeType === 'video/webm'"
+          :src="url"
+          muted
+          loop
+          autoplay
+          playsinline
+          :aria-label="label"
+          @error="failed = true"
+        />
         <img
           v-else
           :src="url"

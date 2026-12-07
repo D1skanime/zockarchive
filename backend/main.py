@@ -161,6 +161,7 @@ app.add_middleware(
         re.compile(r"^/api/save-backups"),
         re.compile(r"^/api/states"),
         re.compile(r"^/api/screenshots"),
+        re.compile(r"^/api/roms/\\d+/media/upload$"),
     ],
 )
 

@@ -35,6 +35,11 @@ const props = defineProps<{
 const actions = useGameActions(() => props.rom);
 const logoFailed = ref(false);
 const activeLogoUrl = computed(() => props.rom.active_owned_logo_content_url);
+const hasActiveHero = computed(
+  () =>
+    Boolean(props.rom.active_owned_hero_media_id) &&
+    Boolean(props.rom.active_owned_hero_content_url),
+);
 
 watch(activeLogoUrl, () => {
   logoFailed.value = false;
@@ -42,7 +47,10 @@ watch(activeLogoUrl, () => {
 </script>
 
 <template>
-  <div class="r-v2-det-header">
+  <div
+    class="r-v2-det-header"
+    :class="{ 'r-v2-det-header--with-hero': hasActiveHero }"
+  >
     <div class="r-v2-det-header__title-row">
       <h1 class="r-v2-det-header__title">
         <img
@@ -132,10 +140,28 @@ watch(activeLogoUrl, () => {
 
 <style scoped>
 .r-v2-det-header {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 54rem);
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding-top: 24px;
+  padding: 24px 24px 28px;
+  background: linear-gradient(
+    to right,
+    var(--r-color-bg),
+    color-mix(in srgb, var(--r-color-bg) 72%, transparent)
+  );
+}
+
+/* A Hero is already softly masked into the selected page background. Keep the
+   content contrast local so the shared header does not recreate a dark card. */
+.r-v2-det-header--with-hero {
+  background: radial-gradient(
+    ellipse at 18% 24%,
+    color-mix(in srgb, var(--r-color-bg) 42%, transparent),
+    transparent 68%
+  );
 }
 
 .r-v2-det-header__title-row {
@@ -217,7 +243,16 @@ html[data-bp~="xs"] .r-v2-det-header__title {
 html[data-bp~="sm-and-down"] .r-v2-det-header {
   align-items: center;
   text-align: center;
-  padding-top: 4px;
+  width: 100%;
+  padding: 84px 14px 16px;
+  background: linear-gradient(to bottom, transparent, var(--r-color-bg) 52%);
+}
+html[data-bp~="sm-and-down"] .r-v2-det-header--with-hero {
+  background: radial-gradient(
+    ellipse at 50% 24%,
+    color-mix(in srgb, var(--r-color-bg) 42%, transparent),
+    transparent 70%
+  );
 }
 /* Stack the arrows above the centred title: beside a wrapping title they'd
    hang off the last line. */

@@ -27,6 +27,9 @@ const ArtworkSubtab = defineAsyncComponent(
 const LogoSubtab = defineAsyncComponent(
   () => import("@/v2/components/GameDetails/LogoSubtab.vue"),
 );
+const HeroSubtab = defineAsyncComponent(
+  () => import("@/v2/components/GameDetails/HeroSubtab.vue"),
+);
 
 const props = defineProps<{
   rom: DetailedRom;
@@ -43,6 +46,7 @@ const validSubtabs = [
   "manual",
   "screenshots",
   "artwork",
+  "heroes",
   "logos",
   "backgrounds",
   "overview-images",
@@ -121,6 +125,13 @@ const subtabDefs = computed<ZATabNavItem[]>(() => [
     tabId: "media-tab-artwork",
   },
   {
+    id: "heroes",
+    label: t("rom.heroes"),
+    icon: "mdi-panorama-variant-outline",
+    controls: "media-panel-heroes",
+    tabId: "media-tab-heroes",
+  },
+  {
     id: "logos",
     label: t("rom.logos"),
     icon: "mdi-format-title",
@@ -165,6 +176,8 @@ const coverTarget = computed<PcCoverMediaTarget>(() => ({
       id: candidate.id,
       role: "cover" as const,
       owned_path: candidate.owned_path,
+      origin: candidate.origin,
+      provider: candidate.provider,
     })),
   activeCandidateId: props.rom.active_owned_cover_media_id ?? null,
   legacyCoverUrl:
@@ -245,6 +258,16 @@ const coverTarget = computed<PcCoverMediaTarget>(() => ({
         aria-labelledby="media-tab-artwork"
       >
         <ArtworkSubtab :rom="rom" />
+      </section>
+
+      <section
+        id="media-panel-heroes"
+        v-show="subTab === 'heroes'"
+        class="r-v2-media__panel"
+        role="tabpanel"
+        aria-labelledby="media-tab-heroes"
+      >
+        <HeroSubtab :rom="rom" />
       </section>
 
       <section

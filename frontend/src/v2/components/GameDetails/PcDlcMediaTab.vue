@@ -126,6 +126,8 @@ const coverTarget = computed<PcCoverMediaTarget>(() => ({
       id: candidate.id,
       role: "cover" as const,
       owned_path: candidate.owned_path,
+      origin: candidate.origin,
+      provider: candidate.provider,
     })),
   activeCandidateId: props.component.active_owned_cover_media_id ?? null,
   contentUrl: (candidateId) => componentMediaContentUrl(endpoint, candidateId),

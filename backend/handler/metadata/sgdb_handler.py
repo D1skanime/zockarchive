@@ -255,7 +255,9 @@ class SGDBBaseHandler(MetadataHandler):
         ]
         heroes = [
             item
-            async for item in self.sgdb_service.iter_heroes_for_game(game_id)
+            async for item in self.sgdb_service.iter_heroes_for_game(
+                game_id, types=(SGDBType.STATIC, SGDBType.ANIMATED)
+            )
             if not item.get("lock")
         ]
         logos = [
@@ -278,8 +280,9 @@ class SGDBBaseHandler(MetadataHandler):
         return {
             "url_covers": [candidate(item) for item in grids],
             "url_screenshots": [],
-            "url_artworks": [candidate(item) for item in heroes],
+            "url_artworks": [],
             "url_logos": [candidate(item) for item in logos],
+            "url_heroes": [candidate(item) for item in heroes],
         }
 
 

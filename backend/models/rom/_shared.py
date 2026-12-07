@@ -105,6 +105,7 @@ class RomOwnedMediaRole(enum.StrEnum):
     SCREENSHOT = "screenshot"
     ARTWORK = "artwork"
     LOGO = "logo"
+    HERO = "hero"
     SOUNDTRACK = "soundtrack"
 
 

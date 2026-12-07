@@ -8,7 +8,7 @@ import { ROUTES } from "@/plugins/router";
 import AchievementsTab from "@/v2/components/GameDetails/AchievementsTab.vue";
 import CoverColumn from "@/v2/components/GameDetails/CoverColumn.vue";
 import FilesTab from "@/v2/components/GameDetails/FilesTab/FilesTab.vue";
-import GameHeader from "@/v2/components/GameDetails/GameHeader.vue";
+import GameHeroHead from "@/v2/components/GameDetails/GameHeroHead.vue";
 import type { InfoGridSection } from "@/v2/components/GameDetails/InfoGrid.vue";
 import MediaTab from "@/v2/components/GameDetails/MediaTab.vue";
 import MetadataTab from "@/v2/components/GameDetails/MetadataTab.vue";
@@ -373,9 +373,8 @@ const tabs = computed<ZATabNavItem[]>(() => [
         :alt="title"
         :cover-src="activeOwnedCoverSrc"
       />
-
       <div class="r-v2-det__info">
-        <GameHeader
+        <GameHeroHead
           :rom="currentRom"
           :title="title"
           :platform-label="platformLabel"
@@ -384,7 +383,6 @@ const tabs = computed<ZATabNavItem[]>(() => [
           :languages="languages"
           :tags="tags"
         />
-
         <ZATabNav v-model="tab" :items="tabs" class="r-v2-det__tabs" />
 
         <div ref="panelEl" class="r-v2-det__panel">
