@@ -53,6 +53,16 @@ progress:
 
 ## Latest quick task
 
+- 261207-dya completed after Root's Phase 61 Live-UAT approval: added direct
+  provider admission, role-local normalization, protected provider-artwork
+  deletion, Logo/Artwork composable, and PS3 service-call regression coverage;
+  also added non-mutating LogoSubtab and ArtworkSubtab Storybook stories. The
+  focused Vitest run passed 16 tests and frontend typecheck passed. The
+  disposable MariaDB runner reached only preflight before this host's fixed
+  command window ended; the target guard correctly rejected a host-pytest
+  substitute. No production source or Dev data changed; ki-run's regular
+  regression remains authoritative.
+
 - 261207-910 completed: fixed LogoSubtab's nested upload-progress Ref rendering,
   added the requested real ScreenScraper service-call PS3 regression coverage,
   and activated/populated LaunchBox only on the existing Dev service. The

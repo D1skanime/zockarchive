@@ -6,6 +6,8 @@ from unittest.mock import AsyncMock, MagicMock
 import httpx
 import pytest
 
+from handler.database import db_provider_media_inventory_handler, db_rom_handler
+from handler.filesystem import fs_resource_handler
 from handler.metadata import rom_media
 
 
@@ -39,10 +41,8 @@ async def test_refresh_uses_explicit_provider_and_keeps_sibling_after_download_f
         )
     )
     monkeypatch.setattr(rom_media, "_download_provider_image", download)
-    monkeypatch.setattr(
-        rom_media.db_rom_handler, "reconcile_provider_owned_media", reconcile
-    )
-    monkeypatch.setattr(rom_media.fs_resource_handler, "remove_file", AsyncMock())
+    monkeypatch.setattr(db_rom_handler, "reconcile_provider_owned_media", reconcile)
+    monkeypatch.setattr(fs_resource_handler, "remove_file", AsyncMock())
 
     refreshed, failures = await rom_media.refresh_provider_owned_media(
         rom, rom.updated_at, "steam"
@@ -70,22 +70,20 @@ async def test_refresh_does_not_swallow_programming_errors(monkeypatch):
 
 
 def test_discovery_does_not_read_rom_metadata_source():
-    assert (
-        rom_media.discover_provider_media(
-            "selected-provider",
-            {"url_screenshots": [], "url_artworks": []},
-        )
-        == []
-    )
+    assert rom_media.discover_provider_media(
+        "selected-provider",
+        {"url_screenshots": [], "url_artworks": []},
+    ) == ([], [])
 
 
 def test_legacy_url_only_artwork_keeps_stable_suppression_identity():
     legacy_url = "https://images.example/artwork.webp?width=1280&height=720"
 
-    candidates = rom_media.discover_provider_media(
+    candidates, failures = rom_media.discover_provider_media(
         "igdb", {"url_artworks": [legacy_url]}
     )
 
+    assert failures == []
     assert len(candidates) == 1
     assert candidates[0].role is rom_media.RomOwnedMediaRole.ARTWORK
     normalized_url = "https://images.example/artwork.webp?height=720&width=1280"
@@ -94,6 +92,33 @@ def test_legacy_url_only_artwork_keeps_stable_suppression_identity():
         candidates[0].provider_media_id
         == f"url-sha256:{sha256(normalized_url.encode()).hexdigest()}"
     )
+
+
+def test_discovery_keeps_valid_artwork_and_logos_when_cover_inventory_is_large():
+    candidates, failures = rom_media.discover_provider_media(
+        "sgdb",
+        {
+            "url_covers": [
+                f"https://images.example/covers/{index}.png" for index in range(810)
+            ],
+            "url_artworks": ["https://images.example/artwork.png"],
+            "url_logos": ["https://images.example/logo.png"],
+        },
+    )
+
+    assert failures == []
+    assert (
+        sum(
+            candidate.role is rom_media.RomOwnedMediaRole.COVER
+            for candidate in candidates
+        )
+        == 810
+    )
+    assert {
+        candidate.role
+        for candidate in candidates
+        if candidate.url.endswith(("artwork.png", "logo.png"))
+    } == {rom_media.RomOwnedMediaRole.ARTWORK, rom_media.RomOwnedMediaRole.LOGO}
 
 
 @pytest.mark.asyncio
@@ -131,7 +156,7 @@ async def test_prepare_refresh_replaces_same_igdb_snapshot_with_current_catalog(
     )
     update = MagicMock(return_value=updated)
     monkeypatch.setattr("handler.metadata.meta_igdb_handler.get_rom_by_id", lookup)
-    monkeypatch.setattr(rom_media.db_rom_handler, "update_rom", update)
+    monkeypatch.setattr(db_rom_handler, "update_rom", update)
 
     refreshed, inventories = await rom_media.prepare_provider_media_refresh(
         rom, rom.updated_at
@@ -167,7 +192,7 @@ async def test_prepare_refresh_preserves_snapshot_when_current_igdb_lookup_fails
     lookup = AsyncMock(side_effect=httpx.RequestError("offline"))
     update = MagicMock()
     monkeypatch.setattr("handler.metadata.meta_igdb_handler.get_rom_by_id", lookup)
-    monkeypatch.setattr(rom_media.db_rom_handler, "update_rom", update)
+    monkeypatch.setattr(db_rom_handler, "update_rom", update)
 
     with pytest.raises(rom_media.ProviderMediaOperationError, match="catalog") as exc:
         await rom_media.prepare_provider_media_refresh(rom, rom.updated_at)
@@ -195,7 +220,7 @@ async def test_refresh_reuses_active_media_and_retries_failed_missing_candidate(
         owned_path="roms/73/cover.webp",
     )
     monkeypatch.setattr(
-        rom_media.db_rom_handler,
+        db_rom_handler,
         "get_provider_media_suppressions",
         MagicMock(return_value=set()),
     )
@@ -203,7 +228,7 @@ async def test_refresh_reuses_active_media_and_retries_failed_missing_candidate(
         return_value={("igdb", "cover-1", rom_media.RomOwnedMediaRole.COVER): reusable}
     )
     monkeypatch.setattr(
-        rom_media.db_provider_media_inventory_handler,
+        db_provider_media_inventory_handler,
         "get_active_provider_media",
         inventory,
     )
@@ -216,10 +241,8 @@ async def test_refresh_reuses_active_media_and_retries_failed_missing_candidate(
         )
     )
     monkeypatch.setattr(rom_media, "_download_provider_image", download)
-    monkeypatch.setattr(
-        rom_media.db_rom_handler, "reconcile_provider_owned_media", reconcile
-    )
-    monkeypatch.setattr(rom_media.fs_resource_handler, "remove_file", AsyncMock())
+    monkeypatch.setattr(db_rom_handler, "reconcile_provider_owned_media", reconcile)
+    monkeypatch.setattr(fs_resource_handler, "remove_file", AsyncMock())
 
     _, failures = await rom_media.refresh_provider_owned_media(
         rom, rom.updated_at, "igdb", source

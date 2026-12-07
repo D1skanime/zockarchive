@@ -33,17 +33,15 @@ describe("ArtworkSubtab owned artwork management", () => {
     expect(source).toContain("ZADropzone");
     expect(source).toContain('const canManage = useCan("rom.edit", scope)');
     expect(source).not.toContain('useCan("rom.delete", scope)');
-    expect(logic).toContain("uploadOwnedMedia");
-    expect(logic).toContain('role: "artwork"');
-    expect(source).toContain("item.origin === 'upload'");
+    expect(logic).toContain('mutation.uploadMedia("artwork", files)');
+    expect(logic).toContain("mutation.deleteMedia");
     expect(source).toContain('tone="danger"');
-    expect(logic).toContain("deleteOwnedMedia");
     expect(logic).toContain("refreshCanonical");
   });
 
   it("restores authoritative state before reporting an ordering conflict", () => {
-    expect(logic).toContain("error.response?.status === 409");
-    expect(logic).toContain("await refreshCanonical()");
+    expect(logic).toContain("mutation.recoverFromConflict(error)");
+    expect(logic).toContain("mutation.errorMessage(error)");
     expect(source).not.toContain("common.move-up");
     expect(source).not.toContain("common.move-down");
   });

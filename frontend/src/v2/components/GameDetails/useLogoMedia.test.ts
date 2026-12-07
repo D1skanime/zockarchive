@@ -139,6 +139,7 @@ function setup(activeLogoId: number | null = null) {
   );
   return {
     actions,
+    deleteMedia: mutation.deleteMedia,
     errorMessage,
     mutatingId,
     recoverFromConflict,
@@ -249,6 +250,16 @@ describe("useLogoMedia", () => {
     expect(recoverFromConflict).toHaveBeenCalledWith(failure);
     expect(errorMessage).toHaveBeenCalledWith(failure);
     expect(mocks.error).toHaveBeenCalledWith("request failed");
+    wrapper.unmount();
+  });
+
+  it("delegates logo deletion to the shared protected owned-media mutation", async () => {
+    const { actions, deleteMedia, wrapper } = setup();
+    const item = logo(17);
+
+    await actions.deleteLogo(item);
+
+    expect(deleteMedia).toHaveBeenCalledWith(item, "rom.delete-logo-title");
     wrapper.unmount();
   });
 });

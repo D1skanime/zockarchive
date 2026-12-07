@@ -22,11 +22,12 @@ from models.rom import (
 
 
 def test_provider_discovery_normalizes_https_url_and_uses_digest_identity() -> None:
-    candidates = discover_provider_media(
+    candidates, failures = discover_provider_media(
         "igdb",
         {"url_screenshots": ["https://images.igdb.com/a.png?b=2&a=1#fragment"]},
     )
 
+    assert failures == []
     assert len(candidates) == 1
     assert candidates[0].url == "https://images.igdb.com/a.png?a=1&b=2"
     assert candidates[0].provider_media_id == (
@@ -34,11 +35,32 @@ def test_provider_discovery_normalizes_https_url_and_uses_digest_identity() -> N
     )
 
 
-def test_provider_discovery_rejects_non_https_urls() -> None:
-    with pytest.raises(ValueError, match="HTTPS"):
-        discover_provider_media(
-            "igdb", {"url_screenshots": ["http://invalid/image.png"]}
+def test_provider_discovery_reports_non_https_urls_without_discarding_other_roles() -> (
+    None
+):
+    candidates, failures = discover_provider_media(
+        "igdb",
+        {
+            "url_covers": ["https://images.igdb.com/cover.png"],
+            "url_screenshots": ["http://invalid/image.png"],
+            "url_artworks": ["https://images.igdb.com/artwork.png"],
+            "url_logos": ["https://images.igdb.com/logo.png"],
+        },
+    )
+
+    assert [(candidate.role, candidate.url) for candidate in candidates] == [
+        (RomOwnedMediaRole.COVER, "https://images.igdb.com/cover.png"),
+        (RomOwnedMediaRole.ARTWORK, "https://images.igdb.com/artwork.png"),
+        (RomOwnedMediaRole.LOGO, "https://images.igdb.com/logo.png"),
+    ]
+    assert failures == [
+        ProviderMediaFailure(
+            "igdb",
+            RomOwnedMediaRole.SCREENSHOT,
+            "normalization",
+            "Invalid provider media",
         )
+    ]
 
 
 def test_setting_media_placement_returns_a_hydrated_detailed_rom(
@@ -203,6 +225,30 @@ async def test_provider_delete_removes_owned_file_and_keeps_tombstone(
     )
     assert tombstone.operator_suppressed is True
     assert tombstone.owned_path is None
+
+
+def test_viewer_cannot_delete_provider_artwork(
+    client: TestClient, viewer_access_token: str, rom: Rom
+) -> None:
+    media = db_rom_handler.reconcile_provider_owned_media(
+        rom.id,
+        rom.updated_at,
+        "provider",
+        "artwork-1",
+        RomOwnedMediaRole.ARTWORK,
+        "artwork.webp",
+        "image/webp",
+        "roms/1/media/provider/artwork.webp",
+    )
+    assert media is not None
+
+    response = client.delete(
+        f"/api/roms/{rom.id}/media/{media.media.id}",
+        headers={"Authorization": f"Bearer {viewer_access_token}"},
+        params={"expected_version": media.rom.updated_at.isoformat()},
+    )
+
+    assert response.status_code == status.HTTP_403_FORBIDDEN
 
 
 def test_explicit_refresh_preserves_suppression_policy(

@@ -198,7 +198,9 @@ def test_edit_reuses_existing_provider_identity_without_aliasing_files(
     from handler.metadata.rom_media import discover_provider_media
 
     url = "https://example.org/existing.png"
-    source = discover_provider_media("provider", {"url_covers": [url]})[0]
+    candidates, failures = discover_provider_media("provider", {"url_covers": [url]})
+    assert failures == []
+    source = candidates[0]
     path = f"{rom.fs_resources_path}/owned-media/existing.png"
     file = fs_resource_handler.validate_path(path)
     file.parent.mkdir(parents=True, exist_ok=True)

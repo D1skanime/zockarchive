@@ -29,7 +29,9 @@ def candidate(provider, role, url=URL):
         RomOwnedMediaRole.SCREENSHOT: "url_screenshots",
         RomOwnedMediaRole.ARTWORK: "url_artworks",
     }[role]
-    return rom_media.discover_provider_media(provider, {key: [url]})[0]
+    candidates, failures = rom_media.discover_provider_media(provider, {key: [url]})
+    assert failures == []
+    return candidates[0]
 
 
 def seed(rom, provider, role):
@@ -271,9 +273,11 @@ def test_suppression_identity_boundaries(rom, platform, different):
             from models.rom import RomOwnedMedia
 
             db.get(RomOwnedMedia, media_id).provider_media_id = "native-1"
-        item = rom_media.discover_provider_media(
+        candidates, failures = rom_media.discover_provider_media(
             "igdb", {"url_screenshots": [{"id": "native-1", "url": URL}]}
-        )[0]
+        )
+        assert failures == []
+        item = candidates[0]
     applied = db_rom_handler.reconcile_provider_owned_media(
         target.id,
         target.updated_at,
