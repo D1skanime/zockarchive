@@ -3,6 +3,7 @@
 # Bounded local file checks instrument publication and cleanup.
 # ruff: noqa: ASYNC240
 
+import sys
 from pathlib import Path
 from unittest.mock import AsyncMock
 
@@ -21,6 +22,7 @@ from models.rom import RomOwnedMediaRole, RomOwnedMediaState
 from utils.context import ctx_httpx_client
 
 URL = "https://fixture.invalid/image.png?a=1&b=2"
+provider_media_refresh = sys.modules["handler.metadata.provider_media_refresh"]
 
 
 def candidate(provider, role, url=URL):
@@ -208,9 +210,15 @@ async def test_suppression_generic_delete_during_download(rom, monkeypatch):
 
     remove = AsyncMock()
     download_mock = AsyncMock(side_effect=download)
-    monkeypatch.setattr(rom_media, "_download_provider_image", download_mock)
-    monkeypatch.setattr(fs_resource_handler, "remove_file", remove)
-    await rom_media.refresh_provider_owned_media(current, current.updated_at, "igdb")
+    monkeypatch.setattr(
+        provider_media_refresh, "_download_provider_image", download_mock
+    )
+    monkeypatch.setattr(
+        provider_media_refresh.fs_resource_handler, "remove_file", remove
+    )
+    await provider_media_refresh.refresh_provider_owned_media(
+        current, current.updated_at, "igdb"
+    )
     download_mock.assert_awaited_once_with(current, replacement)
     assert_suppressed(rom.id, added.media.id)
     remove.assert_awaited_once_with(path)

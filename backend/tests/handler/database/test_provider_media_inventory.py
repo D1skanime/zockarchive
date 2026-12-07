@@ -56,7 +56,7 @@ def test_admission_deduplicates_and_keeps_existing_rows_stable() -> None:
         candidates,
         active,
         b"fixed-seed",
-        chooser=lambda candidate: candidate[1].encode(),
+        chooser=lambda candidate: int(candidate[1].split("-")[1]).to_bytes(2),
     )
 
     assert retained not in selected

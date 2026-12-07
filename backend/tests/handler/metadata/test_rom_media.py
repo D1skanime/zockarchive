@@ -1,3 +1,4 @@
+import sys
 from datetime import datetime, timezone
 from hashlib import sha256
 from types import SimpleNamespace
@@ -6,9 +7,9 @@ from unittest.mock import AsyncMock, MagicMock
 import httpx
 import pytest
 
-from handler.database import db_provider_media_inventory_handler, db_rom_handler
-from handler.filesystem import fs_resource_handler
 from handler.metadata import rom_media
+
+provider_media_refresh = sys.modules["handler.metadata.provider_media_refresh"]
 
 
 def _rom():
@@ -40,11 +41,17 @@ async def test_refresh_uses_explicit_provider_and_keeps_sibling_after_download_f
             rom=SimpleNamespace(id=73, updated_at=args[1]),
         )
     )
-    monkeypatch.setattr(rom_media, "_download_provider_image", download)
-    monkeypatch.setattr(db_rom_handler, "reconcile_provider_owned_media", reconcile)
-    monkeypatch.setattr(fs_resource_handler, "remove_file", AsyncMock())
+    monkeypatch.setattr(provider_media_refresh, "_download_provider_image", download)
+    monkeypatch.setattr(
+        provider_media_refresh.db_rom_handler,
+        "reconcile_provider_owned_media",
+        reconcile,
+    )
+    monkeypatch.setattr(
+        provider_media_refresh.fs_resource_handler, "remove_file", AsyncMock()
+    )
 
-    refreshed, failures = await rom_media.refresh_provider_owned_media(
+    refreshed, failures = await provider_media_refresh.refresh_provider_owned_media(
         rom, rom.updated_at, "steam"
     )
 
@@ -60,13 +67,15 @@ async def test_refresh_uses_explicit_provider_and_keeps_sibling_after_download_f
 async def test_refresh_does_not_swallow_programming_errors(monkeypatch):
     rom = _rom()
     monkeypatch.setattr(
-        rom_media,
+        provider_media_refresh,
         "_download_provider_image",
         AsyncMock(side_effect=RuntimeError("bug")),
     )
 
     with pytest.raises(RuntimeError, match="bug"):
-        await rom_media.refresh_provider_owned_media(rom, rom.updated_at, "steam")
+        await provider_media_refresh.refresh_provider_owned_media(
+            rom, rom.updated_at, "steam"
+        )
 
 
 def test_discovery_does_not_read_rom_metadata_source():
@@ -142,10 +151,7 @@ async def test_prepare_refresh_replaces_same_igdb_snapshot_with_current_catalog(
         "url_screenshots": ["https://images.example/new.webp"],
         "url_artworks": [],
     }
-    source = {
-        **provider_source,
-        "url_logos": [],
-    }
+    source = provider_source
     updated = SimpleNamespace(
         id=73,
         updated_at=datetime(2026, 10, 1, tzinfo=timezone.utc),
@@ -156,10 +162,10 @@ async def test_prepare_refresh_replaces_same_igdb_snapshot_with_current_catalog(
     )
     update = MagicMock(return_value=updated)
     monkeypatch.setattr("handler.metadata.meta_igdb_handler.get_rom_by_id", lookup)
-    monkeypatch.setattr(db_rom_handler, "update_rom", update)
+    monkeypatch.setattr(provider_media_refresh.db_rom_handler, "update_rom", update)
 
-    refreshed, inventories = await rom_media.prepare_provider_media_refresh(
-        rom, rom.updated_at
+    refreshed, inventories = (
+        await provider_media_refresh.prepare_provider_media_refresh(rom, rom.updated_at)
     )
 
     assert refreshed is updated
@@ -192,10 +198,10 @@ async def test_prepare_refresh_preserves_snapshot_when_current_igdb_lookup_fails
     lookup = AsyncMock(side_effect=httpx.RequestError("offline"))
     update = MagicMock()
     monkeypatch.setattr("handler.metadata.meta_igdb_handler.get_rom_by_id", lookup)
-    monkeypatch.setattr(db_rom_handler, "update_rom", update)
+    monkeypatch.setattr(provider_media_refresh.db_rom_handler, "update_rom", update)
 
     with pytest.raises(rom_media.ProviderMediaOperationError, match="catalog") as exc:
-        await rom_media.prepare_provider_media_refresh(rom, rom.updated_at)
+        await provider_media_refresh.prepare_provider_media_refresh(rom, rom.updated_at)
 
     assert exc.value.stage == "lookup"
     update.assert_not_called()
@@ -220,16 +226,20 @@ async def test_refresh_reuses_active_media_and_retries_failed_missing_candidate(
         owned_path="roms/73/cover.webp",
     )
     monkeypatch.setattr(
-        db_rom_handler,
+        provider_media_refresh.db_rom_handler,
         "get_provider_media_suppressions",
         MagicMock(return_value=set()),
     )
     inventory = MagicMock(
-        return_value={("igdb", "cover-1", rom_media.RomOwnedMediaRole.COVER): reusable}
+        return_value={
+            rom_media.RomOwnedMediaRole.COVER: {
+                ("igdb", "cover-1", rom_media.RomOwnedMediaRole.COVER): reusable
+            }
+        }
     )
     monkeypatch.setattr(
-        db_provider_media_inventory_handler,
-        "get_active_provider_media",
+        provider_media_refresh.db_provider_media_inventory_handler,
+        "get_active_provider_media_by_role",
         inventory,
     )
     download = AsyncMock(
@@ -240,14 +250,20 @@ async def test_refresh_reuses_active_media_and_retries_failed_missing_candidate(
             rom=SimpleNamespace(id=73, updated_at=rom.updated_at)
         )
     )
-    monkeypatch.setattr(rom_media, "_download_provider_image", download)
-    monkeypatch.setattr(db_rom_handler, "reconcile_provider_owned_media", reconcile)
-    monkeypatch.setattr(fs_resource_handler, "remove_file", AsyncMock())
+    monkeypatch.setattr(provider_media_refresh, "_download_provider_image", download)
+    monkeypatch.setattr(
+        provider_media_refresh.db_rom_handler,
+        "reconcile_provider_owned_media",
+        reconcile,
+    )
+    monkeypatch.setattr(
+        provider_media_refresh.fs_resource_handler, "remove_file", AsyncMock()
+    )
 
-    _, failures = await rom_media.refresh_provider_owned_media(
+    _, failures = await provider_media_refresh.refresh_provider_owned_media(
         rom, rom.updated_at, "igdb", source
     )
-    _, retry_failures = await rom_media.refresh_provider_owned_media(
+    _, retry_failures = await provider_media_refresh.refresh_provider_owned_media(
         rom, rom.updated_at, "igdb", source
     )
 
@@ -258,6 +274,6 @@ async def test_refresh_reuses_active_media_and_retries_failed_missing_candidate(
         "shot-1",
         "shot-1",
     ]
-    assert inventory.call_count == 2
+    assert inventory.call_count == 3
     assert reconcile.call_count == 1
     assert reconcile.call_args.args[3] == "shot-1"

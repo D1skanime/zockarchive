@@ -53,6 +53,17 @@ progress:
 
 ## Latest quick task
 
+- 261207-hun is blocked only on the separate ki-run Vitest evidence parser:
+  all six named backend regression node IDs passed again in the disposable
+  MariaDB target, and the sole raw Vitest failure (`MediaTab.test.ts`) passed
+  after its Logos-tab count was updated. JUnit maps the historical baseline to
+  exactly ten named skips, including seven `Superseded by bounded external
+  denial matrix` skips rather than further failures. The existing runner
+  accepts only `src/` paths even though its raw report also has valid `test/`
+  and `scripts/` paths; it requires a minimal fix in the runner source, which
+  is outside this ZockArchive checkout. Existing gate and regression artifacts
+  were preserved without a full restart.
+
 - 261207-dya completed after Root's Phase 61 Live-UAT approval: added direct
   provider admission, role-local normalization, protected provider-artwork
   deletion, Logo/Artwork composable, and PS3 service-call regression coverage;
