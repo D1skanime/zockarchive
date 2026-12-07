@@ -157,6 +157,7 @@ class RomMediaMutationMixin:
                 RomOwnedMediaRole.COVER,
                 RomOwnedMediaRole.ARTWORK,
                 RomOwnedMediaRole.LOGO,
+                RomOwnedMediaRole.HERO,
                 RomOwnedMediaRole.SOUNDTRACK,
             }
             or not owned_path
@@ -206,6 +207,7 @@ class RomMediaMutationMixin:
                 RomOwnedMediaRole.SCREENSHOT,
                 RomOwnedMediaRole.ARTWORK,
                 RomOwnedMediaRole.LOGO,
+                RomOwnedMediaRole.HERO,
             }
             or not owned_path
             or owned_path.startswith("/")

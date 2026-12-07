@@ -186,6 +186,8 @@ class DetailedRomSchema(RomSchema, OriginalCoverSourceSchema):
     active_owned_cover_media_id: int | None = None
     active_owned_logo_media_id: int | None = None
     active_owned_logo_content_url: str | None = None
+    active_owned_hero_media_id: int | None = None
+    active_owned_hero_content_url: str | None = None
     owned_media_placements: list[RomOwnedMediaPlacementSchema] = Field(
         default_factory=list
     )
@@ -341,13 +343,30 @@ class DetailedRomSchema(RomSchema, OriginalCoverSourceSchema):
             ),
             None,
         )
-        if selected is None:
-            return response
+        hero_id = db_rom.active_owned_hero_media_id
+        hero = next(
+            (
+                media
+                for media in db_rom.owned_media
+                if media.id == hero_id
+                and media.role is RomOwnedMediaRole.HERO
+                and media.state is RomOwnedMediaState.ACTIVE
+                and media.owned_path
+            ),
+            None,
+        )
         return response.model_copy(
             update={
                 "active_owned_logo_content_url": (
                     f"/api/roms/{db_rom.id}/media/{selected.id}/content"
-                )
+                    if selected is not None
+                    else None
+                ),
+                "active_owned_hero_content_url": (
+                    f"/api/roms/{db_rom.id}/media/{hero.id}/content"
+                    if hero is not None
+                    else None
+                ),
             }
         )
 
@@ -366,6 +385,13 @@ class DetailedRomSchema(RomSchema, OriginalCoverSourceSchema):
 
 class OwnedLogoSelectionRequest(BaseModel):
     """Versioned selection of an owner-scoped logo candidate, or no logo."""
+
+    media_id: int | None = Field(default=None, gt=0)
+    expected_version: datetime
+
+
+class OwnedHeroSelectionRequest(BaseModel):
+    """Versioned selection of a persisted Hero candidate, or no Hero."""
 
     media_id: int | None = Field(default=None, gt=0)
     expected_version: datetime

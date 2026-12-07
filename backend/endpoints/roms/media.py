@@ -17,7 +17,10 @@ from endpoints.responses.rom import (
     RomOwnedMediaReorderRequest,
     RomOwnedMediaSchema,
 )
-from endpoints.responses.rom_detail import OwnedLogoSelectionRequest
+from endpoints.responses.rom_detail import (
+    OwnedHeroSelectionRequest,
+    OwnedLogoSelectionRequest,
+)
 from exceptions.endpoint_exceptions import RomNotFoundInDatabaseException
 from handler.auth.constants import Scope
 from handler.auth.dependencies import assert_rom_visible
@@ -229,6 +232,7 @@ async def upload_media(
         elif role in {
             RomOwnedMediaRole.ARTWORK,
             RomOwnedMediaRole.COVER,
+            RomOwnedMediaRole.HERO,
             RomOwnedMediaRole.LOGO,
         }:
             if len(content) > _IMAGE_LIMIT:
@@ -238,7 +242,7 @@ async def upload_media(
             )
         else:
             raise ValueError(
-                "Only cover, artwork, logo and soundtrack uploads are accepted"
+                "Only cover, artwork, hero, logo and soundtrack uploads are accepted"
             )
         applied = db_rom_handler.create_owned_upload_media(
             id, expected_version, role, label, mime_type, path
@@ -262,6 +266,20 @@ async def select_logo_media(
     _visible_rom(request, id)
     _conflict(
         db_rom_handler.set_active_owned_logo_media(
+            id, payload.media_id, payload.expected_version
+        )
+    )
+    return _detailed_rom_response(id, request)
+
+
+@protected_route(router.put, "/{id}/media/hero", [Scope.ROMS_WRITE])
+async def select_hero_media(
+    request: Request, id: int, payload: OwnedHeroSelectionRequest
+) -> DetailedRomSchema:
+    """Select or clear the Hero independently of background placements."""
+    _visible_rom(request, id)
+    _conflict(
+        db_rom_handler.set_active_owned_hero_media(
             id, payload.media_id, payload.expected_version
         )
     )
