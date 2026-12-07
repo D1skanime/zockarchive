@@ -59,3 +59,17 @@ The minimal correct runner fix is to normalize the three known project-relative
 roots while still rejecting empty paths and `..` components, with direct parser
 coverage for accepted roots and traversal rejection. That source is outside
 the permitted ZockArchive checkout, so no product-level workaround was made.
+
+## Resumed follow-up handoff
+
+Parser maintenance has since parsed the unchanged raw report read-only as
+1,886 passed, one failed, and zero skipped. The only failure is the exact
+`MediaTab.test.ts` identity already corrected by this task. Before importing
+that report into `regression/frontend-unit/tests.json`, the runner needs one
+additional narrow mapping in `correctable_test_files`: decode its JSON test
+key, require a non-empty test name, call `vitest_path`, and map only that
+validated path to `frontend/<path>`. A matching runner unit test must assert
+that this identity produces only `frontend/src/v2/components/GameDetails/MediaTab.test.ts`.
+The workspace rejected writes to `/home/d1sk/ki-run`; the runner patch, its
+test, the permanent raw-report checkpoint, and final merge are therefore still
+pending under the already granted runner-maintenance scope.

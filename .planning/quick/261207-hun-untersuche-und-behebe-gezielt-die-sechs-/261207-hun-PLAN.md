@@ -87,3 +87,14 @@ passed. Task 2 is blocked outside this repository: the responsible
 `ki-run/ki/regression_reports.py::vitest_cases` accepts only `src/`, rejecting
 valid `test/` and `scripts/` suites. No ZockArchive product workaround was
 added.
+
+## Resumed runner follow-up
+
+The parser maintenance now accepts the existing raw Vitest JSON and identifies
+1,886 passes plus the exact failed `MediaTab.test.ts` identity. The remaining
+minimal runner change belongs in `ki-run/ki/regression.py::correctable_test_files`:
+decode an open Vitest identity, revalidate its path with `vitest_path`, and
+return `frontend/<path>` alongside the existing Python mapping. This permits
+only the exact corrected frontend test file to retain unrelated passing
+evidence. The workspace denied writes to `/home/d1sk/ki-run`, so this follow-up
+and the dependent durable checkpoint import could not be applied here.

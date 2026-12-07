@@ -63,6 +63,11 @@ progress:
   and `scripts/` paths; it requires a minimal fix in the runner source, which
   is outside this ZockArchive checkout. Existing gate and regression artifacts
   were preserved without a full restart.
+  The parser itself was subsequently maintained outside this checkout and
+  parses the immutable raw Vitest report as 1,886 passed, one failed, zero
+  skipped. A final runner-only mapping from that validated frontend identity
+  into `correctable_test_files` is required before the raw report can become a
+  durable checkpoint; this workspace currently rejects writes outside ZA.
 
 - 261207-dya completed after Root's Phase 61 Live-UAT approval: added direct
   provider admission, role-local normalization, protected provider-artwork
