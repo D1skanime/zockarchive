@@ -2,4 +2,4 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
-export type RomOwnedMediaRole = 'cover' | 'screenshot' | 'artwork' | 'logo' | 'soundtrack';
+export type RomOwnedMediaRole = 'cover' | 'screenshot' | 'artwork' | 'logo' | 'hero' | 'soundtrack';
