@@ -1796,3 +1796,13 @@ media alpha mask, media behavior, and no-Hero header rendering remain intact.
 Frontend typecheck and production build passed. Root visual UAT on port 3100 is
 still open; no test suite, regression, browser automation, merge, push, or
 release was run.
+
+## Quick Task 261207-ou6 (2026-12-07)
+
+PC Cover cards now present provenance only from their owner response fields:
+provider name or fallback for provider media, upload for personal media, and
+explicitly unknown legacy source for the retained original Cover. The main-game
+and component target contracts, locale catalogs, and architecture documentation
+were updated. Typecheck, production build, locale parity, and locale sorting
+passed. Root UAT on port 3100 remains open; no testsuite, browser automation,
+provider request, media mutation, regression, merge, push, or release ran.
