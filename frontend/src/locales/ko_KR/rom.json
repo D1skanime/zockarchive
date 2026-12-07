@@ -415,6 +415,7 @@
   "pc-media-role-cover": "Cover",
   "pc-media-role-gallery": "Gallery image",
   "pc-media-role-screenshot": "Screenshot",
+  "pc-media-source-legacy-unknown": "알 수 없는 레거시 소스",
   "pc-media-source-provider": "Metadata provider",
   "pc-media-source-uploaded": "Uploaded to ZockArchive",
   "pc-metadata-source-unavailable": "이 메타데이터 소스를 사용할 수 없습니다. 다시 시도하거나 다른 소스를 선택하세요.",

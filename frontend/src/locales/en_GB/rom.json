@@ -415,6 +415,7 @@
   "pc-media-role-cover": "Cover",
   "pc-media-role-gallery": "Gallery image",
   "pc-media-role-screenshot": "Screenshot",
+  "pc-media-source-legacy-unknown": "Unknown legacy source",
   "pc-media-source-provider": "Metadata provider",
   "pc-media-source-uploaded": "Uploaded to ZockArchive",
   "pc-metadata-source-unavailable": "This metadata source is unavailable. Try again or choose another source.",

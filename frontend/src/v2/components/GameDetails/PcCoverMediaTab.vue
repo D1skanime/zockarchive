@@ -45,6 +45,12 @@ const originalSelected = computed(
     props.target.activeCandidateId === null,
 );
 
+function coverProvenance(candidate: PcCoverMediaTarget["candidates"][number]) {
+  if (candidate.origin === "provider")
+    return candidate.provider ?? t("rom.pc-media-source-provider");
+  return t("rom.pc-media-source-uploaded");
+}
+
 async function refreshAfterMutation() {
   const refreshed = await props.target.refresh();
   if (!refreshed) throw new Error("Cover catalog refresh failed");
@@ -153,7 +159,7 @@ async function remove(candidateId: number) {
           "
         >
           <span class="za-shot__source">{{
-            t("rom.pc-media-role-cover")
+            t("rom.pc-media-source-legacy-unknown")
           }}</span>
           <div
             v-if="canEdit && target.supportsOriginalSelection"
@@ -192,9 +198,7 @@ async function remove(candidateId: number) {
             lightboxOpen = true;
           "
         >
-          <span class="za-shot__source">{{
-            t("rom.pc-media-role-cover")
-          }}</span>
+          <span class="za-shot__source">{{ coverProvenance(candidate) }}</span>
           <div v-if="canEdit" class="za-shot__actions d-flex flex-wrap ga-1">
             <MediaManagementAction
               icon="mdi-image-check-outline"

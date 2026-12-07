@@ -415,6 +415,7 @@
   "pc-media-role-cover": "Cover",
   "pc-media-role-gallery": "Gallery image",
   "pc-media-role-screenshot": "Screenshot",
+  "pc-media-source-legacy-unknown": "未知舊版來源",
   "pc-media-source-provider": "Metadata provider",
   "pc-media-source-uploaded": "Uploaded to ZockArchive",
   "pc-metadata-source-unavailable": "此中繼資料來源無法使用。請再試一次或選擇其他來源。",

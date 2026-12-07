@@ -3,6 +3,9 @@ export type PcCoverCandidate = {
   /** The composite receives only records that can become an active poster. */
   role: "cover";
   owned_path: string | null;
+  /** Stored by the owner response and never inferred from a path or URL. */
+  origin: "provider" | "upload";
+  provider: string | null;
 };
 
 /** Exact owner boundary for the shared PC Cover media composite. */
