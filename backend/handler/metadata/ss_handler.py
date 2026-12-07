@@ -26,7 +26,10 @@ from .base_handler import (
     MetadataHandler,
 )
 from .base_handler import UniversalPlatformSlug as UPS
-from .sony_serials import extract_ps3_serial, prepare_ps3_serial_title_term
+from .sony_serials import (
+    get_ps3_screenscraper_serial_candidate,
+    prepare_ps3_serial_title_term,
+)
 from .ss_descriptions import valid_ss_id
 from .ss_matching import SSMatchingMixin
 from .ss_media import (  # noqa: F401
@@ -48,11 +51,11 @@ from .ss_platforms import (
 )
 from .ss_scan_state import (  # noqa: F401
     ACCEPTABLE_FILE_EXTENSIONS_BY_PLATFORM_SLUG,
-    SS_TAG_REGEX,
     _is_daily_quota_error,
     _is_notgame,
     add_ss_auth_to_url,
     begin_scan,
+    extract_ss_id_from_filename,
     get_preferred_languages,
     get_preferred_media_types,
     get_preferred_regions,
@@ -84,14 +87,6 @@ class SSHandler(SSMatchingMixin, MetadataHandler):
             return False
 
         return bool(response.get("response", {}))
-
-    @staticmethod
-    def extract_ss_id_from_filename(fs_name: str) -> int | None:
-        """Extract ScreenScraper ID from filename tag like (ss-12345)."""
-        match = SS_TAG_REGEX.search(fs_name)
-        if match:
-            return int(match.group(1))
-        return None
 
     async def _search_rom(
         self, search_term: str, platform_ss_id: int, split_game_name: bool = False
@@ -273,7 +268,7 @@ class SSHandler(SSMatchingMixin, MetadataHandler):
         if not platform_ss_id:
             return SSRom(ss_id=None)
 
-        ss_id_from_tag = self.extract_ss_id_from_filename(file_name)
+        ss_id_from_tag = extract_ss_id_from_filename(file_name)
         if ss_id_from_tag:
             log.debug(f"Found ScreenScraper ID tag in filename: {ss_id_from_tag}")
             rom_by_id = await self.get_rom_by_id(
@@ -289,14 +284,12 @@ class SSHandler(SSMatchingMixin, MetadataHandler):
                     f"ScreenScraper ID {ss_id_from_tag} from filename tag not found in ScreenScraper"
                 )
 
-        # PS3 serials are release identifiers, not catalog identity keys. A
-        # successful exact provider result is more precise than a later title
-        # search, while missing/failed results retain the existing fallback.
         if platform_ss_id == PS3_SS_ID:
-            serial_number = (
-                ps3_title_id
-                if ps3_title_id is not None
-                else (None if ps3_title_id_conflict else extract_ps3_serial(file_name))
+            serial_number = get_ps3_screenscraper_serial_candidate(
+                platform_ss_id,
+                ps3_title_id,
+                ps3_title_id_conflict,
+                file_name,
             )
             if serial_number:
                 try:

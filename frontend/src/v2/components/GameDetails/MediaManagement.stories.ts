@@ -3,7 +3,9 @@ import { expect, within } from "storybook/test";
 import type { PcComponentSchema } from "@/__generated__";
 import type { DetailedRom } from "@/v2/data/adapters/legacy/stores/roms";
 import { compositionParameters } from "@/v2/storybook/compositionInventory";
+import ArtworkSubtab from "./ArtworkSubtab.vue";
 import GameHeader from "./GameHeader.vue";
+import LogoSubtab from "./LogoSubtab.vue";
 import MediaManagementAction from "./MediaManagementAction.vue";
 import MediaManagementCard from "./MediaManagementCard.vue";
 import MediaTab from "./MediaTab.vue";
@@ -240,6 +242,48 @@ export const TextTitelFallbackHell: Story = {
     template: `
       <div class="r-v2 r-v2-light" style="max-width:720px; padding:24px; background:var(--r-color-bg)">
         <GameHeader :rom="fallbackRom" title="The Exceptionally Long Game Title That Must Remain Readable Without A Logo" platform-label="Windows" :verified="false" :regions="[]" :languages="[]" :tags="[]" />
+      </div>
+    `,
+  }),
+};
+
+export const LogoKandidatenOhnePlatzierungen: Story = {
+  name: "Logo-Kandidaten ohne Platzierungen",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Das neue Logos-Subtab trennt zwei Kandidaten nach Herkunft. Genau ein Kandidat ist als Titellogo aktiv; Hintergrund- und Übersichtsplatzierungen gehören nicht zu dieser Rolle.",
+      },
+    },
+  },
+  render: () => ({
+    components: { LogoSubtab },
+    setup: () => ({ syntheticRom }),
+    template: `
+      <div style="width:min(760px, calc(100vw - 32px)); height:560px">
+        <LogoSubtab :rom="syntheticRom" />
+      </div>
+    `,
+  }),
+};
+
+export const ArtworkKandidatenMitPlatzierungen: Story = {
+  name: "Artwork-Kandidaten mit Platzierungen",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Das umgestellte Artwork-Subtab zeigt Provider-Artwork mit bestehender Übersichtsplatzierung. Die Karten verwenden die gemeinsamen Medienaktionen; die Story löst keine Mutation aus.",
+      },
+    },
+  },
+  render: () => ({
+    components: { ArtworkSubtab },
+    setup: () => ({ syntheticRom }),
+    template: `
+      <div style="width:min(760px, calc(100vw - 32px)); height:560px">
+        <ArtworkSubtab :rom="syntheticRom" />
       </div>
     `,
   }),

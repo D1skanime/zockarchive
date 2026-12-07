@@ -46,6 +46,16 @@ docker compose up -d
 
 And you're done! You can access the app at `http://localhost:3000`. Any changes made to the code will be automatically reflected in the app thanks to the volume mounts.
 
+### LaunchBox metadata in a deployment
+
+LaunchBox needs no API key. Enable `LAUNCHBOX_API_ENABLED=true` and
+`ENABLE_SCHEDULED_UPDATE_LAUNCHBOX_METADATA=true` in the deployment environment,
+then reload only the application service. Run the existing
+`update_launchbox_metadata` task once as an administrator to populate its cache
+before selecting LaunchBox for metadata or media. The scheduled task keeps that
+cache current afterward; check the LaunchBox metadata heartbeat before relying
+on it in a scan.
+
 ## Option 2: Manual setup
 
 ### Environment setup

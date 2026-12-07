@@ -8,6 +8,7 @@ import { useArtworkMedia } from "./useArtworkMedia";
 const mocks = vi.hoisted(() => ({
   confirm: vi.fn(),
   error: vi.fn(),
+  deleteOwnedMedia: vi.fn(),
   refreshOwnedMedia: vi.fn(),
   removeOwnedMediaPlacement: vi.fn(),
   setOwnedMediaPlacement: vi.fn(),
@@ -76,6 +77,7 @@ function setup(item = artwork()) {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.confirm.mockResolvedValue(true);
+  mocks.deleteOwnedMedia.mockResolvedValue(undefined);
   mocks.removeOwnedMediaPlacement.mockResolvedValue(undefined);
   mocks.setOwnedMediaPlacement.mockResolvedValue(undefined);
   mocks.translate.mockImplementation((key: string) => key);
@@ -117,7 +119,7 @@ describe("useArtworkMedia", () => {
 
   it("keeps failed artwork uploads visible while reconciling successful files", async () => {
     mocks.uploadOwnedMedia
-      .mockResolvedValueOnce(undefined)
+      .mockResolvedValueOnce({ data: { updated_at: "2026-12-05T12:00:01Z" } })
       .mockRejectedValueOnce(new Error("second upload failed"));
     const { actions, refreshCanonical, wrapper } = setup();
 
@@ -128,10 +130,43 @@ describe("useArtworkMedia", () => {
 
     expect(mocks.uploadOwnedMedia).toHaveBeenCalledTimes(2);
     expect(refreshCanonical).toHaveBeenCalledOnce();
-    expect(mocks.translate).toHaveBeenCalledWith("common.uploaded-n", 2);
+    expect(mocks.translate).toHaveBeenCalledWith("common.uploaded-n", 1);
     expect(mocks.success).toHaveBeenCalledWith("common.uploaded-n");
     expect(mocks.error).toHaveBeenCalledWith("rom.owned-media-upload-failed");
     expect(actions.uploading.value).toBe(false);
+    wrapper.unmount();
+  });
+
+  it("deletes provider artwork through the shared owned-media lifecycle", async () => {
+    const item = artwork();
+    const { actions, refreshCanonical, wrapper } = setup(item);
+
+    await actions.deleteArtwork(item);
+
+    expect(mocks.confirm).toHaveBeenCalledWith({
+      title: "rom.delete-artwork-title",
+      body: "Artwork",
+      confirmText: "common.delete",
+      tone: "danger",
+    });
+    expect(mocks.deleteOwnedMedia).toHaveBeenCalledWith({
+      romId: 43,
+      mediaId: 7,
+      expectedVersion: "2026-12-05T12:00:00Z",
+    });
+    expect(refreshCanonical).toHaveBeenCalledOnce();
+    expect(mocks.success).toHaveBeenCalledWith("rom.owned-media-deleted");
+    wrapper.unmount();
+  });
+
+  it("does not issue a deletion when its confirmation is declined", async () => {
+    mocks.confirm.mockResolvedValue(false);
+    const { actions, refreshCanonical, wrapper } = setup();
+
+    await actions.deleteArtwork(artwork());
+
+    expect(mocks.deleteOwnedMedia).not.toHaveBeenCalled();
+    expect(refreshCanonical).not.toHaveBeenCalled();
     wrapper.unmount();
   });
 });

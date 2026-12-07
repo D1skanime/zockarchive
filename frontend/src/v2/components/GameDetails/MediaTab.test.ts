@@ -75,7 +75,7 @@ describe("MediaTab soundtrack access", () => {
     const manual = wrapper.get("[data-manual]").element;
     const soundtrack = wrapper.get("[data-soundtrack]").element;
     const tabs = wrapper.findAll('[role="tab"]');
-    expect(tabs).toHaveLength(7);
+    expect(tabs).toHaveLength(8);
     expect(tabs[2].attributes("aria-controls")).toBe("media-panel-screenshots");
     expect(tabs[2].attributes("id")).toBe("media-tab-screenshots");
     expect(

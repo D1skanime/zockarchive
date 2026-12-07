@@ -15,10 +15,13 @@ _IMAGE_LIMIT = 10 * 1024 * 1024
 
 async def _store_selected_cover(rom: Rom, provider: str, url: str):
     """Download one reviewed HTTPS cover into the parent owned-media catalog."""
-    candidate = discover_provider_media(
+    candidates, failures = discover_provider_media(
         provider,
         {"url_covers": [url], "url_screenshots": [], "url_artworks": []},
-    )[0]
+    )
+    if failures or not candidates:
+        raise ValueError("Provider media is invalid")
+    candidate = candidates[0]
     client = ctx_httpx_client.get()
     async with client.stream("GET", candidate.url, timeout=30) as response:
         if response.status_code != status.HTTP_200_OK:

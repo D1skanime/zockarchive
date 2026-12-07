@@ -538,9 +538,11 @@ def test_pc_parent_metadata_selection_imports_confirmed_cover_and_screenshots(
     )
     from handler.metadata.rom_media import discover_provider_media
 
-    candidate = discover_provider_media(
+    candidates, failures = discover_provider_media(
         "igdb", {"url_covers": [_candidate().media[0]["url"]]}
-    )[0]
+    )
+    assert failures == []
+    candidate = candidates[0]
     owned_path = "roms/1/owned-media/cover.png"
     cover = AsyncMock(return_value=(candidate, owned_path, "image/png"))
     screenshots = AsyncMock(return_value=["roms/1/screenshots/0.jpg"])

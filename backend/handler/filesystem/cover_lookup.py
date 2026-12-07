@@ -24,7 +24,11 @@ async def get_cover(
         from handler.database import db_rom_handler
         from handler.metadata.rom_media import discover_provider_media
 
-        candidates = discover_provider_media("provider", {"url_covers": [url_cover]})
+        candidates, failures = discover_provider_media(
+            "provider", {"url_covers": [url_cover]}
+        )
+        if failures:
+            raise ValueError("Provider media URL is invalid")
         if db_rom_handler.get_provider_media_suppressions(entity.id, candidates):
             return entity.path_cover_s or None, entity.path_cover_l or None
     from handler.database import db_rom_handler

@@ -3,6 +3,7 @@
 # Bounded local file checks instrument publication and cleanup.
 # ruff: noqa: ASYNC240
 
+import sys
 from pathlib import Path
 from unittest.mock import AsyncMock
 
@@ -21,6 +22,7 @@ from models.rom import RomOwnedMediaRole, RomOwnedMediaState
 from utils.context import ctx_httpx_client
 
 URL = "https://fixture.invalid/image.png?a=1&b=2"
+provider_media_refresh = sys.modules["handler.metadata.provider_media_refresh"]
 
 
 def candidate(provider, role, url=URL):
@@ -29,7 +31,9 @@ def candidate(provider, role, url=URL):
         RomOwnedMediaRole.SCREENSHOT: "url_screenshots",
         RomOwnedMediaRole.ARTWORK: "url_artworks",
     }[role]
-    return rom_media.discover_provider_media(provider, {key: [url]})[0]
+    candidates, failures = rom_media.discover_provider_media(provider, {key: [url]})
+    assert failures == []
+    return candidates[0]
 
 
 def seed(rom, provider, role):
@@ -206,9 +210,15 @@ async def test_suppression_generic_delete_during_download(rom, monkeypatch):
 
     remove = AsyncMock()
     download_mock = AsyncMock(side_effect=download)
-    monkeypatch.setattr(rom_media, "_download_provider_image", download_mock)
-    monkeypatch.setattr(fs_resource_handler, "remove_file", remove)
-    await rom_media.refresh_provider_owned_media(current, current.updated_at, "igdb")
+    monkeypatch.setattr(
+        provider_media_refresh, "_download_provider_image", download_mock
+    )
+    monkeypatch.setattr(
+        provider_media_refresh.fs_resource_handler, "remove_file", remove
+    )
+    await provider_media_refresh.refresh_provider_owned_media(
+        current, current.updated_at, "igdb"
+    )
     download_mock.assert_awaited_once_with(current, replacement)
     assert_suppressed(rom.id, added.media.id)
     remove.assert_awaited_once_with(path)
@@ -271,9 +281,11 @@ def test_suppression_identity_boundaries(rom, platform, different):
             from models.rom import RomOwnedMedia
 
             db.get(RomOwnedMedia, media_id).provider_media_id = "native-1"
-        item = rom_media.discover_provider_media(
+        candidates, failures = rom_media.discover_provider_media(
             "igdb", {"url_screenshots": [{"id": "native-1", "url": URL}]}
-        )[0]
+        )
+        assert failures == []
+        item = candidates[0]
     applied = db_rom_handler.reconcile_provider_owned_media(
         target.id,
         target.updated_at,

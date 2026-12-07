@@ -39,7 +39,16 @@ export const compositionInventory = {
     ],
   },
   "components/GameDetails/MediaManagement.stories.ts": {
-    primitives: ["ZABtn", "ZACard", "ZADropzone", "ZAIcon"],
+    primitives: [
+      "ZABtn",
+      "ZACard",
+      "ZACarousel",
+      "ZADropzone",
+      "ZAEmptyState",
+      "ZAIcon",
+      "ZASkeletonBlock",
+      "ZATooltip",
+    ],
   },
   "components/GameDetails/FilesTab/FilesTab.stories.ts": {
     primitives: ["ZABtn", "ZACheckbox", "ZAEmptyState", "ZAIcon"],

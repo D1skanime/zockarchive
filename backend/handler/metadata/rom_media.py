@@ -4,27 +4,14 @@ This module deliberately consumes persisted provider media only.  It never
 starts a scan and it never grants filesystem authority.
 """
 
-from contextlib import nullcontext
 from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import PurePosixPath
-from typing import cast
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
-import httpx
-from fastapi import status
-
-from handler.database import db_provider_media_inventory_handler, db_rom_handler
-from handler.database.provider_media_suppression import candidate_key
-from handler.database.scan_write_fence import current_scan_write_context
-from handler.filesystem import fs_resource_handler
-from handler.filesystem.scan_media_publication import ScanMediaBatch
 from handler.metadata.igdb_contracts import IGDBRom
 from models.rom import Rom, RomOwnedMediaRole, derive_owned_media_display_label
-from utils.context import ctx_httpx_client
 
-_MAX_PROVIDER_MEDIA = 500
-_IMAGE_LIMIT = 10 * 1024 * 1024
 _PROVIDER_MEDIA_KEYS = (
     "url_covers",
     "url_screenshots",
@@ -59,6 +46,14 @@ class ProviderMediaOperationError(ValueError):
     def __init__(self, stage: str, reason: str):
         super().__init__(reason)
         self.stage = stage
+
+
+def _normalization_failure(
+    provider: str, role: RomOwnedMediaRole
+) -> ProviderMediaFailure:
+    return ProviderMediaFailure(
+        provider, role, "normalization", "Invalid provider media"
+    )
 
 
 def normalize_provider_url(value: str) -> str:
@@ -96,11 +91,12 @@ def _candidate(
 
 def discover_provider_media(
     provider: str, media: dict[str, object]
-) -> list[ProviderMediaCandidate]:
+) -> tuple[list[ProviderMediaCandidate], list[ProviderMediaFailure]]:
     """Return the complete persisted role-preserving provider inventory."""
     if not provider or len(provider) > 100:
         raise ValueError("Provider is invalid")
     candidates: list[ProviderMediaCandidate] = []
+    failures: list[ProviderMediaFailure] = []
     for key, role in (
         ("url_covers", RomOwnedMediaRole.COVER),
         ("url_screenshots", RomOwnedMediaRole.SCREENSHOT),
@@ -108,10 +104,15 @@ def discover_provider_media(
         ("url_logos", RomOwnedMediaRole.LOGO),
     ):
         values = media.get(key, [])
-        if not isinstance(values, list) or len(values) > _MAX_PROVIDER_MEDIA:
-            raise ValueError("Provider media list is invalid or exceeds the limit")
-        candidates.extend(_candidate(provider, value, role) for value in values)
-    return candidates
+        if not isinstance(values, list):
+            failures.append(_normalization_failure(provider, role))
+            continue
+        for value in values:
+            try:
+                candidates.append(_candidate(provider, value, role))
+            except ValueError:
+                failures.append(_normalization_failure(provider, role))
+    return candidates, failures
 
 
 def _provider_value(provider_rom: IGDBRom | Rom, key: str, default: object) -> object:
@@ -167,10 +168,7 @@ def retain_provider_media_inventory(
     legacy_igdb = metadata.get("provider_media")
     if "igdb" not in inventories and isinstance(legacy_igdb, dict):
         inventories["igdb"] = legacy_igdb
-    inventories[provider] = {
-        key: list(values) if isinstance(values := media.get(key), list) else []
-        for key in _PROVIDER_MEDIA_KEYS
-    }
+    inventories[provider] = dict(media)
     metadata[_PROVIDER_INVENTORIES_KEY] = inventories
     cleaned_data["igdb_metadata"] = metadata
     return inventories[provider]
@@ -196,37 +194,6 @@ async def publish_igdb(rom: Rom, media: dict[str, object] | None) -> Rom:
             failure.stage, "Provider media could not be published"
         )
     return refreshed_rom
-
-
-async def _download_provider_image(
-    rom, candidate: ProviderMediaCandidate
-) -> tuple[str, str]:
-    client = ctx_httpx_client.get()
-    try:
-        async with client.stream("GET", candidate.url, timeout=30) as response:
-            if response.status_code != status.HTTP_200_OK:
-                raise ProviderMediaOperationError(
-                    "download", "Provider media could not be downloaded"
-                )
-            chunks: list[bytes] = []
-            total = 0
-            async for chunk in response.aiter_bytes():
-                total += len(chunk)
-                if total > _IMAGE_LIMIT:
-                    raise ProviderMediaOperationError(
-                        "download", "Provider media exceeds the 10 MiB limit"
-                    )
-                chunks.append(chunk)
-    except httpx.RequestError as exc:
-        raise ProviderMediaOperationError(
-            "download", "Provider media could not be downloaded"
-        ) from exc
-    try:
-        return await fs_resource_handler.store_owned_media_image(
-            rom, candidate.role, b"".join(chunks)
-        )
-    except (ValueError, OSError) as exc:
-        raise ProviderMediaOperationError("storage", str(exc)) from exc
 
 
 def persisted_provider_media(rom, provider: str) -> dict[str, object]:
@@ -278,167 +245,14 @@ def retained_provider_media_inventories(rom) -> dict[str, dict[str, object]]:
     return inventories
 
 
-async def prepare_provider_media_refresh(rom, expected_version):
-    """Persist the current explicit IGDB snapshot without retiring owned media.
+from handler.metadata.provider_media_refresh import (  # noqa: E402
+    prepare_provider_media_refresh,
+    refresh_provider_media_inventories,
+    refresh_provider_owned_media,
+)
 
-    A confirmed empty provider snapshot replaces stale provider metadata only.
-    It deliberately never retires rows, placements, cover selection, uploads,
-    or suppression records. A lookup failure leaves the prior snapshot intact.
-    """
-    inventories = retained_provider_media_inventories(rom)
-    data: dict[str, object] = {"igdb_metadata": dict(rom.igdb_metadata or {})}
-    if rom.igdb_id:
-        from handler.metadata import meta_igdb_handler
-
-        try:
-            igdb_rom = await meta_igdb_handler.get_rom_by_id(rom, rom.igdb_id)
-        except httpx.RequestError as exc:
-            raise ProviderMediaOperationError(
-                "lookup", "Provider catalog could not be retrieved"
-            ) from exc
-        if not igdb_rom.get("igdb_id"):
-            raise ProviderMediaOperationError(
-                "lookup", "Provider catalog was not found"
-            )
-        source = retain_igdb_media(data, igdb_rom)
-        retain_provider_media_inventory(data, "igdb", source)
-    if rom.sgdb_id:
-        from handler.metadata import meta_sgdb_handler
-
-        sgdb_rom = await meta_sgdb_handler.get_rom_by_id(rom.sgdb_id)
-        sgdb_source = sgdb_rom.get("provider_media")
-        if sgdb_rom.get("sgdb_id") and isinstance(sgdb_source, dict):
-            retain_provider_media_inventory(
-                data, "sgdb", cast(dict[str, object], sgdb_source)
-            )
-    if data["igdb_metadata"] == rom.igdb_metadata:
-        return rom, inventories
-    updated = db_rom_handler.update_rom(
-        rom.id,
-        {"igdb_metadata": data["igdb_metadata"]},
-        expected_updated_at=expected_version,
-    )
-    if updated is None:
-        raise ProviderMediaOperationError("publication", "Media catalog changed")
-    return updated, retained_provider_media_inventories(updated)
-
-
-async def refresh_provider_media_inventories(
-    rom, expected_version, inventories: dict[str, dict[str, object]]
-):
-    """Reconcile every retained actual-origin inventory without source ordering."""
-    failures: list[ProviderMediaFailure] = []
-    for provider, source in inventories.items():
-        try:
-            rom, provider_failures = await refresh_provider_owned_media(
-                rom, expected_version, provider, source
-            )
-        except ProviderMediaOperationError as exc:
-            # Provider inventories are independent. Retain the previous rows
-            # for this origin and reconcile the remaining configured origins.
-            failures.append(
-                ProviderMediaFailure(
-                    provider_media_id=provider,
-                    role=RomOwnedMediaRole.ARTWORK,
-                    stage=exc.stage,
-                    reason=str(exc),
-                )
-            )
-            continue
-        expected_version = rom.updated_at
-        failures.extend(provider_failures)
-    return rom, failures
-
-
-async def refresh_provider_owned_media(
-    rom, expected_version, provider: str, source: dict[str, object] | None = None
-):
-    """Refresh persisted provider images within their publication transaction."""
-    if not isinstance(provider, str) or not provider:
-        raise ValueError("Provider is required")
-    source = source if source is not None else persisted_provider_media(rom, provider)
-    failures: list[ProviderMediaFailure] = []
-    try:
-        candidates = discover_provider_media(provider, source)
-    except ValueError as exc:
-        raise ProviderMediaOperationError(
-            "normalization", "Provider media catalog is invalid"
-        ) from exc
-    suppressed = db_rom_handler.get_provider_media_suppressions(rom.id, candidates)
-    active = db_provider_media_inventory_handler.get_active_provider_media(
-        rom.id, candidates
-    )
-    for candidate in candidates:
-        if candidate_key(candidate) in suppressed:
-            continue
-        reusable = active.get(candidate_key(candidate))
-        if (
-            reusable is not None
-            and isinstance(reusable.owned_path, str)
-            and reusable.owned_path
-        ):
-            continue
-        path = None
-        unit = None
-        try:
-            scope = (
-                ScanMediaBatch(rom.id, rom.platform_id, fs_resource_handler.storage)
-                if current_scan_write_context() is not None
-                else nullcontext()
-            )
-            with scope as unit:
-                try:
-                    path, mime_type = await _download_provider_image(rom, candidate)
-                except ProviderMediaOperationError:
-                    raise
-                except (ValueError, OSError) as exc:
-                    # Once the downloader returns a path, later failures are publication.
-                    raise ProviderMediaOperationError("download", str(exc)) from exc
-
-                def reconcile(
-                    session,
-                    rom=rom,
-                    expected_version=expected_version,
-                    candidate=candidate,
-                    mime_type=mime_type,
-                    path=path,
-                ):
-                    kwargs = {"session": session} if session is not None else {}
-                    applied = db_rom_handler.reconcile_provider_owned_media(
-                        rom.id,
-                        expected_version,
-                        candidate.provider,
-                        candidate.provider_media_id,
-                        candidate.role,
-                        candidate.display_label,
-                        mime_type,
-                        path,
-                        **kwargs,
-                    )
-                    if applied is None:
-                        raise ProviderMediaOperationError(
-                            "publication", "Media catalog changed"
-                        )
-                    return applied
-
-                applied = (
-                    unit.publish_and_associate(reconcile) if unit else reconcile(None)
-                )
-                expected_version = applied.rom.updated_at
-                rom = applied.rom
-        except (ValueError, OSError) as exc:
-            if path is not None and unit is None:
-                await fs_resource_handler.remove_file(path)
-            failures.append(
-                ProviderMediaFailure(
-                    candidate.provider_media_id,
-                    candidate.role,
-                    (
-                        exc.stage
-                        if isinstance(exc, ProviderMediaOperationError)
-                        else "publication" if path is not None else "storage"
-                    ),
-                    str(exc),
-                )
-            )
-    return rom, failures
+__all__ = (
+    "prepare_provider_media_refresh",
+    "refresh_provider_media_inventories",
+    "refresh_provider_owned_media",
+)

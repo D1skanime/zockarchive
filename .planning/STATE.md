@@ -20,6 +20,15 @@ progress:
 
 ### Roadmap Evolution
 
+- Phase 61 added: ZA random provider-media quota, dedicated logo media tab,
+  provider-artwork deletion, and PS3 ScreenScraper serial de-duplication
+  (job 261206-b825).
+- Phase 61 implemented: provider media is role-wide admission-bounded before
+  download, Logos has a dedicated v2 media subtab, permitted provider artwork
+  uses the existing deletion lifecycle, and the existing PS3 serial guard was
+  audited. Independent plan and code reviews plus typecheck, build, and scoped
+  lint passed. Root browser UAT and explicitly authorized post-UAT tests remain
+  open; the verifier records `human_needed` rather than claiming acceptance.
 - Phase 60 added: ZA provider media complete, role-correct, individual verification (job 261205-f3bf).
 - Phase 60 implemented: provider refresh and role contracts were audited against
   the current baseline; Libretro Named Titles now use the existing durable
@@ -43,6 +52,44 @@ progress:
 - Phase 51 added: ZA: Medien bei bestehender Zuordnung nachladen und bewusste Löschungen erhalten.
 
 ## Latest quick task
+
+- 261207-hun is blocked only on the separate ki-run Vitest evidence parser:
+  all six named backend regression node IDs passed again in the disposable
+  MariaDB target, and the sole raw Vitest failure (`MediaTab.test.ts`) passed
+  after its Logos-tab count was updated. JUnit maps the historical baseline to
+  exactly ten named skips, including seven `Superseded by bounded external
+  denial matrix` skips rather than further failures. The existing runner
+  accepts only `src/` paths even though its raw report also has valid `test/`
+  and `scripts/` paths; it requires a minimal fix in the runner source, which
+  is outside this ZockArchive checkout. Existing gate and regression artifacts
+  were preserved without a full restart.
+  The parser itself was subsequently maintained outside this checkout and
+  parses the immutable raw Vitest report as 1,886 passed, one failed, zero
+  skipped. A final runner-only mapping from that validated frontend identity
+  into `correctable_test_files` is required before the raw report can become a
+  durable checkpoint; this workspace currently rejects writes outside ZA.
+
+- 261207-dya completed after Root's Phase 61 Live-UAT approval: added direct
+  provider admission, role-local normalization, protected provider-artwork
+  deletion, Logo/Artwork composable, and PS3 service-call regression coverage;
+  also added non-mutating LogoSubtab and ArtworkSubtab Storybook stories. The
+  focused Vitest run passed 16 tests and frontend typecheck passed. The
+  disposable MariaDB runner reached only preflight before this host's fixed
+  command window ended; the target guard correctly rejected a host-pytest
+  substitute. No production source or Dev data changed; ki-run's regular
+  regression remains authoritative.
+
+- 261207-910 completed: fixed LogoSubtab's nested upload-progress Ref rendering,
+  added the requested real ScreenScraper service-call PS3 regression coverage,
+  and activated/populated LaunchBox only on the existing Dev service. The
+  guarded targeted backend test, frontend typecheck/build, scoped Trunk and
+  whitespace checks passed; Root desktop/mobile retest remains authoritative.
+
+- 261206-uld completed: moved the internal ScreenScraper filename-tag ID
+  extraction next to its existing regular expression in `ss_scan_state`,
+  reducing `ss_handler.py` from 452 to 444 physical lines without changing
+  provider, PS3 fallback, or metadata behavior. Scoped Trunk and whitespace
+  checks passed. No tests or browser resources were used before Live-UAT.
 
 - 261205-gate11-logo-test-schema completed: the post-UAT logo composable test
   fixture now provides every required generated media-schema field rather than
@@ -1378,6 +1425,11 @@ Recent decisions affecting current work:
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------ | ------------------------------------------------------------------------------------------------------------------- |
+| 261206-ug4 | Extract PS3 ScreenScraper exact-serial selection below the handler limit | 2026-12-06 | this commit | [PS3 ScreenScraper exact-serial selection extraction](./quick/261206-ug4-extract-ps3-screenscraper-exact-serial-s/) |
+| 261206-uay | Suppress duplicate PS3 ScreenScraper serial probes when Title-ID evidence conflicts | 2026-12-06 | 21b2c7029 | [PS3 ScreenScraper duplicate serial probe correction](./quick/261206-uay-fix-ps3-screenscraper-duplicate-serial-p/) |
+| 261206-txf | Extract the Phase 61 provider-media admission and refresh policy below the line limit | 2026-12-06 | this commit | [Provider-media refresh extraction](./quick/261206-txf-extract-phase-61-provider-media-admissio/) |
+| 261206-tbi | Repair the seven Phase 61 LogoSubtab TypeScript errors | 2026-12-06 | d445f7c89 | [LogoSubtab typecheck repair](./quick/261206-tbi-phase-61-logosubtab-typescript-typecheck/) |
+| 261206-tk8 | Migrate every production discover_provider_media caller | 2026-12-06 | 18b2ffe17 | [Provider-media caller tuple migration](./quick/261206-tk8-phase-61-code-review-befund-alle-produkt/) |
 | 261205-mbo-quality-gate-befund-zeilenlimits-von-sca | Split scan-media reconciliation and metadata field projection below the 450-line limits | 2026-12-05 | this commit | [Gate line-limit repair](./quick/261205-mbo-quality-gate-befund-zeilenlimits-von-sca/) |
 | 261205-m90-quality-gate-befund-job-bindung-der-phas | Make the authoritative job-to-phase binding explicit in the Phase 60 GSD context | 2026-12-05 | this commit | [Phase 60 job binding](./quick/261205-m90-quality-gate-befund-job-bindung-der-phas/) |
 | 261205-xax-za-dev-uat-bereitschaft-nach-widerrufene | Correct Phase 60 evidence and Root Dev handoff after the isolated-test withdrawal | 2026-12-06 | this commit | [Dev UAT handoff correction](./quick/261205-xax-za-dev-uat-bereitschaft-nach-widerrufene/) |

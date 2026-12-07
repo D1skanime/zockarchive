@@ -5,8 +5,10 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
 
 from handler.metadata import meta_ss_handler
+from handler.metadata import ss_handler as ss_handler_module
 from handler.metadata.ps3_title_id import PS3TitleIdEvidence
 from handler.metadata.ss_handler import SSRom
+from handler.metadata.ss_platforms import PS3_SS_ID
 from handler.scan_metadata_secondary_providers import secondary_provider_fetches
 from handler.scan_types import MetadataSource, ScanType
 
@@ -14,7 +16,7 @@ from handler.scan_types import MetadataSource, ScanType
 def _context(*, serial: str | None, conflict: bool = False):
     return SimpleNamespace(
         metadata_sources={MetadataSource.SS},
-        platform=SimpleNamespace(ss_id=109, slug="ps3", hasheous_id=None),
+        platform=SimpleNamespace(ss_id=PS3_SS_ID, slug="ps3", hasheous_id=None),
         rom=SimpleNamespace(
             ss_id=None,
             platform_slug="ps3",
@@ -88,3 +90,64 @@ def test_conflicting_ps3_evidence_keeps_existing_non_exact_path(monkeypatch):
     assert fallback_call is not None
     assert fallback_call.kwargs.get("ps3_serial_only") is not True
     assert fallback_call.kwargs["ps3_title_id_conflict"] is True
+
+
+def _use_real_ps3_handler(monkeypatch, *, exact_result=None):
+    get_game_info = AsyncMock(return_value=exact_result)
+    lookup = AsyncMock(return_value=(SSRom(ss_id=None), False))
+    search = AsyncMock(return_value={"id": 7, "noms": []})
+
+    monkeypatch.setattr(meta_ss_handler, "is_enabled", lambda: True)
+    monkeypatch.setattr(meta_ss_handler.ss_service, "get_game_info", get_game_info)
+    monkeypatch.setattr(meta_ss_handler, "lookup_rom", lookup)
+    monkeypatch.setattr(meta_ss_handler, "_search_rom", search)
+
+    def build_test_rom(_rom, game, **_kwargs):
+        return SSRom(ss_id=int(game["id"]), name="ScreenScraper match")
+
+    monkeypatch.setattr(
+        ss_handler_module,
+        "build_ss_game",
+        build_test_rom,
+    )
+    return get_game_info, lookup, search
+
+
+def test_ps3_serial_miss_uses_service_once_before_name_fallback(monkeypatch):
+    get_game_info, lookup, search = _use_real_ps3_handler(monkeypatch)
+
+    result = asyncio.run(_fetch_ss(_context(serial="BCES01693")))
+
+    assert result["ss_id"] == 7
+    assert [
+        call.kwargs.get("serial_number") for call in get_game_info.await_args_list
+    ] == ["BCES01693"]
+    lookup.assert_awaited_once()
+    search.assert_awaited_once()
+
+
+def test_ps3_exact_serial_service_match_skips_hash_and_name_fallback(monkeypatch):
+    get_game_info, lookup, search = _use_real_ps3_handler(
+        monkeypatch,
+        exact_result={"id": 42, "noms": []},
+    )
+
+    result = asyncio.run(_fetch_ss(_context(serial="BCES01693")))
+
+    assert result["ss_id"] == 42
+    assert [
+        call.kwargs.get("serial_number") for call in get_game_info.await_args_list
+    ] == ["BCES01693"]
+    lookup.assert_not_awaited()
+    search.assert_not_awaited()
+
+
+def test_conflicting_ps3_evidence_skips_exact_service_serial_probe(monkeypatch):
+    get_game_info, lookup, search = _use_real_ps3_handler(monkeypatch)
+
+    result = asyncio.run(_fetch_ss(_context(serial="BCES01693", conflict=True)))
+
+    assert result["ss_id"] == 7
+    get_game_info.assert_not_awaited()
+    lookup.assert_awaited_once()
+    search.assert_awaited_once()

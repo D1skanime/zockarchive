@@ -7,13 +7,12 @@ import {
   ZASkeletonBlock,
   ZATooltip,
 } from "@v2/lib";
-import { computed, ref } from "vue";
+import { ref } from "vue";
 import { useI18n } from "vue-i18n";
 import MediaManagementAction from "@/v2/components/GameDetails/MediaManagementAction.vue";
 import MediaManagementCard from "@/v2/components/GameDetails/MediaManagementCard.vue";
 import MediaUploadControl from "@/v2/components/GameDetails/MediaUploadControl.vue";
 import { useArtworkMedia } from "@/v2/components/GameDetails/useArtworkMedia";
-import { useLogoMedia } from "@/v2/components/GameDetails/useLogoMedia";
 import { useCan } from "@/v2/composables/useCan";
 import storeRoms, {
   type DetailedRom,
@@ -26,14 +25,12 @@ const scope = { kind: "rom", id: props.rom.id } as const;
 const canManage = useCan("rom.edit", scope);
 const canRefresh = useCan("rom.refresh", scope);
 const uploadDropzone = ref<InstanceType<typeof ZADropzone> | null>(null);
-const logoUploadDropzone = ref<InstanceType<typeof ZADropzone> | null>(null);
 async function refreshCanonical() {
   await romsStore.refreshRom(props.rom.id);
 }
 const {
   artworkUrls,
   deleteArtwork,
-  errorMessage,
   hasPlacement,
   lightboxIndex,
   lightboxOpen,
@@ -41,7 +38,6 @@ const {
   mediaProvenance,
   mutatingId,
   ownedArtwork,
-  recoverFromConflict,
   refreshProviderArtwork,
   refreshing,
   togglePlacement,
@@ -49,28 +45,6 @@ const {
   uploadProgress,
   uploading,
 } = useArtworkMedia({ rom: () => props.rom, refreshCanonical });
-const {
-  activeLogoId,
-  ownedLogos,
-  uploadLogos,
-  selectLogo,
-  clearLogo,
-  deleteLogo,
-} = useLogoMedia({
-  rom: () => props.rom,
-  uploading,
-  uploadProgress,
-  mutatingId,
-  refreshCanonical,
-  recoverFromConflict,
-  errorMessage,
-});
-const lightboxIsLogo = computed(
-  () => lightboxIndex.value >= ownedArtwork.value.length,
-);
-const lightboxTitle = computed(() =>
-  lightboxIsLogo.value ? t("rom.logos") : t("rom.artwork"),
-);
 </script>
 
 <template>
@@ -184,7 +158,6 @@ const lightboxTitle = computed(() =>
                 @click="togglePlacement(item, 'background')"
               />
               <MediaManagementAction
-                v-if="item.origin === 'upload'"
                 icon="mdi-delete-outline"
                 tone="danger"
                 :caption="t('common.delete')"
@@ -197,120 +170,21 @@ const lightboxTitle = computed(() =>
         </li>
       </ul>
     </section>
-    <section class="r-v2-art__section" aria-labelledby="logo-heading">
-      <header class="r-v2-art__head">
-        <div>
-          <h3 id="logo-heading" class="r-v2-art__title">
-            {{ t("rom.logos") }}
-          </h3>
-          <p class="r-v2-art__subtitle">{{ t("rom.logo-hint") }}</p>
-        </div>
-        <div v-if="canManage" class="r-v2-art__header-actions">
-          <MediaManagementAction
-            v-if="activeLogoId !== null"
-            icon="mdi-format-title"
-            :caption="t('rom.clear-active-logo')"
-            :label="t('rom.clear-active-logo')"
-            :loading="mutatingId === activeLogoId"
-            @click="clearLogo"
-          />
-          <MediaUploadControl
-            :available="canManage"
-            :loading="uploading"
-            :disabled="uploading"
-            :label="t('rom.upload-logo')"
-            :hint="t('rom.owned-media-image-hint')"
-            @upload="logoUploadDropzone?.open()"
-          />
-        </div>
-      </header>
-      <ZADropzone
-        ref="logoUploadDropzone"
-        class="r-v2-art__upload"
-        :title="t('rom.upload-logo')"
-        :hint="t('rom.owned-media-image-hint')"
-        :input-label="t('rom.upload-logo')"
-        accept="image/png,image/jpeg,image/webp,image/gif"
-        multiple
-        :disabled="uploading || !canManage"
-        @files="uploadLogos"
-      />
-      <ZAEmptyState
-        v-if="ownedLogos.length === 0"
-        icon="mdi-format-title"
-        :title="t('rom.logos-empty')"
-      />
-      <ul v-else class="r-v2-art__grid">
-        <li v-for="item in ownedLogos" :key="item.id">
-          <MediaManagementCard
-            :url="mediaContentUrl(item.id)"
-            :label="t('rom.logo-open', { name: item.display_label })"
-            @preview="
-              lightboxIndex = ownedArtwork.length + ownedLogos.indexOf(item);
-              lightboxOpen = true;
-            "
-          >
-            <span class="za-shot__source">{{ item.display_label }}</span>
-            <span class="za-shot__source">{{ mediaProvenance(item) }}</span>
-            <div
-              v-if="canManage"
-              class="za-shot__actions d-flex flex-wrap ga-1"
-            >
-              <MediaManagementAction
-                icon="mdi-format-title"
-                :caption="
-                  activeLogoId === item.id
-                    ? t('rom.active-logo')
-                    : t('rom.select-active-logo')
-                "
-                :label="
-                  activeLogoId === item.id
-                    ? t('rom.active-logo')
-                    : t('rom.select-active-logo')
-                "
-                :selected="activeLogoId === item.id"
-                :loading="mutatingId === item.id"
-                @click="selectLogo(item)"
-              />
-              <MediaManagementAction
-                icon="mdi-delete-outline"
-                tone="danger"
-                :caption="t('common.delete')"
-                :label="t('common.delete')"
-                :loading="mutatingId === item.id"
-                @click="deleteLogo(item)"
-              />
-            </div>
-          </MediaManagementCard>
-        </li>
-      </ul>
-    </section>
   </div>
   <ZACarousel
     v-if="lightboxOpen"
     v-model="lightboxIndex"
-    :items="[
-      ...artworkUrls,
-      ...ownedLogos.map((item) => mediaContentUrl(item.id)),
-    ]"
+    :items="artworkUrls"
     fullscreen
     show-thumbnails
-    :aria-label="lightboxTitle"
-    :title="lightboxTitle"
+    :aria-label="t('rom.artwork')"
+    :title="t('rom.artwork')"
     :close-label="t('common.close')"
     @close="lightboxOpen = false"
     ><template #default="{ item, index }"
-      ><img
-        :src="item"
-        :alt="
-          [...ownedArtwork, ...ownedLogos][index]?.display_label
-        " /></template
+      ><img :src="item" :alt="ownedArtwork[index]?.display_label" /></template
     ><template #thumbnail="{ item, index }"
-      ><img
-        :src="item"
-        :alt="
-          [...ownedArtwork, ...ownedLogos][index]?.display_label
-        " /></template
+      ><img :src="item" :alt="ownedArtwork[index]?.display_label" /></template
   ></ZACarousel>
 </template>
 
@@ -394,16 +268,14 @@ const lightboxTitle = computed(() =>
 .r-v2-art__grid {
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
 }
-@media (max-width: 599px) {
-  .r-v2-art__head {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-  .r-v2-art__row {
-    flex-wrap: wrap;
-  }
-  .r-v2-art__row-label {
-    min-width: calc(100% - 72px);
-  }
+html[data-bp~="xs"] .r-v2-art__head {
+  align-items: flex-start;
+  flex-direction: column;
+}
+html[data-bp~="xs"] .r-v2-art__row {
+  flex-wrap: wrap;
+}
+html[data-bp~="xs"] .r-v2-art__row-label {
+  min-width: calc(100% - 72px);
 }
 </style>

@@ -611,23 +611,44 @@ active cover, background placement, or active logo. ScreenScraper and LaunchBox
 use the same identity-and-role suppression and owned-media reconciliation as the
 other supported remote origins.
 
+`rom_media.py` owns provider-media identity normalization and persisted per-origin
+inventories. Its refresh exports remain the compatibility facade for existing
+callers. `provider_media_refresh.py` owns bounded admission, suppression-aware
+refresh, download, and locked publication. This is one policy path, not an
+additional scanner or resolver.
+
 `refresh_provider_owned_media` discovers provider-qualified stable candidates.
-`handler/database/provider_media_inventory.py` owns the active, provider-owned
-path inventory lookup, while `endpoints/roms/media.py` owns conversion of
-provider-media operation failures into the shared retryable HTTP 409 response.
-The publisher
-filters suppressed candidates before I/O, and reuses an active owned path only
-when its candidate key and role match. Missing, non-suppressed candidates are
-downloaded to staged owned storage and reconciled under the existing ROM version
-lock. That locked reconciliation checks suppression again, preserves manually
-uploaded media, placements, and selected covers, and cleans staged output when
-publication cannot complete. The protected route returns the canonical detailed
-ROM only after every candidate succeeds. Lookup, normalization, download,
-storage, and publication failures return a retryable HTTP 409 detail that names
-the failed stage. Provider transport errors are classified at lookup or download
-boundaries without exposing transport internals. Snapshot persistence may advance
-the canonical ROM version before an item fails, so retrying clients must reload
-that version. The refresh never writes to the source library.
+`handler/database/provider_media_inventory.py` owns both the candidate-keyed
+reusable lookup and the all-active provider-origin inventory indexed by role.
+The latter excludes uploads and includes retained rows absent from the current
+snapshot, so it also counts grandfathered inventory. Each actual-origin snapshot
+is retained completely. Normalization classifies an invalid candidate or role as
+a role-local, non-URL failure and continues independent roles and origins.
+
+Before I/O, `refresh_provider_media_inventories` aggregates all origins by role,
+filters durable suppressions, lets matching active rows consume capacity, and
+admits at most ten total provider identities for a ROM role. Selection is
+role-wide and pseudo-random from the complete provider-qualified identity set,
+using one refresh-local seed with an injectable chooser for controlled coverage.
+Neither the seed nor provider transport URLs are persisted, returned, or logged.
+A role already above the cap is grandfathered: it receives no automatic new
+identity and no automatic deletion. The standalone publisher applies the same
+bounded role policy for direct refreshes.
+
+Missing, non-suppressed admitted candidates are downloaded to staged owned
+storage and reconciled under the existing ROM version lock. The locked
+reconciliation reads the all-active role inventory again before publication, so
+a concurrent refresh cannot exceed the cap; a now-present identity or filled
+role leaves its staged output on the existing cleanup path. It also preserves
+manually uploaded media, placements, selections, tombstones, and suppression.
+The protected route returns the canonical detailed ROM only after every
+candidate succeeds. Lookup, normalization, download, storage, and publication
+failures return a retryable HTTP 409 detail that names the failed stage. Provider
+transport errors are classified at lookup or download boundaries without
+exposing transport internals. Snapshot persistence may advance the canonical ROM
+version before an item fails, so retrying clients must reload that version. The
+refresh never writes to the source library. Behavioral coverage and live-provider
+evidence remain deferred until explicit post-UAT authorization.
 
 Administrator UAT checks the same-ID assignment, a newly offered provider item,
 a deliberately deleted URL-size alias, manual upload and cover preservation, a

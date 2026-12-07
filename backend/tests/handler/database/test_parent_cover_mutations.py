@@ -26,10 +26,11 @@ def test_delete_original_removes_legacy_source_and_suppresses_reimport(rom):
     fresh = db_rom_handler.get_rom(rom.id)
     assert not fresh.path_cover_l and not fresh.path_cover_s and not fresh.url_cover
     assert not fresh.original_cover_path_l and not fresh.original_cover_url
-    candidates = discover_provider_media(
+    candidates, failures = discover_provider_media(
         "steamgriddb",
         {"url_covers": ["https://cdn2.steamgriddb.com/grid/original.png"]},
     )
+    assert failures == []
     assert db_rom_handler.get_provider_media_suppressions(rom.id, candidates)
     candidate = candidates[0]
     assert (
@@ -85,8 +86,9 @@ def test_delete_original_suppresses_current_crawler_url_as_well(rom):
         rom.id, {"url_cover": "https://cdn2.steamgriddb.com/grid/current.png"}
     )
     assert db_rom_handler.delete_original_cover(rom.id, current.updated_at)
-    candidates = discover_provider_media(
+    candidates, failures = discover_provider_media(
         "other-provider",
         {"url_covers": ["https://cdn2.steamgriddb.com/grid/current.png"]},
     )
+    assert failures == []
     assert db_rom_handler.get_provider_media_suppressions(rom.id, candidates)
