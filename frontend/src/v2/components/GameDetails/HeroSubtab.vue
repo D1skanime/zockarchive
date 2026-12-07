@@ -21,7 +21,9 @@ const previewIndex = ref(0);
 const previewOpen = ref(false);
 const mutation = useOwnedMediaMutation({
   rom: () => props.rom,
-  refreshCanonical: () => store.refreshRom(props.rom.id),
+  refreshCanonical: async () => {
+    await store.refreshRom(props.rom.id);
+  },
 });
 const {
   activeHeroId,
@@ -31,6 +33,10 @@ const {
   provenance,
   selectHero,
 } = useHeroMedia({ rom: () => props.rom, mutation });
+
+const isActiveHero = (mediaId: number) => activeHeroId.value === mediaId;
+const isMutating = (mediaId: number | null) =>
+  mutation.mutatingId.value === mediaId;
 </script>
 
 <template>
@@ -46,13 +52,13 @@ const {
           icon="mdi-panorama-variant-outline"
           :caption="t('rom.heroes')"
           :label="t('rom.heroes')"
-          :loading="mutation.mutatingId === activeHeroId"
+          :loading="isMutating(activeHeroId)"
           @click="clearHero"
         />
         <MediaUploadControl
           :available="canManage"
-          :loading="mutation.uploading"
-          :disabled="mutation.uploading"
+          :loading="mutation.uploading.value"
+          :disabled="mutation.uploading.value"
           :label="t('rom.heroes')"
           :hint="t('rom.owned-media-image-hint')"
           @upload="dropzone?.open()"
@@ -66,7 +72,7 @@ const {
       :input-label="t('rom.heroes')"
       accept="image/*,video/webm"
       multiple
-      :disabled="mutation.uploading || !canManage"
+      :disabled="mutation.uploading.value || !canManage"
       @files="(files) => mutation.uploadMedia('hero', files)"
     />
     <ZAEmptyState
@@ -91,8 +97,8 @@ const {
               icon="mdi-panorama-variant-outline"
               :caption="t('rom.heroes')"
               :label="t('rom.heroes')"
-              :selected="activeHeroId === item.id"
-              :loading="mutation.mutatingId === item.id"
+              :selected="isActiveHero(item.id)"
+              :loading="isMutating(item.id)"
               @click="selectHero(item)"
             />
             <MediaManagementAction
@@ -100,7 +106,7 @@ const {
               tone="danger"
               :caption="t('common.delete')"
               :label="t('common.delete')"
-              :loading="mutation.mutatingId === item.id"
+              :loading="isMutating(item.id)"
               @click="mutation.deleteMedia(item, t('rom.heroes'))"
             />
           </div>

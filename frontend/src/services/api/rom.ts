@@ -39,14 +39,11 @@ export const romApi = api;
 type DetailedRom = DetailedRomSchema;
 type SimpleRom = SimpleRomSchema;
 type SearchRom = SearchRomSchema;
-
 export type PcMatchableComponentKind =
   "base" | "update" | "dlc" | "hotfix" | "language_pack" | "extra";
-
 export type PcMatcherCandidate = PcMetadataCandidateSchema & {
   provider: string;
 };
-
 export interface PcMatcherSearchResult {
   expectedVersion: string;
   candidates: PcMatcherCandidate[];
@@ -359,7 +356,6 @@ async function getRomSimple({
 async function getOwnedMedia({ romId }: { romId: number }) {
   return api.get<RomOwnedMediaSchema[]>(`/roms/${romId}/media`);
 }
-
 async function refreshOwnedMedia({
   romId,
   expectedVersion,

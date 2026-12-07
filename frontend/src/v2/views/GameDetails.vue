@@ -374,7 +374,6 @@ const tabs = computed<ZATabNavItem[]>(() => [
         :alt="title"
         :cover-src="activeOwnedCoverSrc"
       />
-
       <div class="r-v2-det__info">
         <GameHeroBanner :rom="currentRom" />
         <GameHeader
@@ -386,7 +385,6 @@ const tabs = computed<ZATabNavItem[]>(() => [
           :languages="languages"
           :tags="tags"
         />
-
         <ZATabNav v-model="tab" :items="tabs" class="r-v2-det__tabs" />
 
         <div ref="panelEl" class="r-v2-det__panel">
