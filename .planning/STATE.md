@@ -1445,6 +1445,7 @@ Recent decisions affecting current work:
 | 261207-ky4 | Extract Phase 62 additions below legacy file baselines | 2026-12-07 | this commit | [Phase 62 line-limit extraction](./quick/261207-ky4-extrahiere-phase-62-erweiterungen-unter-/) |
 | 261207-krz | Repair Phase 62 HeroSubtab typecheck and preserve reported file-size baselines | 2026-12-07 | this commit | [Phase 62 gate repair](./quick/261207-krz-behebe-phase-62-typecheck-und-zeilenlimi/) |
 | 261207-ndh | Repair merged Hero presentation and provider-media UAT findings | 2026-12-07 | this commit | [Merged Hero and provider-media UAT repair](./quick/261207-ndh-repair-uat-findings-for-merged-hero-pres/) |
+| 261207-p3k | Add direct Phase 62 post-UAT regression contracts | 2026-12-07 | this commit | [Phase 62 post-UAT tests](./quick/261207-p3k-nach-freigegebener-live-uat-ausschlie-li/) |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------ | ------------------------------------------------------------------------------------------------------------------- |
 | 261206-ug4 | Extract PS3 ScreenScraper exact-serial selection below the handler limit | 2026-12-06 | this commit | [PS3 ScreenScraper exact-serial selection extraction](./quick/261206-ug4-extract-ps3-screenscraper-exact-serial-s/) |
 | 261206-uay | Suppress duplicate PS3 ScreenScraper serial probes when Title-ID evidence conflicts | 2026-12-06 | 21b2c7029 | [PS3 ScreenScraper duplicate serial probe correction](./quick/261206-uay-fix-ps3-screenscraper-duplicate-serial-p/) |
@@ -1806,3 +1807,16 @@ and component target contracts, locale catalogs, and architecture documentation
 were updated. Typecheck, production build, locale parity, and locale sorting
 passed. Root UAT on port 3100 remains open; no testsuite, browser automation,
 provider request, media mutation, regression, merge, push, or release ran.
+
+## Quick Task 261207-p3k (2026-12-07)
+
+After accepted Root UAT, direct Phase 62 test contracts now cover provider
+admission/outcomes, ScreenScraper association safety, Hero storage and
+selection, structured upload limits, and frontend outcome/upload behavior.
+The targeted frontend tests (12), typecheck, direct mock-bound Python
+contracts, and scoped Trunk check passed. The authorized disposable Phase34
+aggregate covered the five affected backend files: 144 passed immediately and
+two stale endpoint response-shape expectations were corrected in the test
+file; their focused Phase34 rerun passed with cleanup/source immutability
+confirmed. No product source, provider, browser, or persistent runtime data
+changed. ki-run owns the later full regression harness.

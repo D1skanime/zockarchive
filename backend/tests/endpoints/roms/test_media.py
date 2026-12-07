@@ -10,6 +10,7 @@ from handler.database import db_rom_handler
 from handler.metadata.rom_media import (
     ProviderMediaFailure,
     ProviderMediaOperationError,
+    ProviderMediaOutcome,
     discover_provider_media,
 )
 from models.rom import (
@@ -188,6 +189,94 @@ def test_logo_selection_is_atomic_clearable_and_version_guarded(
     assert cleared.json()["active_owned_logo_media_id"] is None
 
 
+def test_hero_selection_is_atomic_clearable_and_rejects_non_hero_targets(
+    client: TestClient, access_token: str, rom: Rom
+) -> None:
+    hero = db_rom_handler.create_owned_upload_media(
+        rom.id,
+        rom.updated_at,
+        RomOwnedMediaRole.HERO,
+        "hero.webp",
+        "image/webp",
+        "roms/1/media/upload/hero.webp",
+    )
+    assert hero is not None
+    logo = db_rom_handler.create_owned_upload_media(
+        rom.id,
+        hero.rom.updated_at,
+        RomOwnedMediaRole.LOGO,
+        "logo.webp",
+        "image/webp",
+        "roms/1/media/upload/logo.webp",
+    )
+    assert logo is not None
+    headers = {"Authorization": f"Bearer {access_token}"}
+
+    selected = client.put(
+        f"/api/roms/{rom.id}/media/hero",
+        headers=headers,
+        json={
+            "media_id": hero.media.id,
+            "expected_version": logo.rom.updated_at.isoformat(),
+        },
+    )
+    assert selected.status_code == status.HTTP_200_OK
+    assert selected.json()["active_owned_hero_media_id"] == hero.media.id
+
+    stale = client.put(
+        f"/api/roms/{rom.id}/media/hero",
+        headers=headers,
+        json={"media_id": None, "expected_version": logo.rom.updated_at.isoformat()},
+    )
+    assert stale.status_code == status.HTTP_409_CONFLICT
+
+    non_hero = client.put(
+        f"/api/roms/{rom.id}/media/hero",
+        headers=headers,
+        json={
+            "media_id": logo.media.id,
+            "expected_version": selected.json()["updated_at"],
+        },
+    )
+    assert non_hero.status_code == status.HTTP_409_CONFLICT
+
+    cleared = client.put(
+        f"/api/roms/{rom.id}/media/hero",
+        headers=headers,
+        json={"media_id": None, "expected_version": selected.json()["updated_at"]},
+    )
+    assert cleared.status_code == status.HTTP_200_OK
+    assert cleared.json()["active_owned_hero_media_id"] is None
+
+
+def test_visual_upload_returns_structured_limit_and_validation_errors(
+    client: TestClient, access_token: str, rom: Rom, monkeypatch
+) -> None:
+    monkeypatch.setattr("endpoints.roms.media._IMAGE_LIMIT", 10)
+    headers = {"Authorization": f"Bearer {access_token}"}
+    too_large = client.post(
+        f"/api/roms/{rom.id}/media/upload",
+        headers=headers,
+        data={"role": "hero", "expected_version": rom.updated_at.isoformat()},
+        files={"media": ("hero.webp", b"x" * 11, "image/webp")},
+    )
+    assert too_large.status_code == status.HTTP_413_REQUEST_ENTITY_TOO_LARGE
+    assert too_large.json()["detail"] == {
+        "code": "media_too_large",
+        "message": "Owned media image exceeds the 10 MiB limit",
+        "limit_bytes": 10,
+    }
+
+    invalid = client.post(
+        f"/api/roms/{rom.id}/media/upload",
+        headers=headers,
+        data={"role": "hero", "expected_version": rom.updated_at.isoformat()},
+        files={"media": ("hero.webp", b"bad", "image/webp")},
+    )
+    assert invalid.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
+    assert invalid.json()["detail"]["code"] == "invalid_visual_media"
+
+
 async def test_provider_delete_removes_owned_file_and_keeps_tombstone(
     client: TestClient, access_token: str, rom: Rom, monkeypatch
 ) -> None:
@@ -254,7 +343,7 @@ def test_viewer_cannot_delete_provider_artwork(
 def test_explicit_refresh_preserves_suppression_policy(
     client, access_token, rom, monkeypatch
 ):
-    refresh = AsyncMock(return_value=(rom, []))
+    refresh = AsyncMock(return_value=(rom, [], []))
     monkeypatch.setattr(
         "endpoints.roms.media.refresh_provider_media_inventories", refresh
     )
@@ -275,7 +364,7 @@ def test_explicit_refresh_hands_prepared_catalog_to_owned_media_reconciliation(
     source = {"url_screenshots": ["https://images.example/current.webp"]}
     inventories = {"igdb": source}
     prepare = AsyncMock(return_value=(prepared, inventories))
-    refresh = AsyncMock(return_value=(prepared, []))
+    refresh = AsyncMock(return_value=(prepared, [], []))
     monkeypatch.setattr("endpoints.roms.media.prepare_provider_media_refresh", prepare)
     monkeypatch.setattr(
         "endpoints.roms.media.refresh_provider_media_inventories", refresh
@@ -288,7 +377,7 @@ def test_explicit_refresh_hands_prepared_catalog_to_owned_media_reconciliation(
     )
 
     assert response.status_code == status.HTTP_200_OK
-    assert response.json()["id"] == rom.id
+    assert response.json()["rom"]["id"] == rom.id
     assert prepare.await_count == 1
     prepare_call = prepare.await_args
     assert prepare_call is not None
@@ -339,6 +428,13 @@ def test_explicit_refresh_identifies_the_partial_candidate_in_its_conflict(
                     "timeout",
                 )
             ],
+            [
+                ProviderMediaOutcome(
+                    RomOwnedMediaRole.SCREENSHOT,
+                    "igdb",
+                    "provider_failure",
+                )
+            ],
         )
     )
     monkeypatch.setattr("endpoints.roms.media.prepare_provider_media_refresh", prepare)
@@ -352,8 +448,15 @@ def test_explicit_refresh_identifies_the_partial_candidate_in_its_conflict(
         params={"expected_version": rom.updated_at.isoformat()},
     )
 
-    assert response.status_code == status.HTTP_409_CONFLICT
-    assert response.json()["detail"] == ("Provider media download failed: screenshot-7")
+    assert response.status_code == status.HTTP_200_OK
+    assert response.json()["provider_media_outcomes"] == [
+        {
+            "role": "screenshot",
+            "provider": "igdb",
+            "outcome": "provider_failure",
+            "count": 1,
+        }
+    ]
 
 
 def test_delete_original_cover_is_versioned_and_preserves_uploads(

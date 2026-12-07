@@ -1,5 +1,6 @@
 import errno
 import os
+from io import BytesIO
 from pathlib import Path
 from unittest.mock import AsyncMock, Mock, patch
 
@@ -23,7 +24,7 @@ from handler.filesystem.resources_handler import (
 )
 from handler.filesystem.storage_policy import OwnedStorageKind
 from models.collection import Collection
-from models.rom import Rom, RomComponentOwnedMediaRole
+from models.rom import Rom, RomComponentOwnedMediaRole, RomOwnedMediaRole
 from utils.rate_limiter import ConcurrencyLimiter, RateLimiter
 
 
@@ -194,6 +195,54 @@ class TestFSResourcesHandler:
             result = handler.get_platform_resources_path(platform_id)
             expected = os.path.join("roms", str(platform_id))
             assert result == expected
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("animated", [False, True])
+    async def test_store_owned_hero_keeps_valid_webp_bytes_and_mime(
+        self, handler: FSResourcesHandler, rom: Rom, monkeypatch, animated: bool
+    ) -> None:
+        first = Image.new("RGBA", (2, 2), "red")
+        payload = BytesIO()
+        if animated:
+            first.save(
+                payload,
+                format="WEBP",
+                save_all=True,
+                append_images=[Image.new("RGBA", (2, 2), "blue")],
+                duration=100,
+                loop=0,
+            )
+        else:
+            first.save(payload, format="WEBP")
+        content = payload.getvalue()
+        write_file = AsyncMock()
+        monkeypatch.setattr(handler, "write_file", write_file)
+
+        path, mime_type = await handler.store_owned_media_image(
+            rom, RomOwnedMediaRole.HERO, content
+        )
+
+        assert mime_type == "image/webp"
+        assert path.startswith("roms/1/1/owned-media/hero-")
+        assert path.endswith(".webp")
+        write_file.assert_awaited_once()
+        write_call = write_file.await_args
+        assert write_call is not None
+        assert write_call.args[0] == content
+
+    @pytest.mark.asyncio
+    async def test_store_owned_hero_rejects_invalid_or_oversized_visual_bytes(
+        self, handler: FSResourcesHandler, rom: Rom, monkeypatch
+    ) -> None:
+        monkeypatch.setattr(handler, "write_file", AsyncMock())
+        with pytest.raises(ValueError, match="GIF, PNG, JPEG, or WebP"):
+            await handler.store_owned_media_image(
+                rom, RomOwnedMediaRole.HERO, b"not-a-visual"
+            )
+        with pytest.raises(ValueError, match="10 MiB"):
+            await handler.store_owned_media_image(
+                rom, RomOwnedMediaRole.HERO, b"x" * (10 * 1024 * 1024 + 1)
+            )
 
     def test_cover_exists_no_cover(
         self, handler: FSResourcesHandler, rom: Rom, tmp_path

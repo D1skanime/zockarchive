@@ -274,6 +274,109 @@ async def test_refresh_reuses_active_media_and_retries_failed_missing_candidate(
         "shot-1",
         "shot-1",
     ]
-    assert inventory.call_count == 3
+    # Admission re-reads the inventory before each candidate and again while
+    # publishing, so a retry observes the fresh retained-media state.
+    assert inventory.call_count == 7
     assert reconcile.call_count == 1
     assert reconcile.call_args.args[3] == "shot-1"
+
+
+@pytest.mark.asyncio
+async def test_inventory_refresh_balances_providers_and_only_counts_published_additions(
+    monkeypatch,
+):
+    rom = _rom()
+    active: dict[rom_media.RomOwnedMediaRole, dict[tuple, object]] = {
+        rom_media.RomOwnedMediaRole.COVER: {
+            ("igdb", "retained", rom_media.RomOwnedMediaRole.COVER): object()
+        }
+    }
+    inventories = {
+        "igdb": {"url_covers": [{"id": "igdb-1", "url": "https://e.test/a.webp"}]},
+        "sgdb": {"url_covers": [{"id": "sgdb-1", "url": "https://e.test/b.webp"}]},
+    }
+    monkeypatch.setattr(
+        provider_media_refresh.db_provider_media_inventory_handler,
+        "get_active_provider_media_by_role",
+        MagicMock(
+            side_effect=lambda _rom_id: {
+                role: dict(items) for role, items in active.items()
+            }
+        ),
+    )
+    monkeypatch.setattr(
+        provider_media_refresh.db_rom_handler,
+        "get_provider_media_suppressions",
+        MagicMock(return_value=set()),
+    )
+    published: list[str] = []
+
+    async def publish(current, version, provider, *, candidates):
+        candidate = candidates[0]
+        key = (candidate.provider, candidate.provider_media_id, candidate.role)
+        active.setdefault(candidate.role, {})[key] = object()
+        published.append(provider)
+        return current, []
+
+    monkeypatch.setattr(provider_media_refresh, "refresh_provider_owned_media", publish)
+
+    _, failures, outcomes = (
+        await provider_media_refresh.refresh_provider_media_inventories(
+            rom,
+            rom.updated_at,
+            inventories,
+            selection_seed=b"fixed-seed",
+            chooser=lambda key: key[0].encode(),
+        )
+    )
+
+    assert failures == []
+    assert published == ["igdb", "sgdb"]
+    assert [(item.provider, item.outcome) for item in outcomes] == [
+        ("igdb", "added"),
+        ("sgdb", "added"),
+    ]
+
+
+@pytest.mark.asyncio
+async def test_inventory_refresh_reports_reuse_and_suppression_without_false_additions(
+    monkeypatch,
+):
+    rom = _rom()
+    role = rom_media.RomOwnedMediaRole.HERO
+    reusable = ("sgdb", "existing", role)
+    suppressed = ("sgdb", "hidden", role)
+    active = {role: {reusable: object()}}
+    inventories = {
+        "sgdb": {
+            "url_heroes": [
+                {"id": "existing", "url": "https://e.test/existing.webp"},
+                {"id": "hidden", "url": "https://e.test/hidden.webp"},
+            ]
+        }
+    }
+    monkeypatch.setattr(
+        provider_media_refresh.db_provider_media_inventory_handler,
+        "get_active_provider_media_by_role",
+        MagicMock(return_value=active),
+    )
+    monkeypatch.setattr(
+        provider_media_refresh.db_rom_handler,
+        "get_provider_media_suppressions",
+        MagicMock(return_value={suppressed}),
+    )
+    publish = AsyncMock()
+    monkeypatch.setattr(provider_media_refresh, "refresh_provider_owned_media", publish)
+
+    _, failures, outcomes = (
+        await provider_media_refresh.refresh_provider_media_inventories(
+            rom, rom.updated_at, inventories, selection_seed=b"fixed-seed"
+        )
+    )
+
+    assert failures == []
+    publish.assert_not_awaited()
+    assert [(item.provider, item.outcome) for item in outcomes] == [
+        ("sgdb", "present"),
+        ("sgdb", "suppressed"),
+    ]
