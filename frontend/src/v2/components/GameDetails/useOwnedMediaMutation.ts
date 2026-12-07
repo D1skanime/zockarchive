@@ -39,11 +39,12 @@ export function useOwnedMediaMutation({
   function errorMessage(error: unknown) {
     if (axios.isAxiosError(error)) {
       const detail = error.response?.data?.detail;
+      const status = error.response?.status;
       const code =
         typeof detail === "object" && detail !== null
           ? (detail as { code?: unknown }).code
           : error.response?.data?.code;
-      if (code === "media_too_large")
+      if (status === 413 || code === "media_too_large")
         return t("rom.owned-media-upload-too-large");
       if (code === "invalid_visual_media")
         return t("rom.owned-media-upload-failed");
@@ -97,7 +98,7 @@ export function useOwnedMediaMutation({
     );
     let expectedVersion = rom().updated_at;
     let uploadedCount = 0;
-    let failed = false;
+    let uploadFailure: string | null = null;
     try {
       for (const file of files) {
         try {
@@ -116,14 +117,14 @@ export function useOwnedMediaMutation({
           uploadedCount += 1;
         } catch (error) {
           if (await recoverFromConflict(error)) break;
-          failed = true;
+          uploadFailure ??= errorMessage(error);
         }
       }
       if (uploadedCount > 0) {
         await refreshCanonical();
         snackbar.success(t("common.uploaded-n", uploadedCount));
       }
-      if (failed) snackbar.error(t("rom.owned-media-upload-failed"));
+      if (uploadFailure) snackbar.error(uploadFailure);
     } finally {
       uploading.value = false;
       uploadProgress.value = {};

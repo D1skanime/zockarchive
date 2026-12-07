@@ -55,11 +55,14 @@ class UploadSizeLimitMiddleware:
             if declared_size > self.max_size:
                 response = JSONResponse(
                     {
-                        "code": "media_too_large",
-                        "detail": (
-                            f"Request body exceeds the maximum allowed size of "
-                            f"{self.max_size} bytes"
-                        ),
+                        "detail": {
+                            "code": "media_too_large",
+                            "message": (
+                                "Request body exceeds the maximum allowed size of "
+                                f"{self.max_size} bytes"
+                            ),
+                            "limit_bytes": self.max_size,
+                        },
                     },
                     status_code=413,
                 )

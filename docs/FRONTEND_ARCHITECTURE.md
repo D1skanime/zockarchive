@@ -342,7 +342,8 @@ including upload, suppression, deletion, provider/upload/unknown provenance and
 canonical conflict recovery. Its Hero-specific labels describe upload, selection,
 and active-Hero removal, while WebP and WebM previews remain animated. The
 `GameHeroBanner` is a background layer of the shared game head, not a separate
-card: edge gradients preserve the independently selected page background and
+card: an alpha mask on the media source preserves the independently selected
+page background and
 the centred desktop, top-biased mobile focal strategy protects the head content.
 Static media use an image and supported video MIME uses muted looping inline
 video without controls. Loading/error and reduced motion preserve the layout
@@ -485,8 +486,11 @@ the administrator can retry the same request. UAT verifies a same-ID refresh, a 
 a deleted provider URL alias, manual-media preservation, retry after failure,
 and visible partial or error feedback.
 
-Successful explicit media refreshes install their returned canonical ROM in the
-ROM store, the displayed detail and the dialog payload before success feedback
+Visual uploads classify the middleware's pre-body 413 and the endpoint's
+post-multipart 413 as the same `media_too_large` response and show the localized
+10 MiB limit; invalid content, storage errors, and actual 409 catalog conflicts
+remain distinct. Successful explicit media refreshes install their returned
+canonical ROM in the ROM store, the displayed detail and the dialog payload before success feedback
 or close. Provider-media refreshes summarize the server's URL-free outcome counts for added, present, suppressed, duplicate, missing association, and provider failure. The same summary is reconstructed from persisted scan counters after a single-ROM media-only operation. Metadata-only operations remain separate and do not publish provider media. A changed manual match that persists metadata but receives the owned
 media publication 409 reloads that same canonical ROM before retry, retains its
 selected candidate, and reports the server detail as a partial result rather

@@ -1,6 +1,7 @@
 """Admission and locked publication policy for retained provider media."""
 
 from contextlib import nullcontext
+from hashlib import sha256
 from secrets import token_bytes
 from typing import Callable, cast
 
@@ -43,6 +44,56 @@ _OUTCOME_NAMES = frozenset(
         "provider_failure",
     }
 )
+
+
+def _candidate_choice(
+    rom_id: int,
+    role: RomOwnedMediaRole,
+    key: tuple[str, str, RomOwnedMediaRole],
+    seed: bytes,
+    chooser: Callable[[tuple[str, str, RomOwnedMediaRole]], bytes] | None,
+) -> bytes:
+    """Return the seeded admission priority used by the inventory policy."""
+    if chooser is not None:
+        return chooser(key)
+    provider, provider_media_id, _ = key
+    return sha256(
+        seed + f"{rom_id}:{role.value}:{provider}:{provider_media_id}".encode()
+    ).digest()
+
+
+def _provider_balanced_candidates(
+    rom_id: int,
+    role: RomOwnedMediaRole,
+    candidates: list[ProviderMediaCandidate],
+    keys: set[tuple[str, str, RomOwnedMediaRole]],
+    seed: bytes,
+    chooser: Callable[[tuple[str, str, RomOwnedMediaRole]], bytes] | None,
+) -> list[ProviderMediaCandidate]:
+    """Interleave seeded candidates so one provider cannot monopolize publication."""
+    by_provider: dict[str, list[ProviderMediaCandidate]] = {}
+    seen: set[tuple[str, str, RomOwnedMediaRole]] = set()
+    for candidate in candidates:
+        key = candidate_key(candidate)
+        if key not in keys or key in seen:
+            continue
+        seen.add(key)
+        by_provider.setdefault(candidate.provider, []).append(candidate)
+    for provider_candidates in by_provider.values():
+        provider_candidates.sort(
+            key=lambda candidate: (
+                _candidate_choice(
+                    rom_id, role, candidate_key(candidate), seed, chooser
+                ),
+                candidate_key(candidate),
+            )
+        )
+    ordered: list[ProviderMediaCandidate] = []
+    while any(by_provider.values()):
+        for provider in sorted(by_provider):
+            if by_provider[provider]:
+                ordered.append(by_provider[provider].pop(0))
+    return ordered
 
 
 def provider_media_outcome_counts(
@@ -174,7 +225,6 @@ async def refresh_provider_media_inventories(
     ]
     suppressed = db_rom_handler.get_provider_media_suppressions(rom.id, all_candidates)
     seed = selection_seed if selection_seed is not None else token_bytes(32)
-    approved_by_provider: dict[str, set[tuple[str, str, RomOwnedMediaRole]]] = {}
     for role, candidates in candidates_by_role.items():
         active = active_by_role.get(role, {})
         admitted = admit_provider_media_candidates(
@@ -188,18 +238,6 @@ async def refresh_provider_media_inventories(
         reusable = set(active).intersection(
             candidate_key(candidate) for candidate in candidates
         )
-        # The admission set keeps the stable first-choice order. Failed downloads
-        # must not leave an otherwise free role empty, so retain later eligible
-        # candidates as bounded fallbacks. The publication loop re-checks the
-        # locked inventory before every write and never exceeds the role quota.
-        fallback_keys = {
-            candidate_key(candidate)
-            for candidate in candidates
-            if candidate_key(candidate) not in suppressed
-        }
-        for key in admitted | reusable | fallback_keys:
-            if key not in suppressed:
-                approved_by_provider.setdefault(key[0], set()).add(key)
         for candidate in candidates:
             key = candidate_key(candidate)
             if key in suppressed:
@@ -210,43 +248,66 @@ async def refresh_provider_media_inventories(
                 outcomes.append(
                     ProviderMediaOutcome(role, candidate.provider, "present")
                 )
-
-    for provider, candidates in candidates_by_provider.items():
-        approved = approved_by_provider.get(provider, set())
-        if not approved:
-            continue
-        rom, provider_failures = await refresh_provider_owned_media(
-            rom,
-            expected_version,
-            provider,
-            candidates=[
-                candidate
-                for candidate in candidates
-                if candidate_key(candidate) in approved
-            ],
+        eligible = {
+            candidate_key(candidate)
+            for candidate in candidates
+            if candidate_key(candidate) not in suppressed
+            and candidate_key(candidate) not in reusable
+        }
+        primary = _provider_balanced_candidates(
+            rom.id, role, candidates, admitted & eligible, seed, chooser
         )
-        expected_version = rom.updated_at
-        failures.extend(provider_failures)
-        failed_ids = {failure.provider_media_id for failure in provider_failures}
-        for candidate in candidates:
+        # A failed selected publication may consume one successor. Keep this
+        # bounded so malformed catalogs cannot turn one refresh into a bulk
+        # downloader, while still allowing a free role to be filled.
+        fallback = _provider_balanced_candidates(
+            rom.id, role, candidates, eligible - admitted, seed, chooser
+        )
+        fallback_budget = max(0, _MAX_PROVIDER_MEDIA_PER_ROLE - len(active)) * 2
+        while primary:
+            candidate = primary.pop(0)
             key = candidate_key(candidate)
-            if (
-                key not in approved
-                or key in suppressed
-                or key in active_by_role.get(candidate.role, {})
-            ):
+            before = (
+                db_provider_media_inventory_handler.get_active_provider_media_by_role(
+                    rom.id
+                ).get(role, {})
+            )
+            if key in before:
+                outcomes.append(
+                    ProviderMediaOutcome(role, candidate.provider, "present")
+                )
+                continue
+            if len(before) >= _MAX_PROVIDER_MEDIA_PER_ROLE:
+                break
+            rom, provider_failures = await refresh_provider_owned_media(
+                rom, expected_version, candidate.provider, candidates=[candidate]
+            )
+            expected_version = rom.updated_at
+            failures.extend(provider_failures)
+            after = (
+                db_provider_media_inventory_handler.get_active_provider_media_by_role(
+                    rom.id
+                ).get(role, {})
+            )
+            if key in after and key not in before:
+                outcomes.append(ProviderMediaOutcome(role, candidate.provider, "added"))
+                continue
+            if key in after:
+                outcomes.append(
+                    ProviderMediaOutcome(role, candidate.provider, "present")
+                )
+                continue
+            if not provider_failures:
+                # Another writer used the free slot between the two locked
+                # inventory reads. It was not published by this operation and
+                # is neither an addition nor a provider failure.
                 continue
             outcomes.append(
-                ProviderMediaOutcome(
-                    candidate.role,
-                    provider,
-                    (
-                        "provider_failure"
-                        if candidate.provider_media_id in failed_ids
-                        else "added"
-                    ),
-                )
+                ProviderMediaOutcome(role, candidate.provider, "provider_failure")
             )
+            if fallback and fallback_budget:
+                primary.append(fallback.pop(0))
+                fallback_budget -= 1
     return rom, failures, outcomes
 
 

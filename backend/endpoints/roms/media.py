@@ -271,7 +271,11 @@ async def upload_media(
             response_status = status.HTTP_422_UNPROCESSABLE_ENTITY
         raise HTTPException(
             status_code=response_status,
-            detail={"code": code, "message": detail},
+            detail={
+                "code": code,
+                "message": detail,
+                **({"limit_bytes": _IMAGE_LIMIT} if code == "media_too_large" else {}),
+            },
         ) from exc
     return _detailed_rom_response(id, request)
 

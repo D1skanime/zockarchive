@@ -54,28 +54,21 @@ watch(source, () => {
   overflow: hidden;
   background: transparent;
 }
-.r-v2-hero::after {
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(to bottom, transparent 35%, var(--r-color-bg) 100%),
-    linear-gradient(
-      to right,
-      var(--r-color-bg) 0%,
-      transparent 22%,
-      transparent 78%,
-      var(--r-color-bg) 100%
-    );
-  content: "";
-  pointer-events: none;
-}
 .r-v2-hero__media {
   display: block;
   width: 100%;
   height: 100%;
   min-height: 100%;
-  /* Hero art is intentionally centred: the gradient protects edge details
-     while keeping the selected background visible instead of becoming a card. */
+  /* The source alpha, rather than a colored overlay, reveals the selected page
+     background around the shared head. */
+  -webkit-mask-image:
+    linear-gradient(to right, transparent, black 12%, black 88%, transparent),
+    linear-gradient(to bottom, transparent, black 12%, black 55%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(to right, transparent, black 12%, black 88%, transparent),
+    linear-gradient(to bottom, transparent, black 12%, black 55%, transparent);
+  mask-composite: intersect;
   object-fit: cover;
   object-position: center;
 }
