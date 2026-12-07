@@ -1630,13 +1630,13 @@ actual release operating procedure without publishing anything.
 4. D-63-04: Release and closeout documentation reflects demonstrated facts,
    accepted limits, outstanding evidence, and human-only release authority.
 
-**Plans:** 7 plans
+**Plans:** 7/7 plans complete, human UAT pending
 
 Plans:
-- [ ] `63-00-PLAN.md` - Independent plan review and validation contract
-- [ ] `63-01-PLAN.md` - Isolated image lifecycle harness and backup/restore evidence
-- [ ] `63-02-PLAN.md` - Exact Beta25 full/slim runtime evidence
-- [ ] `63-03-PLAN.md` - Historical skip assessment
-- [ ] `63-04-PLAN.md` - Bounded manual viewer and action semantics
-- [ ] `63-05-PLAN.md` - Release documentation, closeout matrix, and UAT guide
-- [ ] `63-06-PLAN.md` - Independent change review and restricted static verification
+- [x] `63-00-PLAN.md` - Independent plan review and validation contract
+- [x] `63-01-PLAN.md` - Isolated image lifecycle harness and backup/restore evidence
+- [x] `63-02-PLAN.md` - Exact Beta25 full/slim runtime evidence
+- [x] `63-03-PLAN.md` - Historical skip assessment
+- [x] `63-04-PLAN.md` - Bounded manual viewer and action semantics
+- [x] `63-05-PLAN.md` - Release documentation, closeout matrix, and UAT guide
+- [x] `63-06-PLAN.md` - Independent change review and restricted static verification
