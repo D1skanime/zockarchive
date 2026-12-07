@@ -1583,3 +1583,13 @@ Plans:
 **Wave 1:** 61-00
 **Wave 2:** 61-01, 61-02
 **Wave 3:** 61-03
+
+### Phase 62: ZA: Heroes, kontrollierter Medienimport und LaunchBox-Zuordnung
+
+**Goal:** [To be planned]
+**Requirements**: TBD
+**Depends on:** Phase 61
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 62 to break down)

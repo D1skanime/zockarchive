@@ -20,6 +20,7 @@ progress:
 
 ### Roadmap Evolution
 
+- Phase 62 added: ZA heroes, controlled provider-media import, and safe LaunchBox association (job 261207-60f7).
 - Phase 61 added: ZA random provider-media quota, dedicated logo media tab,
   provider-artwork deletion, and PS3 ScreenScraper serial de-duplication
   (job 261206-b825).
