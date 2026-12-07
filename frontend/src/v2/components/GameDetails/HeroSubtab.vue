@@ -44,14 +44,14 @@ const isMutating = (mediaId: number | null) =>
     <header class="r-v2-heroes__head">
       <div>
         <h3>{{ t("rom.heroes") }}</h3>
-        <p>{{ t("rom.owned-media-hint") }}</p>
+        <p>{{ t("rom.heroes-hint") }}</p>
       </div>
       <div v-if="canManage" class="d-flex flex-wrap ga-2">
         <MediaManagementAction
           v-if="activeHeroId !== null"
           icon="mdi-panorama-variant-outline"
-          :caption="t('rom.heroes')"
-          :label="t('rom.heroes')"
+          :caption="t('rom.remove-active-hero')"
+          :label="t('rom.remove-active-hero')"
           :loading="isMutating(activeHeroId)"
           @click="clearHero"
         />
@@ -59,7 +59,7 @@ const isMutating = (mediaId: number | null) =>
           :available="canManage"
           :loading="mutation.uploading.value"
           :disabled="mutation.uploading.value"
-          :label="t('rom.heroes')"
+          :label="t('rom.upload-hero')"
           :hint="t('rom.owned-media-image-hint')"
           @upload="dropzone?.open()"
         />
@@ -67,7 +67,7 @@ const isMutating = (mediaId: number | null) =>
     </header>
     <ZADropzone
       ref="dropzone"
-      :title="t('rom.heroes')"
+      :title="t('rom.upload-hero')"
       :hint="t('rom.owned-media-image-hint')"
       :input-label="t('rom.heroes')"
       accept="image/*,video/webm"
@@ -85,18 +85,26 @@ const isMutating = (mediaId: number | null) =>
         <MediaManagementCard
           :url="heroUrls[index]"
           :label="item.display_label"
+          :mime-type="item.mime_type"
           @preview="
             previewIndex = index;
             previewOpen = true;
           "
         >
+          <span
+            v-if="
+              item.mime_type === 'image/webp' || item.mime_type === 'video/webm'
+            "
+            class="za-shot__source"
+            >{{ t("rom.animated-preview") }}</span
+          >
           <span class="za-shot__source">{{ item.display_label }}</span
           ><span class="za-shot__source">{{ provenance(item) }}</span>
           <div v-if="canManage" class="za-shot__actions d-flex flex-wrap ga-1">
             <MediaManagementAction
               icon="mdi-panorama-variant-outline"
-              :caption="t('rom.heroes')"
-              :label="t('rom.heroes')"
+              :caption="t('rom.use-as-hero')"
+              :label="t('rom.use-as-hero')"
               :selected="isActiveHero(item.id)"
               :loading="isMutating(item.id)"
               @click="selectHero(item)"
@@ -125,7 +133,17 @@ const isMutating = (mediaId: number | null) =>
     :close-label="t('common.close')"
     @close="previewOpen = false"
     ><template #default="{ item, index }"
-      ><img :src="item" :alt="ownedHeroes[index]?.display_label" /></template
+      ><video
+        v-if="ownedHeroes[index]?.mime_type === 'video/webm'"
+        :src="item"
+        muted
+        loop
+        autoplay
+        playsinline
+        :aria-label="ownedHeroes[index]?.display_label" /><img
+        v-else
+        :src="item"
+        :alt="ownedHeroes[index]?.display_label" /></template
     ><template #thumbnail="{ item, index }"
       ><img :src="item" :alt="ownedHeroes[index]?.display_label" /></template
   ></ZACarousel>

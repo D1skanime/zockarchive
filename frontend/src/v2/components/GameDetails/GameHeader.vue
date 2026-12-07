@@ -132,10 +132,18 @@ watch(activeLogoUrl, () => {
 
 <style scoped>
 .r-v2-det-header {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 54rem);
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding-top: 24px;
+  padding: 24px 24px 28px;
+  background: linear-gradient(
+    to right,
+    var(--r-color-bg),
+    color-mix(in srgb, var(--r-color-bg) 72%, transparent)
+  );
 }
 
 .r-v2-det-header__title-row {
@@ -217,7 +225,9 @@ html[data-bp~="xs"] .r-v2-det-header__title {
 html[data-bp~="sm-and-down"] .r-v2-det-header {
   align-items: center;
   text-align: center;
-  padding-top: 4px;
+  width: 100%;
+  padding: 84px 14px 16px;
+  background: linear-gradient(to bottom, transparent, var(--r-color-bg) 52%);
 }
 /* Stack the arrows above the centred title: beside a wrapping title they'd
    hang off the last line. */

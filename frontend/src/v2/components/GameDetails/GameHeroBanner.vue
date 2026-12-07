@@ -48,17 +48,24 @@ watch(source, () => {
 
 <style scoped>
 .r-v2-hero {
-  position: relative;
+  position: absolute;
+  z-index: -1;
+  inset: 0;
   overflow: hidden;
-  min-height: clamp(9rem, 22vw, 20rem);
-  border-radius: var(--r-radius-lg);
-  background: var(--r-color-surface);
+  background: transparent;
 }
 .r-v2-hero::after {
   position: absolute;
-  inset: auto 0 0;
-  height: 35%;
-  background: linear-gradient(transparent, var(--r-color-bg));
+  inset: 0;
+  background:
+    linear-gradient(to bottom, transparent 35%, var(--r-color-bg) 100%),
+    linear-gradient(
+      to right,
+      var(--r-color-bg) 0%,
+      transparent 22%,
+      transparent 78%,
+      var(--r-color-bg) 100%
+    );
   content: "";
   pointer-events: none;
 }
@@ -66,9 +73,14 @@ watch(source, () => {
   display: block;
   width: 100%;
   height: 100%;
-  min-height: inherit;
+  min-height: 100%;
+  /* Hero art is intentionally centred: the gradient protects edge details
+     while keeping the selected background visible instead of becoming a card. */
   object-fit: cover;
   object-position: center;
+}
+html[data-bp~="sm-and-down"] .r-v2-hero__media {
+  object-position: center top;
 }
 @media (prefers-reduced-motion: reduce) {
   .r-v2-hero__media {

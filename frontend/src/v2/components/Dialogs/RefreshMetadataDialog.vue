@@ -307,27 +307,30 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : t("common.error");
 }
 
-const { refreshingMedia, refresh: refreshSingleRomMedia } =
-  useSingleRomMediaRefresh({
-    startOperation: (rom) => startScanOperation([rom]),
-    waitForTerminal: libraryOperation.waitForTerminal,
-    refreshRom: (romId) => romsStore.refreshRom(romId),
-    applyCanonicalRom: (rom) => {
-      romsStore.update(rom);
-      romsStore.currentRom = rom;
-    },
-    actionError: libraryOperation.actionError,
-    errorMessage,
-    translate: (key) => t(key),
-    notify: snackbar,
-  });
+const {
+  lastOutcome: singleRomMediaOutcome,
+  refreshingMedia,
+  refresh: refreshSingleRomMedia,
+} = useSingleRomMediaRefresh({
+  startOperation: (rom) => startScanOperation([rom]),
+  waitForTerminal: libraryOperation.waitForTerminal,
+  refreshRom: (romId) => romsStore.refreshRom(romId),
+  applyCanonicalRom: (rom) => {
+    romsStore.update(rom);
+    romsStore.currentRom = rom;
+  },
+  actionError: libraryOperation.actionError,
+  errorMessage,
+  translate: (key) => t(key),
+  notify: snackbar,
+});
 
 async function onScan() {
   if (roms.value.length === 0) return;
 
   if (scanType.value === "media" && !isBulk.value) {
     const rom = roms.value[0];
-    if (await refreshSingleRomMedia(rom)) closeDialog();
+    await refreshSingleRomMedia(rom);
     return;
   }
 
@@ -689,6 +692,14 @@ function closeDialog() {
           class="r-v2-refresh__hint"
         >
           {{ t("scan.hash-calculation-disabled") }}
+        </ZAAlert>
+        <ZAAlert
+          v-if="singleRomMediaOutcome"
+          type="success"
+          density="compact"
+          class="r-v2-refresh__hint"
+        >
+          {{ singleRomMediaOutcome }}
         </ZAAlert>
       </div>
     </template>

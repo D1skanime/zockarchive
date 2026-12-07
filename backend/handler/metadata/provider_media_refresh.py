@@ -188,7 +188,16 @@ async def refresh_provider_media_inventories(
         reusable = set(active).intersection(
             candidate_key(candidate) for candidate in candidates
         )
-        for key in admitted | reusable:
+        # The admission set keeps the stable first-choice order. Failed downloads
+        # must not leave an otherwise free role empty, so retain later eligible
+        # candidates as bounded fallbacks. The publication loop re-checks the
+        # locked inventory before every write and never exceeds the role quota.
+        fallback_keys = {
+            candidate_key(candidate)
+            for candidate in candidates
+            if candidate_key(candidate) not in suppressed
+        }
+        for key in admitted | reusable | fallback_keys:
             if key not in suppressed:
                 approved_by_provider.setdefault(key[0], set()).add(key)
         for candidate in candidates:
@@ -291,7 +300,15 @@ async def refresh_provider_owned_media(
     for candidate in candidate_list:
         if candidate_key(candidate) in suppressed:
             continue
-        if candidate_key(candidate) in active_by_role.get(candidate.role, {}):
+        active_by_role = (
+            db_provider_media_inventory_handler.get_active_provider_media_by_role(
+                rom.id
+            )
+        )
+        locked_active = active_by_role.get(candidate.role, {})
+        if candidate_key(candidate) in locked_active:
+            continue
+        if len(locked_active) >= _MAX_PROVIDER_MEDIA_PER_ROLE:
             continue
         path = None
         unit = None

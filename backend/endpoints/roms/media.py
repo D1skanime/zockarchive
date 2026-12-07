@@ -259,8 +259,19 @@ async def upload_media(
     except ValueError as exc:
         if path is not None:
             await fs_resource_handler.remove_file(path)
+        detail = str(exc)
+        if "exceeds the 10 MiB limit" in detail:
+            code = "media_too_large"
+            response_status = status.HTTP_413_REQUEST_ENTITY_TOO_LARGE
+        elif detail == "Media catalog changed":
+            code = "media_catalog_conflict"
+            response_status = status.HTTP_409_CONFLICT
+        else:
+            code = "invalid_visual_media"
+            response_status = status.HTTP_422_UNPROCESSABLE_ENTITY
         raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT, detail=str(exc)
+            status_code=response_status,
+            detail={"code": code, "message": detail},
         ) from exc
     return _detailed_rom_response(id, request)
 

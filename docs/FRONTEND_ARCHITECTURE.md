@@ -339,10 +339,14 @@ actions, and its version conflict recovery refreshes the canonical detail.
 
 HeroSubtab uses the same owned-media lifecycle as the other role-local tabs,
 including upload, suppression, deletion, provider/upload/unknown provenance and
-canonical conflict recovery. `GameHeroBanner` renders a selected Hero above the
-existing independent background: static media use an image and supported video
-MIME uses muted looping inline video without controls. Loading/error and reduced
-motion preserve the layout and stop decoration without changing selected media.
+canonical conflict recovery. Its Hero-specific labels describe upload, selection,
+and active-Hero removal, while WebP and WebM previews remain animated. The
+`GameHeroBanner` is a background layer of the shared game head, not a separate
+card: edge gradients preserve the independently selected page background and
+the centred desktop, top-biased mobile focal strategy protects the head content.
+Static media use an image and supported video MIME uses muted looping inline
+video without controls. Loading/error and reduced motion preserve the layout
+and stop decoration without changing selected media.
 The media-refresh result is backend-classified and URL-free; frontend transport
 never reclassifies candidates. Browser UAT and fixture-backed tests remain the
 post-acceptance coverage boundary.
@@ -354,8 +358,10 @@ and the rest of the accessible detail metadata continue to use the title.
 
 Single-ROM media refreshes use the durable scan-operation lifecycle and reload
 the canonical ROM after every terminal state before later media mutations use
-its version. Artwork and logo previews each use ZACarousel with a title that
-follows their role.
+its version. Their backend-classified terminal summary remains visible in the
+refresh dialog after the operation as well as being announced by the snackbar.
+Artwork and logo previews each use ZACarousel with a title that follows their
+role.
 
 MediaTab has manual, screenshots, artwork, Logos, and soundtrack subtabs. Its
 owned-artwork and logo mutations share `useOwnedMediaMutation`, which owns
