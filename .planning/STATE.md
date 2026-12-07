@@ -62,6 +62,13 @@ or push action was performed for this handoff.
 
 ## Latest quick task
 
+- 261207-nr1 completed: extracted the dialog-specific one-ROM media-refresh
+  adapter and the Game Details Hero/header composition into focused v2 modules.
+  The terminal media result, canonical-ROM update, Hero layering, and desktop
+  and mobile prop flow remain unchanged. The two quality-gate entry points are
+  now below their limits at 871 and 448 lines. No tests, browser, Docker, or
+  live UAT action was performed.
+
 - 261207-hun is blocked only on the separate ki-run Vitest evidence parser:
   all six named backend regression node IDs passed again in the disposable
   MariaDB target, and the sole raw Vitest failure (`MediaTab.test.ts`) passed

@@ -12,14 +12,13 @@ import {
   ZATooltip,
 } from "@v2/lib";
 import { useLocalStorage } from "@vueuse/core";
-import axios from "axios";
 import type { Emitter } from "mitt";
 import { storeToRefs } from "pinia";
 import { computed, inject, onBeforeUnmount, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import type { Events } from "@/types/emitter";
 import { useLibraryOperation } from "@/v2/composables/useLibraryOperation";
-import { useSingleRomMediaRefresh } from "@/v2/composables/useSingleRomMediaRefresh";
+import { useRefreshMetadataDialogMedia } from "@/v2/composables/useRefreshMetadataDialogMedia";
 import { useSnackbar } from "@/v2/composables/useSnackbar";
 import storeConfig from "@/v2/data/adapters/legacy/stores/config";
 import storeHeartbeat, {
@@ -297,21 +296,11 @@ const singleRomTitle = computed(() => {
   return r ? (r.name ?? r.fs_name) : "";
 });
 
-function errorMessage(error: unknown): string {
-  if (axios.isAxiosError(error)) {
-    const detail = error.response?.data?.detail;
-    if (typeof detail === "string" && detail) return detail;
-    return error.message;
-  }
-
-  return error instanceof Error ? error.message : t("common.error");
-}
-
 const {
   lastOutcome: singleRomMediaOutcome,
   refreshingMedia,
   refresh: refreshSingleRomMedia,
-} = useSingleRomMediaRefresh({
+} = useRefreshMetadataDialogMedia({
   startOperation: (rom) => startScanOperation([rom]),
   waitForTerminal: libraryOperation.waitForTerminal,
   refreshRom: (romId) => romsStore.refreshRom(romId),
@@ -320,7 +309,6 @@ const {
     romsStore.currentRom = rom;
   },
   actionError: libraryOperation.actionError,
-  errorMessage,
   translate: (key) => t(key),
   notify: snackbar,
 });
