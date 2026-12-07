@@ -17,6 +17,7 @@ from config import (
 )
 from config.config_manager import MetadataMediaType
 from handler.database.scan_write_fence import current_scan_write_context
+from handler.filesystem.owned_media_validation import validate_owned_visual_media
 from handler.filesystem.pc_component_resources import PcComponentResourceStorageMixin
 from handler.filesystem.scan_media_publication import (
     require_scan_media_batch,
@@ -151,23 +152,8 @@ class FSResourcesHandler(PcComponentResourceStorageMixin, FSHandler):
     async def store_owned_media_image(
         self, rom: Rom, role: RomOwnedMediaRole, content: bytes
     ) -> tuple[str, str]:
-        """Verify an image and publish it below a server-generated owned path."""
-        try:
-            with Image.open(BytesIO(content)) as image:
-                image.verify()
-                media = {
-                    "GIF": ("image/gif", "gif"),
-                    "JPEG": ("image/jpeg", "jpg"),
-                    "PNG": ("image/png", "png"),
-                    "WEBP": ("image/webp", "webp"),
-                }.get(image.format or "")
-        except (UnidentifiedImageError, OSError, ValueError) as exc:
-            raise ValueError(
-                "Owned media must be a GIF, PNG, JPEG, or WebP image"
-            ) from exc
-        if media is None:
-            raise ValueError("Owned media image type is not supported")
-        mime_type, extension = media
+        """Validate visual media before publishing it below a generated owned path."""
+        mime_type, extension = validate_owned_visual_media(role, content)
         directory = f"{rom.fs_resources_path}/owned-media"
         filename = f"{role.value}-{secrets.token_hex(16)}.{extension}"
         if current_scan_write_context() is not None:

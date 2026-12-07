@@ -8,6 +8,7 @@ import { useOwnedMediaMutation } from "@/v2/components/GameDetails/useOwnedMedia
 import { useSnackbar } from "@/v2/composables/useSnackbar";
 import romApi from "@/v2/data/adapters/legacy/services/api/rom";
 import type { DetailedRom } from "@/v2/data/adapters/legacy/stores/roms";
+import { providerMediaOutcomeMessageFromResponse } from "@/v2/utils/providerMediaOutcomes";
 
 export function useArtworkMedia({
   rom,
@@ -75,12 +76,15 @@ export function useArtworkMedia({
     if (refreshing.value) return;
     refreshing.value = true;
     try {
-      await romApi.refreshOwnedMedia({
+      const response = await romApi.refreshOwnedMedia({
         romId: rom().id,
         expectedVersion: rom().updated_at,
       });
       await refreshCanonical();
-      snackbar.success(t("common.refresh"));
+      snackbar.success(
+        providerMediaOutcomeMessageFromResponse(response, t) ??
+          t("common.refresh"),
+      );
     } catch (error) {
       if (!(await mutation.recoverFromConflict(error)))
         snackbar.error(mutation.errorMessage(error));

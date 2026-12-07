@@ -4,6 +4,7 @@ import socketio  # type: ignore
 from httpx import DecodingError, TransportError
 
 from endpoints.sockets.scan_media import _emit_scanning_rom, _enrich_pc_dlc_from_igdb
+from endpoints.sockets.scan_runtime import ScanStats
 from handler.database import db_rom_handler
 from handler.filesystem import fs_resource_handler
 from handler.filesystem.scan_media_inventory import ScanMediaInventory
@@ -20,6 +21,7 @@ from handler.metadata.provider_media_projection import (
 )
 from handler.metadata.rom_media import (
     ProviderMediaOperationError,
+    provider_media_outcome_counts,
     refresh_provider_media_inventories,
     retain_provider_media_inventory,
     retained_provider_media_inventories,
@@ -47,6 +49,7 @@ async def publish_identified_rom_media(
     metadata_only: bool,
     newly_added: bool,
     socket_manager: socketio.AsyncRedisManager,
+    scan_stats: ScanStats,
 ) -> None:
     """Continue a completed identification without opening another scan lifecycle."""
     if (
@@ -100,10 +103,17 @@ async def publish_identified_rom_media(
     inventories = retained_provider_media_inventories(catalog_rom)
     if inventories:
         try:
-            refreshed_rom, media_failures, _ = await refresh_provider_media_inventories(
-                catalog_rom, media_expected_version, inventories
+            refreshed_rom, media_failures, media_outcomes = (
+                await refresh_provider_media_inventories(
+                    catalog_rom, media_expected_version, inventories
+                )
             )
             catalog_rom = refreshed_rom
+            if media_outcomes:
+                await scan_stats.increment(
+                    socket_manager=socket_manager,
+                    **provider_media_outcome_counts(media_outcomes),
+                )
             for failure in media_failures:
                 log.warning(
                     "Provider media item failed for ROM %s (%s/%s): %s",

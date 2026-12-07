@@ -1433,6 +1433,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261207-lb5 | Admit animated WebM Heroes and surface provider-media outcomes | 2026-12-07 | pending atomic commit | [Animated Heroes and visible provider-media outcomes](./quick/261207-lb5-behebe-animierte-heroes-und-sichtbare-me/) |
 | 261207-ky4 | Extract Phase 62 additions below legacy file baselines | 2026-12-07 | this commit | [Phase 62 line-limit extraction](./quick/261207-ky4-extrahiere-phase-62-erweiterungen-unter-/) |
 | 261207-krz | Repair Phase 62 HeroSubtab typecheck and preserve reported file-size baselines | 2026-12-07 | this commit | [Phase 62 gate repair](./quick/261207-krz-behebe-phase-62-typecheck-und-zeilenlimi/) |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------ | ------------------------------------------------------------------------------------------------------------------- |

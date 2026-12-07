@@ -271,12 +271,14 @@ def without_provider_media_inventory(
 
 from handler.metadata.provider_media_refresh import (  # noqa: E402
     prepare_provider_media_refresh,
+    provider_media_outcome_counts,
     refresh_provider_media_inventories,
     refresh_provider_owned_media,
 )
 
 __all__ = (
     "prepare_provider_media_refresh",
+    "provider_media_outcome_counts",
     "refresh_provider_media_inventories",
     "refresh_provider_owned_media",
 )

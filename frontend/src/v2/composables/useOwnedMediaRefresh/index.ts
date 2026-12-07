@@ -1,4 +1,5 @@
 import axios from "axios";
+import type { ProviderMediaRefreshOutcome } from "@/__generated__";
 import type { DetailedRom } from "@/stores/roms";
 import romApi from "@/v2/data/adapters/legacy/services/api/rom";
 import storeRoms from "@/v2/data/adapters/legacy/stores/roms";
@@ -6,6 +7,7 @@ import storeRoms from "@/v2/data/adapters/legacy/stores/roms";
 type OwnedMediaRefreshSuccess = {
   status: "success";
   rom: DetailedRom;
+  providerMediaOutcomes: ProviderMediaRefreshOutcome[];
 };
 
 type OwnedMediaRefreshFailure = {
@@ -46,7 +48,11 @@ export function useOwnedMediaRefresh() {
         romId,
         expectedVersion,
       });
-      return { status: "success", rom: data.rom };
+      return {
+        status: "success",
+        rom: data.rom,
+        providerMediaOutcomes: data.provider_media_outcomes ?? [],
+      };
     } catch (error: unknown) {
       return { status: "error", error };
     }

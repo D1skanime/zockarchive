@@ -1,6 +1,7 @@
 import { ref, type Ref } from "vue";
 import type { SimpleRom } from "@/v2/data/adapters/legacy/stores/roms";
 import type { OperationResult } from "@/v2/data/contracts";
+import { providerMediaOutcomeMessageFromStats } from "@/v2/utils/providerMediaOutcomes";
 
 interface SingleRomMediaRefreshOptions<TCanonicalRom> {
   startOperation: (rom: SimpleRom) => Promise<OperationResult>;
@@ -58,11 +59,18 @@ export function useSingleRomMediaRefresh<TCanonicalRom>(
       return;
     }
 
+    const providerMessage = providerMediaOutcomeMessageFromStats(
+      terminal.confirmed?.scan_stats,
+      options.translate,
+    );
     if (terminal.status === "completed") {
-      options.notify.success(options.translate("scan.recovery-completed"));
+      options.notify.success(
+        providerMessage ?? options.translate("scan.recovery-completed"),
+      );
     } else if (terminal.status === "completed-with-warnings") {
       options.notify.warning(
-        options.translate("scan.recovery-completed-with-warnings"),
+        providerMessage ??
+          options.translate("scan.recovery-completed-with-warnings"),
       );
     } else if (terminal.status === "permission-denied") {
       options.notify.error(options.translate("scan.recovery-cause-permission"));

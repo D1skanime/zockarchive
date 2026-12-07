@@ -481,7 +481,7 @@ and visible partial or error feedback.
 
 Successful explicit media refreshes install their returned canonical ROM in the
 ROM store, the displayed detail and the dialog payload before success feedback
-or close. A changed manual match that persists metadata but receives the owned
+or close. Provider-media refreshes summarize the server's URL-free outcome counts for added, present, suppressed, duplicate, missing association, and provider failure. The same summary is reconstructed from persisted scan counters after a single-ROM media-only operation. Metadata-only operations remain separate and do not publish provider media. A changed manual match that persists metadata but receives the owned
 media publication 409 reloads that same canonical ROM before retry, retains its
 selected candidate, and reports the server detail as a partial result rather
 than full success.

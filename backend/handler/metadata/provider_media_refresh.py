@@ -33,6 +33,29 @@ from utils.context import ctx_httpx_client
 
 _MAX_PROVIDER_MEDIA_PER_ROLE = 10
 _IMAGE_LIMIT = 10 * 1024 * 1024
+_OUTCOME_NAMES = frozenset(
+    {
+        "added",
+        "present",
+        "suppressed",
+        "duplicate",
+        "missing_association",
+        "provider_failure",
+    }
+)
+
+
+def provider_media_outcome_counts(
+    outcomes: list[ProviderMediaOutcome],
+) -> dict[str, int]:
+    """Return bounded scan-stat counters without retaining provider URLs or IDs."""
+    counts: dict[str, int] = {}
+    for outcome in outcomes:
+        if outcome.outcome not in _OUTCOME_NAMES:
+            continue
+        key = f"provider_media_{outcome.outcome}"
+        counts[key] = counts.get(key, 0) + outcome.count
+    return counts
 
 
 async def _download_provider_image(

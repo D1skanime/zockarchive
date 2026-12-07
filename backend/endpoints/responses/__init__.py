@@ -16,6 +16,13 @@ class ScanStats(TypedDict):
     identified_roms: int
     scanned_firmware: int
     new_firmware: int
+    owned_content_proof_timeouts: int
+    provider_media_added: int
+    provider_media_present: int
+    provider_media_suppressed: int
+    provider_media_duplicate: int
+    provider_media_missing_association: int
+    provider_media_provider_failure: int
 
 
 class ScanTaskMeta(TypedDict):
