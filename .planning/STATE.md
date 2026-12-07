@@ -1446,6 +1446,7 @@ Recent decisions affecting current work:
 | 261207-krz | Repair Phase 62 HeroSubtab typecheck and preserve reported file-size baselines | 2026-12-07 | this commit | [Phase 62 gate repair](./quick/261207-krz-behebe-phase-62-typecheck-und-zeilenlimi/) |
 | 261207-ndh | Repair merged Hero presentation and provider-media UAT findings | 2026-12-07 | this commit | [Merged Hero and provider-media UAT repair](./quick/261207-ndh-repair-uat-findings-for-merged-hero-pres/) |
 | 261207-p3k | Add direct Phase 62 post-UAT regression contracts | 2026-12-07 | this commit | [Phase 62 post-UAT tests](./quick/261207-p3k-nach-freigegebener-live-uat-ausschlie-li/) |
+| 261207-rvb | Correct two UAT-reviewed recovered regression test contracts | 2026-12-07 | this commit | [Targeted ScreenScraper and Hero authority contracts](./quick/261207-rvb-korrigiere-ausschlie-lich-zwei-uat-befun/) |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------ | ------------------------------------------------------------------------------------------------------------------- |
 | 261206-ug4 | Extract PS3 ScreenScraper exact-serial selection below the handler limit | 2026-12-06 | this commit | [PS3 ScreenScraper exact-serial selection extraction](./quick/261206-ug4-extract-ps3-screenscraper-exact-serial-s/) |
 | 261206-uay | Suppress duplicate PS3 ScreenScraper serial probes when Title-ID evidence conflicts | 2026-12-06 | 21b2c7029 | [PS3 ScreenScraper duplicate serial probe correction](./quick/261206-uay-fix-ps3-screenscraper-duplicate-serial-p/) |
@@ -1845,3 +1846,14 @@ production build, and whitespace checks passed. Root must visually verify one
 Hero and one no-Hero ROM on port 3100 at desktop and mobile widths; no test
 suite, browser automation, Docker resource, provider request, merge, push, or
 release was run.
+
+## Quick Task 261207-rvb (2026-12-07)
+
+The single unconfirmed ScreenScraper endpoint identity was renamed from
+`test_update_rom_ss_id_persists_when_handler_disabled` to
+`test_update_rom_rejects_unconfirmed_ss_id` and restored to the safe
+`SSRom(ss_id=None)` contract. Existing IGDB and LaunchBox IDs stay asserted.
+Hero selection authority assertions were moved into the existing recovered
+semantic-closure identity, avoiding a new checkpoint identity. The renamed
+Phase34 target and exact Vitest closure target passed. No product source,
+checkpoint artifact, browser, provider, Docker, or full regression action ran.

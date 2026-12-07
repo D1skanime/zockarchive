@@ -1693,21 +1693,6 @@ describe("final active v2 semantic mutation closure", () => {
     ]);
   });
 
-  it("classifies active Hero selection as an owned database mutation", () => {
-    const [authority] = finalInventorySource(
-      "api.put(`/roms/${romId}/media/hero`, {});",
-      "v2/data/adapters/legacy/services/api/rom.ts",
-    );
-
-    expect(authority).toMatchObject({
-      method: "PUT",
-      route: "/roms/{rom_id}/media/hero",
-      operation: "WRITE",
-      storageClass: "database",
-      forbidden: false,
-    });
-  });
-
   it("classifies component-owned soundtrack ordering as a database write", () => {
     const [authority] = finalInventorySource(
       "api.put(`/roms/${romId}/pc-components/${componentId}/media/placements`, {});",
@@ -1833,6 +1818,18 @@ describe("final active v2 semantic mutation closure", () => {
   });
 
   it("inventories every production v2 module and reachable API service", () => {
+    const [heroSelection] = finalInventorySource(
+      "api.put(`/roms/${romId}/media/hero`, {});",
+      "v2/data/adapters/legacy/services/api/rom.ts",
+    );
+    expect(heroSelection).toMatchObject({
+      method: "PUT",
+      route: "/roms/{rom_id}/media/hero",
+      operation: "WRITE",
+      storageClass: "database",
+      forbidden: false,
+    });
+
     const servicePaths = reachableServicePaths();
     expect(
       servicePaths.map((path) => path.slice(serviceRoot.length + 1)),
