@@ -65,6 +65,12 @@ or push action was performed for this handoff.
 
 ## Latest quick task
 
+- 261207-w5i corrected ki-run job provenance for `261207-6d07`: the existing
+  two-key binding was ignored by the repository-wide `/.planning/` rule, so
+  only `.planning/ki-run/261207-6d07.json` was force-staged without changing
+  its values. No product files, tests, suites, browser, Docker, provider,
+  branch switch, merge, push, or product verification action occurred.
+
 - 261207-vt8 completed the Phase 63 lifecycle runner's static typing repair:
   Compose forwarding now has explicit `check` and `timeout` controls, and the
   Docker inspect labels and network entries are narrowed fail-closed before the
