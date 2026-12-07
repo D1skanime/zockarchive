@@ -161,27 +161,28 @@ const ids = {
 
       <span class="r-v2-pdfv__spacer" />
 
-      <ZATooltip :text="t('common.download')">
+      <ZATooltip :text="t('rom.manual-download-local')">
         <template #activator="{ props: activator }">
           <button
             :id="ids.download"
             v-bind="activator"
             type="button"
             class="r-v2-pdfv__btn"
+            :aria-label="t('rom.manual-download-local')"
           >
             <ZAIcon icon="mdi-download" size="18" />
           </button>
         </template>
       </ZATooltip>
 
-      <ZATooltip v-if="redownloadable" :text="t('rom.redownload')">
+      <ZATooltip v-if="redownloadable" :text="t('rom.manual-refresh-source')">
         <template #activator="{ props: activator }">
           <button
             v-bind="activator"
             type="button"
             class="r-v2-pdfv__btn"
             :class="{ 'r-v2-pdfv__btn--loading': redownloading }"
-            :aria-label="t('rom.redownload')"
+            :aria-label="t('rom.manual-refresh-source')"
             :disabled="redownloading || mutationDisabled"
             @click="emit('redownload')"
           >

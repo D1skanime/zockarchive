@@ -270,7 +270,7 @@ function openManualReplacement() {
           :disabled="redownloadingManual || manualMutationPending"
           @click.stop="redownloadManual"
         >
-          {{ t("rom.redownload") }}
+          {{ t("rom.manual-refresh-source") }}
         </ZABtn>
       </template>
     </ZADropzone>

@@ -1,0 +1,76 @@
+services:
+  sql:
+    image: ${P63_SQL_IMAGE:-mariadb:10.11}
+    labels:
+      org.pgdp.phase34.run: ${PHASE34_RUN_TOKEN:-phase63-config-check}
+    environment:
+      MARIADB_ROOT_PASSWORD: ${PHASE34_RUN_TOKEN:-phase63-config-check}
+      MARIADB_DATABASE: ${DB_NAME:-phase63}
+      MARIADB_USER: ${DB_USER:-phase63}
+      MARIADB_PASSWORD: ${DB_PASSWD:-phase63-config-check}
+    networks:
+      isolated:
+        aliases: ["${DB_HOST:-sql-phase63}"]
+    volumes:
+      - sql_data:/var/lib/mysql
+
+  redis:
+    image: ${P63_REDIS_IMAGE:-redis:7-alpine}
+    command:
+      [
+        redis-server,
+        --save,
+        "",
+        --appendonly,
+        "no",
+        --requirepass,
+        "${REDIS_PASSWORD:-phase63-config-check}",
+      ]
+    labels:
+      org.pgdp.phase34.run: ${PHASE34_RUN_TOKEN:-phase63-config-check}
+    networks:
+      isolated:
+        aliases: ["${REDIS_HOST:-redis-phase63}"]
+    volumes:
+      - redis_data:/data
+
+  app:
+    image: ${P63_APP_IMAGE:?P63_APP_IMAGE must be a reviewed digest-pinned candidate}
+    labels:
+      org.pgdp.phase34.run: ${PHASE34_RUN_TOKEN:-phase63-config-check}
+    environment:
+      ROMM_DB_DRIVER: ${ROMM_DB_DRIVER:-mariadb+mariadbconnector}
+      DB_HOST: ${DB_HOST:-sql-phase63}
+      DB_PORT: ${DB_PORT:-3306}
+      DB_NAME: ${DB_NAME:-phase63}
+      DB_USER: ${DB_USER:-phase63}
+      DB_PASSWD: ${DB_PASSWD:-phase63-config-check}
+      REDIS_HOST: ${REDIS_HOST:-redis-phase63}
+      REDIS_PORT: ${REDIS_PORT:-6379}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-phase63-config-check}
+      REDIS_DB: ${REDIS_DB:-0}
+      ROMM_AUTH_SECRET_KEY: ${PHASE34_RUN_TOKEN:-phase63-config-check}
+      ROMM_BASE_PATH: /phase34/owned
+      ROMM_TMP_PATH: /phase34/owned/tmp
+      PYTHON_DOTENV_DISABLED: "1"
+    networks: [isolated]
+    volumes:
+      - app_data:/phase34/owned
+      - ${P63_FIXTURE:-/tmp/phase63-fixture-missing}:/phase34/owned/library/fixture.bin:ro
+
+networks:
+  isolated:
+    internal: true
+    labels:
+      org.pgdp.phase34.run: ${PHASE34_RUN_TOKEN:-phase63-config-check}
+
+volumes:
+  sql_data:
+    labels:
+      org.pgdp.phase34.run: ${PHASE34_RUN_TOKEN:-phase63-config-check}
+  redis_data:
+    labels:
+      org.pgdp.phase34.run: ${PHASE34_RUN_TOKEN:-phase63-config-check}
+  app_data:
+    labels:
+      org.pgdp.phase34.run: ${PHASE34_RUN_TOKEN:-phase63-config-check}

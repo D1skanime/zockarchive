@@ -28,6 +28,9 @@ or push action was performed for this handoff.
 
 ### Roadmap Evolution
 
+- Phase 63 added: close release-candidate evidence, manual viewer behavior,
+  and release operations documentation before version 1.0 review (job
+  261207-6d07).
 - Phase 62 planned: ZA heroes, controlled provider-media import, and safe LaunchBox association (job 261207-60f7). Eight plans begin with an independent review gate, then establish Hero persistence and migration, backend-owned OpenAPI contracts, shared quota admission with authoritative outcomes, generated frontend transport bridges, v2 presentation, conservative LaunchBox/provider association, bounded manual assessment, documentation, static evidence, and UAT handoff. Tests, Stories, browser automation, external provider traffic, databases, deployments, merges, and pushes remain prohibited before human UAT.
 - Phase 61 added: ZA random provider-media quota, dedicated logo media tab,
   provider-artwork deletion, and PS3 ScreenScraper serial de-duplication
@@ -61,6 +64,21 @@ or push action was performed for this handoff.
 - Phase 51 added: ZA: Medien bei bestehender Zuordnung nachladen und bewusste Löschungen erhalten.
 
 ## Latest quick task
+
+- 261207-vt8 completed the Phase 63 lifecycle runner's static typing repair:
+  Compose forwarding now has explicit `check` and `timeout` controls, and the
+  Docker inspect labels and network entries are narrowed fail-closed before the
+  raw ownership manifest reaches validation. Scoped Trunk format and check,
+  temporary-cache `py_compile`, and whitespace/diff checks passed. No tests,
+  Docker, browser, provider, release, push, merge, or commit action occurred.
+
+- 261207-vi3 completed static lifecycle cleanup hardening for Phase 63: cleanup
+  is armed before Compose startup, runs for partial starts and receipt-write
+  failures, and retains the original lifecycle error after finalization. The
+  source compiled with a temporary bytecode cache and the static whitespace and
+  source-order checks passed. Focused failure-path tests remain deferred until
+  post-UAT authorization; no Docker, browser, provider, release, push, merge,
+  or commit action was performed.
 
 - 261207-nr1 completed: extracted the dialog-specific one-ROM media-refresh
   adapter and the Game Details Hero/header composition into focused v2 modules.

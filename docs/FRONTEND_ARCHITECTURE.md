@@ -381,7 +381,17 @@ for authorization, placement cleanup, durable provider suppression, and the
 canonical response. Tabs and actions use existing focusable primitives in
 native DOM order, v2 tokens, and `data-bp` responsive rules. Storybook and
 behavioral coverage for this extraction are deferred until explicit post-UAT
-authorization. ManualSubtab uses PDF/Markdown viewers; ScreenshotsSubtab
+authorization. ManualSubtab uses a single `vue3-pdf-app` PDF pipeline and the
+existing Markdown viewer. The viewer owns its library-wired local manual
+download control, while its cloud action emits to ManualSubtab, whose existing
+ROM API mutation owns the server-side source re-fetch. These actions are
+intentionally distinct: downloading reads the stored local PDF and re-fetching
+requests the configured server-side source. Re-fetch eligibility remains
+`canEdit && !!rom.url_manual`, so unlinking a provider source cannot reactivate
+a stale source. Cache-busted URLs and manual-ID-and-update-time remount keys
+remain unchanged. First or middle page paint, navigation, zoom, return from a
+tab or modal, remount/reload, delayed loading, and desktop/mobile rendering are
+human-UAT evidence, not static lifecycle claims. ScreenshotsSubtab
 delegates provider and personal/community screenshot actions to one
 useScreenshotManagement instance. The composable retains separate
 provider-media and personal-gallery IDs, current-resource useCan scopes,
