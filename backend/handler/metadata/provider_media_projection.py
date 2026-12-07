@@ -24,6 +24,7 @@ def screenscraper_provider_media(response: object) -> dict[str, object]:
         "url_screenshots": _urls(metadata.get("screenshot_url")),
         "url_artworks": _urls(metadata.get("fanart_url")),
         "url_logos": _urls(metadata.get("logo_url")),
+        "url_heroes": [],
     }
 
 
@@ -53,6 +54,7 @@ def launchbox_provider_media(response: object) -> dict[str, object]:
         "url_screenshots": [],
         "url_artworks": artworks,
         "url_logos": logos,
+        "url_heroes": [],
     }
 
 
@@ -63,6 +65,7 @@ def libretro_provider_media(response: object) -> dict[str, object]:
         "url_screenshots": _url_list(_response_value(response, "url_screenshots")),
         "url_artworks": [],
         "url_logos": _url_list(_response_value(response, "url_logos")),
+        "url_heroes": [],
     }
 
 
@@ -88,4 +91,5 @@ def _empty_media() -> dict[str, object]:
         "url_screenshots": [],
         "url_artworks": [],
         "url_logos": [],
+        "url_heroes": [],
     }

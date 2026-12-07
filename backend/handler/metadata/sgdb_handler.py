@@ -278,8 +278,9 @@ class SGDBBaseHandler(MetadataHandler):
         return {
             "url_covers": [candidate(item) for item in grids],
             "url_screenshots": [],
-            "url_artworks": [candidate(item) for item in heroes],
+            "url_artworks": [],
             "url_logos": [candidate(item) for item in logos],
+            "url_heroes": [candidate(item) for item in heroes],
         }
 
 

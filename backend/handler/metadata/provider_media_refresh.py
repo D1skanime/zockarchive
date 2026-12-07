@@ -130,6 +130,7 @@ async def refresh_provider_media_inventories(
                     RomOwnedMediaRole.SCREENSHOT,
                     RomOwnedMediaRole.ARTWORK,
                     RomOwnedMediaRole.LOGO,
+                    RomOwnedMediaRole.HERO,
                 }
             )
             continue

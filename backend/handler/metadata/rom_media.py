@@ -17,6 +17,7 @@ _PROVIDER_MEDIA_KEYS = (
     "url_screenshots",
     "url_artworks",
     "url_logos",
+    "url_heroes",
 )
 _PROVIDER_INVENTORIES_KEY = "provider_media_inventories"
 
@@ -102,6 +103,7 @@ def discover_provider_media(
         ("url_screenshots", RomOwnedMediaRole.SCREENSHOT),
         ("url_artworks", RomOwnedMediaRole.ARTWORK),
         ("url_logos", RomOwnedMediaRole.LOGO),
+        ("url_heroes", RomOwnedMediaRole.HERO),
     ):
         values = media.get(key, [])
         if not isinstance(values, list):
