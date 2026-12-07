@@ -1834,3 +1834,14 @@ immutable pre-correction checkpoints remain 1,869 frontend passed plus 25
 repaired identities, 5,540 backend passed plus 10 repaired identities, and
 exactly 10 historical baseline skips. No full regression, product code, browser, provider, or
 persistent runtime mutation was performed.
+
+## Quick Task 261207-row (2026-12-07)
+
+Game Details reserves Hero geometry only when both the active owned-Hero ID and
+content URL are present. The shared Hero composition now exposes that state and
+the desktop and mobile min-height plus bottom alignment are modifier-scoped, so
+ROMs without a Hero retain a compact, content-driven header. Frontend typecheck,
+production build, and whitespace checks passed. Root must visually verify one
+Hero and one no-Hero ROM on port 3100 at desktop and mobile widths; no test
+suite, browser automation, Docker resource, provider request, merge, push, or
+release was run.
