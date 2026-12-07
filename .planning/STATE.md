@@ -1787,3 +1787,12 @@ die erneute Root-UAT. Frontend-Typecheck und -Build sowie die statische
 Python-Kompilierung der geänderten Backendmodule bestanden. Keine Testsuite,
 Browserautomation, Providerabfrage, Medienimport, Merge oder Release wurde
 ausgeführt.
+
+## Quick Task 261207-om2 (2026-12-07)
+
+The Hero-active GameHeader now uses a local transparent contrast gradient
+instead of the broad opaque desktop and mobile backdrop. The existing Hero
+media alpha mask, media behavior, and no-Hero header rendering remain intact.
+Frontend typecheck and production build passed. Root visual UAT on port 3100 is
+still open; no test suite, regression, browser automation, merge, push, or
+release was run.

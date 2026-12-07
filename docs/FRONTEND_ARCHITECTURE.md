@@ -355,7 +355,12 @@ post-acceptance coverage boundary.
 GameHeader renders an active logo only in the detail title position through the
 authorized content URL. Its image alternative remains the game title; a failed,
 cleared, or absent logo renders the textual title instead, while cards, search,
-and the rest of the accessible detail metadata continue to use the title.
+and the rest of the accessible detail metadata continue to use the title. When
+an active Hero URL is present, the header replaces its normal backdrop with a
+local transparent contrast gradient for readable title, metadata, and actions.
+That treatment fades at the edges and does not replace the Hero media alpha mask
+or the independently selected page background. Headers without a Hero keep
+their existing backdrop.
 
 Single-ROM media refreshes use the durable scan-operation lifecycle and reload
 the canonical ROM after every terminal state before later media mutations use
