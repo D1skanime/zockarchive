@@ -710,7 +710,11 @@ function closeDialog() {
         "
         @click="onScan"
       >
-        {{ t("rom.refresh-metadata") }}
+        {{
+          scanType === "media"
+            ? t("scan.media-only")
+            : t("rom.refresh-metadata")
+        }}
       </ZABtn>
     </template>
   </ZADialog>

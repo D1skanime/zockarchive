@@ -326,7 +326,7 @@ Scan.vue supports discovery, metadata-only, media-only, hash, update, and comple
 
 ### Media, saves, states, and downloads
 
-MediaTab includes Cover, manual, screenshots, artwork, Logos, Active
+MediaTab includes Cover, manual, screenshots, artwork, Heroes, Logos, Active
 backgrounds, Active overview images, and soundtrack. The two active-media tabs
 provide the ordered placement view for both screenshots and artwork, so Artwork
 does not repeat selected backgrounds as an inert second gallery. LogoSubtab is
@@ -336,6 +336,16 @@ logo candidates with zero or one active logo, but no background or overview
 placement actions. A logo has concrete
 upload/provider provenance, never exposes background or gallery-placement
 actions, and its version conflict recovery refreshes the canonical detail.
+
+HeroSubtab uses the same owned-media lifecycle as the other role-local tabs,
+including upload, suppression, deletion, provider/upload/unknown provenance and
+canonical conflict recovery. `GameHeroBanner` renders a selected Hero above the
+existing independent background: static media use an image and supported video
+MIME uses muted looping inline video without controls. Loading/error and reduced
+motion preserve the layout and stop decoration without changing selected media.
+The media-refresh result is backend-classified and URL-free; frontend transport
+never reclassifies candidates. Browser UAT and fixture-backed tests remain the
+post-acceptance coverage boundary.
 
 GameHeader renders an active logo only in the detail title position through the
 authorized content URL. Its image alternative remains the game title; a failed,

@@ -46,7 +46,7 @@ export function useOwnedMediaRefresh() {
         romId,
         expectedVersion,
       });
-      return { status: "success", rom: data };
+      return { status: "success", rom: data.rom };
     } catch (error: unknown) {
       return { status: "error", error };
     }

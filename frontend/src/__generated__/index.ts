@@ -220,6 +220,8 @@ export type { PlaySessionIngestPayload } from './models/PlaySessionIngestPayload
 export type { PlaySessionIngestResponse } from './models/PlaySessionIngestResponse';
 export type { PlaySessionIngestResult } from './models/PlaySessionIngestResult';
 export type { PlaySessionSchema } from './models/PlaySessionSchema';
+export type { ProviderMediaRefreshOutcome } from './models/ProviderMediaRefreshOutcome';
+export type { ProviderMediaRefreshResponse } from './models/ProviderMediaRefreshResponse';
 export type { RAGameRomAchievement } from './models/RAGameRomAchievement';
 export type { RAProgression } from './models/RAProgression';
 export type { RAUserGameProgression } from './models/RAUserGameProgression';

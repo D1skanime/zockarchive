@@ -100,7 +100,7 @@ async def publish_identified_rom_media(
     inventories = retained_provider_media_inventories(catalog_rom)
     if inventories:
         try:
-            refreshed_rom, media_failures = await refresh_provider_media_inventories(
+            refreshed_rom, media_failures, _ = await refresh_provider_media_inventories(
                 catalog_rom, media_expected_version, inventories
             )
             catalog_rom = refreshed_rom

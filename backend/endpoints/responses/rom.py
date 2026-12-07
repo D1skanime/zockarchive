@@ -8,6 +8,7 @@ from .pc_component_media import (
 )
 from .rom_detail import (
     DetailedRomSchema,
+    ProviderMediaRefreshResponse,
     RomFiltersDict,
     SimpleRomSchema,
     UserCollectionSchema,
@@ -79,6 +80,7 @@ from .rom_types import (
 
 __all__ = [
     "DetailedRomSchema",
+    "ProviderMediaRefreshResponse",
     "ManualDescriptionRequest",
     "ManualDescriptionResponse",
     "ManualMetadata",

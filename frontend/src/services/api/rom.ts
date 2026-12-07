@@ -25,6 +25,7 @@ import type {
   RomOwnedMediaRole,
   RomOwnedMediaSchema,
   RomOwnedMediaSurface,
+  ProviderMediaRefreshResponse,
 } from "@/__generated__";
 import { type CustomLimitOffsetPage_SimpleRomSchema_ as GetRomsResponse } from "@/__generated__/models/CustomLimitOffsetPage_SimpleRomSchema_";
 import type { RomLocalBackgroundAudioRequest } from "@/__generated__/models/RomLocalBackgroundAudioRequest";
@@ -366,9 +367,13 @@ async function refreshOwnedMedia({
   romId: number;
   expectedVersion: string;
 }) {
-  return api.post<DetailedRom>(`/roms/${romId}/media/refresh`, null, {
-    params: { expected_version: expectedVersion },
-  });
+  return api.post<ProviderMediaRefreshResponse>(
+    `/roms/${romId}/media/refresh`,
+    null,
+    {
+      params: { expected_version: expectedVersion },
+    },
+  );
 }
 
 async function setOwnedMediaPlacement({

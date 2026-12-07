@@ -535,8 +535,17 @@ origin independently, even if that origin already has retained candidates. A
 response must confirm the expected provider ID before it replaces that origin's
 snapshot. An unavailable, disabled, denied, or unconfirmed response leaves its
 last known snapshot intact, while a confirmed empty response retires only that
-origin's inventory. SteamGridDB grids remain covers, heroes are artwork, and
-logos are logo candidates. ScreenScraper maps game `fanart` and `wheel`/`wheel-hd`
+origin's inventory. SteamGridDB grids remain covers and Heroes are a distinct
+owned-media role, never artwork. The shared publisher admits no more than ten
+provider-owned rows for each cover, screenshot, artwork, logo, or Hero role;
+uploads, selected rows, legacy excess, and foreign media remain intact. It checks
+suppression and retained identities before I/O, rechecks capacity under the
+publication lock, and reports URL-free added, present, suppressed, duplicate,
+missing-association, or provider-failure outcomes. ScreenScraper association is
+title-safe and an unlink removes only that origin's retained inventory and manual
+source eligibility. LaunchBox projects Box Front covers and Screenshot images as
+well as its background artwork and Clear Logo candidates. ScreenScraper maps game
+`fanart` and `wheel`/`wheel-hd`
 to artwork and logo candidates. LaunchBox maps only its game `Fanart - Background`
 and `Clear Logo` image types to those roles. Libretro keeps Named Snaps,
 Named Titles, and Named Logos separate: Snaps become screenshots, Titles use the

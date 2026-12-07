@@ -20,6 +20,7 @@ from handler.metadata.rom_media import (
     ProviderMediaCandidate,
     ProviderMediaFailure,
     ProviderMediaOperationError,
+    ProviderMediaOutcome,
     _normalization_failure,
     discover_provider_media,
     persisted_provider_media,
@@ -115,6 +116,7 @@ async def refresh_provider_media_inventories(
 ):
     """Reconcile every retained actual-origin inventory without source ordering."""
     failures: list[ProviderMediaFailure] = []
+    outcomes: list[ProviderMediaOutcome] = []
     candidates_by_provider: dict[str, list[ProviderMediaCandidate]] = {}
     candidates_by_role: dict[RomOwnedMediaRole, list[ProviderMediaCandidate]] = {}
     for provider, source in inventories.items():
@@ -166,6 +168,16 @@ async def refresh_provider_media_inventories(
         for key in admitted | reusable:
             if key not in suppressed:
                 approved_by_provider.setdefault(key[0], set()).add(key)
+        for candidate in candidates:
+            key = candidate_key(candidate)
+            if key in suppressed:
+                outcomes.append(
+                    ProviderMediaOutcome(role, candidate.provider, "suppressed")
+                )
+            elif key in reusable:
+                outcomes.append(
+                    ProviderMediaOutcome(role, candidate.provider, "present")
+                )
 
     for provider, candidates in candidates_by_provider.items():
         approved = approved_by_provider.get(provider, set())
@@ -183,7 +195,27 @@ async def refresh_provider_media_inventories(
         )
         expected_version = rom.updated_at
         failures.extend(provider_failures)
-    return rom, failures
+        failed_ids = {failure.provider_media_id for failure in provider_failures}
+        for candidate in candidates:
+            key = candidate_key(candidate)
+            if (
+                key not in approved
+                or key in suppressed
+                or key in active_by_role.get(candidate.role, {})
+            ):
+                continue
+            outcomes.append(
+                ProviderMediaOutcome(
+                    candidate.role,
+                    provider,
+                    (
+                        "provider_failure"
+                        if candidate.provider_media_id in failed_ids
+                        else "added"
+                    ),
+                )
+            )
+    return rom, failures, outcomes
 
 
 async def refresh_provider_owned_media(

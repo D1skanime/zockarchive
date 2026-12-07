@@ -1865,10 +1865,27 @@ async def update_rom(
         ss_rom = await meta_ss_handler.get_rom_by_id(
             rom, cleaned_data["ss_id"], metadata_locale=captured_locale
         )
-        if ss_rom.get("ss_id"):
+        candidate_name = str(ss_rom.get("name") or "").casefold().strip()
+        requested_name = (
+            str(form_data.name or rom.name or rom.fs_name).casefold().strip()
+        )
+        if ss_rom.get("ss_id") and candidate_name and candidate_name == requested_name:
             cleaned_data.update(ss_rom)
+        else:
+            # A changed ScreenScraper ID is never allowed to inherit a similarly
+            # named series entry. In particular, Diablo II cannot become Diablo IV.
+            cleaned_data.update({"ss_id": None, "ss_metadata": {}})
     elif rom.ss_id and not cleaned_data["ss_id"]:
-        cleaned_data.update({"ss_id": None, "ss_metadata": {}})
+        cleaned_data.update(
+            {
+                "ss_id": None,
+                "ss_metadata": {},
+                "igdb_metadata": rm.without_provider_media_inventory(
+                    rom.igdb_metadata, "ss"
+                ),
+                "url_manual": "",
+            }
+        )
 
     if cleaned_data["steam_id"] and int(cleaned_data["steam_id"]) != rom.steam_id:
         steam_rom = await meta_steam_handler.get_rom_by_id(

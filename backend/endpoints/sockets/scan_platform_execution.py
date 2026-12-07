@@ -135,7 +135,7 @@ async def scan_platforms(
                     rom, inventories = await _hydrate_media_urls(
                         rom, metadata_sources, metadata_locale
                     )
-                    refreshed, media_failures = (
+                    refreshed, media_failures, _ = (
                         await refresh_provider_media_inventories(
                             rom, rom.updated_at, inventories
                         )

@@ -38,6 +38,7 @@ from models.rom import (
 from .base import BaseModel
 from .rom_media import (
     PcComponentSchema,
+    ProviderMediaRefreshOutcome,
     RomOwnedMediaPlacementSchema,
     RomOwnedMediaSchema,
 )
@@ -395,6 +396,15 @@ class OwnedHeroSelectionRequest(BaseModel):
 
     media_id: int | None = Field(default=None, gt=0)
     expected_version: datetime
+
+
+class ProviderMediaRefreshResponse(BaseModel):
+    """Canonical ROM plus URL-free publication outcomes from media refresh."""
+
+    rom: DetailedRomSchema
+    provider_media_outcomes: list[ProviderMediaRefreshOutcome] = Field(
+        default_factory=list
+    )
 
 
 class RomFiltersDict(TypedDict):

@@ -11,6 +11,7 @@ from decorators.auth import protected_route
 from endpoints.responses.rom import (
     DetailedRomSchema,
     OwnedCoverSelectionRequest,
+    ProviderMediaRefreshResponse,
     RomLocalBackgroundAudioRequest,
     RomOwnedBackgroundAudioRequest,
     RomOwnedMediaPlacementMutationRequest,
@@ -21,6 +22,7 @@ from endpoints.responses.rom_detail import (
     OwnedHeroSelectionRequest,
     OwnedLogoSelectionRequest,
 )
+from endpoints.responses.rom_media import ProviderMediaRefreshOutcome
 from exceptions.endpoint_exceptions import RomNotFoundInDatabaseException
 from handler.auth.constants import Scope
 from handler.auth.dependencies import assert_rom_visible
@@ -88,25 +90,30 @@ async def get_media(request: Request, id: int) -> list[RomOwnedMediaSchema]:
 @protected_route(router.post, "/{id}/media/refresh", [Scope.ROMS_WRITE])
 async def refresh_media(
     request: Request, id: int, expected_version: datetime
-) -> DetailedRomSchema:
+) -> ProviderMediaRefreshResponse:
     """Explicitly reconcile provider images without changing user placements."""
     rom = _visible_rom(request, id)
     try:
         rom, inventories = await prepare_provider_media_refresh(rom, expected_version)
-        _, failures = await refresh_provider_media_inventories(
+        _, failures, outcomes = await refresh_provider_media_inventories(
             rom, rom.updated_at, inventories
         )
     except ProviderMediaOperationError as exc:
         raise provider_media_conflict(exc.stage) from None
     except ValueError as exc:
         raise provider_media_conflict("normalization") from exc
-    if failures:
-        if len(failures) > 1:
-            stages = ", ".join(sorted({failure.stage for failure in failures}))
-            raise provider_media_conflict(f"{len(failures)} items ({stages})")
-        failure = failures[0]
-        raise provider_media_conflict(failure.stage, failure.provider_media_id or None)
-    return _detailed_rom_response(id, request)
+    return ProviderMediaRefreshResponse(
+        rom=_detailed_rom_response(id, request),
+        provider_media_outcomes=[
+            ProviderMediaRefreshOutcome(
+                role=outcome.role,
+                provider=outcome.provider,
+                outcome=outcome.outcome,
+                count=outcome.count,
+            )
+            for outcome in outcomes
+        ],
+    )
 
 
 @protected_route(router.get, "/{id}/media/{media_id}/content", [Scope.ROMS_READ])

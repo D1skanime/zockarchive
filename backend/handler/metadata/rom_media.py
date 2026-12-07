@@ -41,6 +41,16 @@ class ProviderMediaFailure:
     reason: str
 
 
+@dataclass(frozen=True, slots=True)
+class ProviderMediaOutcome:
+    """URL-free publication result, owned by the media publisher."""
+
+    role: RomOwnedMediaRole
+    provider: str
+    outcome: str
+    count: int = 1
+
+
 class ProviderMediaOperationError(ValueError):
     """Classify a bounded provider-media operation without exposing its transport."""
 
@@ -245,6 +255,18 @@ def retained_provider_media_inventories(rom) -> dict[str, dict[str, object]]:
         if "igdb" not in inventories and isinstance(legacy, dict):
             inventories["igdb"] = legacy
     return inventories
+
+
+def without_provider_media_inventory(
+    metadata: dict[str, object] | None, provider: str
+) -> dict[str, object]:
+    """Remove one origin snapshot without touching other provider inventories."""
+    cleaned = dict(metadata or {})
+    raw = cleaned.get(_PROVIDER_INVENTORIES_KEY)
+    inventories = dict(raw) if isinstance(raw, dict) else {}
+    inventories.pop(provider, None)
+    cleaned[_PROVIDER_INVENTORIES_KEY] = inventories
+    return cleaned
 
 
 from handler.metadata.provider_media_refresh import (  # noqa: E402

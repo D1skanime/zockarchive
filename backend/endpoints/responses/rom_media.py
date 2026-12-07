@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Literal
+
 from pydantic import ConfigDict, Field, field_validator, model_validator
 
 from endpoints.responses.pc_component_media import (  # noqa: F401
@@ -131,6 +133,22 @@ class RomOwnedMediaSchema(BaseModel):
     placements: list[RomOwnedMediaPlacementSchema] = Field(default_factory=list)
     created_at: UTCDatetime
     updated_at: UTCDatetime
+
+
+class ProviderMediaRefreshOutcome(BaseModel):
+    """A URL-free, server-classified result for one provider-media candidate."""
+
+    role: RomOwnedMediaRole
+    provider: str = Field(min_length=1, max_length=100)
+    outcome: Literal[
+        "added",
+        "present",
+        "suppressed",
+        "duplicate",
+        "missing_association",
+        "provider_failure",
+    ]
+    count: int = Field(ge=1)
 
 
 class RomOwnedMediaPlacementMutationRequest(BaseModel):
