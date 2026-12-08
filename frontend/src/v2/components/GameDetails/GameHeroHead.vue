@@ -92,8 +92,21 @@ html[data-bp~="sm-and-down"] .r-v2-det__game-head-content {
   row-gap: 14px;
 }
 html[data-bp~="sm-and-down"] .r-v2-det__game-head--with-hero {
-  min-height: 19rem;
-  overflow: hidden;
+  height: auto;
+  min-height: 0;
+  overflow: visible;
+}
+/* Mobile stacks the cover above the functional header. Keep only the Hero
+   artwork at the compact height; clipping the stage itself would hide the
+   logo, navigation, and action controls below the cover. */
+html[data-bp~="sm-and-down"]
+  .r-v2-det__game-head--with-hero
+  .r-v2-det__game-head-content {
+  height: auto;
+}
+html[data-bp~="sm-and-down"] .r-v2-det__game-head--with-hero :deep(.r-v2-hero) {
+  height: 300px;
+  bottom: auto;
 }
 html[data-bp~="sm-and-down"]
   .r-v2-det__game-head--with-hero

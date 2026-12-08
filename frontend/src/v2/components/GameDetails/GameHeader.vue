@@ -142,10 +142,13 @@ watch(activeLogoUrl, () => {
   flex-direction: column;
   gap: 12px;
   padding: 24px 24px 28px;
-  background: linear-gradient(
-    to right,
-    var(--r-color-bg),
-    color-mix(in srgb, var(--r-color-bg) 72%, transparent)
+  /* Local contrast follows a radial falloff so an ordinary page background
+     remains visible around the header instead of reading as a hard card. */
+  background: radial-gradient(
+    ellipse 108% 145% at 12% 50%,
+    color-mix(in srgb, var(--r-color-bg) 84%, transparent),
+    color-mix(in srgb, var(--r-color-bg) 58%, transparent) 44%,
+    transparent 78%
   );
 }
 

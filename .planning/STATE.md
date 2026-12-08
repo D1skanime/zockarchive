@@ -1475,6 +1475,7 @@ Recent decisions affecting current work:
 | 261207-wq8 | Close independent-review lifecycle, manual, and PDF-input findings | 2026-12-08 | this commit | [Phase 63 independent-review repair](./quick/261207-wq8-behebe-unabh-ngige-review-befunde-zu-lif/) |
 | 261208-ja1 | Align Hero action ribbon | 2026-12-08 | this commit | [Hero action ribbon alignment](./quick/261208-ja1-align-hero-action-ribbon/) |
 | 261208-jid | Raise desktop Hero stage | 2026-12-08 | this commit | [Desktop Hero stage](./quick/261208-jid-raise-hero-stage/) |
+| 261208-jt0 | Repair mobile Hero header and no-Hero contrast | 2026-12-08 | this commit | [Mobile Hero and contrast repair](./quick/261208-jt0-repair-mobile-hero-header/) |
 | 261208-j27 | Refine approved Hero head layout | 2026-12-08 | this commit | [Hero head layout refinement](./quick/261208-j27-refine-hero-head-layout/) |
 | 261208-iv5 | Fix bounded background overlay flow | 2026-12-08 | this commit | [Bounded overlay flow repair](./quick/261208-iv5-fix-bounded-overlay-flow/) |
 | 261208-ip8 | Fix live Hero geometry regressions | 2026-12-08 | this commit | [Live Hero geometry repair](./quick/261208-ip8-fix-live-hero-geometry/) |
