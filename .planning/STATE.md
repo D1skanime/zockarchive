@@ -1492,6 +1492,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261208-su7 | Fix LaunchBox-only ID save blocked by cover suppression | 2026-12-08 | this commit | [LaunchBox ID save repair](./quick/261208-su7-fix-launchbox-only-id-save-blocked-by-co/) |
 | 261208-qgz | Extract MatchRom layout styles | 2026-12-08 | this commit | [MatchRom style extraction](./quick/261208-qgz-extract-matchrom-layout-styles/) |
 | 261208-pbu | Fix SteamGridDB UAT distinction and Hero pointer reachability | 2026-12-08 | this commit | [UAT repair](./quick/261208-pbu-fix-uat-steamgriddb-candidate-distinctio/) |
 | 261208-nfv | Extract local LaunchBox media discovery | 2026-12-08 | this commit | [LaunchBox media decomposition](./quick/261208-nfv-extract-local-launchbox-media-discovery-/) |

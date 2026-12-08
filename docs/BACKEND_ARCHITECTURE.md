@@ -205,6 +205,8 @@ Removing a placement leaves an active candidate in the catalog. Steam inventory
 reconciliation can seed empty overview/background surfaces again, so placement
 removal is not a durable hide flag. There is no independent per-media hidden state
 or restore endpoint. Explicit refresh does not restore operator-deleted images.
+An ID-only metadata edit does not re-fetch its unchanged legacy cover, so a retained
+cover-deletion decision cannot block provider identity updates or recreate media.
 
 ### Scan, catalog, and match ownership
 
