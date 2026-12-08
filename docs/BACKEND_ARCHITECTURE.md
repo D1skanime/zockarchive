@@ -565,7 +565,9 @@ well as Banner Hero, background artwork, and Clear Logo candidates.
 ScreenScraper maps game `fanart` and `wheel`/`wheel-hd`
 to artwork and logo candidates. LaunchBox maps `Banner` to Hero while its game
 `Fanart - Background` and `Clear Logo` image types retain their artwork and logo
-roles. Libretro keeps Named Snaps,
+roles. `launchbox_handler.local_images` owns the shared remote and local image
+candidate discovery, while `launchbox_handler.media` builds the provider record
+and keeps the public metadata facade. Libretro keeps Named Snaps,
 Named Titles, and Named Logos separate: Snaps become screenshots, Titles use the
 existing durable title-screen URL/path lifecycle, and Logos become logo candidates.
 Its bounded directory-listing adapter distinguishes a confirmed empty listing
