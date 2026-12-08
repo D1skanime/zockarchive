@@ -51,6 +51,10 @@
   width: 100%;
   overflow: hidden;
 }
+.r-v2-det__hero-stage {
+  position: relative;
+  width: 100%;
+}
 .r-v2-det__game-head--with-hero {
   min-height: clamp(15rem, 28vw, 25rem);
 }
@@ -64,8 +68,9 @@
   padding-top: 20px;
   background: linear-gradient(
     to bottom,
-    color-mix(in srgb, var(--r-color-bg) 38%, transparent),
-    transparent
+    color-mix(in srgb, var(--r-color-bg) 48%, transparent),
+    color-mix(in srgb, var(--r-color-bg) 14%, transparent) 44px,
+    transparent 112px
   );
 }
 

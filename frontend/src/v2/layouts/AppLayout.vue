@@ -27,6 +27,7 @@ import SoundtrackMiniPlayer from "@/v2/components/Soundtrack/MiniPlayer.vue";
 import {
   BACKGROUND_ART_FALLBACK_SUPPRESSION_KEY,
   BACKGROUND_ART_KEY,
+  BACKGROUND_ART_START_KEY,
 } from "@/v2/composables/useBackgroundArt";
 import { installBreakpointAttribute } from "@/v2/composables/useBreakpoint";
 import { installPermissionsHydration } from "@/v2/composables/useCan";
@@ -79,6 +80,7 @@ const layerA = ref<string | null>(null);
 const layerB = ref<string | null>(null);
 const activeLayer = ref<"a" | "b">("a");
 const backgroundFallbackSuppressed = ref(false);
+const backgroundArtStart = ref<number | null>(null);
 
 // Dwell before applying a backdrop swap. Without it, dragging the cursor
 // across the gallery would trigger one cross-fade per card and the
@@ -110,6 +112,10 @@ function setBackgroundArt(url: string | null) {
 provide(BACKGROUND_ART_KEY, setBackgroundArt);
 provide(BACKGROUND_ART_FALLBACK_SUPPRESSION_KEY, (suppressed: boolean) => {
   backgroundFallbackSuppressed.value = suppressed;
+});
+provide(BACKGROUND_ART_START_KEY, (start: number | null) => {
+  backgroundArtStart.value =
+    start === null || !Number.isFinite(start) ? null : Math.max(0, start);
 });
 
 const { install: installInputModality } = useInputModality();
@@ -184,6 +190,7 @@ onBeforeUnmount(() => {
       :layer-b="layerB"
       :active-layer="activeLayer"
       :suppress-fallback="backgroundFallbackSuppressed"
+      :start="backgroundArtStart"
     />
 
     <div class="r-v2-shell__app">

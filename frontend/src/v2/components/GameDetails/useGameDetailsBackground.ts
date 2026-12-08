@@ -1,7 +1,8 @@
-import { computed, watch, type ComputedRef, type Ref } from "vue";
+import { computed, nextTick, watch, type ComputedRef, type Ref } from "vue";
 import {
   useBackgroundArt,
   useBackgroundArtFallbackSuppression,
+  useBackgroundArtStart,
 } from "@/v2/composables/useBackgroundArt";
 import type { BackgroundAudioTrack } from "@/v2/composables/useBackgroundAudio";
 import { useBackgroundAudio } from "@/v2/composables/useBackgroundAudio";
@@ -17,6 +18,7 @@ type UseGameDetailsBackgroundOptions = {
   isActiveDetailsRoute: ComputedRef<boolean>;
   reducedMotion: Readonly<Ref<boolean>>;
   heroVisible: ComputedRef<boolean>;
+  heroElement: Readonly<Ref<HTMLElement | null>>;
 };
 
 export function useGameDetailsBackground({
@@ -25,9 +27,11 @@ export function useGameDetailsBackground({
   isActiveDetailsRoute,
   reducedMotion,
   heroVisible,
+  heroElement,
 }: UseGameDetailsBackgroundOptions) {
   const setGlobalBackground = useBackgroundArt();
   const setFallbackSuppressed = useBackgroundArtFallbackSuppression();
+  const setBackgroundArtStart = useBackgroundArtStart();
   const backgroundAudio = useBackgroundAudio();
   const selectedBackgrounds = computed(() => {
     const rom = currentRom.value;
@@ -89,6 +93,41 @@ export function useGameDetailsBackground({
           setGlobalBackground,
         ),
       );
+    },
+    { immediate: true },
+  );
+
+  watch(
+    [isActiveDetailsRoute, heroVisible, heroElement],
+    ([isDetailsRoute, hasHero, element], _previous, onCleanup) => {
+      if (!isDetailsRoute || !hasHero || !element) {
+        setBackgroundArtStart(null);
+        return;
+      }
+
+      let frame: number | null = null;
+      const updateStart = () => {
+        frame = null;
+        setBackgroundArtStart(element.getBoundingClientRect().bottom);
+      };
+      const scheduleUpdate = () => {
+        if (frame !== null) return;
+        frame = window.requestAnimationFrame(updateStart);
+      };
+      const observer = new ResizeObserver(scheduleUpdate);
+
+      observer.observe(element);
+      window.addEventListener("resize", scheduleUpdate, { passive: true });
+      window.addEventListener("scroll", scheduleUpdate, { passive: true });
+      void nextTick(scheduleUpdate);
+
+      onCleanup(() => {
+        if (frame !== null) window.cancelAnimationFrame(frame);
+        observer.disconnect();
+        window.removeEventListener("resize", scheduleUpdate);
+        window.removeEventListener("scroll", scheduleUpdate);
+        setBackgroundArtStart(null);
+      });
     },
     { immediate: true },
   );
