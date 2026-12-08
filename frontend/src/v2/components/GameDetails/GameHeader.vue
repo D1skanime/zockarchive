@@ -205,7 +205,10 @@ watch(activeLogoUrl, () => {
 .r-v2-det-header__logo {
   display: block;
   max-width: 100%;
-  max-height: calc(var(--r-font-size-4xl) * 2);
+  /* Desktop detail branding is intentionally more prominent than the text
+     fallback, while contain keeps both very wide and very tall game logos
+     proportional inside the existing header column. */
+  max-height: calc(var(--r-font-size-4xl) * 2.7);
   object-fit: contain;
   object-position: left center;
 }
@@ -295,6 +298,7 @@ html[data-bp~="sm-and-down"] .r-v2-det-header__versions {
 }
 html[data-bp~="sm-and-down"] .r-v2-det-header__logo {
   margin: 0 auto;
+  max-height: calc(var(--r-font-size-4xl) * 2);
   object-position: center;
 }
 </style>

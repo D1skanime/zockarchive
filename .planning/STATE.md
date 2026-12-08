@@ -1477,6 +1477,7 @@ Recent decisions affecting current work:
 | 261208-jid | Raise desktop Hero stage | 2026-12-08 | this commit | [Desktop Hero stage](./quick/261208-jid-raise-hero-stage/) |
 | 261208-jt0 | Repair mobile Hero header and no-Hero contrast | 2026-12-08 | this commit | [Mobile Hero and contrast repair](./quick/261208-jt0-repair-mobile-hero-header/) |
 | 261208-jxm | Soften no-Hero contrast and document mobile metrics | 2026-12-08 | this commit | [No-Hero contrast and metrics](./quick/261208-jxm-soften-no-hero-contrast/) |
+| 261208-k4i | Enlarge desktop game logo | 2026-12-08 | this commit | [Desktop game logo enlargement](./quick/261208-k4i-enlarge-desktop-game-logo/) |
 | 261208-j27 | Refine approved Hero head layout | 2026-12-08 | this commit | [Hero head layout refinement](./quick/261208-j27-refine-hero-head-layout/) |
 | 261208-iv5 | Fix bounded background overlay flow | 2026-12-08 | this commit | [Bounded overlay flow repair](./quick/261208-iv5-fix-bounded-overlay-flow/) |
 | 261208-ip8 | Fix live Hero geometry regressions | 2026-12-08 | this commit | [Live Hero geometry repair](./quick/261208-ip8-fix-live-hero-geometry/) |

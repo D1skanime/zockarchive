@@ -683,7 +683,10 @@ On desktop, the existing detail cover may overlap the lower Hero edge by a
 small reserved amount. The existing header keeps its title and metadata directly
 above the action row, whose circular controls finish flush with the Hero's lower
 edge; its previous/next group aligns to the shared content edge. Mobile retains
-the header's natural document flow.
+the header's natural document flow. The selected desktop game logo can occupy
+up to 2.7 times the `4xl` token height (about 35 percent above its earlier
+limit), while `contain` and the header-column width preserve its aspect ratio;
+mobile deliberately keeps the earlier two-token limit.
 All other routes and no-Hero details retain the default fallback lifecycle. In
 the dark theme it
 marks image-bearing layers and their overlay separately, so game art keeps more
