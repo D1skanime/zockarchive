@@ -1,6 +1,6 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { defineComponent, inject, nextTick } from "vue";
+import { inject, nextTick } from "vue";
 import {
   BACKGROUND_ART_KEY,
   type SetBackgroundArt,
@@ -94,23 +94,23 @@ function deferred<T>() {
   return { promise, resolve };
 }
 
-const BackgroundArtStub = defineComponent({
+const BackgroundArtStub = {
   props: {
     activeLayer: { type: String, required: true },
     layerA: { type: String, default: null },
     layerB: { type: String, default: null },
   },
   template: `<div data-background :data-active="activeLayer" :data-a="layerA" :data-b="layerB" />`,
-});
+};
 
-const BackgroundConsumer = defineComponent({
+const BackgroundConsumer = {
   setup() {
     const setBackground = inject<SetBackgroundArt>(BACKGROUND_ART_KEY);
     if (!setBackground) throw new Error("missing background provider");
     return { setBackground };
   },
   template: "<div />",
-});
+};
 
 function mountLayout() {
   return mount(AppLayout, {
