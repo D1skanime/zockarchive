@@ -18,8 +18,10 @@ type UseGameDetailsBackgroundOptions = {
   isActiveDetailsRoute: ComputedRef<boolean>;
   reducedMotion: Readonly<Ref<boolean>>;
   heroVisible: ComputedRef<boolean>;
-  heroElement: Readonly<Ref<HTMLElement | null>>;
+  lowerElement: Readonly<Ref<HTMLElement | null>>;
 };
+
+const HERO_BACKGROUND_OVERLAP_PX = 20;
 
 export function useGameDetailsBackground({
   currentRom,
@@ -27,7 +29,7 @@ export function useGameDetailsBackground({
   isActiveDetailsRoute,
   reducedMotion,
   heroVisible,
-  heroElement,
+  lowerElement,
 }: UseGameDetailsBackgroundOptions) {
   const setGlobalBackground = useBackgroundArt();
   const setFallbackSuppressed = useBackgroundArtFallbackSuppression();
@@ -98,7 +100,7 @@ export function useGameDetailsBackground({
   );
 
   watch(
-    [isActiveDetailsRoute, heroVisible, heroElement],
+    [isActiveDetailsRoute, heroVisible, lowerElement],
     ([isDetailsRoute, hasHero, element], _previous, onCleanup) => {
       if (!isDetailsRoute || !hasHero || !element) {
         setBackgroundArtStart(null);
@@ -108,7 +110,12 @@ export function useGameDetailsBackground({
       let frame: number | null = null;
       const updateStart = () => {
         frame = null;
-        setBackgroundArtStart(element.getBoundingClientRect().bottom);
+        // The lower section intentionally overlaps the Hero by this amount.
+        // Its measured top remains the visual anchor when the compact head
+        // adapts to responsive content.
+        setBackgroundArtStart(
+          element.getBoundingClientRect().top + HERO_BACKGROUND_OVERLAP_PX,
+        );
       };
       const scheduleUpdate = () => {
         if (frame !== null) return;

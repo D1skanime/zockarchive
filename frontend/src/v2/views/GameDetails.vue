@@ -50,7 +50,7 @@ const { enabled: reducedMotion } = useReducedMotion();
 // param updates, then scroll the panel back to the top so the new
 // ROM's overview doesn't start halfway down where the user clicked.
 const panelEl = ref<HTMLElement | null>(null);
-const heroElement = ref<HTMLElement | null>(null);
+const lowerElement = ref<HTMLElement | null>(null);
 const pdfDocumentActive = ref(false);
 const heroVisible = ref(false);
 
@@ -197,7 +197,7 @@ useGameDetailsBackground({
   isActiveDetailsRoute,
   reducedMotion,
   heroVisible: computed(() => heroVisible.value),
-  heroElement,
+  lowerElement,
 });
 
 const lastPlayed = computed(() => {
@@ -322,7 +322,7 @@ const tabs = computed<ZATabNavItem[]>(() => [
 <template>
   <section v-if="currentRom" class="r-v2-det">
     <div class="r-v2-det__body">
-      <div ref="heroElement" class="r-v2-det__hero-stage">
+      <div class="r-v2-det__hero-stage">
         <GameHeroHead
           :rom="currentRom"
           :title="title"
@@ -342,7 +342,7 @@ const tabs = computed<ZATabNavItem[]>(() => [
           </template>
         </GameHeroHead>
       </div>
-      <div class="r-v2-det__lower">
+      <div ref="lowerElement" class="r-v2-det__lower">
         <div class="r-v2-det__lower-content">
           <ZATabNav v-model="tab" :items="tabs" class="r-v2-det__tabs" />
 

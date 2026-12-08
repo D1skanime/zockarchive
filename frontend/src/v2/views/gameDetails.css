@@ -59,6 +59,17 @@
   height: 300px;
   min-height: 300px;
 }
+.r-v2-det__game-head--with-hero .r-v2-det__game-head-content {
+  height: 100%;
+  grid-template-columns: 180px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 36px;
+}
+.r-v2-det__game-head--with-hero :deep(.r-v2-det-cover) {
+  width: 180px;
+  align-self: center;
+  padding-top: 0;
+}
 .r-v2-det__lower {
   position: relative;
   display: flex;

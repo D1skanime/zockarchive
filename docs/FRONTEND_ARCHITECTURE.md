@@ -659,8 +659,10 @@ manifest generation disabled, so it cannot inject a competing manifest link.
 shared `r-v2-za-glass-background` fallback when no cover is selected. Game
 Details can temporarily suppress that fallback only for an active renderable
 Hero, including the inactive preloaded cross-fade layer, and gives both shared
-layers a lower rendering area at the measured Hero edge so selected page art
-begins below the banner rather than being cropped from a viewport-sized image.
+layers a lower rendering area anchored to the lower details section and its
+small Hero overlap. Selected page art therefore begins below the banner rather
+than being cropped from a viewport-sized image, even when the Hero's compact
+desktop layout changes the head content size.
 All other routes and no-Hero details retain the default fallback lifecycle. In
 the dark theme it
 marks image-bearing layers and their overlay separately, so game art keeps more
