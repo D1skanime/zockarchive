@@ -668,6 +668,10 @@ and non-interactive, so their masked lower area cannot reserve shell layout
 space or intercept game actions. Selected page art therefore begins below the
 banner rather than being cropped from a viewport-sized image, even when the
 Hero's compact desktop layout changes the head content size.
+The desktop Hero detail stage consumes the Hero media's already-transparent
+upper mask inside a small part of the navigation reservation, moving the whole
+Hero, tabs, and bounded lower art upward together while visible Hero pixels
+remain safely below the fixed navigation. Mobile keeps its normal route spacing.
 On desktop, the existing detail cover may overlap the lower Hero edge by a
 small reserved amount. The existing header keeps its title and metadata directly
 above the action row, whose circular controls finish flush with the Hero's lower

@@ -59,6 +59,14 @@
 .r-v2-det__tabs {
   margin: 14px 0 16px;
 }
+.r-v2-det--with-hero {
+  /* The first 12% of the Hero image is transparent by design. Let that
+     existing fade occupy part of the nav reservation so the visible picture,
+     cover, header, tabs, and bounded background move up together without
+     making the fixed navigation overlap visible artwork. */
+  height: calc(100vh - var(--r-nav-h) + 32px);
+  margin-top: -32px;
+}
 .r-v2-det--with-hero .r-v2-det__tabs {
   margin-top: 42px;
 }
@@ -92,6 +100,9 @@
 html[data-bp~="sm-and-down"] .r-v2-det {
   padding-top: 8px;
   height: auto;
+}
+html[data-bp~="sm-and-down"] .r-v2-det--with-hero {
+  margin-top: 0;
 }
 html[data-bp~="sm-and-down"] .r-v2-det__body {
   flex: none;
