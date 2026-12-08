@@ -324,6 +324,7 @@ function openManualReplacement() {
           :redownloadable="canEdit && !!rom.url_manual"
           :redownloading="redownloadingManual"
           :mutation-disabled="manualMutationPending"
+          @document-focus-change="emit('pdf-document-focus-change', $event)"
           @delete="requestDeleteManual"
           @redownload="redownloadManual"
         />

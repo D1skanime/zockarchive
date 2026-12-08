@@ -13,8 +13,8 @@ type PdfEventBus = {
   ) => void;
 };
 type PdfApplication = {
-  eventBus: PdfEventBus;
-  pdfViewer: { container: HTMLElement; currentScale: number };
+  eventBus?: PdfEventBus;
+  pdfViewer?: { container?: HTMLElement; currentScale?: number };
 };
 type PdfControlIds = { zoomIn: string; zoomOut: string };
 type FocusChange = (active: boolean) => void;
@@ -38,6 +38,8 @@ export function usePdfDocumentControls(
   const zoomOutDisabled = ref(false);
   const zoomInDisabled = ref(false);
   let pdfApplication: PdfApplication | undefined;
+  let scaleListenerApplication: PdfApplication | undefined;
+  let readinessRetryFrame: number | undefined;
 
   const zoomPercent = computed(() => Math.round(zoomScale.value * 100));
   const zoomAtMinimum = computed(
@@ -68,7 +70,12 @@ export function usePdfDocumentControls(
   }
 
   function resetPdfApplication() {
-    pdfApplication?.eventBus.off("scalechanging", onScaleChanging);
+    if (readinessRetryFrame !== undefined) {
+      cancelAnimationFrame(readinessRetryFrame);
+      readinessRetryFrame = undefined;
+    }
+    scaleListenerApplication?.eventBus?.off("scalechanging", onScaleChanging);
+    scaleListenerApplication = undefined;
     pdfApplication = undefined;
     documentScrollContainer.value = null;
     pdfReady.value = false;
@@ -80,17 +87,43 @@ export function usePdfDocumentControls(
   function afterCreated(application: PdfApplication) {
     resetPdfApplication();
     pdfApplication = application;
-    application.eventBus.on("scalechanging", onScaleChanging);
+  }
+
+  /**
+   * vue3-pdf-app emits after-created before PDFViewerApplication.run(), so
+   * PDF.js has not populated the event bus yet. pages-rendered is the first
+   * library callback after opening the document. Bind there and retry a frame
+   * when PDF.js has finished rendering but not exposed its viewer fields yet.
+   */
+  function attachReadyApplication(application: PdfApplication) {
+    if (pdfApplication !== application) return;
+    const eventBus = application.eventBus;
+    const container = application.pdfViewer?.container;
+    const currentScale = application.pdfViewer?.currentScale;
+    if (!eventBus || !container || container.id !== "viewerContainer") {
+      if (readinessRetryFrame === undefined) {
+        readinessRetryFrame = requestAnimationFrame(() => {
+          readinessRetryFrame = undefined;
+          attachReadyApplication(application);
+        });
+      }
+      return;
+    }
+
+    if (scaleListenerApplication !== application) {
+      scaleListenerApplication?.eventBus?.off("scalechanging", onScaleChanging);
+      eventBus.on("scalechanging", onScaleChanging);
+      scaleListenerApplication = application;
+    }
+    documentScrollContainer.value = container;
+    zoomScale.value = currentScale ?? 1;
+    pdfReady.value = true;
+    void nextTick(syncZoomControlState);
   }
 
   function pagesRendered(application: PdfApplication) {
     if (pdfApplication !== application) afterCreated(application);
-    const container = application.pdfViewer.container;
-    if (container.id !== "viewerContainer") return;
-    documentScrollContainer.value = container;
-    zoomScale.value = application.pdfViewer.currentScale;
-    pdfReady.value = true;
-    void nextTick(syncZoomControlState);
+    attachReadyApplication(application);
   }
 
   function activateDocumentRegion() {
