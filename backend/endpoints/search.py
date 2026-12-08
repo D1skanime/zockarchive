@@ -23,7 +23,6 @@ from handler.metadata.igdb_contracts import IGDBRom
 from handler.metadata.launchbox_handler.types import LaunchboxRom
 from handler.metadata.libretro_handler import LibretroRom
 from handler.metadata.moby_handler import MobyGamesRom
-from handler.metadata.sgdb_handler import SGDBRom
 from handler.metadata.ss_handler import SSRom
 from handler.scan_handler import (
     MetadataSource,
@@ -71,6 +70,7 @@ async def search_rom(
         and not meta_flashpoint_handler.is_enabled()
         and not meta_launchbox_handler.is_cloud_enabled()
         and not meta_steam_handler.is_enabled()
+        and not meta_sgdb_handler.is_enabled()
     ):
         log.error("Search error: No metadata providers enabled")
         raise HTTPException(
@@ -110,19 +110,25 @@ async def search_rom(
     flashpoint_matched_roms: list[FlashpointRom] = []
     launchbox_matched_roms: list[LaunchboxRom] = []
     steam_matched_roms = []
+    sgdb_matched_roms = []
 
     if search_by.lower() == "id":
         try:
-            igdb_rom, moby_rom, ss_rom, lb_rom, steam_rom = await asyncio.gather(
-                meta_igdb_handler.get_matched_rom_by_id(rom, int(search_term)),
-                meta_moby_handler.get_matched_rom_by_id(int(search_term)),
-                meta_ss_handler.get_matched_rom_by_id(
-                    rom, int(search_term), metadata_locale=captured_locale
-                ),
-                meta_launchbox_handler.get_matched_rom_by_id(int(search_term)),
-                meta_steam_handler.get_rom_by_id(
-                    int(search_term), rom.platform_slug, metadata_locale=captured_locale
-                ),
+            igdb_rom, moby_rom, ss_rom, lb_rom, steam_rom, sgdb_rom = (
+                await asyncio.gather(
+                    meta_igdb_handler.get_matched_rom_by_id(rom, int(search_term)),
+                    meta_moby_handler.get_matched_rom_by_id(int(search_term)),
+                    meta_ss_handler.get_matched_rom_by_id(
+                        rom, int(search_term), metadata_locale=captured_locale
+                    ),
+                    meta_launchbox_handler.get_matched_rom_by_id(int(search_term)),
+                    meta_steam_handler.get_rom_by_id(
+                        int(search_term),
+                        rom.platform_slug,
+                        metadata_locale=captured_locale,
+                    ),
+                    meta_sgdb_handler.get_rom_by_id(int(search_term)),
+                )
             )
         except ValueError as exc:
             log.error(f"Search error: invalid ID '{search_term}'")
@@ -136,6 +142,7 @@ async def search_rom(
             ss_matched_roms = [ss_rom] if ss_rom else []
             steam_matched_roms = [steam_rom] if steam_rom else []
             launchbox_matched_roms = [lb_rom] if lb_rom else []
+            sgdb_matched_roms = [sgdb_rom] if sgdb_rom else []
     elif search_by.lower() == "name":
         (
             igdb_matched_roms,
@@ -163,6 +170,9 @@ async def search_rom(
             meta_steam_handler.get_matched_roms_by_name(
                 search_term, rom.platform_slug, metadata_locale=captured_locale
             ),
+        )
+        sgdb_matched_roms = await meta_sgdb_handler.get_matched_roms_by_name(
+            search_term
         )
 
     merged_dict: dict[str, dict] = {}
@@ -199,6 +209,12 @@ async def search_rom(
             "steam_id",
             "steam_url_cover",
         ),
+        MetadataSource.SGDB: (
+            sgdb_matched_roms,
+            meta_sgdb_handler,
+            "sgdb_id",
+            "sgdb_url_cover",
+        ),
     }
 
     ordered_sources = get_priority_ordered_metadata_sources(
@@ -215,34 +231,31 @@ async def search_rom(
                     source_rom.get("name", ""),
                     remove_articles=False,
                 )
-                merged_dict[normalized_name] = {
+                result_key = (
+                    f"sgdb:{source_rom[id_key]}"
+                    if meta_source == MetadataSource.SGDB
+                    else normalized_name
+                )
+                merged_dict[result_key] = {
                     **source_rom,
                     "is_identified": True,
                     "is_unidentified": False,
                     "platform_id": rom.platform_id,
                     cover_key: source_rom.get("url_cover", ""),
-                    **merged_dict.get(normalized_name, {}),
+                    **merged_dict.get(result_key, {}),
                 }
 
-    async def get_sgdb_rom(name: str) -> tuple[str, SGDBRom]:
-        return name, await meta_sgdb_handler.get_details_by_names([name])
+    async def get_libretro_rom(result_key: str, name: str) -> tuple[str, LibretroRom]:
+        return result_key, await meta_libretro_handler.get_rom(name, rom.platform.slug)
 
-    async def get_libretro_rom(name: str) -> tuple[str, LibretroRom]:
-        return name, await meta_libretro_handler.get_rom(name, rom.platform.slug)
-
-    merged_names = list(merged_dict.keys())
-    sgdb_roms, libretro_roms = await asyncio.gather(
-        asyncio.gather(*[get_sgdb_rom(name) for name in merged_names]),
-        asyncio.gather(*[get_libretro_rom(name) for name in merged_names]),
+    provider_names = [
+        (result_key, result["name"])
+        for result_key, result in merged_dict.items()
+        if not result_key.startswith("sgdb:")
+    ]
+    libretro_roms = await asyncio.gather(
+        *[get_libretro_rom(result_key, name) for result_key, name in provider_names]
     )
-
-    for name, sgdb_rom in sgdb_roms:
-        if sgdb_rom["sgdb_id"]:
-            merged_dict[name] = {
-                **merged_dict[name],
-                "sgdb_id": sgdb_rom.get("sgdb_id", ""),
-                "sgdb_url_cover": sgdb_rom.get("url_cover", ""),
-            }
 
     for name, libretro_rom in libretro_roms:
         if libretro_rom["libretro_id"]:

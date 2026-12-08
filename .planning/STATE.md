@@ -2,10 +2,10 @@
 gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
-status: completed
-stopped_at: Gate 11 logo test schema correction ready for the authoritative full gate
-last_updated: "2026-12-05T14:39:00Z"
-last_activity: 2026-12-05
+status: active
+stopped_at: Phase 64 ready for human live UAT
+last_updated: "2026-12-08T00:00:00Z"
+last_activity: 2026-12-08
 progress:
   total_phases: 59
   completed_phases: 49
@@ -20,6 +20,15 @@ progress:
 
 ### Phase 62 pre-UAT handoff (2026-12-07)
 
+### Phase 64 pre-UAT handoff (2026-12-08)
+
+Phase 64 adds independent SteamGridDB candidates to the existing manual match
+search and maps only actual LaunchBox Banner media to the optional Hero role.
+SteamGridDB selection preserves existing provider IDs, metadata, names, and
+media state. Frontend typecheck, production build, and scoped Trunk passed.
+No tests, browser automation, database work, library scans, or live provider
+requests were performed. Human UAT and post-acceptance tests remain pending.
+
 Phase 62 product work, generated API contract, documentation, and static evidence
 are complete on `ki/za-261207-60f7`. Frontend typecheck, production build, and
 scoped Trunk passed. Human browser UAT and post-acceptance fixture tests/Stories
@@ -28,6 +37,8 @@ or push action was performed for this handoff.
 
 ### Roadmap Evolution
 
+- Phase 64 added: independently selectable SteamGridDB matching and
+  role-correct LaunchBox Banner-to-Hero projection (job 261208-5742).
 - Phase 63 added: close release-candidate evidence, manual viewer behavior,
   and release operations documentation before version 1.0 review (job
   261207-6d07).

@@ -29,6 +29,12 @@ export function createClassicMatchPayload(
   matched: MatchSearchRom,
   cover: MatchedSource | undefined,
 ): SimpleRom {
+  // A SteamGridDB candidate is an explicit artwork-provider association. It
+  // must never replace metadata or other provider links merely because its
+  // native catalog has a similarly named game.
+  if (matched.sgdb_id && cover?.name === "SteamGridDB") {
+    return { ...target, sgdb_id: matched.sgdb_id };
+  }
   const urlCover =
     cover?.url_cover ??
     matched.igdb_url_cover ??
@@ -44,6 +50,7 @@ export function createClassicMatchPayload(
     manual_metadata: null,
     igdb_id: matched.igdb_id || null,
     steam_id: matched.steam_id || null,
+    sgdb_id: matched.sgdb_id || target.sgdb_id || null,
     ss_id: matched.ss_id || null,
     moby_id: matched.moby_id || null,
     flashpoint_id: matched.flashpoint_id || null,

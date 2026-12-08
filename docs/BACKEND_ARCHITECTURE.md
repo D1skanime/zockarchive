@@ -535,7 +535,9 @@ origin independently, even if that origin already has retained candidates. A
 response must confirm the expected provider ID before it replaces that origin's
 snapshot. An unavailable, disabled, denied, or unconfirmed response leaves its
 last known snapshot intact, while a confirmed empty response retires only that
-origin's inventory. SteamGridDB grids remain covers and Heroes are a distinct
+origin's inventory. LaunchBox `Banner` images project only to optional Hero
+candidates, while its `Fanart - Background` and `Clear Logo` types remain
+artwork and logo. SteamGridDB grids remain covers and Heroes are a distinct
 owned-media role, never artwork. Hero inventory explicitly requests and
 paginates both the static and animated provider types, so an `image/webp`
 animation follows the same validated owned-media path as a static image. The

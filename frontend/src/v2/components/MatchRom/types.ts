@@ -160,7 +160,7 @@ export function getMatchSources(matchedRom: MatchSearchRom): MatchedSource[] {
 }
 
 export function matchKey(rom: MatchSearchRom): string {
-  return `${rom.igdb_id ?? "_"}-${rom.moby_id ?? "_"}-${rom.ss_id ?? "_"}-${rom.name}`;
+  return `${rom.igdb_id ?? "_"}-${rom.moby_id ?? "_"}-${rom.ss_id ?? "_"}-${rom.sgdb_id ?? "_"}-${rom.name}`;
 }
 
 // Default cover URL for a search result — used when rendering the

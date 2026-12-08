@@ -1640,3 +1640,20 @@ Plans:
 - [x] `63-04-PLAN.md` - Bounded manual viewer and action semantics
 - [x] `63-05-PLAN.md` - Release documentation, closeout matrix, and UAT guide
 - [x] `63-06-PLAN.md` - Independent change review and restricted static verification
+
+### Phase 64: ZA: SteamGridDB gezielt zuordnen und LaunchBox-Banner als Heldenbilder übernehmen
+
+**Goal:** Let operators deliberately find and associate SteamGridDB matches independently, while mapping real LaunchBox Banner assets as optional Hero candidates through the existing protected provider-media lifecycle.
+**Requirements**: SGDB-MATCH-64, LAUNCHBOX-HERO-64, MEDIA-RETENTION-64, DEMONS-SOULS-64, DOC-64, VERIFY-64
+**Depends on:** Phase 63
+**Plans:** 4/4 plans complete
+
+Plans:
+- [x] `64-01-PLAN.md` - Establish independent SteamGridDB match discovery and selection contracts.
+- [x] `64-02-PLAN.md` - Add SteamGridDB filter and exact association preservation to the match dialog.
+- [x] `64-03-PLAN.md` - Project LaunchBox Banners to optional Hero candidates and update architecture documentation.
+- [x] `64-04-PLAN.md` - Run permitted static validation and prepare UAT handoff.
+
+**Wave 1:** 64-01
+**Wave 2:** 64-02, 64-03
+**Wave 3:** 64-04

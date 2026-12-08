@@ -35,6 +35,12 @@ class SGDBRom(TypedDict):
     provider_media: NotRequired[dict[str, list[dict[str, object]]]]
 
 
+class SGDBMatchRom(SGDBRom):
+    """A deliberate SteamGridDB search result, identified by its native ID."""
+
+    name: str
+
+
 class SGDBBaseHandler(MetadataHandler):
     def __init__(self) -> None:
         self.sgdb_service = SteamGridDBService()
@@ -112,6 +118,43 @@ class SGDBBaseHandler(MetadataHandler):
         results = await asyncio.gather(*tasks)
 
         return list(filter(None, results))
+
+    async def get_matched_roms_by_name(self, search_term: str) -> list[SGDBRom]:
+        """Return selectable SteamGridDB candidates without inferring a match.
+
+        SteamGridDB has no platform-aware metadata contract comparable to the
+        catalog providers. The match dialog therefore presents every returned
+        native game identity for explicit operator selection instead of using
+        the fuzzy scan matcher.
+        """
+        if not self.is_enabled():
+            return []
+
+        try:
+            games = await self.sgdb_service.search_games(term=search_term)
+        except Exception as exc:
+            log.warning("SteamGridDB search failed for %r: %s", search_term, exc)
+            return []
+
+        matches: list[SGDBRom] = []
+        for game in games:
+            details = await self._get_game_covers(
+                game_id=game["id"],
+                game_name=game["name"],
+                types=(SGDBType.STATIC,),
+                is_nsfw=False,
+                is_humor=False,
+                is_epilepsy=False,
+            )
+            result = SGDBMatchRom(name=game["name"], sgdb_id=game["id"])
+            first_resource = next(
+                (resource for resource in details["resources"] if resource["url"]),
+                None,
+            )
+            if first_resource:
+                result["url_cover"] = first_resource["url"]
+            matches.append(result)
+        return matches
 
     async def get_details_by_names(self, game_names: list[str]) -> SGDBRom:
         """Get ROM details by candidate game names.

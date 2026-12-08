@@ -40,6 +40,7 @@ def launchbox_provider_media(response: object) -> dict[str, object]:
     screenshots: list[dict[str, Any]] = []
     artworks: list[dict[str, Any]] = []
     logos: list[dict[str, Any]] = []
+    heroes: list[dict[str, Any]] = []
     for image in images:
         if not isinstance(image, Mapping):
             continue
@@ -64,12 +65,14 @@ def launchbox_provider_media(response: object) -> dict[str, object]:
             artworks.append(candidate)
         elif image_type == "Clear Logo":
             logos.append(candidate)
+        elif image_type == "Banner":
+            heroes.append(candidate)
     return {
         "url_covers": covers,
         "url_screenshots": screenshots,
         "url_artworks": artworks,
         "url_logos": logos,
-        "url_heroes": [],
+        "url_heroes": heroes,
     }
 
 

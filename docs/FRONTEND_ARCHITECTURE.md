@@ -523,6 +523,11 @@ media publication 409 reloads that same canonical ROM before retry, retains its
 selected candidate, and reports the server detail as a partial result rather
 than full success.
 
+`MatchRomDialog` exposes SteamGridDB as an availability-aware provider filter.
+Its results are explicit native provider candidates, not automatic associations:
+choosing a SteamGridDB source updates only that provider ID and keeps the
+existing name, metadata, selected media, and other provider links intact.
+
 A manual-match retry after a server-confirmed scan replacement rebuilds its
 payload from the freshly fetched canonical ROM. It replays only the explicit
 candidate and cover selected in the dialog, preventing pre-scan metadata from
