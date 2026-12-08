@@ -155,21 +155,18 @@ html[data-input="pad"] .r-v2 * {
   pointer-events: none;
 }
 
-/* Game Details bounds the shared A/B renderer at the measured Hero edge.
-   The short mask keeps a small lower overlap without exposing artwork above
-   the banner or replacing the renderer's cross-fade ownership. */
+/* Game Details gives the shared A/B renderer its own lower render area at the
+   measured Hero edge. Its image coordinates resolve inside that area, so the
+   Hero does not crop a viewport-sized artwork. The short mask only softens
+   the intentional edge overlap without replacing cross-fade ownership. */
 .r-v2-bg--bounded,
 .r-v2-bg__overlays--bounded {
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    transparent calc(var(--r-v2-background-art-start) - 20px),
-    black calc(var(--r-v2-background-art-start) + 20px)
-  );
-  mask-image: linear-gradient(
-    to bottom,
-    transparent calc(var(--r-v2-background-art-start) - 20px),
-    black calc(var(--r-v2-background-art-start) + 20px)
-  );
+  inset: auto 0 auto 0;
+  top: calc(var(--r-v2-background-art-start) - 20px);
+  height: calc(100vh - var(--r-v2-background-art-start) + 20px);
+  height: calc(100lvh - var(--r-v2-background-art-start) + 20px);
+  -webkit-mask-image: linear-gradient(to bottom, transparent, black 40px);
+  mask-image: linear-gradient(to bottom, transparent, black 40px);
 }
 
 .r-v2-bg__layer {

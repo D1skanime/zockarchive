@@ -658,8 +658,9 @@ manifest generation disabled, so it cannot inject a competing manifest link.
 `AppShell/BackgroundArt.vue` owns selected-cover cross-fades and applies the
 shared `r-v2-za-glass-background` fallback when no cover is selected. Game
 Details can temporarily suppress that fallback only for an active renderable
-Hero, including the inactive preloaded cross-fade layer, and bounds both shared
-layers at the measured Hero edge so selected page art begins below the banner.
+Hero, including the inactive preloaded cross-fade layer, and gives both shared
+layers a lower rendering area at the measured Hero edge so selected page art
+begins below the banner rather than being cropped from a viewport-sized image.
 All other routes and no-Hero details retain the default fallback lifecycle. In
 the dark theme it
 marks image-bearing layers and their overlay separately, so game art keeps more
