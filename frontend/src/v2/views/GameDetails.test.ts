@@ -116,7 +116,10 @@ describe("GameDetails", () => {
   });
 
   it("serves selected owned backgrounds through the media content endpoint", () => {
-    const source = readFileSync("src/v2/views/GameDetails.vue", "utf8");
+    const source = readFileSync(
+      "src/v2/components/GameDetails/useGameDetailsBackground.ts",
+      "utf8",
+    );
 
     expect(source).toContain("/api/roms/");
     expect(source).toContain(
@@ -128,17 +131,23 @@ describe("GameDetails", () => {
   });
 
   it("restarts the rotation when the selected background list changes", () => {
-    const source = readFileSync("src/v2/views/GameDetails.vue", "utf8");
+    const source = readFileSync(
+      "src/v2/components/GameDetails/useGameDetailsBackground.ts",
+      "utf8",
+    );
 
     expect(source).toContain("watch(");
     expect(source).toContain(
-      "[selectedBackgrounds, resolvedCover, isActiveDetailsRoute, reducedMotion]",
+      "selectedBackgrounds,\n      fallback,\n      isActiveDetailsRoute,\n      reducedMotion,\n      heroVisible",
     );
     expect(source).toContain("{ immediate: true }");
   });
 
   it("passes selected local and active owned tracks to background audio as one collection", () => {
-    const source = readFileSync("src/v2/views/GameDetails.vue", "utf8");
+    const source = readFileSync(
+      "src/v2/components/GameDetails/useGameDetailsBackground.ts",
+      "utf8",
+    );
     const mediaSource = readFileSync(
       "src/v2/composables/useGameDetailsMedia.ts",
       "utf8",
@@ -149,7 +158,7 @@ describe("GameDetails", () => {
     expect(mediaSource).toContain("owned_background_audio_media_ids");
     expect(mediaSource).toContain('media.role === "soundtrack"');
     expect(mediaSource).toContain('media.state === "active"');
-    expect(source).toContain("/media/${media.id}/content");
+    expect(mediaSource).toContain("/media/${media.id}/content");
     expect(source).toContain("backgroundAudio.playRandom(tracks)");
     expect(source).toContain("onCleanup(() => backgroundAudio.stop())");
   });

@@ -1481,6 +1481,7 @@ Recent decisions affecting current work:
 | 261208-k4i | Enlarge desktop game logo | 2026-12-08 | this commit | [Desktop game logo enlargement](./quick/261208-k4i-enlarge-desktop-game-logo/) |
 | 261208-k8v | Hero-/Hintergrundübergang verfeinern | 2026-12-08 | Dieses Commit | [Quick-Aufgabe](./quick/261208-k8v-refine-hero-background-transition/) |
 | 261208-khy | Soften rotating game background cross-fade | 2026-12-08 | this commit | [Background cross-fade](./quick/261208-khy-soften-background-crossfade/) |
+| 261208-kzs | Add accepted PDF and background logic tests | 2026-12-08 | this commit | [Accepted PDF and background tests](./quick/261208-kzs-add-accepted-pdf-background-tests/) |
 | 261208-j27 | Refine approved Hero head layout | 2026-12-08 | this commit | [Hero head layout refinement](./quick/261208-j27-refine-hero-head-layout/) |
 | 261208-iv5 | Fix bounded background overlay flow | 2026-12-08 | this commit | [Bounded overlay flow repair](./quick/261208-iv5-fix-bounded-overlay-flow/) |
 | 261208-ip8 | Fix live Hero geometry regressions | 2026-12-08 | this commit | [Live Hero geometry repair](./quick/261208-ip8-fix-live-hero-geometry/) |
