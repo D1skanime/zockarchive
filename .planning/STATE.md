@@ -1483,6 +1483,7 @@ Recent decisions affecting current work:
 | 261208-khy | Soften rotating game background cross-fade | 2026-12-08 | this commit | [Background cross-fade](./quick/261208-khy-soften-background-crossfade/) |
 | 261208-l78 | Restore committed kzs STATE evidence | 2026-12-08 | this commit | [STATE evidence restoration](./quick/261208-l78-restore-committed-kzs-state-evidence-and/) |
 | 261208-l9f | Fix AppLayout test lint component declarations | 2026-12-08 | this commit | [AppLayout test lint repair](./quick/261208-l9f-fix-applayout-test-lint-by-removing-mult/) |
+| 261208-mli | Repair localized product identity regression assertions | 2026-12-08 | this commit | [Locale regression repair](./quick/261208-mli-repair-localized-product-identity-regres/) |
 | 261208-kzs | Add accepted PDF and background logic tests | 2026-12-08 | this commit | [Accepted PDF and background tests](./quick/261208-kzs-add-accepted-pdf-background-tests/) |
 | 261208-j27 | Refine approved Hero head layout | 2026-12-08 | this commit | [Hero head layout refinement](./quick/261208-j27-refine-hero-head-layout/) |
 | 261208-iv5 | Fix bounded background overlay flow | 2026-12-08 | this commit | [Bounded overlay flow repair](./quick/261208-iv5-fix-bounded-overlay-flow/) |
