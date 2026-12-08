@@ -4,6 +4,13 @@
 **Status:** Ready for planning
 **Mode:** Autonomous, requirements supplied by the release owner
 
+## Job Binding
+
+This GSD context belongs to ki-run job `261208-5742`. The tracked mapping
+`.planning/ki-run/261208-5742.json` binds `job_id` `261208-5742` to
+`phase_dir` `.planning/phases/64-za-steamgriddb-gezielt-zuordnen-und-launchbox-banner-als-hel`,
+which is this Phase 64 directory.
+
 <domain>
 ## Phase Boundary
 
