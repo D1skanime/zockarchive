@@ -28,13 +28,14 @@ def test_screenscraper_projects_only_its_explicit_game_media_roles() -> None:
     }
 
 
-def test_launchbox_projects_background_and_clear_logo_without_other_roles() -> None:
+def test_launchbox_projects_banner_without_reclassifying_background_or_logo() -> None:
     response = {
         "launchbox_id": 12,
         "launchbox_metadata": {
             "images": [
                 {"type": "Fanart - Background", "url": "https://media.example/bg.png"},
                 {"type": "Clear Logo", "url": "https://media.example/logo.png"},
+                {"type": "Banner", "url": "https://media.example/banner.png"},
                 {"type": "Box - Front", "url": "https://media.example/box.png"},
             ]
         },
@@ -47,7 +48,7 @@ def test_launchbox_projects_background_and_clear_logo_without_other_roles() -> N
             {"type": "Fanart - Background", "url": "https://media.example/bg.png"}
         ],
         "url_logos": [{"type": "Clear Logo", "url": "https://media.example/logo.png"}],
-        "url_heroes": [],
+        "url_heroes": [{"type": "Banner", "url": "https://media.example/banner.png"}],
     }
 
 

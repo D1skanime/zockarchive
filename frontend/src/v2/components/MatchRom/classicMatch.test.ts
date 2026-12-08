@@ -50,6 +50,25 @@ function matched(overrides: Partial<MatchSearchRom> = {}): MatchSearchRom {
 }
 
 describe("createClassicMatchPayload", () => {
+  it("adds an explicit SteamGridDB ID without replacing existing metadata or media", () => {
+    const current = target();
+
+    const result = createClassicMatchPayload(
+      current,
+      matched({
+        sgdb_id: 5250133,
+        name: "Similar but not authoritative title",
+        igdb_id: undefined,
+        steam_id: undefined,
+        ss_id: undefined,
+        launchbox_id: undefined,
+      }),
+      undefined,
+    );
+
+    expect(result).toEqual({ ...current, sgdb_id: 5250133 });
+  });
+
   it("normalizes provider IDs, clears manual metadata, and prefers selected cover", () => {
     const result = createClassicMatchPayload(
       target(),

@@ -1689,6 +1689,53 @@ class TestUpdateMetadataIDs:
         assert body["launchbox_id"] == MOCK_LAUNCHBOX_ID
         assert get_rom_by_id_mock.called
 
+    @patch("endpoints.roms.edited_cover.prepare_searched_cover", new_callable=AsyncMock)
+    @patch.object(
+        LaunchboxHandler,
+        "get_rom_by_id",
+        return_value=LaunchboxRom(launchbox_id=MOCK_LAUNCHBOX_ID),
+    )
+    def test_update_rom_launchbox_id_keeps_an_unchanged_cover_inert(
+        self,
+        get_rom_by_id_mock: AsyncMock,
+        prepare_searched_cover_mock: AsyncMock,
+        client: TestClient,
+        access_token: str,
+        rom: Rom,
+    ):
+        """An ID-only edit cannot retry a cover the operator previously removed."""
+        current = db_rom_handler.update_rom(
+            rom.id,
+            {
+                "igdb_id": 101,
+                "sgdb_id": 202,
+                "steam_id": 303,
+                "ss_id": 404,
+                "url_cover": "https://media.example/deleted-cover.png",
+            },
+        )
+        assert current is not None
+
+        response = client.put(
+            f"/api/roms/{rom.id}",
+            headers={"Authorization": f"Bearer {access_token}"},
+            data={
+                "launchbox_id": str(MOCK_LAUNCHBOX_ID),
+                "url_cover": current.url_cover,
+            },
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        body = response.json()
+        assert body["launchbox_id"] == MOCK_LAUNCHBOX_ID
+        assert body["igdb_id"] == 101
+        assert body["sgdb_id"] == 202
+        assert body["steam_id"] == 303
+        assert body["ss_id"] == 404
+        assert body["url_cover"] == current.url_cover
+        get_rom_by_id_mock.assert_awaited_once()
+        prepare_searched_cover_mock.assert_not_awaited()
+
     @patch.object(FSResourcesHandler, "store_media_file", new_callable=AsyncMock)
     @patch(
         "handler.metadata.launchbox_handler.media.get_preferred_media_types",

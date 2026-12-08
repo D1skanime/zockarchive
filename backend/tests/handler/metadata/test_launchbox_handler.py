@@ -994,19 +994,22 @@ class TestRemoteMatchLocalImages:
         self, tmp_path: Path, monkeypatch
     ) -> None:
         # Arrange: images on disk, no local XML match, remote returns a hit.
-        # Use "Clear Logo" + "Box - Front" to exercise both _get_images and
-        # _get_cover through the same remote-match path.
+        # Use distinct owned-media categories to verify local enumeration and
+        # the legacy cover path through the same remote-match path.
         lb_root = tmp_path / "launchbox"
         images_root = lb_root / "Images"
         logo_dir = images_root / "Atari 2600" / "Clear Logo"
+        banner_dir = images_root / "Atari 2600" / "Banner"
         box_dir = images_root / "Atari 2600" / "Box - Front"
         logo_dir.mkdir(parents=True)
+        banner_dir.mkdir(parents=True)
         box_dir.mkdir(parents=True)
         (logo_dir / "H.E.R.O-01.png").write_bytes(b"")
+        (banner_dir / "H.E.R.O-01.png").write_bytes(b"")
         (box_dir / "H.E.R.O-01.png").write_bytes(b"")
 
         monkeypatch.setattr(
-            "handler.metadata.launchbox_handler.media.LAUNCHBOX_IMAGES_DIR",
+            "handler.metadata.launchbox_handler.local_images.LAUNCHBOX_IMAGES_DIR",
             images_root,
         )
         monkeypatch.setattr(
@@ -1036,17 +1039,20 @@ class TestRemoteMatchLocalImages:
             mock_fs.get_file_name_with_no_tags.return_value = "hero"
             result = await h.get_rom("hero.a26", "atari2600")
 
-        # Assert: both the clear logo and box-front cover resolved to
-        # launchbox-file:// URLs, even though the local XML never matched.
+        # Assert: local logo and banner candidates remain attributed by image type,
+        # while the box front still supplies the legacy cover.
         assert "launchbox_metadata" in result
         images = result["launchbox_metadata"]["images"]
-        assert len(images) == 1
-        assert "type" in images[0]
-        assert "url" in images[0]
-        assert images[0]["type"] == "Clear Logo"
-        assert images[0]["url"] == (
-            "launchbox-file://Images/Atari 2600/Clear Logo/H.E.R.O-01.png"
-        )
+        assert {(image["type"], image["url"]) for image in images} == {
+            (
+                "Clear Logo",
+                "launchbox-file://Images/Atari 2600/Clear Logo/H.E.R.O-01.png",
+            ),
+            (
+                "Banner",
+                "launchbox-file://Images/Atari 2600/Banner/H.E.R.O-01.png",
+            ),
+        }
         assert "url_cover" in result
         assert result["url_cover"] == (
             "launchbox-file://Images/Atari 2600/Box - Front/H.E.R.O-01.png"
