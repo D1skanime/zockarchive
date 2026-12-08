@@ -663,7 +663,9 @@ layers a lower rendering area anchored to the lower details section and its
 small Hero overlap. The background boundary waits for the compact head's first
 layout passes rather than retaining an off-viewport intermediate coordinate.
 `GameHeroHead` owns its nested desktop grid, so the full cover and functional
-header share the compact Hero row. Selected page art therefore begins below the
+header share the compact Hero row. Both bounded renderer wrappers remain fixed
+and non-interactive, so their masked lower area cannot reserve shell layout
+space or intercept game actions. Selected page art therefore begins below the
 banner rather than being cropped from a viewport-sized image, even when the
 Hero's compact desktop layout changes the head content size.
 All other routes and no-Hero details retain the default fallback lifecycle. In

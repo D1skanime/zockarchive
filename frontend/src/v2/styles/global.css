@@ -161,10 +161,12 @@ html[data-input="pad"] .r-v2 * {
    the intentional edge overlap without replacing cross-fade ownership. */
 .r-v2-bg--bounded,
 .r-v2-bg__overlays--bounded {
+  position: fixed;
   inset: auto 0 auto 0;
   top: calc(var(--r-v2-background-art-start) - 20px);
   height: calc(100vh - var(--r-v2-background-art-start) + 20px);
   height: calc(100lvh - var(--r-v2-background-art-start) + 20px);
+  pointer-events: none;
   -webkit-mask-image: linear-gradient(to bottom, transparent, black 40px);
   mask-image: linear-gradient(to bottom, transparent, black 40px);
 }
