@@ -1473,6 +1473,7 @@ Recent decisions affecting current work:
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
 | 261207-wq8 | Close independent-review lifecycle, manual, and PDF-input findings | 2026-12-08 | this commit | [Phase 63 independent-review repair](./quick/261207-wq8-behebe-unabh-ngige-review-befunde-zu-lif/) |
+| 261208-ip8 | Fix live Hero geometry regressions | 2026-12-08 | this commit | [Live Hero geometry repair](./quick/261208-ip8-fix-live-hero-geometry/) |
 | 261208-ij5 | Fix compact Hero layout regressions | 2026-12-08 | this commit | [Compact Hero regression repair](./quick/261208-ij5-hero-compact-regressions/) |
 | 261208-hoc | Render Game Details art below the Hero | 2026-12-08 | `ae78b1955` | [Hero lower render area](./quick/261208-hoc-render-the-game-details-background-as-an/) |
 | 261208-i0l | Reduce the desktop Game Details Hero | 2026-12-08 | `179bffe48` | [Desktop Hero height](./quick/261208-i0l-reduce-the-desktop-game-details-hero-to-/) |

@@ -43,3 +43,47 @@ function updateHeroVisibility(visible: boolean) {
     </div>
   </div>
 </template>
+
+<style scoped>
+.r-v2-det__game-head {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  overflow: hidden;
+}
+.r-v2-det__game-head-content {
+  width: min(100%, var(--r-page-max-w));
+  display: grid;
+  grid-template-columns: var(--r-cover-w) minmax(0, 1fr);
+  align-items: end;
+  column-gap: 52px;
+  min-width: 0;
+  margin-inline: auto;
+  padding-inline: var(--r-row-pad);
+}
+.r-v2-det__game-head--with-hero {
+  height: 300px;
+  min-height: 300px;
+}
+.r-v2-det__game-head--with-hero .r-v2-det__game-head-content {
+  height: 100%;
+  grid-template-columns: 180px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 36px;
+}
+.r-v2-det__game-head--with-hero :deep(.r-v2-det-cover) {
+  width: 180px;
+  align-self: center;
+  padding-top: 0;
+}
+
+html[data-bp~="sm-and-down"] .r-v2-det__game-head-content {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  padding-top: 8px;
+  row-gap: 14px;
+}
+html[data-bp~="sm-and-down"] .r-v2-det__game-head--with-hero {
+  min-height: 19rem;
+}
+</style>

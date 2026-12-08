@@ -108,31 +108,42 @@ export function useGameDetailsBackground({
       }
 
       let frame: number | null = null;
+      let settlingFrames = 3;
       const updateStart = () => {
         frame = null;
+        const start =
+          element.getBoundingClientRect().top + HERO_BACKGROUND_OVERLAP_PX;
         // The lower section intentionally overlaps the Hero by this amount.
-        // Its measured top remains the visual anchor when the compact head
-        // adapts to responsive content.
-        setBackgroundArtStart(
-          element.getBoundingClientRect().top + HERO_BACKGROUND_OVERLAP_PX,
-        );
+        // Ignore an intermediate placement below the viewport while the head
+        // is still resolving its grid and media dimensions.
+        if (start < window.innerHeight) setBackgroundArtStart(start);
+        if (settlingFrames > 0) {
+          settlingFrames -= 1;
+          scheduleUpdate();
+        }
       };
       const scheduleUpdate = () => {
         if (frame !== null) return;
         frame = window.requestAnimationFrame(updateStart);
       };
+      const restartSettling = () => {
+        settlingFrames = 3;
+        scheduleUpdate();
+      };
       const observer = new ResizeObserver(scheduleUpdate);
 
       observer.observe(element);
-      window.addEventListener("resize", scheduleUpdate, { passive: true });
-      window.addEventListener("scroll", scheduleUpdate, { passive: true });
-      void nextTick(scheduleUpdate);
+      window.addEventListener("resize", restartSettling, { passive: true });
+      window.addEventListener("scroll", restartSettling, { passive: true });
+      window.addEventListener("load", restartSettling);
+      void nextTick(restartSettling);
 
       onCleanup(() => {
         if (frame !== null) window.cancelAnimationFrame(frame);
         observer.disconnect();
-        window.removeEventListener("resize", scheduleUpdate);
-        window.removeEventListener("scroll", scheduleUpdate);
+        window.removeEventListener("resize", restartSettling);
+        window.removeEventListener("scroll", restartSettling);
+        window.removeEventListener("load", restartSettling);
         setBackgroundArtStart(null);
       });
     },
