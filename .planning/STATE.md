@@ -1484,6 +1484,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261208-n00 | Extract MatchRom dialog source filtering | 2026-12-08 | this commit | [Match ROM dialog decomposition](./quick/261208-n00-extract-matchrom-dialog-source-filtering/) |
 | 261208-myv | Add explicit Phase 64 job binding | 2026-12-08 | this commit | [Phase 64 job binding](./quick/261208-myv-add-explicit-job-binding-to-phase-64-gsd/) |
 | 261207-wq8 | Close independent-review lifecycle, manual, and PDF-input findings | 2026-12-08 | this commit | [Phase 63 independent-review repair](./quick/261207-wq8-behebe-unabh-ngige-review-befunde-zu-lif/) |
 | 261208-ja1 | Align Hero action ribbon | 2026-12-08 | this commit | [Hero action ribbon alignment](./quick/261208-ja1-align-hero-action-ribbon/) |
