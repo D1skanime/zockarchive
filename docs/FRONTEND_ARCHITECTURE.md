@@ -669,8 +669,10 @@ space or intercept game actions. Selected page art therefore begins below the
 banner rather than being cropped from a viewport-sized image, even when the
 Hero's compact desktop layout changes the head content size.
 On desktop, the existing detail cover may overlap the lower Hero edge by a
-small reserved amount. The existing header keeps actions below its title and
-metadata while its previous/next group aligns to the shared content edge.
+small reserved amount. The existing header keeps its title and metadata directly
+above the action row, whose circular controls finish flush with the Hero's lower
+edge; its previous/next group aligns to the shared content edge. Mobile retains
+the header's natural document flow.
 All other routes and no-Hero details retain the default fallback lifecycle. In
 the dark theme it
 marks image-bearing layers and their overlay separately, so game art keeps more

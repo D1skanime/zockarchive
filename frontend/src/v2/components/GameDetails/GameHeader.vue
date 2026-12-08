@@ -154,6 +154,10 @@ watch(activeLogoUrl, () => {
 .r-v2-det-header--with-hero {
   width: 100%;
   max-width: none;
+  height: 100%;
+  box-sizing: border-box;
+  justify-content: flex-end;
+  padding-bottom: 0;
   background: radial-gradient(
     ellipse at 18% 24%,
     color-mix(in srgb, var(--r-color-bg) 42%, transparent),
@@ -161,7 +165,7 @@ watch(activeLogoUrl, () => {
   );
 }
 .r-v2-det-header--with-hero :deep(.game-actions) {
-  margin-top: 18px;
+  margin: 18px 0 0;
 }
 
 .r-v2-det-header__title-row {
@@ -248,11 +252,16 @@ html[data-bp~="sm-and-down"] .r-v2-det-header {
   background: linear-gradient(to bottom, transparent, var(--r-color-bg) 52%);
 }
 html[data-bp~="sm-and-down"] .r-v2-det-header--with-hero {
+  height: auto;
+  justify-content: normal;
   background: radial-gradient(
     ellipse at 50% 24%,
     color-mix(in srgb, var(--r-color-bg) 42%, transparent),
     transparent 70%
   );
+}
+html[data-bp~="sm-and-down"] .r-v2-det-header--with-hero :deep(.game-actions) {
+  margin: 6px 0 4px;
 }
 /* Stack the arrows above the centred title: beside a wrapping title they'd
    hang off the last line. */
