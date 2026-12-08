@@ -1473,6 +1473,7 @@ Recent decisions affecting current work:
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
 | 261207-wq8 | Close independent-review lifecycle, manual, and PDF-input findings | 2026-12-08 | this commit | [Phase 63 independent-review repair](./quick/261207-wq8-behebe-unabh-ngige-review-befunde-zu-lif/) |
+| 261208-j27 | Refine approved Hero head layout | 2026-12-08 | this commit | [Hero head layout refinement](./quick/261208-j27-refine-hero-head-layout/) |
 | 261208-iv5 | Fix bounded background overlay flow | 2026-12-08 | this commit | [Bounded overlay flow repair](./quick/261208-iv5-fix-bounded-overlay-flow/) |
 | 261208-ip8 | Fix live Hero geometry regressions | 2026-12-08 | this commit | [Live Hero geometry repair](./quick/261208-ip8-fix-live-hero-geometry/) |
 | 261208-ij5 | Fix compact Hero layout regressions | 2026-12-08 | this commit | [Compact Hero regression repair](./quick/261208-ij5-hero-compact-regressions/) |

@@ -152,11 +152,16 @@ watch(activeLogoUrl, () => {
 /* A Hero is already softly masked into the selected page background. Keep the
    content contrast local so the shared header does not recreate a dark card. */
 .r-v2-det-header--with-hero {
+  width: 100%;
+  max-width: none;
   background: radial-gradient(
     ellipse at 18% 24%,
     color-mix(in srgb, var(--r-color-bg) 42%, transparent),
     transparent 68%
   );
+}
+.r-v2-det-header--with-hero :deep(.game-actions) {
+  margin-top: 18px;
 }
 
 .r-v2-det-header__title-row {

@@ -59,6 +59,9 @@
 .r-v2-det__tabs {
   margin: 14px 0 16px;
 }
+.r-v2-det--with-hero .r-v2-det__tabs {
+  margin-top: 42px;
+}
 
 .r-v2-det__panel {
   position: relative;
@@ -112,4 +115,7 @@ html[data-bp~="sm-and-down"] .r-v2-det__panel {
 }
 html[data-bp~="sm-and-down"] .r-v2-det__tabs {
   margin: 28px 0 12px;
+}
+html[data-bp~="sm-and-down"] .r-v2-det--with-hero .r-v2-det__tabs {
+  margin-top: 28px;
 }

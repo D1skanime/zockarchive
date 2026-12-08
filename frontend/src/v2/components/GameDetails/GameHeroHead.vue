@@ -64,6 +64,7 @@ function updateHeroVisibility(visible: boolean) {
 .r-v2-det__game-head--with-hero {
   height: 300px;
   min-height: 300px;
+  overflow: visible;
 }
 .r-v2-det__game-head--with-hero .r-v2-det__game-head-content {
   height: 100%;
@@ -73,8 +74,15 @@ function updateHeroVisibility(visible: boolean) {
 }
 .r-v2-det__game-head--with-hero :deep(.r-v2-det-cover) {
   width: 180px;
-  align-self: center;
+  align-self: end;
   padding-top: 0;
+  position: relative;
+  z-index: 2;
+  transform: translateY(28px);
+  filter: drop-shadow(0 10px 18px color-mix(in srgb, black 42%, transparent));
+}
+.r-v2-det__game-head--with-hero :deep(.r-v2-det-cover__art) {
+  outline: 1px solid color-mix(in srgb, var(--r-color-bg) 68%, transparent);
 }
 
 html[data-bp~="sm-and-down"] .r-v2-det__game-head-content {
@@ -85,5 +93,12 @@ html[data-bp~="sm-and-down"] .r-v2-det__game-head-content {
 }
 html[data-bp~="sm-and-down"] .r-v2-det__game-head--with-hero {
   min-height: 19rem;
+  overflow: hidden;
+}
+html[data-bp~="sm-and-down"]
+  .r-v2-det__game-head--with-hero
+  :deep(.r-v2-det-cover) {
+  transform: none;
+  filter: none;
 }
 </style>

@@ -320,7 +320,11 @@ const tabs = computed<ZATabNavItem[]>(() => [
 </script>
 
 <template>
-  <section v-if="currentRom" class="r-v2-det">
+  <section
+    v-if="currentRom"
+    class="r-v2-det"
+    :class="{ 'r-v2-det--with-hero': heroVisible }"
+  >
     <div class="r-v2-det__body">
       <div class="r-v2-det__hero-stage">
         <GameHeroHead
