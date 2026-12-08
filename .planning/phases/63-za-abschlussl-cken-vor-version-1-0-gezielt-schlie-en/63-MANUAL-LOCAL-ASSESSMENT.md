@@ -39,14 +39,25 @@ inspection only, not a browser-visible reproduction or validation.
 - Source refresh remains eligible only for `canEdit && !!rom.url_manual`.
   Consequently, provider unlinking cannot make a stale source eligible again.
 
-## Human UAT Evidence Limitation
+## Browser Evidence Limitation
 
-`browser-proof: blocked` because no existing individually selectable PDF
-Playwright case or safe local PDF seed route exists, while a temporary path
-would violate the no-new-harness boundary. The repair targets the measured
-failure boundary, but does not establish first-page or middle-page paint,
-wheel/trackpad scroll, page navigation or zoom, modal or tab return, remount
-or reload behavior, delayed loading readiness, or desktop and mobile rendering.
-Controller routing is implemented but neither simulated nor physical hardware
-operation was exercised. Those runtime observations remain human UAT. No claim
-is made about a specific source file, ScreenScraper ID, or provider result.
+The human-approved, single temporary local PDF Playwright proof was attempted
+on 2026-12-08. It did not reach a browser: Docker Buildx could not create its
+local activity file because `/home/d1sk/.docker/buildx/activity` was mounted
+read-only. The exact redacted command log, command receipt, cleanup receipt,
+and result are retained outside the repository at
+`/tmp/za-261207-6d07-pdf-browser-evidence`. The generated Phase 34 resources
+were removed successfully. No local fixture was uploaded and no provider,
+user document, or durable stack was accessed.
+
+Consequently, no first- or middle-page paint, wheel/trackpad scroll, zoom,
+tab return, remount, reload, delayed layout, desktop/mobile, or simulated
+controller routing result is claimed. Physical-controller acceptance remains
+separate human UAT. No claim is made about a specific source file,
+ScreenScraper ID, or provider result.
+
+## Later Human Observation
+
+The human subsequently recorded a manual-scroll UAT observation on 2026-12-08.
+It is kept separate from the failed local proof and confirms neither the
+remaining PDF lifecycle cases nor simulated or physical controller operation.

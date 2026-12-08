@@ -23,6 +23,18 @@ checked item. Browser-visible PDF checks cannot be completed by static evidence.
 
 ## Human browser UAT for manuals
 
+The approved one-spec local Playwright proof could not start because Docker
+Buildx could not write its host activity file. Its redacted failure and
+owned-resource cleanup evidence are at
+`/tmp/za-261207-6d07-pdf-browser-evidence`; it establishes no browser result.
+
+Later human UAT on 2026-12-08 recorded manual scrolling separately. That
+observation does not turn the failed local proof into a browser result and does
+not establish controller hardware, the remaining PDF lifecycle checklist, or a
+release decision. Root also separately confirmed the Hero/mobile/background
+browser flows, including actual intermediate opacity during the 1.8-second
+background fade; those observations do not cover the manual-controller path.
+
 1. On desktop and mobile viewports, open a stored local multi-page PDF manual
    and confirm visible first-page and middle-page paint. Focus the document,
    then check normal and enlarged wheel or trackpad scrolling.

@@ -1468,6 +1468,7 @@ Recent decisions affecting current work:
 - GSD state handlers could not parse the legacy STATE.md position/progress format; equivalent STATE and ROADMAP updates were applied manually after the SDK roadmap update.
 - Requirement PGDP-33-01 is not present in REQUIREMENTS.md; no requirement checkbox was changed.
 - Phase 35 Plan 11 previous blockers are resolved: final four connected CLIs, all 28 authority barriers and 166 focused tests per SQL dialect pass. Historical failed receipts remain retained in 35-11-CHECKPOINT.md; 35-11-SUMMARY.md records final evidence.
+- Phase 63 historical PDF browser proof attempted on 2026-12-08 stopped before browser startup because the local Docker Buildx activity path was read-only. Later human manual-scroll and Root Hero/mobile/background observations are separate UAT records; neither establishes controller-hardware operation, missing image lifecycle evidence, or a version 1.0 release decision.
 
 ### Quick Tasks Completed
 

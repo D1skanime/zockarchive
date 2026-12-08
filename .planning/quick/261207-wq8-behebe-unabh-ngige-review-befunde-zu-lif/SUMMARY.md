@@ -29,10 +29,18 @@ transitions. The viewer remains one `vue3-pdf-app` pipeline and no test,
 Story, provider, or browser harness was added.
 
 `npm run typecheck`, `npm run build`, locale parity, locale sorting, and
-`git diff --check` passed. No test or test suite was run. `browser-proof:
-blocked` because no existing individually selectable PDF Playwright case or
-safe local PDF seed route exists, while a temporary path would violate the
-no-new-harness boundary.
+`git diff --check` passed. No test or test suite was run. The later
+human-authorized single temporary Playwright proof attempted to build the
+existing Phase 34 browser image, but Docker Buildx could not write its activity
+file in `/home/d1sk/.docker/buildx/activity`. It therefore did not start a
+browser, upload the generated three-page fixture, or produce runtime claims.
+The redacted command, result, and cleanup receipts are retained at
+`/tmp/za-261207-6d07-pdf-browser-evidence`; generated Phase 34 resources were
+removed. Browser and real-controller UAT remain open.
+
+Later human UAT separately recorded manual scrolling. This historical addition
+does not convert the failed local proof into browser evidence and does not claim
+controller hardware operation or the remaining PDF lifecycle cases.
 
 ## Remaining blockers
 
