@@ -3,10 +3,26 @@ import {
   firstAvailableCover,
   getMatchSources,
   getPcCandidateCover,
+  steamGridDbGameUrl,
   type MatchSearchRom,
 } from "./types";
 
 describe("PC metadata match provider media", () => {
+  it("builds a provider-native SteamGridDB game link only for a real ID", () => {
+    const candidate = {
+      name: "Demon's Souls",
+      platform_id: 1,
+      is_unidentified: false,
+      is_identified: true,
+      sgdb_id: 37584,
+    } satisfies MatchSearchRom;
+
+    expect(steamGridDbGameUrl(candidate)).toBe(
+      "https://www.steamgriddb.com/game/37584",
+    );
+    expect(steamGridDbGameUrl({ ...candidate, sgdb_id: null })).toBeNull();
+  });
+
   it("keeps Steam covers attributed to Steam", () => {
     const candidate: MatchSearchRom = {
       name: "The Witcher 3: Wild Hunt - Blood and Wine",

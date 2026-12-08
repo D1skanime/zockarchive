@@ -988,5 +988,5 @@ async def test_update_rom_same_fs_name_keeps_metadata_and_owned_resources(
     assert db_update.call_args.args[1]["name"] == "Updated"
     assert db_update.call_args.args[1]["fs_name"] == rom.fs_name
     assert db_update.call_args.kwargs["expected_updated_at"] == rom.updated_at
-    cast(AsyncMock, rom_endpoints.fs_resource_handler.get_cover).assert_awaited_once()
+    cast(AsyncMock, rom_endpoints.fs_resource_handler.get_cover).assert_not_awaited()
     cast(AsyncMock, rom_endpoints.fs_resource_handler.get_manual).assert_awaited_once()

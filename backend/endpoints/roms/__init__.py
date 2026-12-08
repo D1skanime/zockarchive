@@ -1972,17 +1972,16 @@ async def update_rom(
             url_cover = (
                 form_data.url_cover if "url_cover" in provided_fields else rom.url_cover
             )
-            if (
-                url_cover
-                and url_cover.startswith("https://")
-                and "url_cover" in provided_fields
-            ):
+            cover_changed = (
+                "url_cover" in provided_fields and url_cover != rom.url_cover
+            )
+            if url_cover and url_cover.startswith("https://") and cover_changed:
                 searched_cover_url = url_cover
-            elif rom.active_owned_cover_media_id is None:
+            elif cover_changed and rom.active_owned_cover_media_id is None:
                 try:
                     path_cover_s, path_cover_l = await fs_resource_handler.get_cover(
                         entity=rom,
-                        overwrite=url_cover != rom.url_cover,
+                        overwrite=True,
                         url_cover=add_ss_auth_to_url(url_cover),
                     )
                     cleaned_data.update(

@@ -167,6 +167,13 @@ vi.mock("@/v2/components/MatchRom/MatchRomBodyList.vue", () => ({
     template: "<div />",
   },
 }));
+vi.mock("@/v2/components/MatchRom/MatchRomToolbar.vue", () => ({
+  default: {
+    name: "MatchRomToolbar",
+    emits: ["search", "update:searchText"],
+    template: "<div />",
+  },
+}));
 vi.mock("@/v2/components/MatchRom/MatchRomProviderFilter.vue", () => ({
   default: { template: "<div />" },
 }));
@@ -253,9 +260,7 @@ function mountDialog() {
     },
   });
   const search = async () => {
-    wrapper
-      .findComponent({ name: "ZATextField" })
-      .vm.$emit("keyup", { key: "Enter" });
+    wrapper.findComponent({ name: "MatchRomToolbar" }).vm.$emit("search");
     await flushPromises();
   };
   const body = () => wrapper.findComponent({ name: "MatchRomBodyGrid" });
@@ -537,8 +542,8 @@ describe("matching captured language event flow", () => {
     });
     await ui.search();
     ui.wrapper
-      .findComponent({ name: "ZATextField" })
-      .vm.$emit("update:modelValue", "Changed input");
+      .findComponent({ name: "MatchRomToolbar" })
+      .vm.$emit("update:searchText", "Changed input");
     dialogMocks.locale.value = "fr";
     dialogMocks.selectPcMetadataCandidate.mockRejectedValueOnce(
       new Error("conflict"),

@@ -1,0 +1,101 @@
+.r-v2-match__header {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+.r-v2-match__header-file {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--r-font-size-sm);
+  font-weight: var(--r-font-weight-regular);
+  color: var(--r-color-fg-muted);
+}
+.r-v2-match__body {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.r-v2-match__saving {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: color-mix(in srgb, var(--r-color-bg) 65%, transparent);
+  backdrop-filter: blur(4px);
+  color: var(--r-color-fg);
+  z-index: 1;
+}
+.r-v2-match__saving-label {
+  font-size: 13px;
+  color: var(--r-color-fg-secondary);
+}
+.r-v2-match__toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+.r-v2-match__filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.r-v2-match__filters-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--r-color-fg-muted);
+  margin-right: 4px;
+}
+.r-v2-match__filters-end {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.r-v2-match__results {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  background: var(--r-color-bg-elevated);
+  border: 1px solid var(--r-color-border);
+  border-radius: var(--r-radius-pill);
+  font-size: 11px;
+  color: var(--r-color-fg-secondary);
+}
+.r-v2-match__results-count {
+  padding: 2px 8px;
+  background: color-mix(in srgb, var(--r-color-brand-primary) 20%, transparent);
+  color: var(--r-color-brand-primary);
+  border-radius: var(--r-radius-pill);
+  font-weight: var(--r-font-weight-semibold);
+}
+.r-v2-match__footer-spacer {
+  flex: 1 1 auto;
+}
+.r-v2-match__search-row {
+  display: grid;
+  grid-template-columns: 1fr 140px auto;
+  gap: 8px;
+  align-items: stretch;
+}
+.r-v2-match__search-row > * {
+  min-width: 0;
+}
+html[data-bp~="xs"] .r-v2-match__search-row {
+  grid-template-columns: 2fr 1fr;
+}
+html[data-bp~="xs"] .r-v2-match__search-btn {
+  grid-column: 1 / -1;
+}

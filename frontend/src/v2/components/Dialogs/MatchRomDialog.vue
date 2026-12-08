@@ -1,16 +1,6 @@
 <script setup lang="ts">
-// Manual metadata matching keeps provider filtering and candidate selection in
-// this shell while the grid and list bodies only render the chosen variant.
-import {
-  ZAAlert,
-  ZABtn,
-  ZADialog,
-  ZAIcon,
-  ZASelect,
-  ZASliderBtnGroup,
-  ZASpinner,
-  ZATextField,
-} from "@v2/lib";
+// This shell coordinates manual matching while focused modules own filtering and controls.
+import { ZAAlert, ZABtn, ZADialog, ZASpinner } from "@v2/lib";
 import type { Emitter } from "mitt";
 import { computed, inject, onBeforeUnmount, ref } from "vue";
 import { useI18n } from "vue-i18n";
@@ -18,7 +8,7 @@ import { useRoute } from "vue-router";
 import type { Events } from "@/types/emitter";
 import MatchRomBodyGrid from "@/v2/components/MatchRom/MatchRomBodyGrid.vue";
 import MatchRomBodyList from "@/v2/components/MatchRom/MatchRomBodyList.vue";
-import MatchRomProviderFilter from "@/v2/components/MatchRom/MatchRomProviderFilter.vue";
+import MatchRomToolbar from "@/v2/components/MatchRom/MatchRomToolbar.vue";
 import { matchSuccessMessage } from "@/v2/components/MatchRom/matchSuccessMessage";
 import { getPcCandidateCover } from "@/v2/components/MatchRom/types";
 import type {
@@ -27,6 +17,7 @@ import type {
   MatchVariant,
   PcMatchTarget,
 } from "@/v2/components/MatchRom/types";
+import { useMatchRomSourceFilters } from "@/v2/components/MatchRom/useMatchRomSourceFilters";
 import { useBreakpoint } from "@/v2/composables/useBreakpoint";
 import { useClassicMatchUpdate } from "@/v2/composables/useClassicMatchUpdate";
 import { resolveDescription } from "@/v2/composables/useManualDescription";
@@ -37,29 +28,12 @@ import { useSnackbar } from "@/v2/composables/useSnackbar";
 import romApi, {
   type PcMatcherCandidate,
 } from "@/v2/data/adapters/legacy/services/api/rom";
-import storeHeartbeat from "@/v2/data/adapters/legacy/stores/heartbeat";
 import storeRoms, {
   type SimpleRom,
 } from "@/v2/data/adapters/legacy/stores/roms";
+import "./MatchRomDialog.css";
 
 defineOptions({ inheritAttrs: false });
-
-type SourceName =
-  | "IGDB"
-  | "Steam"
-  | "Mobygames"
-  | "Screenscraper"
-  | "Flashpoint"
-  | "Launchbox"
-  | "Libretro";
-
-type SourceFilter = {
-  name: SourceName;
-  label: string;
-  logo: string;
-  enabled: boolean;
-  active: boolean;
-};
 
 const { t, locale } = useI18n();
 const matchLanguage = useMetadataMatchLanguage();
@@ -92,129 +66,16 @@ const {
 } = useMatchRomFeedback(t, snackbar);
 const { recoverProviderMediaConflict } = useOwnedMediaRefresh();
 const { submitClassicMatch } = useClassicMatchUpdate();
-const heartbeat = storeHeartbeat();
 
 // Both bodies share one result source, so changing the presentation must not
 // rerun a provider search or discard the selected candidate.
 const variant = ref<MatchVariant>("grid");
 
-const variantItems = computed<
-  Array<{
-    id: MatchVariant;
-    icon: string;
-    ariaLabel: string;
-    title: string;
-  }>
->(() => [
-  {
-    id: "grid",
-    icon: "mdi-view-grid-outline",
-    ariaLabel: t("rom.match-rom-grid-label"),
-    title: t("rom.match-rom-grid-title"),
-  },
-  {
-    id: "list",
-    icon: "mdi-view-list",
-    ariaLabel: t("rom.match-rom-list-label"),
-    title: t("rom.match-rom-list-title"),
-  },
-]);
-
 const variantComponent = computed(() =>
   variant.value === "list" ? MatchRomBodyList : MatchRomBodyGrid,
 );
-
-const isIGDBFiltered = ref(true);
-const isSteamFiltered = ref(true);
-const isMobyFiltered = ref(true);
-const isSSFiltered = ref(true);
-const isFlashpointFiltered = ref(true);
-const isLaunchboxFiltered = ref(true);
-const isLibretroFiltered = ref(true);
-
-const sourceFilters = computed<SourceFilter[]>(() => [
-  {
-    name: "IGDB",
-    label: "IGDB",
-    logo: "/assets/scrappers/igdb.png",
-    enabled: !!heartbeat.value.METADATA_SOURCES.IGDB_API_ENABLED,
-    active: isIGDBFiltered.value,
-  },
-  {
-    name: "Steam",
-    label: "Steam",
-    logo: "/assets/scrappers/steam.svg",
-    enabled: !!heartbeat.value.METADATA_SOURCES.STEAM_API_ENABLED,
-    active: isSteamFiltered.value,
-  },
-  {
-    name: "Mobygames",
-    label: "MobyGames",
-    logo: "/assets/scrappers/moby.png",
-    enabled: !!heartbeat.value.METADATA_SOURCES.MOBY_API_ENABLED,
-    active: isMobyFiltered.value,
-  },
-  {
-    name: "Screenscraper",
-    label: "Screenscraper",
-    logo: "/assets/scrappers/ss.png",
-    enabled: !!heartbeat.value.METADATA_SOURCES.SS_API_ENABLED,
-    active: isSSFiltered.value,
-  },
-  {
-    name: "Launchbox",
-    label: "Launchbox",
-    logo: "/assets/scrappers/launchbox.png",
-    enabled: !!heartbeat.value.METADATA_SOURCES.LAUNCHBOX_API_ENABLED,
-    active: isLaunchboxFiltered.value,
-  },
-  {
-    name: "Flashpoint",
-    label: "Flashpoint",
-    logo: "/assets/scrappers/flashpoint.png",
-    enabled: !!heartbeat.value.METADATA_SOURCES.FLASHPOINT_API_ENABLED,
-    active: isFlashpointFiltered.value,
-  },
-  {
-    name: "Libretro",
-    label: "Libretro",
-    logo: "/assets/scrappers/libretro.png",
-    enabled: !!heartbeat.value.METADATA_SOURCES.LIBRETRO_API_ENABLED,
-    active: isLibretroFiltered.value,
-  },
-]);
-
-function toggleSourceFilter(name: SourceName) {
-  const source = sourceFilters.value.find((s) => s.name === name);
-  if (!source || !source.enabled) return;
-  if (name === "IGDB") isIGDBFiltered.value = !isIGDBFiltered.value;
-  else if (name === "Steam") isSteamFiltered.value = !isSteamFiltered.value;
-  else if (name === "Mobygames") isMobyFiltered.value = !isMobyFiltered.value;
-  else if (name === "Screenscraper") isSSFiltered.value = !isSSFiltered.value;
-  else if (name === "Flashpoint")
-    isFlashpointFiltered.value = !isFlashpointFiltered.value;
-  else if (name === "Launchbox")
-    isLaunchboxFiltered.value = !isLaunchboxFiltered.value;
-  else if (name === "Libretro")
-    isLibretroFiltered.value = !isLibretroFiltered.value;
-}
-
-const filteredMatchedRoms = computed(() =>
-  matchedRoms.value.filter((r) => {
-    const pcProvider =
-      typeof r.id === "number" ? pcCandidates.value.get(r.id)?.provider : null;
-    if (pcProvider === "steam") return isSteamFiltered.value;
-    return (
-      (r.igdb_id && isIGDBFiltered.value) ||
-      (r.steam_id && isSteamFiltered.value) ||
-      (r.moby_id && isMobyFiltered.value) ||
-      (r.ss_id && isSSFiltered.value) ||
-      (r.flashpoint_id && isFlashpointFiltered.value) ||
-      (r.launchbox_id && isLaunchboxFiltered.value) ||
-      (r.libretro_id && isLibretroFiltered.value)
-    );
-  }),
-);
+const { filteredMatchedRoms, sourceFilters, toggleSourceFilter } =
+  useMatchRomSourceFilters(matchedRoms, pcCandidates);
 
 const openHandler = (romToSearch: SimpleRom) => {
   matchLanguage.reset();
@@ -520,77 +381,18 @@ function closeDialog() {
     </template>
 
     <template #toolbar>
-      <div class="r-v2-match__toolbar">
-        <div class="r-v2-match__filters">
-          <span class="r-v2-match__filters-label">
-            {{ t("common.filter") }}
-          </span>
-          <MatchRomProviderFilter
-            v-for="f in sourceFilters"
-            :key="f.name"
-            :name="f.name"
-            :label="f.label"
-            :logo="f.logo"
-            :enabled="f.enabled"
-            :active="f.active"
-            @toggle="toggleSourceFilter(f.name)"
-          />
-
-          <!-- Switching layout preserves the current provider-filtered result
-               set, so it is safe while comparing candidates. -->
-          <div class="r-v2-match__filters-end">
-            <ZASliderBtnGroup
-              :model-value="variant"
-              :items="variantItems"
-              variant="segmented"
-              :aria-label="t('rom.match-flow-variant')"
-              @update:model-value="variant = $event"
-            />
-          </div>
-        </div>
-
-        <div class="r-v2-match__search-row">
-          <ZATextField
-            id="r-v2-match-search"
-            v-model="searchText"
-            prefix-label="inline"
-            :placeholder="t('common.search')"
-            :disabled="searching"
-            density="comfortable"
-            hide-details
-            clearable
-            @keyup.enter="searchRom"
-          >
-            <template #prefix-label>
-              <ZAIcon icon="mdi-magnify" size="14" />
-            </template>
-          </ZATextField>
-          <ZASelect
-            v-model="searchBy"
-            :disabled="searching"
-            :label="t('rom.match-by-label')"
-            variant="outlined"
-            density="comfortable"
-            hide-details
-            :items="[
-              { title: t('rom.search-by-id'), value: 'ID' },
-              { title: t('rom.search-by-name'), value: 'Name' },
-            ]"
-            class="r-v2-match__by"
-          />
-          <ZABtn
-            variant="flat"
-            color="primary"
-            prepend-icon="mdi-search-web"
-            class="r-v2-match__search-btn"
-            :loading="searching"
-            :disabled="searching"
-            @click="searchRom"
-          >
-            {{ t("common.search") }}
-          </ZABtn>
-        </div>
-      </div>
+      <MatchRomToolbar
+        :source-filters="sourceFilters"
+        :variant="variant"
+        :search-text="searchText"
+        :search-by="searchBy"
+        :searching="searching"
+        @toggle-source="toggleSourceFilter"
+        @update:variant="variant = $event"
+        @update:search-text="searchText = $event"
+        @update:search-by="searchBy = $event"
+        @search="searchRom"
+      />
     </template>
 
     <template #content>
@@ -639,120 +441,3 @@ function closeDialog() {
     </template>
   </ZADialog>
 </template>
-
-<style scoped>
-.r-v2-match__header {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  min-width: 0;
-}
-.r-v2-match__header-file {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--r-font-size-sm);
-  font-weight: var(--r-font-weight-regular);
-  color: var(--r-color-fg-muted);
-}
-
-/* Preserve the dialog body's flex contract for both result variants. */
-.r-v2-match__body {
-  position: relative;
-  flex: 1 1 auto;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.r-v2-match__saving {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  background: color-mix(in srgb, var(--r-color-bg) 65%, transparent);
-  backdrop-filter: blur(4px);
-  color: var(--r-color-fg);
-  z-index: 1;
-}
-
-.r-v2-match__saving-label {
-  font-size: 13px;
-  color: var(--r-color-fg-secondary);
-}
-
-.r-v2-match__toolbar {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  width: 100%;
-}
-
-.r-v2-match__filters {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.r-v2-match__filters-label {
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--r-color-fg-muted);
-  margin-right: 4px;
-}
-
-.r-v2-match__filters-end {
-  margin-left: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.r-v2-match__results {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  background: var(--r-color-bg-elevated);
-  border: 1px solid var(--r-color-border);
-  border-radius: var(--r-radius-pill);
-  font-size: 11px;
-  color: var(--r-color-fg-secondary);
-}
-.r-v2-match__results-count {
-  padding: 2px 8px;
-  background: color-mix(in srgb, var(--r-color-brand-primary) 20%, transparent);
-  color: var(--r-color-brand-primary);
-  border-radius: var(--r-radius-pill);
-  font-weight: var(--r-font-weight-semibold);
-}
-
-.r-v2-match__footer-spacer {
-  flex: 1 1 auto;
-}
-
-.r-v2-match__search-row {
-  display: grid;
-  grid-template-columns: 1fr 140px auto;
-  gap: 8px;
-  align-items: stretch;
-}
-/* Prevent search controls from widening grid tracks. */
-.r-v2-match__search-row > * {
-  min-width: 0;
-}
-
-html[data-bp~="xs"] .r-v2-match__search-row {
-  grid-template-columns: 2fr 1fr;
-}
-html[data-bp~="xs"] .r-v2-match__search-btn {
-  grid-column: 1 / -1;
-}
-</style>

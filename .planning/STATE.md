@@ -2,10 +2,10 @@
 gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
-status: completed
-stopped_at: Gate 11 logo test schema correction ready for the authoritative full gate
-last_updated: "2026-12-05T14:39:00Z"
-last_activity: 2026-12-05
+status: active
+stopped_at: Phase 64 post-acceptance regression repair complete; awaiting ki-run regression
+last_updated: "2026-12-08T00:00:00Z"
+last_activity: 2026-12-08
 progress:
   total_phases: 59
   completed_phases: 49
@@ -20,6 +20,15 @@ progress:
 
 ### Phase 62 pre-UAT handoff (2026-12-07)
 
+### Phase 64 pre-UAT handoff (2026-12-08)
+
+Phase 64 adds independent SteamGridDB candidates to the existing manual match
+search and maps only actual LaunchBox Banner media to the optional Hero role.
+SteamGridDB selection preserves existing provider IDs, metadata, names, and
+media state. Frontend typecheck, production build, and scoped Trunk passed.
+No tests, browser automation, database work, library scans, or live provider
+requests were performed. Human UAT and post-acceptance tests remain pending.
+
 Phase 62 product work, generated API contract, documentation, and static evidence
 are complete on `ki/za-261207-60f7`. Frontend typecheck, production build, and
 scoped Trunk passed. Human browser UAT and post-acceptance fixture tests/Stories
@@ -28,6 +37,8 @@ or push action was performed for this handoff.
 
 ### Roadmap Evolution
 
+- Phase 64 added: independently selectable SteamGridDB matching and
+  role-correct LaunchBox Banner-to-Hero projection (job 261208-5742).
 - Phase 63 added: close release-candidate evidence, manual viewer behavior,
   and release operations documentation before version 1.0 review (job
   261207-6d07).
@@ -64,6 +75,21 @@ or push action was performed for this handoff.
 - Phase 51 added: ZA: Medien bei bestehender Zuordnung nachladen und bewusste Löschungen erhalten.
 
 ## Latest quick task
+
+- 261208-vjv repaired two post-acceptance test contracts without production
+  changes. The Match ROM dialog flow now exercises the extracted toolbar's
+  public events directly, and the storage-policy test verifies that an
+  unchanged cover URL remains inert during a metadata-only update. The
+  targeted frontend test (22 cases), isolated MariaDB test, and scoped Trunk
+  check passed; full regression remains owned by ki-run.
+
+- 261208-ncr fixed the independent review findings for Phase 64. A selected
+  SteamGridDB ID preserves existing manual-match metadata and media even when
+  it has no cover. SteamGridDB ID searches now retain the provider name for
+  response serialization, and local LaunchBox mirrors enumerate Banner for the
+  existing Hero projection. Scoped Trunk, frontend typecheck, and production
+  build passed. No tests, browser, provider, database, Docker, merge, or push
+  action was performed before live UAT.
 
 - 261207-wdm corrected the Phase 63 lifecycle runner line-limit violation by
   extracting its disposable Docker resource owner into
@@ -1473,6 +1499,15 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261208-vjv | Repair post-acceptance regression test contracts | 2026-12-08 | this commit | [Regression test repair](./quick/261208-vjv-repair-post-acceptance-regression-failur/) |
+| 261208-u6j | Add post-UAT targeted regression tests for approved Phase 64 behavior | 2026-12-08 | this commit | [Phase 64 post-UAT tests](./quick/261208-u6j-add-post-uat-targeted-regression-tests-f/) |
+| 261208-su7 | Fix LaunchBox-only ID save blocked by cover suppression | 2026-12-08 | this commit | [LaunchBox ID save repair](./quick/261208-su7-fix-launchbox-only-id-save-blocked-by-co/) |
+| 261208-qgz | Extract MatchRom layout styles | 2026-12-08 | this commit | [MatchRom style extraction](./quick/261208-qgz-extract-matchrom-layout-styles/) |
+| 261208-pbu | Fix SteamGridDB UAT distinction and Hero pointer reachability | 2026-12-08 | this commit | [UAT repair](./quick/261208-pbu-fix-uat-steamgriddb-candidate-distinctio/) |
+| 261208-nfv | Extract local LaunchBox media discovery | 2026-12-08 | this commit | [LaunchBox media decomposition](./quick/261208-nfv-extract-local-launchbox-media-discovery-/) |
+| 261208-ncr | Fix Phase 64 independent-review findings | 2026-12-08 | this commit | [SGDB and LaunchBox review repair](./quick/261208-ncr-fix-independent-review-findings-for-stea/) |
+| 261208-n00 | Extract MatchRom dialog source filtering | 2026-12-08 | this commit | [Match ROM dialog decomposition](./quick/261208-n00-extract-matchrom-dialog-source-filtering/) |
+| 261208-myv | Add explicit Phase 64 job binding | 2026-12-08 | this commit | [Phase 64 job binding](./quick/261208-myv-add-explicit-job-binding-to-phase-64-gsd/) |
 | 261207-wq8 | Close independent-review lifecycle, manual, and PDF-input findings | 2026-12-08 | this commit | [Phase 63 independent-review repair](./quick/261207-wq8-behebe-unabh-ngige-review-befunde-zu-lif/) |
 | 261208-ja1 | Align Hero action ribbon | 2026-12-08 | this commit | [Hero action ribbon alignment](./quick/261208-ja1-align-hero-action-ribbon/) |
 | 261208-jid | Raise desktop Hero stage | 2026-12-08 | this commit | [Desktop Hero stage](./quick/261208-jid-raise-hero-stage/) |
