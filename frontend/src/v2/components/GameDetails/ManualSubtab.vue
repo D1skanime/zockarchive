@@ -8,7 +8,14 @@
 import { ZABtn, ZADropzone, ZAEmptyState, ZASelect } from "@v2/lib";
 import axios from "axios";
 import type { Emitter } from "mitt";
-import { computed, defineAsyncComponent, inject, ref, watch } from "vue";
+import {
+  computed,
+  defineAsyncComponent,
+  inject,
+  onBeforeUnmount,
+  ref,
+  watch,
+} from "vue";
 import { useI18n } from "vue-i18n";
 import type { Events } from "@/types/emitter";
 import { FRONTEND_RESOURCES_PATH } from "@/utils";
@@ -36,6 +43,9 @@ function errorMessage(err: unknown): string {
 }
 
 const props = defineProps<{ rom: DetailedRom }>();
+const emit = defineEmits<{
+  "pdf-document-focus-change": [active: boolean];
+}>();
 const emitter = inject<Emitter<Events>>("emitter");
 const snackbar = useSnackbar();
 const romsStore = storeRoms();
@@ -102,6 +112,13 @@ const selectedManual = computed(() =>
 const manualItems = computed(() =>
   manualEntries.value.map((e) => ({ title: e.label, value: e.id })),
 );
+
+watch(
+  () => [selectedManual.value?.id, selectedManual.value?.kind],
+  () => emit("pdf-document-focus-change", false),
+);
+
+onBeforeUnmount(() => emit("pdf-document-focus-change", false));
 
 // ---------- Upload / refresh plumbing ----------
 // The filled viewer is wrapped in an overlay ZADropzone (drag files onto the
@@ -295,6 +312,7 @@ function openManualReplacement() {
           :redownloadable="canEdit && !!rom.url_manual"
           :redownloading="redownloadingManual"
           :mutation-disabled="manualMutationPending"
+          @document-focus-change="emit('pdf-document-focus-change', $event)"
           @delete="requestDeleteManual"
           @redownload="redownloadManual"
         />

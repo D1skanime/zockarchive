@@ -389,9 +389,14 @@ intentionally distinct: downloading reads the stored local PDF and re-fetching
 requests the configured server-side source. Re-fetch eligibility remains
 `canEdit && !!rom.url_manual`, so unlinking a provider source cannot reactivate
 a stale source. Cache-busted URLs and manual-ID-and-update-time remount keys
-remain unchanged. First or middle page paint, navigation, zoom, return from a
-tab or modal, remount/reload, delayed loading, and desktop/mobile rendering are
-human-UAT evidence, not static lifecycle claims. ScreenshotsSubtab
+remain unchanged. PdfViewer owns the focused document context and delegates
+right-stick scrolling and X/Y zoom to the existing v2 input mechanisms only.
+Its active-context signal disables the GameDetails panel scroller, so exactly
+one scroll container responds while the PDF owns focus. D-pad, left stick, and
+A continue through native focused toolbar controls. First or middle page paint,
+navigation, zoom, return from a tab or modal, remount/reload, delayed loading,
+and desktop/mobile rendering are human-UAT evidence, not static lifecycle
+claims. ScreenshotsSubtab
 delegates provider and personal/community screenshot actions to one
 useScreenshotManagement instance. The composable retains separate
 provider-media and personal-gallery IDs, current-resource useCan scopes,

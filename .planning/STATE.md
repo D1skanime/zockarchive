@@ -1472,7 +1472,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
-| 261207-wq8 | Close independent-review lifecycle and manual findings | 2026-12-07 | this commit | [Phase 63 independent-review repair](./quick/261207-wq8-behebe-unabh-ngige-review-befunde-zu-lif/) |
+| 261207-wq8 | Close independent-review lifecycle, manual, and PDF-input findings | 2026-12-08 | this commit | [Phase 63 independent-review repair](./quick/261207-wq8-behebe-unabh-ngige-review-befunde-zu-lif/) |
 | 261207-lb5 | Admit animated WebM Heroes and surface provider-media outcomes | 2026-12-07 | committed `1102e0c2f` | [Animated Heroes and visible provider-media outcomes](./quick/261207-lb5-behebe-animierte-heroes-und-sichtbare-me/) |
 | 261207-ltc | Extract Match ROM provider-media success message below dialog baseline | 2026-12-07 | this commit | [Match ROM provider-media message extraction](./quick/261207-ltc-extract-the-match-rom-provider-media-suc/) |
 | 261207-ky4 | Extract Phase 62 additions below legacy file baselines | 2026-12-07 | this commit | [Phase 62 line-limit extraction](./quick/261207-ky4-extrahiere-phase-62-erweiterungen-unter-/) |

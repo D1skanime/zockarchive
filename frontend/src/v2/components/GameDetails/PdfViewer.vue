@@ -18,6 +18,7 @@ import {
 } from "vue";
 import VuePdfApp from "vue3-pdf-app";
 import { useI18n } from "vue-i18n";
+import { usePdfDocumentControls } from "@/v2/composables/usePdfDocumentControls";
 import { useThemeMode } from "@/v2/composables/useThemeMode";
 
 defineProps<{
@@ -36,6 +37,7 @@ defineProps<{
 const emit = defineEmits<{
   delete: [];
   redownload: [];
+  "document-focus-change": [active: boolean];
 }>();
 
 const { t } = useI18n();
@@ -44,10 +46,40 @@ const pdfTheme = computed<"light" | "dark">(() =>
   isLight.value ? "light" : "dark",
 );
 
+// IDs the library reaches for to wire up the custom toolbar.
+const ids = {
+  sidebarToggle: "sidebarToggleId",
+  pageNumber: "pageNumberId",
+  numPages: "numPagesId",
+  zoomIn: "zoomInId",
+  zoomOut: "zoomOutId",
+  firstPage: "firstPageId",
+  previousPage: "previousPageId",
+  nextPage: "nextPageId",
+  lastPage: "lastPageId",
+  download: "downloadId",
+};
+
 const viewer = ref<HTMLElement>();
 const viewerKey = ref(0);
 let resizeObserver: ResizeObserver | undefined;
 let lastSize = "";
+
+const {
+  activateDocumentRegion,
+  afterCreated,
+  documentFocusOut,
+  documentRegion,
+  pagesRendered,
+  pdfReady,
+  resetPdfApplication,
+  setDocumentActive,
+  zoomAtMaximum,
+  zoomAtMinimum,
+  zoomPercent,
+} = usePdfDocumentControls(ids, (active) =>
+  emit("document-focus-change", active),
+);
 
 /**
  * vue3-pdf-app measures its canvas during mount. A PDF pane may still be
@@ -61,6 +93,7 @@ function refreshAfterLayout() {
   const size = `${element.clientWidth}x${element.clientHeight}`;
   if (size !== lastSize) {
     lastSize = size;
+    resetPdfApplication();
     viewerKey.value += 1;
   }
   void nextTick(() => window.dispatchEvent(new Event("resize")));
@@ -74,24 +107,11 @@ onMounted(() => {
   refreshAfterLayout();
 });
 
-onBeforeUnmount(() => resizeObserver?.disconnect());
+onBeforeUnmount(() => {
+  resizeObserver?.disconnect();
+});
 
 watch(pdfTheme, () => refreshAfterLayout());
-
-// IDs the library reaches for to wire up the custom toolbar — must
-// match the field names of the `id-config` prop below.
-const ids = {
-  sidebarToggle: "sidebarToggleId",
-  pageNumber: "pageNumberId",
-  numPages: "numPagesId",
-  zoomIn: "zoomInId",
-  zoomOut: "zoomOutId",
-  firstPage: "firstPageId",
-  previousPage: "previousPageId",
-  nextPage: "nextPageId",
-  lastPage: "lastPageId",
-  download: "downloadId",
-};
 </script>
 
 <template>
@@ -181,6 +201,8 @@ const ids = {
             v-bind="activator"
             type="button"
             class="r-v2-pdfv__btn"
+            :aria-label="t('common.zoom-out')"
+            :aria-disabled="zoomAtMinimum"
           >
             <ZAIcon icon="mdi-magnify-minus-outline" size="18" />
           </button>
@@ -194,11 +216,20 @@ const ids = {
             v-bind="activator"
             type="button"
             class="r-v2-pdfv__btn"
+            :aria-label="t('common.zoom-in')"
+            :aria-disabled="zoomAtMaximum"
           >
             <ZAIcon icon="mdi-magnify-plus-outline" size="18" />
           </button>
         </template>
       </ZATooltip>
+
+      <output
+        class="r-v2-pdfv__zoom-state"
+        :aria-label="t('rom.pdf-zoom-state', { percent: zoomPercent })"
+      >
+        {{ t("rom.pdf-zoom-state", { percent: zoomPercent }) }}
+      </output>
 
       <span class="r-v2-pdfv__spacer" />
 
@@ -248,15 +279,33 @@ const ids = {
       </ZATooltip>
     </div>
 
-    <div ref="viewer" class="r-v2-pdfv__viewer">
-      <VuePdfApp
-        :key="viewerKey"
-        :id-config="ids"
-        :config="{ toolbar: false }"
-        :theme="pdfTheme"
-        :pdf="pdfUrl"
-        class="r-v2-pdfv__app"
-      />
+    <p class="r-v2-pdfv__input-hint">
+      {{ t("rom.pdf-controls-hint") }}
+    </p>
+
+    <div
+      ref="documentRegion"
+      class="r-v2-pdfv__document-region"
+      :aria-label="t('rom.pdf-document-region')"
+      :aria-busy="!pdfReady"
+      role="document"
+      tabindex="0"
+      @focusin="setDocumentActive(true)"
+      @focusout="documentFocusOut"
+      @pointerdown="activateDocumentRegion"
+    >
+      <div ref="viewer" class="r-v2-pdfv__viewer">
+        <VuePdfApp
+          :key="viewerKey"
+          :id-config="ids"
+          :config="{ toolbar: false }"
+          :theme="pdfTheme"
+          :pdf="pdfUrl"
+          class="r-v2-pdfv__app"
+          @after-created="afterCreated"
+          @pages-rendered="pagesRendered"
+        />
+      </div>
     </div>
   </div>
 </template>
@@ -365,6 +414,34 @@ html[data-bp~="xs"] .r-v2-pdfv__btn--step {
   color: var(--r-color-fg-muted);
   margin: 0 6px 0 4px;
   font-variant-numeric: tabular-nums;
+}
+
+.r-v2-pdfv__zoom-state {
+  min-width: 4.5rem;
+  color: var(--r-color-fg-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.r-v2-pdfv__input-hint {
+  margin: 0;
+  padding: 0 var(--r-space-3) var(--r-space-2);
+  color: var(--r-color-fg-muted);
+  font-size: 12px;
+}
+
+.r-v2-pdfv__document-region {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+
+html[data-input~="key"] .r-v2-pdfv__document-region:focus,
+html[data-input~="pad"] .r-v2-pdfv__document-region:focus {
+  outline: 2px solid var(--r-color-brand-primary);
+  outline-offset: -2px;
 }
 
 .r-v2-pdfv__viewer {

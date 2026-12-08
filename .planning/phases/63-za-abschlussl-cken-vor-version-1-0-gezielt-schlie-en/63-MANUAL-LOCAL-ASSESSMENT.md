@@ -2,10 +2,9 @@
 
 ## Scope
 
-This assessment applies a targeted layout-readiness repair to the existing
-`vue3-pdf-app` pipeline. The active project policy prohibits agent browser
-automation before human live acceptance, so it does not claim a browser-visible
-reproduction or validation.
+This assessment applies a targeted layout-readiness and input-ownership repair
+to the existing `vue3-pdf-app` pipeline. It records source-level contract
+inspection only, not a browser-visible reproduction or validation.
 
 ## Static Contract
 
@@ -20,6 +19,16 @@ reproduction or validation.
   normal resize signal. This prevents a mount while a tab or dialog leaves the
   container at PDF.js's fallback 300x150 measurement, without creating a
   second PDF pipeline.
+- The focusable PDF document region owns scroll input only while focused.
+  `PdfViewer` forwards that state through `ManualSubtab` and `MediaTab` to
+  `GameDetails`, where it disables the outer right-stick scroller. The viewer
+  supplies only PDF.js's actual `#viewerContainer` to the existing
+  `useRightStickScroll` composable, so the two existing loops receive opposite
+  reactive predicates and cannot write both scroll contexts.
+- The existing toolbar buttons remain PDF.js's only zoom controls. The viewer
+  observes its `scalechanging` event to expose the applied zoom state and
+  bounds, and X/Y call those same native controls only while the document owns
+  focus. D-pad, left stick, and A retain the existing focused-control path.
 - `ManualSubtab.vue` creates the current cache-busted manual URLs from
   `rom.updated_at` and remounts the existing viewers with stable
   manual-ID-and-updated-at keys. This assessment does not change those keys or
@@ -32,11 +41,12 @@ reproduction or validation.
 
 ## Human UAT Evidence Limitation
 
-This phase has a human UAT evidence limitation: no browser-visible lifecycle
-reproduction was performed because the active job prohibits agent browser UAT
-before live acceptance. The repair targets the measured failure boundary, but
-does not establish first-page or middle-page paint, page navigation or zoom,
-modal or tab return, remount or reload behavior, delayed loading readiness, or
-desktop and mobile rendering. Those runtime observations remain human UAT. No
-claim is made about a specific source file, ScreenScraper ID, or provider
-result.
+`browser-proof: blocked` because no existing individually selectable PDF
+Playwright case or safe local PDF seed route exists, while a temporary path
+would violate the no-new-harness boundary. The repair targets the measured
+failure boundary, but does not establish first-page or middle-page paint,
+wheel/trackpad scroll, page navigation or zoom, modal or tab return, remount
+or reload behavior, delayed loading readiness, or desktop and mobile rendering.
+Controller routing is implemented but neither simulated nor physical hardware
+operation was exercised. Those runtime observations remain human UAT. No claim
+is made about a specific source file, ScreenScraper ID, or provider result.

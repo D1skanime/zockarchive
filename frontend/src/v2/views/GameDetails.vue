@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ZATabNav, type ZATabNavItem } from "@v2/lib";
 import { storeToRefs } from "pinia";
-import { computed, ref, watch } from "vue";
+import { computed, onBeforeUnmount, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { onBeforeRouteUpdate, useRoute, useRouter } from "vue-router";
 import { ROUTES } from "@/plugins/router";
@@ -58,13 +58,15 @@ const { enabled: reducedMotion } = useReducedMotion();
 // param updates, then scroll the panel back to the top so the new
 // ROM's overview doesn't start halfway down where the user clicked.
 const panelEl = ref<HTMLElement | null>(null);
+const pdfDocumentActive = ref(false);
 
 // Right stick scrolls the tab panel — D-pad / A move focus across the
 // action ribbon, right stick scrolls long tabs (Overview, Achievements)
 // without needing to leave the ribbon focus.
-useRightStickScroll(panelEl);
+useRightStickScroll(panelEl, () => !pdfDocumentActive.value);
 
 onBeforeRouteUpdate(async (to) => {
+  pdfDocumentActive.value = false;
   const nextId = parseInt(to.params.rom as string);
   if (Number.isNaN(nextId)) return;
   const sameRom = romsStore.currentRom?.id === nextId;
@@ -84,12 +86,17 @@ onBeforeRouteUpdate(async (to) => {
 // Active tab — URL-persistent via `?tab=`.
 const tab = ref<string>((route.query.tab as string) || "overview");
 watch(tab, (value) => {
+  if (value !== "media") pdfDocumentActive.value = false;
   if (route.query.tab !== value) {
     router.replace({
       path: route.path,
       query: { ...route.query, tab: value },
     });
   }
+});
+
+onBeforeUnmount(() => {
+  pdfDocumentActive.value = false;
 });
 watch(
   () => route.query.tab,
@@ -427,6 +434,7 @@ const tabs = computed<ZATabNavItem[]>(() => [
             v-if="tab === 'media'"
             :rom="currentRom"
             :refresh="refreshPcDetails"
+            @pdf-document-focus-change="pdfDocumentActive = $event"
           />
           <NotesTab v-if="tab === 'notes'" :rom="currentRom" />
           <AchievementsTab

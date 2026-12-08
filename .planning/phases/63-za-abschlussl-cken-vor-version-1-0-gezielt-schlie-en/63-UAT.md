@@ -23,17 +23,26 @@ checked item. Browser-visible PDF checks cannot be completed by static evidence.
 
 ## Human browser UAT for manuals
 
-1. On desktop and mobile viewports, open a stored local PDF manual and confirm
-   visible first-page and middle-page paint.
-2. Check page navigation and zoom, then return from a different tab and from a
+1. On desktop and mobile viewports, open a stored local multi-page PDF manual
+   and confirm visible first-page and middle-page paint. Focus the document,
+   then check normal and enlarged wheel or trackpad scrolling.
+2. Use the visible PDF minus and plus controls repeatedly. Confirm the shown
+   PDF zoom state changes, reaches its bounds without affecting browser page
+   zoom, and leaves page controls usable.
+3. Check page navigation and zoom, then return from a different tab and from a
    modal. Remount or reload the detail view and check the manual again.
-3. Use a delayed-load case and record whether readiness and layout remain
+4. Use a delayed-load case and record whether readiness and layout remain
    usable. These are observations, not a request to replace the file or change
    the viewer pipeline.
-4. Check accessible wording and effects: the viewer download arrow downloads
+5. With a real controller, focus the PDF document and confirm right stick
+   scrolls only the document, X zooms out, Y zooms in, D-pad and left stick
+   move native focus, and A activates the focused control. Verify that the
+   detail page does not navigate in parallel. Hardware acceptance remains open
+   until this real-controller check is recorded.
+6. Check accessible wording and effects: the viewer download arrow downloads
    the stored local PDF, while the cloud action requests a server-side source
    refresh. They must remain visibly and semantically distinct.
-5. After provider-source unlink, confirm that source refresh is unavailable
+7. After provider-source unlink, confirm that source refresh is unavailable
    unless the existing `canEdit && !!url_manual` boundary is again true. Do not
    claim a provider result or change an identifier while performing this check.
 
