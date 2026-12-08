@@ -137,19 +137,30 @@ watch(activeLogoUrl, () => {
 .r-v2-det-header {
   position: relative;
   z-index: 1;
+  isolation: isolate;
   width: min(100%, 54rem);
   display: flex;
   flex-direction: column;
   gap: 12px;
   padding: 24px 24px 28px;
-  /* Local contrast follows a radial falloff so an ordinary page background
-     remains visible around the header instead of reading as a hard card. */
+  background: transparent;
+}
+/* The contrast field intentionally extends beyond the header's layout box and
+   blurs at its perimeter. A gradient painted on the box itself is clipped at
+   its rectangular bounds, which reads as a dark card over selected artwork. */
+.r-v2-det-header::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -44px -72px;
+  pointer-events: none;
   background: radial-gradient(
     ellipse 108% 145% at 12% 50%,
     color-mix(in srgb, var(--r-color-bg) 84%, transparent),
     color-mix(in srgb, var(--r-color-bg) 58%, transparent) 44%,
     transparent 78%
   );
+  filter: blur(18px);
 }
 
 /* A Hero is already softly masked into the selected page background. Keep the
@@ -166,6 +177,9 @@ watch(activeLogoUrl, () => {
     color-mix(in srgb, var(--r-color-bg) 42%, transparent),
     transparent 68%
   );
+}
+.r-v2-det-header--with-hero::before {
+  display: none;
 }
 .r-v2-det-header--with-hero :deep(.game-actions) {
   margin: 18px 0 0;
@@ -252,7 +266,7 @@ html[data-bp~="sm-and-down"] .r-v2-det-header {
   text-align: center;
   width: 100%;
   padding: 16px 14px;
-  background: linear-gradient(to bottom, transparent, var(--r-color-bg) 52%);
+  background: transparent;
 }
 html[data-bp~="sm-and-down"] .r-v2-det-header--with-hero {
   height: auto;

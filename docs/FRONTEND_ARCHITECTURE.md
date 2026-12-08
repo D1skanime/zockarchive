@@ -675,8 +675,10 @@ remain safely below the fixed navigation. Mobile keeps its normal route spacing.
 On mobile, the compact Hero image itself remains bounded while the stacked
 cover and functional header continue below it without clipping. The mobile
 Status action retains the existing sheet-based access to completion, rating,
-and difficulty. No-Hero headers use a local radial contrast falloff so selected
-background art stays visible around the readable metadata and actions.
+and difficulty: activate Status (not More) to expose its `GameMetricsSections`
+after the status controls. No-Hero headers render their local radial contrast
+falloff in an oversized blurred pseudo-layer, so selected background art stays
+visible around readable metadata and actions without a rectangular card edge.
 On desktop, the existing detail cover may overlap the lower Hero edge by a
 small reserved amount. The existing header keeps its title and metadata directly
 above the action row, whose circular controls finish flush with the Hero's lower
