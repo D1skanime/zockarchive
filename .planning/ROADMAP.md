@@ -1607,3 +1607,36 @@ Plans:
 **Wave 4:** 62-03, 62-07
 **Wave 5:** 62-05
 **Wave 6:** 62-06
+
+### Phase 63: ZA Abschlusslücken vor Version 1.0 gezielt schließen
+
+**Goal:** Produce a human-reviewable release candidate by proving the bounded
+image lifecycle, addressing the existing manual-viewer/action findings where
+local evidence warrants it, assessing historical skips, and documenting the
+actual release operating procedure without publishing anything.
+**Requirements**: D-63-01, D-63-02, D-63-03, D-63-04
+**Depends on:** Phase 62
+**Success Criteria** (what must be TRUE):
+
+1. D-63-01: Exact Beta25 full/slim lifecycle evidence differentiates image
+   build availability from runtime proof and uses only isolated disposable
+   resources for installation, upgrade, backup, and restore.
+2. D-63-02: Each of the ten named historical skips has an accurate reason,
+   replacement coverage where available, and release relevance without
+   reviving obsolete expectations or adding pre-UAT tests.
+3. D-63-03: The existing v2 manual path uses one viewer pipeline, communicates
+   local download versus server source refresh accessibly, and changes viewer
+   lifecycle only when a local fixture proves the need.
+4. D-63-04: Release and closeout documentation reflects demonstrated facts,
+   accepted limits, outstanding evidence, and human-only release authority.
+
+**Plans:** 7/7 plans complete, human UAT pending
+
+Plans:
+- [x] `63-00-PLAN.md` - Independent plan review and validation contract
+- [x] `63-01-PLAN.md` - Isolated image lifecycle harness and backup/restore evidence
+- [x] `63-02-PLAN.md` - Exact Beta25 full/slim runtime evidence
+- [x] `63-03-PLAN.md` - Historical skip assessment
+- [x] `63-04-PLAN.md` - Bounded manual viewer and action semantics
+- [x] `63-05-PLAN.md` - Release documentation, closeout matrix, and UAT guide
+- [x] `63-06-PLAN.md` - Independent change review and restricted static verification

@@ -95,7 +95,7 @@ describe("ManualViewerControls", () => {
     ];
 
     for (const viewer of viewers) {
-      const redownload = actionButton(viewer, "rom.redownload");
+      const redownload = actionButton(viewer, "rom.manual-refresh-source");
       const remove = actionButton(viewer, "common.delete");
 
       expect(redownload.exists()).toBe(true);
@@ -108,7 +108,9 @@ describe("ManualViewerControls", () => {
         throw error;
       }
       expect((remove.element as HTMLButtonElement).disabled).toBe(true);
-      expect(redownload.attributes("aria-label")).toBe("rom.redownload");
+      expect(redownload.attributes("aria-label")).toBe(
+        "rom.manual-refresh-source",
+      );
       expect(remove.attributes("aria-label")).toBe("common.delete");
 
       (redownload.element as HTMLButtonElement).click();
@@ -125,7 +127,7 @@ describe("ManualViewerControls", () => {
     ];
 
     for (const viewer of viewers) {
-      await actionButton(viewer, "rom.redownload").trigger("click");
+      await actionButton(viewer, "rom.manual-refresh-source").trigger("click");
       await actionButton(viewer, "common.delete").trigger("click");
       expect(viewer.emitted("redownload")).toHaveLength(1);
       expect(viewer.emitted("delete")).toHaveLength(1);
@@ -139,7 +141,9 @@ describe("ManualViewerControls", () => {
     ];
 
     for (const viewer of viewers) {
-      expect(actionButton(viewer, "rom.redownload").exists()).toBe(false);
+      expect(actionButton(viewer, "rom.manual-refresh-source").exists()).toBe(
+        false,
+      );
       expect(actionButton(viewer, "common.delete").exists()).toBe(false);
     }
   });
@@ -160,8 +164,10 @@ describe("ManualViewerControls", () => {
 
     for (const viewer of viewers) {
       expect(
-        (actionButton(viewer, "rom.redownload").element as HTMLButtonElement)
-          .disabled,
+        (
+          actionButton(viewer, "rom.manual-refresh-source")
+            .element as HTMLButtonElement
+        ).disabled,
       ).toBe(true);
       expect(
         (actionButton(viewer, "common.delete").element as HTMLButtonElement)

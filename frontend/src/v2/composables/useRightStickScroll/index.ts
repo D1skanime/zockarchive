@@ -13,12 +13,20 @@
 //   * SCROLL_PER_FRAME — pixels scrolled at full stick deflection per
 //     frame; at 60fps full-up gives ~1500 px/s, which matches the feel
 //     of "page down via dpad" without overshoot.
-import { onBeforeUnmount, onMounted, type Ref } from "vue";
+import {
+  onBeforeUnmount,
+  onMounted,
+  type MaybeRefOrGetter,
+  toValue,
+} from "vue";
 
 const DEADZONE = 0.15;
 const SCROLL_PER_FRAME = 25;
 
-export function useRightStickScroll(elRef: Ref<HTMLElement | null>) {
+export function useRightStickScroll(
+  elRef: MaybeRefOrGetter<HTMLElement | null>,
+  enabled: MaybeRefOrGetter<boolean> = true,
+) {
   let rafId = 0;
   let running = false;
 
@@ -36,8 +44,8 @@ export function useRightStickScroll(elRef: Ref<HTMLElement | null>) {
       if (Math.abs(x) > DEADZONE && Math.abs(x) > Math.abs(dx)) dx = x;
       if (Math.abs(y) > DEADZONE && Math.abs(y) > Math.abs(dy)) dy = y;
     }
-    const el = elRef.value;
-    if (el) {
+    const el = toValue(elRef);
+    if (el && toValue(enabled)) {
       if (dy !== 0) el.scrollTop += dy * SCROLL_PER_FRAME;
       if (dx !== 0) el.scrollLeft += dx * SCROLL_PER_FRAME;
     }

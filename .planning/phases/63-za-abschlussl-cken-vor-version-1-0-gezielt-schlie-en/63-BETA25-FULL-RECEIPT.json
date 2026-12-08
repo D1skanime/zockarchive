@@ -1,0 +1,39 @@
+{
+  "backup_role": "data rollback point, not a code rollback claim",
+  "comparison": null,
+  "evidence_limits": [
+    "library probe failed: local app HTTP endpoint refused connections",
+    "login observation unavailable",
+    "preservation comparison unavailable",
+    "setup probe failed: local app HTTP endpoint refused connections",
+    "small_download observation unavailable",
+    "upgrade not run: immutable predecessor unavailable"
+  ],
+  "fixture": {
+    "name": "lifecycle-fixture.zip",
+    "read_only": true,
+    "sha256": "5a34b76ce3e9d7c3583525f74878fb4e772923f73d9af944efc007a56df50fb0"
+  },
+  "kind": "za-phase63-lifecycle-receipt-v1",
+  "observations": {
+    "library": { "exit": 1, "result": "local HTTP connection refused" },
+    "setup": { "exit": 1, "result": "local HTTP connection refused" }
+  },
+  "resources": {
+    "network": "pgdp34-<redacted-run-id>_isolated",
+    "project": "pgdp34-<redacted-run-id>",
+    "volumes": [
+      "<redacted-anonymous-volume-1>",
+      "<redacted-anonymous-volume-2>",
+      "pgdp34-<redacted-run-id>_app_data",
+      "pgdp34-<redacted-run-id>_redis_data",
+      "pgdp34-<redacted-run-id>_sql_data"
+    ]
+  },
+  "target": {
+    "architecture": "amd64",
+    "digest": "sha256:a6c7147ec03db253c392fbc294598135f5465d4b6014ebe8de32ac57ece2508a",
+    "tag": "ghcr.io/d1skanime/zockarchive:0.1.0-beta.25"
+  },
+  "upgrade_source": null
+}

@@ -2,7 +2,13 @@
 // Shared media navigation keeps source catalogs and active placements separate.
 // The parent supplies canonical owner data after each mutation.
 import { ZATabNav, type ZATabNavItem } from "@v2/lib";
-import { computed, defineAsyncComponent, ref, watch } from "vue";
+import {
+  computed,
+  defineAsyncComponent,
+  onBeforeUnmount,
+  ref,
+  watch,
+} from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import ActiveRomMediaPlacements from "@/v2/components/GameDetails/ActiveRomMediaPlacements.vue";
@@ -34,6 +40,9 @@ const HeroSubtab = defineAsyncComponent(
 const props = defineProps<{
   rom: DetailedRom;
   refresh: () => Promise<boolean>;
+}>();
+const emit = defineEmits<{
+  "pdf-document-focus-change": [active: boolean];
 }>();
 const { t } = useI18n();
 const isPcRom = computed(() => isPcPlatform(props.rom));
@@ -86,6 +95,7 @@ watch(
 watch(
   () => route.query.tab,
   (value) => {
+    if (value !== "media") emit("pdf-document-focus-change", false);
     if (value !== "media" && route.query.subtab) {
       const rest = { ...route.query };
       delete rest.subtab;
@@ -93,6 +103,12 @@ watch(
     }
   },
 );
+
+watch(subTab, (value) => {
+  if (value !== "manual") emit("pdf-document-focus-change", false);
+});
+
+onBeforeUnmount(() => emit("pdf-document-focus-change", false));
 
 // ---------- Shared subtab navigation ----------
 const subtabDefs = computed<ZATabNavItem[]>(() => [
@@ -233,7 +249,10 @@ const coverTarget = computed<PcCoverMediaTarget>(() => ({
         role="tabpanel"
         aria-labelledby="media-tab-manual"
       >
-        <ManualSubtab :rom="rom" />
+        <ManualSubtab
+          :rom="rom"
+          @pdf-document-focus-change="emit('pdf-document-focus-change', $event)"
+        />
       </section>
 
       <!-- Screenshots subtab — its own component (ROM / Mine / Community

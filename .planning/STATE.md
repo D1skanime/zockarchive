@@ -28,6 +28,9 @@ or push action was performed for this handoff.
 
 ### Roadmap Evolution
 
+- Phase 63 added: close release-candidate evidence, manual viewer behavior,
+  and release operations documentation before version 1.0 review (job
+  261207-6d07).
 - Phase 62 planned: ZA heroes, controlled provider-media import, and safe LaunchBox association (job 261207-60f7). Eight plans begin with an independent review gate, then establish Hero persistence and migration, backend-owned OpenAPI contracts, shared quota admission with authoritative outcomes, generated frontend transport bridges, v2 presentation, conservative LaunchBox/provider association, bounded manual assessment, documentation, static evidence, and UAT handoff. Tests, Stories, browser automation, external provider traffic, databases, deployments, merges, and pushes remain prohibited before human UAT.
 - Phase 61 added: ZA random provider-media quota, dedicated logo media tab,
   provider-artwork deletion, and PS3 ScreenScraper serial de-duplication
@@ -61,6 +64,35 @@ or push action was performed for this handoff.
 - Phase 51 added: ZA: Medien bei bestehender Zuordnung nachladen und bewusste Löschungen erhalten.
 
 ## Latest quick task
+
+- 261207-wdm corrected the Phase 63 lifecycle runner line-limit violation by
+  extracting its disposable Docker resource owner into
+  `backend/tools/phase63_lifecycle_run.py`. The CLI and receipt orchestration
+  remain in `phase63_lifecycle.py`, which still re-exports `LifecycleRun`.
+  Temporary-cache `py_compile`, the 151-line entry-module count, and whitespace
+  checks passed. No tests, Docker, lifecycle runtime, browser, provider,
+  registry, deployment, release, merge, or push action was performed.
+
+- 261207-w5i corrected ki-run job provenance for `261207-6d07`: the existing
+  two-key binding was ignored by the repository-wide `/.planning/` rule, so
+  only `.planning/ki-run/261207-6d07.json` was force-staged without changing
+  its values. No product files, tests, suites, browser, Docker, provider,
+  branch switch, merge, push, or product verification action occurred.
+
+- 261207-vt8 completed the Phase 63 lifecycle runner's static typing repair:
+  Compose forwarding now has explicit `check` and `timeout` controls, and the
+  Docker inspect labels and network entries are narrowed fail-closed before the
+  raw ownership manifest reaches validation. Scoped Trunk format and check,
+  temporary-cache `py_compile`, and whitespace/diff checks passed. No tests,
+  Docker, browser, provider, release, push, merge, or commit action occurred.
+
+- 261207-vi3 completed static lifecycle cleanup hardening for Phase 63: cleanup
+  is armed before Compose startup, runs for partial starts and receipt-write
+  failures, and retains the original lifecycle error after finalization. The
+  source compiled with a temporary bytecode cache and the static whitespace and
+  source-order checks passed. Focused failure-path tests remain deferred until
+  post-UAT authorization; no Docker, browser, provider, release, push, merge,
+  or commit action was performed.
 
 - 261207-nr1 completed: extracted the dialog-specific one-ROM media-refresh
   adapter and the Game Details Hero/header composition into focused v2 modules.
@@ -1436,10 +1468,29 @@ Recent decisions affecting current work:
 - GSD state handlers could not parse the legacy STATE.md position/progress format; equivalent STATE and ROADMAP updates were applied manually after the SDK roadmap update.
 - Requirement PGDP-33-01 is not present in REQUIREMENTS.md; no requirement checkbox was changed.
 - Phase 35 Plan 11 previous blockers are resolved: final four connected CLIs, all 28 authority barriers and 166 focused tests per SQL dialect pass. Historical failed receipts remain retained in 35-11-CHECKPOINT.md; 35-11-SUMMARY.md records final evidence.
+- Phase 63 historical PDF browser proof attempted on 2026-12-08 stopped before browser startup because the local Docker Buildx activity path was read-only. Later human manual-scroll and Root Hero/mobile/background observations are separate UAT records; neither establishes controller-hardware operation, missing image lifecycle evidence, or a version 1.0 release decision.
 
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261207-wq8 | Close independent-review lifecycle, manual, and PDF-input findings | 2026-12-08 | this commit | [Phase 63 independent-review repair](./quick/261207-wq8-behebe-unabh-ngige-review-befunde-zu-lif/) |
+| 261208-ja1 | Align Hero action ribbon | 2026-12-08 | this commit | [Hero action ribbon alignment](./quick/261208-ja1-align-hero-action-ribbon/) |
+| 261208-jid | Raise desktop Hero stage | 2026-12-08 | this commit | [Desktop Hero stage](./quick/261208-jid-raise-hero-stage/) |
+| 261208-jt0 | Repair mobile Hero header and no-Hero contrast | 2026-12-08 | this commit | [Mobile Hero and contrast repair](./quick/261208-jt0-repair-mobile-hero-header/) |
+| 261208-jxm | Soften no-Hero contrast and document mobile metrics | 2026-12-08 | this commit | [No-Hero contrast and metrics](./quick/261208-jxm-soften-no-hero-contrast/) |
+| 261208-k4i | Enlarge desktop game logo | 2026-12-08 | this commit | [Desktop game logo enlargement](./quick/261208-k4i-enlarge-desktop-game-logo/) |
+| 261208-k8v | Hero-/Hintergrundübergang verfeinern | 2026-12-08 | Dieses Commit | [Quick-Aufgabe](./quick/261208-k8v-refine-hero-background-transition/) |
+| 261208-khy | Soften rotating game background cross-fade | 2026-12-08 | this commit | [Background cross-fade](./quick/261208-khy-soften-background-crossfade/) |
+| 261208-l78 | Restore committed kzs STATE evidence | 2026-12-08 | this commit | [STATE evidence restoration](./quick/261208-l78-restore-committed-kzs-state-evidence-and/) |
+| 261208-l9f | Fix AppLayout test lint component declarations | 2026-12-08 | this commit | [AppLayout test lint repair](./quick/261208-l9f-fix-applayout-test-lint-by-removing-mult/) |
+| 261208-mli | Repair localized product identity regression assertions | 2026-12-08 | this commit | [Locale regression repair](./quick/261208-mli-repair-localized-product-identity-regres/) |
+| 261208-kzs | Add accepted PDF and background logic tests | 2026-12-08 | this commit | [Accepted PDF and background tests](./quick/261208-kzs-add-accepted-pdf-background-tests/) |
+| 261208-j27 | Refine approved Hero head layout | 2026-12-08 | this commit | [Hero head layout refinement](./quick/261208-j27-refine-hero-head-layout/) |
+| 261208-iv5 | Fix bounded background overlay flow | 2026-12-08 | this commit | [Bounded overlay flow repair](./quick/261208-iv5-fix-bounded-overlay-flow/) |
+| 261208-ip8 | Fix live Hero geometry regressions | 2026-12-08 | this commit | [Live Hero geometry repair](./quick/261208-ip8-fix-live-hero-geometry/) |
+| 261208-ij5 | Fix compact Hero layout regressions | 2026-12-08 | this commit | [Compact Hero regression repair](./quick/261208-ij5-hero-compact-regressions/) |
+| 261208-hoc | Render Game Details art below the Hero | 2026-12-08 | `ae78b1955` | [Hero lower render area](./quick/261208-hoc-render-the-game-details-background-as-an/) |
+| 261208-i0l | Reduce the desktop Game Details Hero | 2026-12-08 | `179bffe48` | [Desktop Hero height](./quick/261208-i0l-reduce-the-desktop-game-details-hero-to-/) |
 | 261207-lb5 | Admit animated WebM Heroes and surface provider-media outcomes | 2026-12-07 | committed `1102e0c2f` | [Animated Heroes and visible provider-media outcomes](./quick/261207-lb5-behebe-animierte-heroes-und-sichtbare-me/) |
 | 261207-ltc | Extract Match ROM provider-media success message below dialog baseline | 2026-12-07 | this commit | [Match ROM provider-media message extraction](./quick/261207-ltc-extract-the-match-rom-provider-media-suc/) |
 | 261207-ky4 | Extract Phase 62 additions below legacy file baselines | 2026-12-07 | this commit | [Phase 62 line-limit extraction](./quick/261207-ky4-extrahiere-phase-62-erweiterungen-unter-/) |

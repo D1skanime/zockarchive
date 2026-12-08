@@ -341,13 +341,20 @@ HeroSubtab uses the same owned-media lifecycle as the other role-local tabs,
 including upload, suppression, deletion, provider/upload/unknown provenance and
 canonical conflict recovery. Its Hero-specific labels describe upload, selection,
 and active-Hero removal, while WebP and WebM previews remain animated. The
-`GameHeroBanner` is a background layer of the shared game head, not a separate
-card: an alpha mask on the media source preserves the independently selected
-page background and
-the centred desktop, top-biased mobile focal strategy protects the head content.
-Static media use an image and supported video MIME uses muted looping inline
-video without controls. Loading/error and reduced motion preserve the layout
-and stop decoration without changing selected media.
+`GameHeroBanner` is a full-width background layer of the shared game-head stage,
+including the cover column, rather than a separate card. Its alpha mask preserves
+the independently selected page background, while the centred desktop and
+top-biased mobile focal strategy protects the head content. Static media use an
+image and supported video MIME uses muted looping inline video without controls.
+A Hero reserves its stage height only after its image or video becomes renderable.
+Failed, removed, and absent Hero media keep the compact header and normal global
+selected-background rotation. A renderable Hero keeps the selected background in
+the global two-layer `BackgroundArt` renderer, so its dimming and overlays extend
+through the lower details continuation and the Hero dissolves into the same art.
+Only while that route-scoped Hero is renderable does it suppress the ZA-glass
+fallback on both cross-fade layers; watcher cleanup, Hero loss, route changes,
+and disposal restore the normal fallback policy. Reduced motion still keeps the
+first selected background and disables only rotation.
 The media-refresh result is backend-classified and URL-free; frontend transport
 never reclassifies candidates. Browser UAT and fixture-backed tests remain the
 post-acceptance coverage boundary.
@@ -381,7 +388,22 @@ for authorization, placement cleanup, durable provider suppression, and the
 canonical response. Tabs and actions use existing focusable primitives in
 native DOM order, v2 tokens, and `data-bp` responsive rules. Storybook and
 behavioral coverage for this extraction are deferred until explicit post-UAT
-authorization. ManualSubtab uses PDF/Markdown viewers; ScreenshotsSubtab
+authorization. ManualSubtab uses a single `vue3-pdf-app` PDF pipeline and the
+existing Markdown viewer. The viewer owns its library-wired local manual
+download control, while its cloud action emits to ManualSubtab, whose existing
+ROM API mutation owns the server-side source re-fetch. These actions are
+intentionally distinct: downloading reads the stored local PDF and re-fetching
+requests the configured server-side source. Re-fetch eligibility remains
+`canEdit && !!rom.url_manual`, so unlinking a provider source cannot reactivate
+a stale source. Cache-busted URLs and manual-ID-and-update-time remount keys
+remain unchanged. PdfViewer owns the focused document context and delegates
+right-stick scrolling and X/Y zoom to the existing v2 input mechanisms only.
+Its active-context signal disables the GameDetails panel scroller, so exactly
+one scroll container responds while the PDF owns focus. D-pad, left stick, and
+A continue through native focused toolbar controls. First or middle page paint,
+navigation, zoom, return from a tab or modal, remount/reload, delayed loading,
+and desktop/mobile rendering are human-UAT evidence, not static lifecycle
+claims. ScreenshotsSubtab
 delegates provider and personal/community screenshot actions to one
 useScreenshotManagement instance. The composable retains separate
 provider-media and personal-gallery IDs, current-resource useCan scopes,
@@ -634,9 +656,48 @@ declares only the approved `android-chrome-192x192.png` and
 `#f3f7fd` background colors. VitePWA generates the service worker but has its
 manifest generation disabled, so it cannot inject a competing manifest link.
 `AppShell/BackgroundArt.vue` owns selected-cover cross-fades and applies the
-shared `r-v2-za-glass-background` fallback when no cover is selected. In the
-dark theme it marks image-bearing layers and their overlay separately, so game
-art keeps more detail while ZA glass, login, device-pair and empty-route
+shared `r-v2-za-glass-background` fallback when no cover is selected. The
+layout preloads and decodes an incoming image in the inactive A/B layer before
+starting its 1.8-second opacity transition, so an unavailable target cannot
+replace the current artwork with a flash. Game
+Details can temporarily suppress that fallback only for an active renderable
+Hero, including the inactive preloaded cross-fade layer, and gives both shared
+layers a lower rendering area anchored to the lower details section and its
+small Hero overlap. The background boundary waits for the compact head's first
+layout passes rather than retaining an off-viewport intermediate coordinate.
+`GameHeroHead` owns its nested desktop grid, so the full cover and functional
+header share the compact Hero row. Both bounded renderer wrappers remain fixed
+and non-interactive, so their masked lower area cannot reserve shell layout
+space or intercept game actions. Selected page art therefore begins below the
+banner rather than being cropped from a viewport-sized image, even when the
+Hero's compact desktop layout changes the head content size.
+The desktop Hero detail stage consumes the Hero media's already-transparent
+upper mask inside a small part of the navigation reservation, moving the whole
+Hero, tabs, and bounded lower art upward together while visible Hero pixels
+remain safely below the fixed navigation. Mobile keeps its normal route spacing.
+On mobile, the compact Hero image itself remains bounded while the stacked
+cover and functional header continue below it without clipping. The mobile
+Status action retains the existing sheet-based access to completion, rating,
+and difficulty: activate Status (not More) to expose its `GameMetricsSections`
+after the status controls. No-Hero headers render their local radial contrast
+falloff in an oversized blurred pseudo-layer, so selected background art stays
+visible around readable metadata and actions without a rectangular card edge.
+For a renderable Hero, its lower alpha mask, the small bounded A/B-art overlap,
+and the lower detail contrast use matching extended fades. This preserves the
+dimmed background treatment and A/B cross-fade while avoiding a full-width dark
+transition band or any selected game art above the Hero.
+On desktop, the existing detail cover may overlap the lower Hero edge by a
+small reserved amount. The existing header keeps its title and metadata directly
+above the action row, whose circular controls finish flush with the Hero's lower
+edge; its previous/next group aligns to the shared content edge. Mobile retains
+the header's natural document flow. The selected desktop game logo can occupy
+up to 2.7 times the `4xl` token height (about 35 percent above its earlier
+limit), while `contain` and the header-column width preserve its aspect ratio;
+mobile deliberately keeps the earlier two-token limit.
+All other routes and no-Hero details retain the default fallback lifecycle. In
+the dark theme it
+marks image-bearing layers and their overlay separately, so game art keeps more
+detail while ZA glass, login, device-pair and empty-route
 fallback layers retain their established treatment throughout a cross-fade.
 The `Marke/ZA-Hintergrund/Spielbilder` Storybook group compares distinct bright
 and dark sample art, the fallback-only state, and an interactive game-art to

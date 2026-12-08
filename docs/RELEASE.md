@@ -1,45 +1,77 @@
-# ZockArchive Release-Verfahren
+# ZockArchive release operations
 
-Dieses Verfahren beschreibt eine künftige, vom Menschen kontrollierte Beta-Veröffentlichung. Es erstellt keinen Tag, veröffentlicht kein Release, überträgt kein Image, meldet sich an keiner Registry an und behauptet nicht, dass ein Image bereits verfügbar ist.
+This guide records the current Beta25 pre-release evidence for human review. It
+does not create a tag, GitHub release, image publication, registry login, push,
+merge, or version 1.0 approval.
 
-## Image-Vertrag
+## Exact image policy
 
-Die erste vorgesehene Vorabversion ist `v0.1.0-beta.1`. Ein veröffentlichtes GitHub-Release mit einem gültigen Semantic-Version-Tag, optional mit vorangestelltem `v`, löst den Workflow aus. Er veröffentlicht linux/amd64- und linux/arm64-Images im maßgeblichen Paketpfad. Jedes gültige Release erhält seinen exakten normalisierten Versions-Tag. Vorabversionen erhalten zusätzlich `beta`, stabile Versionen nicht.
+Operators must deploy the reviewed immutable reference, not a mutable tag. The
+Beta25 labels remain human-readable candidate names:
 
 ```text
-ghcr.io/d1skanime/zockarchive:0.1.0-beta.1
-ghcr.io/d1skanime/zockarchive:beta
+0.1.0-beta.25 (full)
+0.1.0-beta.25-slim (slim)
 ```
 
-Der Workflow veröffentlicht niemals `latest` sowie keine Major- oder Minor-Aliase. Betreiber sollen einen exakten geprüften Image-Tag kommunizieren und einsetzen.
+The release workflow configures `linux/amd64` and `linux/arm64` builds for the
+full and slim image targets. This is workflow build configuration, not runtime
+smoke evidence for both architectures. It never publishes `latest`, major, or
+minor aliases. A mutable convenience tag such as `beta` is not a deployment
+approval or replacement for an exact reviewed tag.
 
-Docker Hub ist optional. Der Workflow meldet sich nur an und überträgt nur nach `d1skanime/zockarchive`, wenn beide Docker-Hub-Repository-Secrets vorhanden sind. Fehlt eines oder beide, darf dies die erforderliche GHCR-Veröffentlichung nicht blockieren.
+For the observed exact candidates, the isolated runner pulled amd64 images and
+recorded the following digests:
 
-## Nachweise und bekannte Einschränkungen
+| Label                     | Immutable runtime and deployment reference                                                              | Pulled architecture |
+| ------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------- |
+| Full `0.1.0-beta.25`      | `ghcr.io/d1skanime/zockarchive@sha256:a6c7147ec03db253c392fbc294598135f5465d4b6014ebe8de32ac57ece2508a` | `amd64`             |
+| Slim `0.1.0-beta.25-slim` | `ghcr.io/d1skanime/zockarchive@sha256:ced4f0784cfa297dee689e42408929d66979ce41292ef1520041ef9181e71135` | `amd64`             |
 
-Der isolierte Installationstest mit leerem Datenbestand, die Persistenzprüfung nach
-Neuerstellung des ZA-Containers sowie Typecheck und Build wurden für diesen Auftrag
-ausgeführt. Die vollständige Regression folgt erst nach der menschlichen Freigabe.
+See the [Beta25 lifecycle evidence](../.planning/phases/63-za-abschlussl-cken-vor-version-1-0-gezielt-schlie-en/63-BETA25-LIFECYCLE-EVIDENCE.md)
+and its separate full and slim receipts for the evidence boundary. No arm64
+runtime capacity was available, so there is no arm64 application smoke claim.
+The lifecycle runner resolves each reviewed label to its pinned reference before
+runtime attribution. An altered registry tag, resolved digest, image bytes, or
+candidate reference invalidates every associated receipt and requires fresh
+evidence. A matching tag name with a different digest is a different candidate.
 
-Die lokale arm64-Variante wurde nicht gebaut, weil der Emulator lokal fehlgeschlagen
-ist. GitHub Actions baut amd64 und arm64 beim ersten Release, daher bleibt bis dahin
-ein Risiko für die arm64-Auslieferung. Der lokale `npm run build`-Lauf hat ein
-bekanntes Umgebungsproblem; dies ersetzt keine Freigabeprüfung in GitHub Actions.
-Docker Hub bleibt ohne beide Repository-Secrets deaktiviert.
+## Installation, update, and recovery
 
-Die ScreenScraper-Entwicklerzugangsdaten werden als Build-Argumente aus GitHub
-Secrets eingebettet. Sie sind in einem veröffentlichten Image auslesbar und deshalb
-eine bekannte Einschränkung. Persönliche Zugangsdaten gehören nur in die
-Stack-Variablen des Betreibers.
+For installation and stack settings, follow [the Portainer guide](PORTAINER_INSTALL.md).
+Keep existing service identities, persistent volumes, host paths, stack
+settings, and secrets unless an authorized migration says otherwise. The source
+archive follows its separate NAS backup policy and must not be copied into Git
+or replaced during an update.
 
-## Künftige Veröffentlichung durch einen Menschen
+Before an update, take a database-aware backup of the actual project-prefixed
+`pgdp_mysql_data`, `pgdp_resources`, and `pgdp_redis_data` volumes, the asset
+and configuration paths, and a secure recovery copy of stack settings and
+secrets. A backup is a version-compatible data recovery point, not a code
+rollback promise. Code rollback is not database rollback. When recovery is
+needed, restore a matching backup with a version-compatible procedure.
 
-1. Den isolierten Installationstest und die Portainer-UAT für den geprüften Kandidaten abschließen.
-2. Die ausdrückliche menschliche Freigabe zur Veröffentlichung einholen.
-3. Über den normalen geprüften Pull-Request-Weg mergen.
-4. Das GitHub-Prerelease `v0.1.0-beta.1` erstellen und veröffentlichen.
-5. Den GitHub-Actions-Workflow beobachten und den GHCR-Ausstoß für den exakten Tag bestätigen.
-6. Wenn beide Docker-Hub-Zugangsdaten konfiguriert sind, dessen Ausstoß optional ebenfalls beobachten. Andernfalls festhalten, dass GHCR der einzige Veröffentlichungsweg blieb.
-7. Den exakten GHCR-Image-Tag und die image-basierte Portainer-Anleitung an Betreiber kommunizieren.
+Deploy one reviewed immutable reference above using the existing storage identities, then have
+a human verify health, login, library access, and a small download. A future
+upgrade proof must use a locally observable matching predecessor, run setup,
+login, library, small-download, upgrade, backup, restore, and restart/login,
+then compare catalog, media, identifiers, settings, and selections. The current
+Beta25 evidence does not claim any of those lifecycle stages passed: neither
+Beta24 predecessor image was locally observable to the runner.
 
-Vor Tag, GitHub-Release, Image-Veröffentlichung oder einem Push, der diese Aktionen ausführt, ist eine Freigabe erforderlich. Ein erfolgreicher Build ersetzt keine Freigabe.
+## Credential boundary
+
+Embedded ScreenScraper developer credentials are an accepted known condition of
+the source image. Their values are not documented here, must not be copied into
+logs, screenshots, issues, or configuration, and this guide neither rotates
+nor validates them. Personal provider credentials remain operator-controlled
+stack secrets. This accepted limitation is not a release blocker and does not
+authorize broader credential, provider, or configuration changes.
+
+## Human release authority
+
+Before any tag, release, image publication, registry action, merge, or push,
+the release owner must review the exact-candidate evidence, known limits,
+technical checks, and human UAT. Only an explicit human approval can authorize
+a release. A successful build, image pull, static review, or this document does
+not replace that approval.

@@ -30,17 +30,12 @@ const props = defineProps<{
   regions: string[];
   languages: string[];
   tags: string[];
+  hasHero: boolean;
 }>();
 
 const actions = useGameActions(() => props.rom);
 const logoFailed = ref(false);
 const activeLogoUrl = computed(() => props.rom.active_owned_logo_content_url);
-const hasActiveHero = computed(
-  () =>
-    Boolean(props.rom.active_owned_hero_media_id) &&
-    Boolean(props.rom.active_owned_hero_content_url),
-);
-
 watch(activeLogoUrl, () => {
   logoFailed.value = false;
 });
@@ -49,7 +44,7 @@ watch(activeLogoUrl, () => {
 <template>
   <div
     class="r-v2-det-header"
-    :class="{ 'r-v2-det-header--with-hero': hasActiveHero }"
+    :class="{ 'r-v2-det-header--with-hero': hasHero }"
   >
     <div class="r-v2-det-header__title-row">
       <h1 class="r-v2-det-header__title">
@@ -142,26 +137,52 @@ watch(activeLogoUrl, () => {
 .r-v2-det-header {
   position: relative;
   z-index: 1;
+  isolation: isolate;
   width: min(100%, 54rem);
   display: flex;
   flex-direction: column;
   gap: 12px;
   padding: 24px 24px 28px;
-  background: linear-gradient(
-    to right,
-    var(--r-color-bg),
-    color-mix(in srgb, var(--r-color-bg) 72%, transparent)
+  background: transparent;
+}
+/* The contrast field intentionally extends beyond the header's layout box and
+   blurs at its perimeter. A gradient painted on the box itself is clipped at
+   its rectangular bounds, which reads as a dark card over selected artwork. */
+.r-v2-det-header::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -44px -72px;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 108% 145% at 12% 50%,
+    color-mix(in srgb, var(--r-color-bg) 84%, transparent),
+    color-mix(in srgb, var(--r-color-bg) 58%, transparent) 44%,
+    transparent 78%
   );
+  filter: blur(18px);
 }
 
 /* A Hero is already softly masked into the selected page background. Keep the
    content contrast local so the shared header does not recreate a dark card. */
 .r-v2-det-header--with-hero {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  box-sizing: border-box;
+  justify-content: flex-end;
+  padding-bottom: 0;
   background: radial-gradient(
     ellipse at 18% 24%,
     color-mix(in srgb, var(--r-color-bg) 42%, transparent),
     transparent 68%
   );
+}
+.r-v2-det-header--with-hero::before {
+  display: none;
+}
+.r-v2-det-header--with-hero :deep(.game-actions) {
+  margin: 18px 0 0;
 }
 
 .r-v2-det-header__title-row {
@@ -184,7 +205,10 @@ watch(activeLogoUrl, () => {
 .r-v2-det-header__logo {
   display: block;
   max-width: 100%;
-  max-height: calc(var(--r-font-size-4xl) * 2);
+  /* Desktop detail branding is intentionally more prominent than the text
+     fallback, while contain keeps both very wide and very tall game logos
+     proportional inside the existing header column. */
+  max-height: calc(var(--r-font-size-4xl) * 2.7);
   object-fit: contain;
   object-position: left center;
 }
@@ -244,15 +268,20 @@ html[data-bp~="sm-and-down"] .r-v2-det-header {
   align-items: center;
   text-align: center;
   width: 100%;
-  padding: 84px 14px 16px;
-  background: linear-gradient(to bottom, transparent, var(--r-color-bg) 52%);
+  padding: 16px 14px;
+  background: transparent;
 }
 html[data-bp~="sm-and-down"] .r-v2-det-header--with-hero {
+  height: auto;
+  justify-content: normal;
   background: radial-gradient(
     ellipse at 50% 24%,
     color-mix(in srgb, var(--r-color-bg) 42%, transparent),
     transparent 70%
   );
+}
+html[data-bp~="sm-and-down"] .r-v2-det-header--with-hero :deep(.game-actions) {
+  margin: 6px 0 4px;
 }
 /* Stack the arrows above the centred title: beside a wrapping title they'd
    hang off the last line. */
@@ -269,6 +298,7 @@ html[data-bp~="sm-and-down"] .r-v2-det-header__versions {
 }
 html[data-bp~="sm-and-down"] .r-v2-det-header__logo {
   margin: 0 auto;
+  max-height: calc(var(--r-font-size-4xl) * 2);
   object-position: center;
 }
 </style>

@@ -11,6 +11,7 @@
 // the browser so "Open in new tab" etc. keep working.
 import {
   defineAsyncComponent,
+  nextTick,
   onBeforeUnmount,
   onMounted,
   provide,
@@ -24,7 +25,11 @@ import BottomNav from "@/v2/components/AppShell/BottomNav.vue";
 import CrtOverlay from "@/v2/components/AppShell/CrtOverlay.vue";
 import GlobalDialogs from "@/v2/components/Dialogs/GlobalDialogs.vue";
 import SoundtrackMiniPlayer from "@/v2/components/Soundtrack/MiniPlayer.vue";
-import { BACKGROUND_ART_KEY } from "@/v2/composables/useBackgroundArt";
+import {
+  BACKGROUND_ART_FALLBACK_SUPPRESSION_KEY,
+  BACKGROUND_ART_KEY,
+  BACKGROUND_ART_START_KEY,
+} from "@/v2/composables/useBackgroundArt";
 import { installBreakpointAttribute } from "@/v2/composables/useBreakpoint";
 import { installPermissionsHydration } from "@/v2/composables/useCan";
 import { useDebugMode } from "@/v2/composables/useDebugMode";
@@ -75,14 +80,57 @@ const DebugOverlay = defineAsyncComponent(
 const layerA = ref<string | null>(null);
 const layerB = ref<string | null>(null);
 const activeLayer = ref<"a" | "b">("a");
+const backgroundFallbackSuppressed = ref(false);
+const backgroundArtStart = ref<number | null>(null);
 
 // Dwell before applying a backdrop swap. Without it, dragging the cursor
 // across the gallery would trigger one cross-fade per card and the
-// 700ms fades collide as flashes; the latest call wins after the dwell.
+// long fades collide as flashes; the latest call wins after the dwell.
 const BG_HOVER_DWELL_MS = 80;
 let bgTimer: ReturnType<typeof setTimeout> | null = null;
+let backgroundRequestId = 0;
+
+function preloadBackgroundArt(url: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    const image = new Image();
+    let settled = false;
+    const complete = (ready: boolean) => {
+      if (settled) return;
+      settled = true;
+      resolve(ready);
+    };
+    const decode = () => {
+      void image
+        .decode()
+        .then(() => complete(true))
+        .catch(() => complete(image.naturalWidth > 0));
+    };
+
+    image.decoding = "async";
+    image.addEventListener("load", decode, { once: true });
+    image.addEventListener("error", () => complete(false), { once: true });
+    image.src = url;
+    if (image.complete) decode();
+  });
+}
+
+async function applyBackgroundArt(url: string | null, requestId: number) {
+  if (url && !(await preloadBackgroundArt(url))) return;
+  if (requestId !== backgroundRequestId) return;
+
+  const nextLayer = activeLayer.value === "a" ? "b" : "a";
+  if (nextLayer === "a") layerA.value = url;
+  else layerB.value = url;
+  await nextTick();
+  if (requestId !== backgroundRequestId) return;
+
+  window.requestAnimationFrame(() => {
+    if (requestId === backgroundRequestId) activeLayer.value = nextLayer;
+  });
+}
 
 function setBackgroundArt(url: string | null) {
+  const requestId = ++backgroundRequestId;
   const current = activeLayer.value === "a" ? layerA.value : layerB.value;
   if (current === url) {
     if (bgTimer !== null) {
@@ -94,16 +142,17 @@ function setBackgroundArt(url: string | null) {
   if (bgTimer !== null) clearTimeout(bgTimer);
   bgTimer = setTimeout(() => {
     bgTimer = null;
-    if (activeLayer.value === "a") {
-      layerB.value = url;
-      activeLayer.value = "b";
-    } else {
-      layerA.value = url;
-      activeLayer.value = "a";
-    }
+    void applyBackgroundArt(url, requestId);
   }, BG_HOVER_DWELL_MS);
 }
 provide(BACKGROUND_ART_KEY, setBackgroundArt);
+provide(BACKGROUND_ART_FALLBACK_SUPPRESSION_KEY, (suppressed: boolean) => {
+  backgroundFallbackSuppressed.value = suppressed;
+});
+provide(BACKGROUND_ART_START_KEY, (start: number | null) => {
+  backgroundArtStart.value =
+    start === null || !Number.isFinite(start) ? null : Math.max(0, start);
+});
 
 const { install: installInputModality } = useInputModality();
 const { install: installGamepad } = useGamepad();
@@ -164,6 +213,7 @@ onBeforeUnmount(() => {
     clearTimeout(bgTimer);
     bgTimer = null;
   }
+  backgroundRequestId += 1;
   // Leaving v2 (e.g. switching back to the v1 UI): drop the root flag so
   // the class doesn't linger on a non-v2 document.
   document.documentElement.classList.remove("r-v2-reduced-motion");
@@ -176,6 +226,8 @@ onBeforeUnmount(() => {
       :layer-a="layerA"
       :layer-b="layerB"
       :active-layer="activeLayer"
+      :suppress-fallback="backgroundFallbackSuppressed"
+      :start="backgroundArtStart"
     />
 
     <div class="r-v2-shell__app">

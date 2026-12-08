@@ -17,36 +17,71 @@
   z-index: 2;
   flex: 1;
   display: flex;
-  align-items: stretch;
-  padding: 0 var(--r-row-pad) 32px;
-  gap: 52px;
+  flex-direction: column;
   min-height: 0;
-  max-width: var(--r-page-max-w);
   width: 100%;
-  margin-left: auto;
-  margin-right: auto;
 }
 
-.r-v2-det__info {
-  flex: 1;
+.r-v2-det__lower-content {
+  width: min(100%, var(--r-page-max-w));
+  margin-inline: auto;
+  padding-inline: var(--r-row-pad);
+}
+
+.r-v2-det__lower-content {
   display: flex;
+  flex: 1;
   flex-direction: column;
   min-width: 0;
   min-height: 0;
 }
-.r-v2-det__game-head {
+
+.r-v2-det__hero-stage {
   position: relative;
-  isolation: isolate;
-  display: flex;
-  overflow: hidden;
+  width: 100%;
 }
-.r-v2-det__game-head--with-hero {
-  min-height: clamp(15rem, 28vw, 25rem);
-  align-items: end;
+.r-v2-det__lower {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  margin-top: -20px;
+  padding-top: 20px;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--r-color-bg) 48%, transparent),
+    color-mix(in srgb, var(--r-color-bg) 14%, transparent) 44px,
+    transparent 112px
+  );
 }
 
 .r-v2-det__tabs {
   margin: 14px 0 16px;
+}
+.r-v2-det--with-hero {
+  /* The first 12% of the Hero image is transparent by design. Let that
+     existing fade occupy part of the nav reservation so the visible picture,
+     cover, header, tabs, and bounded background move up together without
+     making the fixed navigation overlap visible artwork. */
+  height: calc(100vh - var(--r-nav-h) + 32px);
+  margin-top: -32px;
+}
+.r-v2-det--with-hero .r-v2-det__lower {
+  /* The renderer itself already fades into this small overlap. Keep the
+     local contrast gentle and extended so it supports that fade instead of
+     creating an opaque horizontal band at the Hero boundary. */
+  margin-top: -28px;
+  padding-top: 28px;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--r-color-bg) 24%, transparent),
+    color-mix(in srgb, var(--r-color-bg) 8%, transparent) 56px,
+    transparent 144px
+  );
+}
+.r-v2-det--with-hero .r-v2-det__tabs {
+  margin-top: 42px;
 }
 
 .r-v2-det__panel {
@@ -79,21 +114,21 @@ html[data-bp~="sm-and-down"] .r-v2-det {
   padding-top: 8px;
   height: auto;
 }
+html[data-bp~="sm-and-down"] .r-v2-det--with-hero {
+  margin-top: 0;
+}
 html[data-bp~="sm-and-down"] .r-v2-det__body {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 14px;
-  padding: 8px var(--r-row-pad) 16px;
   flex: none;
   min-height: 0;
 }
-html[data-bp~="sm-and-down"] .r-v2-det__info {
-  flex: none;
+html[data-bp~="sm-and-down"] .r-v2-det__lower-content {
   min-height: 0;
 }
 html[data-bp~="sm-and-down"] .r-v2-det__game-head--with-hero {
   min-height: 19rem;
-  align-items: end;
+}
+html[data-bp~="sm-and-down"] .r-v2-det__lower {
+  flex: none;
 }
 html[data-bp~="sm-and-down"] .r-v2-det__panel {
   flex: none;
@@ -104,4 +139,7 @@ html[data-bp~="sm-and-down"] .r-v2-det__panel {
 }
 html[data-bp~="sm-and-down"] .r-v2-det__tabs {
   margin: 28px 0 12px;
+}
+html[data-bp~="sm-and-down"] .r-v2-det--with-hero .r-v2-det__tabs {
+  margin-top: 28px;
 }
