@@ -32,7 +32,7 @@ export function createClassicMatchPayload(
   // A SteamGridDB candidate is an explicit artwork-provider association. It
   // must never replace metadata or other provider links merely because its
   // native catalog has a similarly named game.
-  if (matched.sgdb_id && cover?.name === "SteamGridDB") {
+  if (matched.sgdb_id) {
     return { ...target, sgdb_id: matched.sgdb_id };
   }
   const urlCover =

@@ -86,7 +86,7 @@ class SGDBBaseHandler(MetadataHandler):
                 (res for res in game_details["resources"] if res["url"]), None
             )
 
-            result = SGDBRom(sgdb_id=game["id"])
+            result = SGDBMatchRom(name=game["name"], sgdb_id=game["id"])
             if first_resource:
                 result["url_cover"] = first_resource["url"]
             result["provider_media"] = await self._get_provider_media(game["id"])

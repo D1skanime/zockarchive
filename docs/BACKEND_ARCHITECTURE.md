@@ -535,10 +535,11 @@ origin independently, even if that origin already has retained candidates. A
 response must confirm the expected provider ID before it replaces that origin's
 snapshot. An unavailable, disabled, denied, or unconfirmed response leaves its
 last known snapshot intact, while a confirmed empty response retires only that
-origin's inventory. LaunchBox `Banner` images project only to optional Hero
-candidates, while its `Fanart - Background` and `Clear Logo` types remain
-artwork and logo. SteamGridDB grids remain covers and Heroes are a distinct
-owned-media role, never artwork. Hero inventory explicitly requests and
+origin's inventory. LaunchBox `Banner` images from remote or locally mirrored
+catalog media project only to optional Hero candidates, while its `Fanart -
+Background` and `Clear Logo` types remain artwork and logo. SteamGridDB grids
+remain covers and Heroes are a distinct owned-media role, never artwork. Hero
+inventory explicitly requests and
 paginates both the static and animated provider types, so an `image/webp`
 animation follows the same validated owned-media path as a static image. The
 shared publisher admits no more than ten
@@ -560,10 +561,11 @@ role check; neither boundary raises the configured upload limit. ScreenScraper
 association is
 title-safe and an unlink removes only that origin's retained inventory and manual
 source eligibility. LaunchBox projects Box Front covers and Screenshot images as
-well as its background artwork and Clear Logo candidates. ScreenScraper maps game
-`fanart` and `wheel`/`wheel-hd`
-to artwork and logo candidates. LaunchBox maps only its game `Fanart - Background`
-and `Clear Logo` image types to those roles. Libretro keeps Named Snaps,
+well as Banner Hero, background artwork, and Clear Logo candidates.
+ScreenScraper maps game `fanart` and `wheel`/`wheel-hd`
+to artwork and logo candidates. LaunchBox maps `Banner` to Hero while its game
+`Fanart - Background` and `Clear Logo` image types retain their artwork and logo
+roles. Libretro keeps Named Snaps,
 Named Titles, and Named Logos separate: Snaps become screenshots, Titles use the
 existing durable title-screen URL/path lifecycle, and Logos become logo candidates.
 Its bounded directory-listing adapter distinguishes a confirmed empty listing

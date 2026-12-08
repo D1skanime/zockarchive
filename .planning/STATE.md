@@ -76,6 +76,14 @@ or push action was performed for this handoff.
 
 ## Latest quick task
 
+- 261208-ncr fixed the independent review findings for Phase 64. A selected
+  SteamGridDB ID preserves existing manual-match metadata and media even when
+  it has no cover. SteamGridDB ID searches now retain the provider name for
+  response serialization, and local LaunchBox mirrors enumerate Banner for the
+  existing Hero projection. Scoped Trunk, frontend typecheck, and production
+  build passed. No tests, browser, provider, database, Docker, merge, or push
+  action was performed before live UAT.
+
 - 261207-wdm corrected the Phase 63 lifecycle runner line-limit violation by
   extracting its disposable Docker resource owner into
   `backend/tools/phase63_lifecycle_run.py`. The CLI and receipt orchestration
@@ -1484,6 +1492,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261208-ncr | Fix Phase 64 independent-review findings | 2026-12-08 | this commit | [SGDB and LaunchBox review repair](./quick/261208-ncr-fix-independent-review-findings-for-stea/) |
 | 261208-n00 | Extract MatchRom dialog source filtering | 2026-12-08 | this commit | [Match ROM dialog decomposition](./quick/261208-n00-extract-matchrom-dialog-source-filtering/) |
 | 261208-myv | Add explicit Phase 64 job binding | 2026-12-08 | this commit | [Phase 64 job binding](./quick/261208-myv-add-explicit-job-binding-to-phase-64-gsd/) |
 | 261207-wq8 | Close independent-review lifecycle, manual, and PDF-input findings | 2026-12-08 | this commit | [Phase 63 independent-review repair](./quick/261207-wq8-behebe-unabh-ngige-review-befunde-zu-lif/) |

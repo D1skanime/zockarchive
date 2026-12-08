@@ -459,6 +459,7 @@ def _get_images(req: MediaRequest) -> list[LaunchboxImage]:
             "Box - Spine",
             "Cart - Front",
             "Cart - 3D",
+            "Banner",
             "Clear Logo",
             "Fanart - Box - Back",
             "Fanart - Background",  # Later separate in new category for rom header
