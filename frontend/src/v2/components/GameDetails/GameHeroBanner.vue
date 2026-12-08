@@ -76,11 +76,27 @@ function markUnavailable() {
      background around the shared head. */
   -webkit-mask-image:
     linear-gradient(to right, transparent, black 12%, black 88%, transparent),
-    linear-gradient(to bottom, transparent, black 12%, black 55%, transparent);
+    linear-gradient(
+      to bottom,
+      transparent,
+      black 12%,
+      black 48%,
+      rgb(0 0 0 / 72%) 66%,
+      rgb(0 0 0 / 26%) 86%,
+      transparent
+    );
   -webkit-mask-composite: source-in;
   mask-image:
     linear-gradient(to right, transparent, black 12%, black 88%, transparent),
-    linear-gradient(to bottom, transparent, black 12%, black 55%, transparent);
+    linear-gradient(
+      to bottom,
+      transparent,
+      black 12%,
+      black 48%,
+      rgb(0 0 0 / 72%) 66%,
+      rgb(0 0 0 / 26%) 86%,
+      transparent
+    );
   mask-composite: intersect;
   object-fit: cover;
   object-position: center;

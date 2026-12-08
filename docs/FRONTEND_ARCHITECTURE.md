@@ -679,6 +679,10 @@ and difficulty: activate Status (not More) to expose its `GameMetricsSections`
 after the status controls. No-Hero headers render their local radial contrast
 falloff in an oversized blurred pseudo-layer, so selected background art stays
 visible around readable metadata and actions without a rectangular card edge.
+For a renderable Hero, its lower alpha mask, the small bounded A/B-art overlap,
+and the lower detail contrast use matching extended fades. This preserves the
+dimmed background treatment and A/B cross-fade while avoiding a full-width dark
+transition band or any selected game art above the Hero.
 On desktop, the existing detail cover may overlap the lower Hero edge by a
 small reserved amount. The existing header keeps its title and metadata directly
 above the action row, whose circular controls finish flush with the Hero's lower

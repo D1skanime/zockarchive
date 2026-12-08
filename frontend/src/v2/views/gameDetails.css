@@ -67,6 +67,19 @@
   height: calc(100vh - var(--r-nav-h) + 32px);
   margin-top: -32px;
 }
+.r-v2-det--with-hero .r-v2-det__lower {
+  /* The renderer itself already fades into this small overlap. Keep the
+     local contrast gentle and extended so it supports that fade instead of
+     creating an opaque horizontal band at the Hero boundary. */
+  margin-top: -28px;
+  padding-top: 28px;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--r-color-bg) 24%, transparent),
+    color-mix(in srgb, var(--r-color-bg) 8%, transparent) 56px,
+    transparent 144px
+  );
+}
 .r-v2-det--with-hero .r-v2-det__tabs {
   margin-top: 42px;
 }
