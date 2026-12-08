@@ -239,7 +239,7 @@ html[data-bp~="sm-and-down"] .r-v2-det-header {
   align-items: center;
   text-align: center;
   width: 100%;
-  padding: 84px 14px 16px;
+  padding: 16px 14px;
   background: linear-gradient(to bottom, transparent, var(--r-color-bg) 52%);
 }
 html[data-bp~="sm-and-down"] .r-v2-det-header--with-hero {

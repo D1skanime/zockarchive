@@ -1,5 +1,8 @@
-import { computed, ref, watch, type ComputedRef, type Ref } from "vue";
-import { useBackgroundArt } from "@/v2/composables/useBackgroundArt";
+import { computed, watch, type ComputedRef, type Ref } from "vue";
+import {
+  useBackgroundArt,
+  useBackgroundArtFallbackSuppression,
+} from "@/v2/composables/useBackgroundArt";
 import type { BackgroundAudioTrack } from "@/v2/composables/useBackgroundAudio";
 import { useBackgroundAudio } from "@/v2/composables/useBackgroundAudio";
 import {
@@ -24,8 +27,8 @@ export function useGameDetailsBackground({
   heroVisible,
 }: UseGameDetailsBackgroundOptions) {
   const setGlobalBackground = useBackgroundArt();
+  const setFallbackSuppressed = useBackgroundArtFallbackSuppression();
   const backgroundAudio = useBackgroundAudio();
-  const localBackground = ref<string | null>(null);
   const selectedBackgrounds = computed(() => {
     const rom = currentRom.value;
     if (!rom) return [];
@@ -61,26 +64,23 @@ export function useGameDetailsBackground({
       _previous,
       onCleanup,
     ) => {
+      setFallbackSuppressed(isDetailsRoute && hasHero);
+      onCleanup(() => setFallbackSuppressed(false));
       if (!isDetailsRoute) {
-        localBackground.value = null;
         setGlobalBackground(fallbackUrl);
         return;
       }
       if (hasHero) {
-        setGlobalBackground(null);
         onCleanup(
           scheduleBackgroundRotation(
             backgrounds,
             fallbackUrl,
             !motionReduced,
-            (url) => {
-              localBackground.value = url;
-            },
+            setGlobalBackground,
           ),
         );
         return;
       }
-      localBackground.value = null;
       onCleanup(
         scheduleBackgroundRotation(
           backgrounds,
@@ -104,10 +104,5 @@ export function useGameDetailsBackground({
     { immediate: true },
   );
 
-  const lowerBackgroundStyle = computed(() =>
-    localBackground.value
-      ? { backgroundImage: `url('${localBackground.value}')` }
-      : undefined,
-  );
-  return { lowerBackgroundStyle, selectedBackgrounds, selectedBackgroundAudio };
+  return { selectedBackgrounds, selectedBackgroundAudio };
 }

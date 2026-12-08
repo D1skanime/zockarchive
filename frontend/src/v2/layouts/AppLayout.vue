@@ -24,7 +24,10 @@ import BottomNav from "@/v2/components/AppShell/BottomNav.vue";
 import CrtOverlay from "@/v2/components/AppShell/CrtOverlay.vue";
 import GlobalDialogs from "@/v2/components/Dialogs/GlobalDialogs.vue";
 import SoundtrackMiniPlayer from "@/v2/components/Soundtrack/MiniPlayer.vue";
-import { BACKGROUND_ART_KEY } from "@/v2/composables/useBackgroundArt";
+import {
+  BACKGROUND_ART_FALLBACK_SUPPRESSION_KEY,
+  BACKGROUND_ART_KEY,
+} from "@/v2/composables/useBackgroundArt";
 import { installBreakpointAttribute } from "@/v2/composables/useBreakpoint";
 import { installPermissionsHydration } from "@/v2/composables/useCan";
 import { useDebugMode } from "@/v2/composables/useDebugMode";
@@ -75,6 +78,7 @@ const DebugOverlay = defineAsyncComponent(
 const layerA = ref<string | null>(null);
 const layerB = ref<string | null>(null);
 const activeLayer = ref<"a" | "b">("a");
+const backgroundFallbackSuppressed = ref(false);
 
 // Dwell before applying a backdrop swap. Without it, dragging the cursor
 // across the gallery would trigger one cross-fade per card and the
@@ -104,6 +108,9 @@ function setBackgroundArt(url: string | null) {
   }, BG_HOVER_DWELL_MS);
 }
 provide(BACKGROUND_ART_KEY, setBackgroundArt);
+provide(BACKGROUND_ART_FALLBACK_SUPPRESSION_KEY, (suppressed: boolean) => {
+  backgroundFallbackSuppressed.value = suppressed;
+});
 
 const { install: installInputModality } = useInputModality();
 const { install: installGamepad } = useGamepad();
@@ -176,6 +183,7 @@ onBeforeUnmount(() => {
       :layer-a="layerA"
       :layer-b="layerB"
       :active-layer="activeLayer"
+      :suppress-fallback="backgroundFallbackSuppressed"
     />
 
     <div class="r-v2-shell__app">

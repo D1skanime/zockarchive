@@ -28,15 +28,18 @@ function updateHeroVisibility(visible: boolean) {
     :class="{ 'r-v2-det__game-head--with-hero': heroVisible }"
   >
     <GameHeroBanner :rom="rom" @availability-change="updateHeroVisibility" />
-    <GameHeader
-      :rom="rom"
-      :title="title"
-      :platform-label="platformLabel"
-      :verified="verified"
-      :regions="regions"
-      :languages="languages"
-      :tags="tags"
-      :has-hero="heroVisible"
-    />
+    <div class="r-v2-det__game-head-content">
+      <slot name="cover" />
+      <GameHeader
+        :rom="rom"
+        :title="title"
+        :platform-label="platformLabel"
+        :verified="verified"
+        :regions="regions"
+        :languages="languages"
+        :tags="tags"
+        :has-hero="heroVisible"
+      />
+    </div>
   </div>
 </template>

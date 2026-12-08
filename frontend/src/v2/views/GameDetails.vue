@@ -190,7 +190,7 @@ const selectedOverviewScreenshots = computed(() => {
     });
 });
 const isActiveDetailsRoute = computed(() => route.name === ROUTES.ROM);
-const { lowerBackgroundStyle } = useGameDetailsBackground({
+useGameDetailsBackground({
   currentRom,
   fallback: resolvedCover,
   isActiveDetailsRoute,
@@ -320,23 +320,26 @@ const tabs = computed<ZATabNavItem[]>(() => [
 <template>
   <section v-if="currentRom" class="r-v2-det">
     <div class="r-v2-det__body">
-      <CoverColumn
+      <GameHeroHead
         :rom="currentRom"
-        :alt="title"
-        :cover-src="activeOwnedCoverSrc"
-      />
-      <div class="r-v2-det__info">
-        <GameHeroHead
-          :rom="currentRom"
-          :title="title"
-          :platform-label="platformLabel"
-          :verified="verified"
-          :regions="regions"
-          :languages="languages"
-          :tags="tags"
-          @hero-visibility-change="heroVisible = $event"
-        />
-        <div class="r-v2-det__lower" :style="lowerBackgroundStyle">
+        :title="title"
+        :platform-label="platformLabel"
+        :verified="verified"
+        :regions="regions"
+        :languages="languages"
+        :tags="tags"
+        @hero-visibility-change="heroVisible = $event"
+      >
+        <template #cover>
+          <CoverColumn
+            :rom="currentRom"
+            :alt="title"
+            :cover-src="activeOwnedCoverSrc"
+          />
+        </template>
+      </GameHeroHead>
+      <div class="r-v2-det__lower">
+        <div class="r-v2-det__lower-content">
           <ZATabNav v-model="tab" :items="tabs" class="r-v2-det__tabs" />
 
           <div ref="panelEl" class="r-v2-det__panel">

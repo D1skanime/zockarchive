@@ -6,11 +6,15 @@
 
 defineOptions({ inheritAttrs: false });
 
-const props = defineProps<{
-  layerA: string | null;
-  layerB: string | null;
-  activeLayer: "a" | "b";
-}>();
+const props = withDefaults(
+  defineProps<{
+    layerA: string | null;
+    layerB: string | null;
+    activeLayer: "a" | "b";
+    suppressFallback?: boolean;
+  }>(),
+  { suppressFallback: false },
+);
 </script>
 
 <template>
@@ -20,7 +24,7 @@ const props = defineProps<{
       :class="{
         'r-v2-bg__layer--active': activeLayer === 'a',
         'r-v2-bg__layer--art': Boolean(layerA),
-        'r-v2-za-glass-background': !layerA,
+        'r-v2-za-glass-background': !layerA && !suppressFallback,
       }"
       :style="layerA ? { backgroundImage: `url('${layerA}')` } : {}"
     />
@@ -29,7 +33,7 @@ const props = defineProps<{
       :class="{
         'r-v2-bg__layer--active': activeLayer === 'b',
         'r-v2-bg__layer--art': Boolean(layerB),
-        'r-v2-za-glass-background': !layerB,
+        'r-v2-za-glass-background': !layerB && !suppressFallback,
       }"
       :style="layerB ? { backgroundImage: `url('${layerB}')` } : {}"
     />

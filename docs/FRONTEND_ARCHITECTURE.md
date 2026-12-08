@@ -341,18 +341,20 @@ HeroSubtab uses the same owned-media lifecycle as the other role-local tabs,
 including upload, suppression, deletion, provider/upload/unknown provenance and
 canonical conflict recovery. Its Hero-specific labels describe upload, selection,
 and active-Hero removal, while WebP and WebM previews remain animated. The
-`GameHeroBanner` is a background layer of the shared game head, not a separate
-card: an alpha mask on the media source preserves the independently selected
-page background and
-the centred desktop, top-biased mobile focal strategy protects the head content.
-Static media use an image and supported video MIME uses muted looping inline
-video without controls. A Hero reserves its banner height only after its image
-or video becomes renderable. Failed, removed, and absent Hero media keep the
-compact header and the global selected-background rotation. Once a Hero is
-renderable, `useGameDetailsBackground` moves the independently selected
-background rotation to the lower details content, leaving the Hero as the
-upper visual region without merging the two media selections. Reduced motion
-still keeps the first selected background and disables only rotation.
+`GameHeroBanner` is a full-width background layer of the shared game-head stage,
+including the cover column, rather than a separate card. Its alpha mask preserves
+the independently selected page background, while the centred desktop and
+top-biased mobile focal strategy protects the head content. Static media use an
+image and supported video MIME uses muted looping inline video without controls.
+A Hero reserves its stage height only after its image or video becomes renderable.
+Failed, removed, and absent Hero media keep the compact header and normal global
+selected-background rotation. A renderable Hero keeps the selected background in
+the global two-layer `BackgroundArt` renderer, so its dimming and overlays extend
+through the lower details continuation and the Hero dissolves into the same art.
+Only while that route-scoped Hero is renderable does it suppress the ZA-glass
+fallback on both cross-fade layers; watcher cleanup, Hero loss, route changes,
+and disposal restore the normal fallback policy. Reduced motion still keeps the
+first selected background and disables only rotation.
 The media-refresh result is backend-classified and URL-free; frontend transport
 never reclassifies candidates. Browser UAT and fixture-backed tests remain the
 post-acceptance coverage boundary.
@@ -654,9 +656,12 @@ declares only the approved `android-chrome-192x192.png` and
 `#f3f7fd` background colors. VitePWA generates the service worker but has its
 manifest generation disabled, so it cannot inject a competing manifest link.
 `AppShell/BackgroundArt.vue` owns selected-cover cross-fades and applies the
-shared `r-v2-za-glass-background` fallback when no cover is selected. In the
-dark theme it marks image-bearing layers and their overlay separately, so game
-art keeps more detail while ZA glass, login, device-pair and empty-route
+shared `r-v2-za-glass-background` fallback when no cover is selected. Game
+Details can temporarily suppress that fallback only for an active renderable
+Hero, including the inactive preloaded cross-fade layer; all other routes and
+no-Hero details retain the default fallback lifecycle. In the dark theme it
+marks image-bearing layers and their overlay separately, so game art keeps more
+detail while ZA glass, login, device-pair and empty-route
 fallback layers retain their established treatment throughout a cross-fade.
 The `Marke/ZA-Hintergrund/Spielbilder` Storybook group compares distinct bright
 and dark sample art, the fallback-only state, and an interactive game-art to
