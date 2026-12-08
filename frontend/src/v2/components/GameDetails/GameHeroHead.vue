@@ -47,6 +47,7 @@ function updateHeroVisibility(visible: boolean) {
 <style scoped>
 .r-v2-det__game-head {
   position: relative;
+  z-index: 1;
   isolation: isolate;
   width: 100%;
   overflow: hidden;

@@ -527,6 +527,10 @@ than full success.
 Its results are explicit native provider candidates, not automatic associations:
 choosing a SteamGridDB source updates only that provider ID and keeps the
 existing name, metadata, selected media, and other provider links intact.
+Both grid and list detail layouts expose a SteamGridDB candidate's native ID
+and canonical provider-game URL. The provider does not supply platform, release
+year, or edition metadata through this search contract, so the dialog does not
+invent those distinctions.
 
 A manual-match retry after a server-confirmed scan replacement rebuilds its
 payload from the freshly fetched canonical ROM. It replays only the explicit

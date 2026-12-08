@@ -13,6 +13,7 @@ import {
   firstAvailableCover,
   getMatchSources,
   matchKey,
+  steamGridDbGameUrl,
   type MatchSearchRom,
   type MatchedSource,
 } from "@/v2/components/MatchRom/types";
@@ -165,6 +166,15 @@ watch(
           <p v-if="selectedMatch.summary" class="match-list__detail-summary">
             {{ selectedMatch.summary }}
           </p>
+          <a
+            v-if="steamGridDbGameUrl(selectedMatch)"
+            class="match-list__provider-link"
+            :href="steamGridDbGameUrl(selectedMatch) ?? undefined"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            SteamGridDB #{{ selectedMatch.sgdb_id }}
+          </a>
         </header>
 
         <div class="match-list__detail-scroll">
@@ -429,6 +439,13 @@ watch(
   max-height: 120px;
   overflow-y: auto;
   scrollbar-width: thin;
+}
+.match-list__provider-link {
+  display: inline-flex;
+  margin-top: 8px;
+  color: var(--r-color-brand-primary);
+  font-size: 12px;
+  font-weight: var(--r-font-weight-semibold);
 }
 
 .match-list__sources-label {

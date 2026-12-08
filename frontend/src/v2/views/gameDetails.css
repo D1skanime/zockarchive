@@ -42,6 +42,7 @@
 }
 .r-v2-det__lower {
   position: relative;
+  z-index: 0;
   display: flex;
   flex: 1;
   flex-direction: column;

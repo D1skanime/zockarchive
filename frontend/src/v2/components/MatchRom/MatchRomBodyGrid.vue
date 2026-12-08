@@ -14,6 +14,7 @@ import {
   firstAvailableCover,
   getMatchSources,
   matchKey,
+  steamGridDbGameUrl,
   type MatchSearchRom,
   type MatchedSource,
 } from "@/v2/components/MatchRom/types";
@@ -180,6 +181,15 @@ watch(
           <p v-if="activeMatch.summary" class="match-grid__summary">
             {{ activeMatch.summary }}
           </p>
+          <a
+            v-if="steamGridDbGameUrl(activeMatch)"
+            class="match-grid__provider-link"
+            :href="steamGridDbGameUrl(activeMatch) ?? undefined"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            SteamGridDB #{{ activeMatch.sgdb_id }}
+          </a>
 
           <p v-if="activeSources.length > 1" class="match-grid__sources-label">
             {{ t("rom.pick-cover") }}
@@ -410,6 +420,12 @@ watch(
   max-height: 120px;
   overflow-y: auto;
   scrollbar-width: thin;
+}
+.match-grid__provider-link {
+  align-self: flex-start;
+  color: var(--r-color-brand-primary);
+  font-size: 12px;
+  font-weight: var(--r-font-weight-semibold);
 }
 
 .match-grid__sources-label {

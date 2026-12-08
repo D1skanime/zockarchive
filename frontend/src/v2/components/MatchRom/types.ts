@@ -163,6 +163,11 @@ export function matchKey(rom: MatchSearchRom): string {
   return `${rom.igdb_id ?? "_"}-${rom.moby_id ?? "_"}-${rom.ss_id ?? "_"}-${rom.sgdb_id ?? "_"}-${rom.name}`;
 }
 
+/** Canonical SteamGridDB game page for an explicit provider candidate. */
+export function steamGridDbGameUrl(rom: MatchSearchRom): string | null {
+  return rom.sgdb_id ? `https://www.steamgriddb.com/game/${rom.sgdb_id}` : null;
+}
+
 // Default cover URL for a search result — used when rendering the
 // match as a card. SearchRom carries only `*_url_cover` per provider
 // (no `path_cover_*` / `url_cover` like SimpleRom), so cards fed to
