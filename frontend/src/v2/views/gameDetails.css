@@ -56,7 +56,8 @@
   width: 100%;
 }
 .r-v2-det__game-head--with-hero {
-  min-height: clamp(15rem, 28vw, 25rem);
+  height: 300px;
+  min-height: 300px;
 }
 .r-v2-det__lower {
   position: relative;
