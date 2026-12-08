@@ -656,7 +656,10 @@ declares only the approved `android-chrome-192x192.png` and
 `#f3f7fd` background colors. VitePWA generates the service worker but has its
 manifest generation disabled, so it cannot inject a competing manifest link.
 `AppShell/BackgroundArt.vue` owns selected-cover cross-fades and applies the
-shared `r-v2-za-glass-background` fallback when no cover is selected. Game
+shared `r-v2-za-glass-background` fallback when no cover is selected. The
+layout preloads and decodes an incoming image in the inactive A/B layer before
+starting its 1.8-second opacity transition, so an unavailable target cannot
+replace the current artwork with a flash. Game
 Details can temporarily suppress that fallback only for an active renderable
 Hero, including the inactive preloaded cross-fade layer, and gives both shared
 layers a lower rendering area anchored to the lower details section and its

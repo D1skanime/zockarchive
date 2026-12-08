@@ -179,7 +179,7 @@ html[data-input="pad"] .r-v2 * {
   background-repeat: no-repeat;
   filter: brightness(0.45);
   transform: none;
-  transition: opacity 0.7s ease;
+  transition: opacity 1.8s var(--r-motion-ease-out);
   will-change: opacity;
 }
 
