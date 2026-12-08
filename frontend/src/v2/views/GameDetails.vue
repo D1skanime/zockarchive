@@ -17,13 +17,7 @@ import OverviewTab from "@/v2/components/GameDetails/OverviewTab.vue";
 import PatcherTab from "@/v2/components/GameDetails/PatcherTab.vue";
 import PcComponents from "@/v2/components/GameDetails/PcComponents.vue";
 import SaveDataTab from "@/v2/components/GameDetails/SaveDataTab.vue";
-import { useBackgroundArt } from "@/v2/composables/useBackgroundArt";
-import type { BackgroundAudioTrack } from "@/v2/composables/useBackgroundAudio";
-import { useBackgroundAudio } from "@/v2/composables/useBackgroundAudio";
-import {
-  scheduleBackgroundRotation,
-  selectedBackgroundAudioTracks,
-} from "@/v2/composables/useGameDetailsMedia";
+import { useGameDetailsBackground } from "@/v2/components/GameDetails/useGameDetailsBackground";
 import { useGameDownloadDetails } from "@/v2/composables/useGameDownloadDetails";
 import { useLocalDlcOverviewCandidates } from "@/v2/composables/useLocalDlcOverviewCandidates";
 import { resolveDescription } from "@/v2/composables/useManualDescription";
@@ -46,8 +40,6 @@ const { currentRom } = storeToRefs(romsStore);
 const { toWebp } = useWebpSupport();
 const { locale, t } = useI18n();
 
-const setBgArt = useBackgroundArt();
-const backgroundAudio = useBackgroundAudio();
 const { enabled: reducedMotion } = useReducedMotion();
 
 // Param-change navigation guard — the route's `beforeEnter` in
@@ -59,6 +51,7 @@ const { enabled: reducedMotion } = useReducedMotion();
 // ROM's overview doesn't start halfway down where the user clicked.
 const panelEl = ref<HTMLElement | null>(null);
 const pdfDocumentActive = ref(false);
+const heroVisible = ref(false);
 
 // Right stick scrolls the tab panel — D-pad / A move focus across the
 // action ribbon, right stick scrolls long tabs (Overview, Achievements)
@@ -196,62 +189,14 @@ const selectedOverviewScreenshots = computed(() => {
         : [];
     });
 });
-const selectedBackgrounds = computed(() => {
-  const rom = currentRom.value;
-  if (!rom) return [];
-  const mediaById = new Map(
-    (rom.owned_media ?? []).map((item) => [item.id, item]),
-  );
-  return (rom.owned_media_placements ?? [])
-    .filter((placement) => placement.surface === "background")
-    .toSorted((a, b) => a.position - b.position)
-    .flatMap((placement) => {
-      const media = mediaById.get(placement.media_id);
-      return media?.owned_path
-        ? [`/api/roms/${rom.id}/media/${media.id}/content?v=${rom.updated_at}`]
-        : [];
-    });
-});
 const isActiveDetailsRoute = computed(() => route.name === ROUTES.ROM);
-const selectedBackgroundAudio = computed<BackgroundAudioTrack[]>(() => {
-  const rom = currentRom.value;
-  if (!rom) return [];
-  return selectedBackgroundAudioTracks(rom);
+const { lowerBackgroundStyle } = useGameDetailsBackground({
+  currentRom,
+  fallback: resolvedCover,
+  isActiveDetailsRoute,
+  reducedMotion,
+  heroVisible: computed(() => heroVisible.value),
 });
-
-watch(
-  [selectedBackgrounds, resolvedCover, isActiveDetailsRoute, reducedMotion],
-  (
-    [backgrounds, fallback, isDetailsRoute, motionReduced],
-    _previous,
-    onCleanup,
-  ) => {
-    if (!isDetailsRoute) {
-      setBgArt(fallback);
-      return;
-    }
-    onCleanup(
-      scheduleBackgroundRotation(
-        backgrounds,
-        fallback,
-        !motionReduced,
-        setBgArt,
-      ),
-    );
-  },
-  { immediate: true },
-);
-
-watch(
-  [selectedBackgroundAudio, isActiveDetailsRoute],
-  ([tracks, isDetailsRoute], _previous, onCleanup) => {
-    backgroundAudio.stop();
-    if (!isDetailsRoute) return;
-    backgroundAudio.playRandom(tracks);
-    onCleanup(() => backgroundAudio.stop());
-  },
-  { immediate: true },
-);
 
 const lastPlayed = computed(() => {
   const ts = currentRom.value?.rom_user?.last_played;
@@ -389,61 +334,67 @@ const tabs = computed<ZATabNavItem[]>(() => [
           :regions="regions"
           :languages="languages"
           :tags="tags"
+          @hero-visibility-change="heroVisible = $event"
         />
-        <ZATabNav v-model="tab" :items="tabs" class="r-v2-det__tabs" />
+        <div class="r-v2-det__lower" :style="lowerBackgroundStyle">
+          <ZATabNav v-model="tab" :items="tabs" class="r-v2-det__tabs" />
 
-        <div ref="panelEl" class="r-v2-det__panel">
-          <OverviewTab
-            v-if="tab === 'overview'"
-            :rom="currentRom"
-            :parent-rom-id="currentRom.id"
-            :description="overviewDescription"
-            :description-provider="isPcRom ? 'steam' : 'screenscraper'"
-            :sections="overviewSections"
-            :ss-metadata="currentRom.ss_metadata"
-            :player-count="playerCount"
-            :user-collections="userCollections"
-            :hltb="currentRom.hltb_metadata"
-            :last-played="lastPlayed"
-            :revision="currentRom.revision ?? null"
-            :screenshots="selectedOverviewScreenshots"
-            :expansions="expansions"
-            :dlcs="dlcs"
-            :local-dlc-candidates="localDlcCandidates"
-            :local-expansion-candidates="localExpansionCandidates"
-            :remakes="remakes"
-            :remasters="remasters"
-            :similar-games="visibleSimilarGames"
-            @refresh="refreshPcDetails"
-          />
-          <FilesTab v-if="tab === 'files'" :rom="currentRom" />
-          <template v-if="tab === 'pc-components' && hasGameDownload">
-            <PcComponents
-              :rom-id="currentRom.id"
-              :components="currentRom.components ?? []"
-              :folder-download="folderDownload"
-              :archive-sets="archiveSets"
-              :archive-sets-state="archiveSetsState"
-              :refresh="refreshDownloadDetails"
-              :parent-name="currentRom.name ?? currentRom.fs_name_no_tags"
-              :rom-file-name="currentRom.fs_name"
+          <div ref="panelEl" class="r-v2-det__panel">
+            <OverviewTab
+              v-if="tab === 'overview'"
+              :rom="currentRom"
+              :parent-rom-id="currentRom.id"
+              :description="overviewDescription"
+              :description-provider="isPcRom ? 'steam' : 'screenscraper'"
+              :sections="overviewSections"
+              :ss-metadata="currentRom.ss_metadata"
+              :player-count="playerCount"
+              :user-collections="userCollections"
+              :hltb="currentRom.hltb_metadata"
+              :last-played="lastPlayed"
+              :revision="currentRom.revision ?? null"
+              :screenshots="selectedOverviewScreenshots"
+              :expansions="expansions"
+              :dlcs="dlcs"
+              :local-dlc-candidates="localDlcCandidates"
+              :local-expansion-candidates="localExpansionCandidates"
+              :remakes="remakes"
+              :remasters="remasters"
+              :similar-games="visibleSimilarGames"
+              @refresh="refreshPcDetails"
             />
-          </template>
-          <PatcherTab v-if="tab === 'patcher' && !isPcRom" :rom="currentRom" />
-          <MediaTab
-            v-if="tab === 'media'"
-            :rom="currentRom"
-            :refresh="refreshPcDetails"
-            @pdf-document-focus-change="pdfDocumentActive = $event"
-          />
-          <NotesTab v-if="tab === 'notes'" :rom="currentRom" />
-          <AchievementsTab
-            v-if="tab === 'achievements'"
-            :metadata="raMetadata"
-            :earned-achievement-ids="earnedAchievementIds"
-          />
-          <SaveDataTab v-if="tab === 'save-data'" :rom="currentRom" />
-          <MetadataTab v-if="tab === 'metadata'" :rom="currentRom" />
+            <FilesTab v-if="tab === 'files'" :rom="currentRom" />
+            <template v-if="tab === 'pc-components' && hasGameDownload">
+              <PcComponents
+                :rom-id="currentRom.id"
+                :components="currentRom.components ?? []"
+                :folder-download="folderDownload"
+                :archive-sets="archiveSets"
+                :archive-sets-state="archiveSetsState"
+                :refresh="refreshDownloadDetails"
+                :parent-name="currentRom.name ?? currentRom.fs_name_no_tags"
+                :rom-file-name="currentRom.fs_name"
+              />
+            </template>
+            <PatcherTab
+              v-if="tab === 'patcher' && !isPcRom"
+              :rom="currentRom"
+            />
+            <MediaTab
+              v-if="tab === 'media'"
+              :rom="currentRom"
+              :refresh="refreshPcDetails"
+              @pdf-document-focus-change="pdfDocumentActive = $event"
+            />
+            <NotesTab v-if="tab === 'notes'" :rom="currentRom" />
+            <AchievementsTab
+              v-if="tab === 'achievements'"
+              :metadata="raMetadata"
+              :earned-achievement-ids="earnedAchievementIds"
+            />
+            <SaveDataTab v-if="tab === 'save-data'" :rom="currentRom" />
+            <MetadataTab v-if="tab === 'metadata'" :rom="currentRom" />
+          </div>
         </div>
       </div>
     </div>

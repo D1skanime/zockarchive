@@ -44,6 +44,15 @@
   min-height: clamp(15rem, 28vw, 25rem);
   align-items: end;
 }
+.r-v2-det__lower {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  background-position: center;
+  background-size: cover;
+}
 
 .r-v2-det__tabs {
   margin: 14px 0 16px;
@@ -94,6 +103,9 @@ html[data-bp~="sm-and-down"] .r-v2-det__info {
 html[data-bp~="sm-and-down"] .r-v2-det__game-head--with-hero {
   min-height: 19rem;
   align-items: end;
+}
+html[data-bp~="sm-and-down"] .r-v2-det__lower {
+  flex: none;
 }
 html[data-bp~="sm-and-down"] .r-v2-det__panel {
   flex: none;

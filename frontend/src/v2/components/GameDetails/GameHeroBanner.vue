@@ -4,6 +4,7 @@ import { useReducedMotion } from "@/v2/composables/useReducedMotion";
 import type { DetailedRom } from "@/v2/data/adapters/legacy/stores/roms";
 
 const props = defineProps<{ rom: DetailedRom }>();
+const emit = defineEmits<{ "availability-change": [available: boolean] }>();
 const failed = ref(false);
 const { enabled: reducedMotion } = useReducedMotion();
 const hero = computed(() =>
@@ -20,7 +21,17 @@ const isVideo = computed(() => hero.value?.mime_type === "video/webm");
 
 watch(source, () => {
   failed.value = false;
+  emit("availability-change", false);
 });
+
+function markAvailable() {
+  emit("availability-change", true);
+}
+
+function markUnavailable() {
+  failed.value = true;
+  emit("availability-change", false);
+}
 </script>
 
 <template>
@@ -34,14 +45,16 @@ watch(source, () => {
       playsinline
       :autoplay="!reducedMotion"
       :aria-hidden="true"
-      @error="failed = true"
+      @loadeddata="markAvailable"
+      @error="markUnavailable"
     />
     <img
       v-else
       class="r-v2-hero__media"
       :src="source"
       :alt="hero?.display_label ?? ''"
-      @error="failed = true"
+      @load="markAvailable"
+      @error="markUnavailable"
     />
   </section>
 </template>

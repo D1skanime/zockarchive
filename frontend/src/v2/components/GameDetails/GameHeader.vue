@@ -30,17 +30,12 @@ const props = defineProps<{
   regions: string[];
   languages: string[];
   tags: string[];
+  hasHero: boolean;
 }>();
 
 const actions = useGameActions(() => props.rom);
 const logoFailed = ref(false);
 const activeLogoUrl = computed(() => props.rom.active_owned_logo_content_url);
-const hasActiveHero = computed(
-  () =>
-    Boolean(props.rom.active_owned_hero_media_id) &&
-    Boolean(props.rom.active_owned_hero_content_url),
-);
-
 watch(activeLogoUrl, () => {
   logoFailed.value = false;
 });
@@ -49,7 +44,7 @@ watch(activeLogoUrl, () => {
 <template>
   <div
     class="r-v2-det-header"
-    :class="{ 'r-v2-det-header--with-hero': hasActiveHero }"
+    :class="{ 'r-v2-det-header--with-hero': hasHero }"
   >
     <div class="r-v2-det-header__title-row">
       <h1 class="r-v2-det-header__title">

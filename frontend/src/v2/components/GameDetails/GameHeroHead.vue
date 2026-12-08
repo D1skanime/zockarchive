@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { ref } from "vue";
 import GameHeader from "@/v2/components/GameDetails/GameHeader.vue";
 import GameHeroBanner from "@/v2/components/GameDetails/GameHeroBanner.vue";
 import type { DetailedRom } from "@/v2/data/adapters/legacy/stores/roms";
 
-const props = defineProps<{
+defineProps<{
   rom: DetailedRom;
   title: string;
   platformLabel: string;
@@ -13,20 +13,21 @@ const props = defineProps<{
   languages: string[];
   tags: string[];
 }>();
+const emit = defineEmits<{ "hero-visibility-change": [visible: boolean] }>();
 
-const hasActiveHero = computed(
-  () =>
-    Boolean(props.rom.active_owned_hero_media_id) &&
-    Boolean(props.rom.active_owned_hero_content_url),
-);
+const heroVisible = ref(false);
+function updateHeroVisibility(visible: boolean) {
+  heroVisible.value = visible;
+  emit("hero-visibility-change", visible);
+}
 </script>
 
 <template>
   <div
     class="r-v2-det__game-head"
-    :class="{ 'r-v2-det__game-head--with-hero': hasActiveHero }"
+    :class="{ 'r-v2-det__game-head--with-hero': heroVisible }"
   >
-    <GameHeroBanner :rom="rom" />
+    <GameHeroBanner :rom="rom" @availability-change="updateHeroVisibility" />
     <GameHeader
       :rom="rom"
       :title="title"
@@ -35,6 +36,7 @@ const hasActiveHero = computed(
       :regions="regions"
       :languages="languages"
       :tags="tags"
+      :has-hero="heroVisible"
     />
   </div>
 </template>

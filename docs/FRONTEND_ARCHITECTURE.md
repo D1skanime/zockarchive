@@ -346,8 +346,13 @@ card: an alpha mask on the media source preserves the independently selected
 page background and
 the centred desktop, top-biased mobile focal strategy protects the head content.
 Static media use an image and supported video MIME uses muted looping inline
-video without controls. Loading/error and reduced motion preserve the layout
-and stop decoration without changing selected media.
+video without controls. A Hero reserves its banner height only after its image
+or video becomes renderable. Failed, removed, and absent Hero media keep the
+compact header and the global selected-background rotation. Once a Hero is
+renderable, `useGameDetailsBackground` moves the independently selected
+background rotation to the lower details content, leaving the Hero as the
+upper visual region without merging the two media selections. Reduced motion
+still keeps the first selected background and disables only rotation.
 The media-refresh result is backend-classified and URL-free; frontend transport
 never reclassifies candidates. Browser UAT and fixture-backed tests remain the
 post-acceptance coverage boundary.
