@@ -12,6 +12,7 @@ commits:
   - 5b2fb889d
   - 4fca234a0
   - 3cf282168
+  - d27fe917b
 ---
 
 # Game Details Hero follow-up
@@ -237,6 +238,21 @@ Live-UAT remains the authority for authenticated rectangle bounds.
 - At 390px and with no logo or no Hero, confirm the accepted stacked order,
   no horizontal overflow and no empty desktop reservation. Focus handling and
   stable background scrolling are preserved but not reimplemented here.
+
+## Projection precision follow-up
+
+Source review found that the first navigation-clearance revision could add the
+local offset to a cover-slot rectangle which was already post-offset on a later
+observer callback. `CoverColumn` now waits for Vue to render the current local
+reservation, remeasures the slot, and emits that actual bottom directly. This
+keeps the existing support-clearance contract aligned with the painted cover
+instead of double-counting the logo reservation.
+
+The follow-up passed typecheck, production build, scoped Trunk, whitespace and
+served-Vite source checks. The build emitted only the existing legacy `:deep`,
+third-party `eval`, and chunk-size warnings. No tests, browser automation,
+provider request, data/media write, Docker action, merge, push or release
+occurred. Authenticated geometry remains for root Live-UAT.
 
 ## Self-Check: PASSED
 

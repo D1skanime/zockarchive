@@ -2068,3 +2068,12 @@ scoped Trunk, whitespace and served-source verification passed. Root Live-UAT
 must measure the authenticated logo, brand, cover and `Abschluss` rectangles
 at 1366, 1920 and wide widths. No tests, browser automation, provider,
 data/media, Docker, merge, push or release action occurred.
+
+Source review then corrected a projection precision issue in that local
+reservation: an already offset cover slot could have its offset added twice
+before the support column received it. `CoverColumn` now waits for the reactive
+padding update, remeasures the cover slot, and emits only its actual post-offset
+bottom. Typecheck, production build, scoped Trunk, whitespace and served-source
+checks passed. Root Live-UAT still owns authenticated rectangle verification;
+no tests, browser automation, provider, data/media, Docker, merge, push or
+release action occurred.
