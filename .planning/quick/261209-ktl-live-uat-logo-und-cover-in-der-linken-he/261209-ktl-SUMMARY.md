@@ -16,6 +16,7 @@ commits:
   - d77bff725
   - 0538d5ddd
   - caa5c3ce8
+  - 6c0700791
 ---
 
 # Game Details Hero follow-up
@@ -356,3 +357,38 @@ occurred.
 - At 390px, plus no-logo and no-Hero fallbacks, confirm the accepted stacked
   order and no horizontal overflow. Focus handling and stable background
   scrolling are preserved and not reimplemented here.
+
+## CSS-only logo-frame follow-up
+
+The second approved Hero mockup replaces the measured logo lane. `CoverColumn`
+now contains no intrinsic-image, rectangle, observer, scroll, resize, load or
+projection calculation: with a Hero it is a normal-flow 270 x 110px logo frame
+16px below the navigation row, followed by the unchanged 270px cover after a
+14px token gap. The contained image has automatic dimensions and maximum
+inline/block sizes inside that definite frame, so choosing another source only
+changes `src` and cannot reserve, offset or collapse the cover column.
+
+The mobile Hero frame is a centered, tokenized 320 x 90px maximum lane that
+flows with the cover and overlaps only the Hero's lower fade. Without a Hero,
+the left column begins with the cover; an owned logo moves to the right header
+title position in a 440 x 110px left/bottom-aligned frame. Missing or failed
+logos retain the existing text-title fallback and no empty logo lane.
+
+The former measured cover projection composable was removed. Desktop support
+clearance is now a CSS `max()` expression from the same fixed cover, logo,
+navigation, Hero-cap and tab-offset tokens; mobile explicitly resets it. This
+keeps `Abschluss` below the real fixed-cover footprint without DOM rectangle
+measurements.
+
+Frontend typecheck, token generation, production build, scoped Trunk and
+whitespace checks passed. The build emitted only existing legacy `:deep`,
+third-party `eval` and bundle-size warnings. No tests or test suites, browser
+harness, provider request, Docker action, data/media mutation, merge, push or
+release occurred. The local agent has no authenticated session and therefore
+could not execute the required Playwright matrix: neither existing Playwright
+storage state was present, and a fresh Chromium request to
+`http://127.0.0.1:3100/rom/25` redirected to `/login`; its ROM API request
+returned 401. No credentials, fixture accounts or media state were changed.
+Root Live-UAT must run the matrix and restore ROM 25 logo 1779 after testing
+1776–1785 through both normal selection and source replacement at all specified
+viewport and scroll positions.

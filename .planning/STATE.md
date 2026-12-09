@@ -132,6 +132,15 @@ or push action was performed for this handoff.
   measured upward lane, so the image bounds, not only its heading, finish one
   token gap before the unchanged cover. Static checks passed; authenticated
   DOM-bound verification remains with Live-UAT.
+  The latest approved mockup supersedes that measured lane: `CoverColumn` now
+  uses only tokenized CSS frames and normal flow, while `GameHeader` owns the
+  no-Hero logo frame. Intrinsic-size, DOM-rectangle, observer, resize, scroll,
+  source-load and projection calculations were removed. Fixed-token CSS keeps
+  the desktop support rail below the cover, and the stacked Hero logo overlaps
+  only its lower fade. Typecheck, token generation, production build, scoped
+  Trunk and whitespace checks passed. Root Live-UAT remains required for the
+  authenticated ten-logo, source-switch and scroll matrix; no tests, browser
+  harness, data/media, providers, Docker, merge or push occurred.
 
 - 261209-he0 resolved the Phase 66 review blocker for Hero-header actions.
   `GameActions` now omits desktop metric controls in the header before grid
