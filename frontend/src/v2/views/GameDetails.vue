@@ -1,14 +1,7 @@
 <script setup lang="ts">
 import type { ZATabNavItem } from "@v2/lib";
 import { storeToRefs } from "pinia";
-import {
-  computed,
-  nextTick,
-  onBeforeUnmount,
-  onMounted,
-  ref,
-  watch,
-} from "vue";
+import { computed, onBeforeUnmount, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { onBeforeRouteUpdate, useRoute, useRouter } from "vue-router";
 import { ROUTES } from "@/plugins/router";
@@ -27,6 +20,7 @@ import PatcherTab from "@/v2/components/GameDetails/PatcherTab.vue";
 import PcComponents from "@/v2/components/GameDetails/PcComponents.vue";
 import SaveDataTab from "@/v2/components/GameDetails/SaveDataTab.vue";
 import { useGameDetailsBackground } from "@/v2/components/GameDetails/useGameDetailsBackground";
+import { useCoverSupportClearance } from "@/v2/composables/useCoverSupportClearance";
 import { useGameDownloadDetails } from "@/v2/composables/useGameDownloadDetails";
 import { useLocalDlcOverviewCandidates } from "@/v2/composables/useLocalDlcOverviewCandidates";
 import { resolveDescription } from "@/v2/composables/useManualDescription";
@@ -58,33 +52,10 @@ const { enabled: reducedMotion } = useReducedMotion();
 // wouldn't refresh the view). Mirror the beforeEnter logic here for
 // param updates, then scroll the document viewport back to the top so the new
 // ROM's overview doesn't start halfway down where the user clicked.
-const lowerElement = ref<HTMLElement | null>(null);
 const pdfDocumentActive = ref(false);
 const heroVisible = ref(false);
-const coverBottom = ref<number | null>(null);
-const supportClearance = ref(0);
-let lowerObserver: ResizeObserver | null = null;
-
-function updateSupportClearance() {
-  const lower = lowerElement.value;
-  if (!lower || coverBottom.value === null) {
-    supportClearance.value = 0;
-    return;
-  }
-  supportClearance.value = Math.max(
-    0,
-    coverBottom.value - lower.getBoundingClientRect().top,
-  );
-}
-
-function updateCoverProjection(nextCoverBottom: number) {
-  coverBottom.value = nextCoverBottom;
-  void nextTick(updateSupportClearance);
-}
-
-const supportProjectionStyle = computed(() => ({
-  "--r-det-support-cover-clearance": `${supportClearance.value}px`,
-}));
+const { lowerElement, supportProjectionStyle, updateCoverProjection } =
+  useCoverSupportClearance();
 
 // Right stick moves the document viewport for detail tabs. An active PDF
 // keeps its independent scroll owner through usePdfDocumentControls.
@@ -125,16 +96,6 @@ watch(tab, (value) => {
 
 onBeforeUnmount(() => {
   pdfDocumentActive.value = false;
-  lowerObserver?.disconnect();
-  lowerObserver = null;
-});
-onMounted(() => {
-  lowerObserver = new ResizeObserver(() => updateSupportClearance());
-  if (lowerElement.value) lowerObserver.observe(lowerElement.value);
-  window.addEventListener("resize", updateSupportClearance);
-});
-onBeforeUnmount(() => {
-  window.removeEventListener("resize", updateSupportClearance);
 });
 watch(
   () => route.query.tab,
