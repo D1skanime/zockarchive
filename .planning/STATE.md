@@ -2135,3 +2135,14 @@ overlap to apply at mobile widths. Typecheck, production build, scoped Trunk
 and whitespace checks passed; no tests ran before renewed Live-UAT. Per the
 project browser rule, human Dev-browser verification of ROM 25 at 390x844
 remains the visual confirmation.
+
+## Quick Task 261209-post-uat-hero-banner-contracts (2026-12-09)
+
+After the renewed Live-UAT acceptance, direct Hero-banner contracts now cover
+image and WebM intrinsic-size handlers, stored/default focus coordinates and
+the unavailable-media error path. The earlier focus-persistence and stage-
+geometry contracts were re-run with them, for 10 targeted tests total.
+No new primitive or composite shipped after the preceding accepted UAT, so the
+existing focused Hero, tab-row and support-column stories remain sufficient.
+Typecheck, production build, scoped Trunk and whitespace verification passed;
+no product code or runtime data changed.
