@@ -59,8 +59,13 @@ ROMs without an active Hero.
 - Targeted `trunk check` passed for all changed production and generated token
   files.
 - No tests or test suites were created or run.
-- The requested authenticated browser matrix was not performed by this executor;
-  it remains assigned to the orchestrator using the existing dev server.
+- The coordinating agent opened the already running local Vite page at
+  `127.0.0.1:3100` and made one fixture-login attempt before the requested
+  matrix. The stack reached the login form but neither authenticated the local
+  fixture account nor reported a visible login error within the bounded wait.
+  Therefore the protected game pages could not be measured without changing
+  Dev credentials, data, or services. No such workaround was used, and the
+  authenticated viewport matrix remains for the live Dev session.
 
 ## Documentation
 
