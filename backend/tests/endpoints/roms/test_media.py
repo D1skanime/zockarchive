@@ -249,6 +249,128 @@ def test_hero_selection_is_atomic_clearable_and_rejects_non_hero_targets(
     assert cleared.json()["active_owned_hero_media_id"] is None
 
 
+def test_hero_focus_persists_a_complete_pair_and_can_be_reset(
+    client: TestClient, access_token: str, rom: Rom
+) -> None:
+    hero = db_rom_handler.create_owned_upload_media(
+        rom.id,
+        rom.updated_at,
+        RomOwnedMediaRole.HERO,
+        "hero.webp",
+        "image/webp",
+        "roms/1/media/upload/hero.webp",
+    )
+    assert hero is not None
+    headers = {"Authorization": f"Bearer {access_token}"}
+
+    focused = client.put(
+        f"/api/roms/{rom.id}/media/hero/focus",
+        headers=headers,
+        json={
+            "media_id": hero.media.id,
+            "focus_x": 10,
+            "focus_y": 35,
+            "expected_version": hero.rom.updated_at.isoformat(),
+        },
+    )
+
+    assert focused.status_code == status.HTTP_200_OK
+    focused_media = next(
+        item for item in focused.json()["owned_media"] if item["id"] == hero.media.id
+    )
+    assert focused_media["focus_x"] == 10
+    assert focused_media["focus_y"] == 35
+
+    reset = client.put(
+        f"/api/roms/{rom.id}/media/hero/focus",
+        headers=headers,
+        json={
+            "media_id": hero.media.id,
+            "focus_x": None,
+            "focus_y": None,
+            "expected_version": focused.json()["updated_at"],
+        },
+    )
+
+    assert reset.status_code == status.HTTP_200_OK
+    reset_media = next(
+        item for item in reset.json()["owned_media"] if item["id"] == hero.media.id
+    )
+    assert reset_media["focus_x"] is None
+    assert reset_media["focus_y"] is None
+
+
+def test_hero_focus_rejects_invalid_pairs_and_stale_or_non_hero_targets(
+    client: TestClient, access_token: str, rom: Rom
+) -> None:
+    hero = db_rom_handler.create_owned_upload_media(
+        rom.id,
+        rom.updated_at,
+        RomOwnedMediaRole.HERO,
+        "hero.webp",
+        "image/webp",
+        "roms/1/media/upload/hero.webp",
+    )
+    assert hero is not None
+    logo = db_rom_handler.create_owned_upload_media(
+        rom.id,
+        hero.rom.updated_at,
+        RomOwnedMediaRole.LOGO,
+        "logo.webp",
+        "image/webp",
+        "roms/1/media/upload/logo.webp",
+    )
+    assert logo is not None
+    headers = {"Authorization": f"Bearer {access_token}"}
+    url = f"/api/roms/{rom.id}/media/hero/focus"
+
+    incomplete = client.put(
+        url,
+        headers=headers,
+        json={
+            "media_id": hero.media.id,
+            "focus_x": 10,
+            "focus_y": None,
+            "expected_version": logo.rom.updated_at.isoformat(),
+        },
+    )
+    out_of_range = client.put(
+        url,
+        headers=headers,
+        json={
+            "media_id": hero.media.id,
+            "focus_x": 101,
+            "focus_y": 35,
+            "expected_version": logo.rom.updated_at.isoformat(),
+        },
+    )
+    stale = client.put(
+        url,
+        headers=headers,
+        json={
+            "media_id": hero.media.id,
+            "focus_x": 10,
+            "focus_y": 35,
+            "expected_version": hero.rom.updated_at.isoformat(),
+        },
+    )
+    non_hero = client.put(
+        url,
+        headers=headers,
+        json={
+            "media_id": logo.media.id,
+            "focus_x": 10,
+            "focus_y": 35,
+            "expected_version": logo.rom.updated_at.isoformat(),
+        },
+    )
+
+    assert incomplete.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
+    assert out_of_range.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
+    assert stale.status_code == status.HTTP_409_CONFLICT
+    assert non_hero.status_code == status.HTTP_409_CONFLICT
+
+
 def test_visual_upload_returns_structured_limit_and_validation_errors(
     client: TestClient, access_token: str, rom: Rom, monkeypatch
 ) -> None:

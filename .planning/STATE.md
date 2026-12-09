@@ -2112,3 +2112,16 @@ Typecheck, production build, scoped Trunk, whitespace and served-source checks
 passed. Root retains authenticated Live-UAT for the scrolled wide/tall switch;
 no tests, browser automation, provider, credentials, data/media, Docker,
 merge, push or release action occurred.
+
+## Quick Task 261209-post-uat-hero-tests-and-stories (2026-12-09)
+
+Nach der ausdrücklich erteilten Live-UAT-Freigabe wurden ausschließlich die
+aufgeschobenen direkten Verträge ergänzt: Hero-Fokus-Endpunkt (Speichern,
+Reset, Validierung und Konflikte), `useHeroMedia`-Mutation inklusive Fehlerpfad
+und `useHeroStageGeometry`. Storybook dokumentiert die drei neuen
+zusammengesetzten Phase-66-Bausteine `HeroFocusPreview`, `GameDetailTabRow`
+und `GameDetailSupportColumn`; neue Grundbausteine waren nicht nötig. Der
+isolierte Phase-34-Endpoint-Lauf, die beiden gezielten Vitest-Dateien (7),
+Typecheck, Produktions-Build, Scoped Trunk und Whitespace-Prüfung bestanden.
+Es änderten sich keine Produktdateien, Medien, Daten oder Laufzeitressourcen;
+der spätere Vollregressionslauf verbleibt bei ki-run.
