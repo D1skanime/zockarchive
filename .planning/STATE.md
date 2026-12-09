@@ -2146,3 +2146,14 @@ No new primitive or composite shipped after the preceding accepted UAT, so the
 existing focused Hero, tab-row and support-column stories remain sufficient.
 Typecheck, production build, scoped Trunk and whitespace verification passed;
 no product code or runtime data changed.
+
+## Quick Task 261209-regression-locales-brand-inventory (2026-12-09)
+
+The post-acceptance full regression found three stale test contracts, not a
+production defect. The localized `rom` digest inventory now includes the
+accepted Hero-focus editor copy in all 18 languages; the existing AppNav brand
+consumer test provides its new route dependency; and the closed mutation
+inventory explicitly treats persisted Hero focus as an allowed database write.
+The three listed Vitest files passed 59 tests, along with typecheck, targeted
+Trunk and whitespace verification. No product source, browser automation,
+runtime data, media, Docker, provider, merge, push or release action occurred.

@@ -53,6 +53,10 @@ vi.mock("vue-i18n", () => ({
 vi.mock("@/v2/composables/useNavDestinations", () => ({
   useNavDestinations: () => ({ destinations: [], activeId: "home" }),
 }));
+vi.mock("vue-router", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("vue-router")>()),
+  useRoute: () => ({ name: undefined }),
+}));
 const heartbeatVersion = vi.hoisted(() => ({ value: "v1.2.3" }));
 
 function failedJsonResponse(status: number): Response {
