@@ -67,4 +67,3 @@ ROMs without an active Hero.
 No architecture document changed because this is a local layout correction:
 component ownership, public APIs, permissions, persistence, and data flow are
 unchanged.
-
