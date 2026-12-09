@@ -158,6 +158,7 @@ export const layout = {
   heroStageViewportCap: "45dvh",
   heroStageFirstScreenReservation: "250px",
   heroStageCoverProjection: "170px",
+  heroStageTabOffset: "18px",
   heroStageBackdropOpacity: "50%",
   heroStageLowerFadeStart: "70%",
   collectionCoverWidth: "140px",

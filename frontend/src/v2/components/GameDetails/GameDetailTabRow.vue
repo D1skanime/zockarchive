@@ -34,7 +34,7 @@ const emit = defineEmits<{ "update:modelValue": [value: string] }>();
   align-items: center;
   gap: var(--r-space-3);
   min-width: 0;
-  margin: var(--r-space-4) 0;
+  margin: 0 0 var(--r-space-4);
   border-bottom: 1px solid var(--r-color-border);
 }
 .r-v2-det-tab-row__tabs {

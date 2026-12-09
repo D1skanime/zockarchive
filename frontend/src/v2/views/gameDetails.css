@@ -1,7 +1,6 @@
 .r-v2-det {
   position: relative;
   min-height: calc(100vh - var(--r-nav-h));
-  padding-top: var(--r-nav-h);
 }
 
 .r-v2-det__topbar {
@@ -36,11 +35,7 @@
 .r-v2-det__lower {
   position: relative;
   z-index: 0;
-  padding-top: var(--r-space-4);
-}
-
-.r-v2-det--with-hero .r-v2-det__lower {
-  padding-top: var(--r-space-4);
+  padding-top: var(--r-layout-hero-stage-tab-offset);
 }
 .r-v2-det--with-hero .r-v2-det-support {
   padding-top: calc(
@@ -77,7 +72,6 @@
 
 html[data-bp~="sm-and-down"] .r-v2-det {
   min-height: 0;
-  padding-top: var(--r-nav-h);
 }
 html[data-bp~="sm-and-down"] .r-v2-det__lower-content {
   display: block;

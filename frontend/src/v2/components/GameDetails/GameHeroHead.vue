@@ -112,7 +112,7 @@ html[data-bp~="sm-and-down"] .r-v2-det__game-head-content {
 html[data-bp~="sm-and-down"] .r-v2-det__game-head--with-hero {
   height: auto;
   min-height: 0;
-  overflow: visible;
+  overflow: clip;
 }
 html[data-bp~="sm-and-down"] .r-v2-det__game-head--with-hero :deep(.r-v2-hero) {
   position: relative;

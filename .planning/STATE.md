@@ -1539,6 +1539,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261209-hp2 | Correct Phase 66 Hero UAT spacing, fades, and mobile width | 2026-12-09 | this commit | [Phase 66 Hero UAT repair](./quick/261209-hp2-live-uat-phase-66-hero-b-hne-abst-nde-ka/) |
 | 261209-he0 | Remove hidden Hero-header metric buttons from grid navigation | 2026-12-09 | this commit | [Phase 66 metric navigation review repair](./quick/261209-he0-phase-66-review-versteckte-metrik-button/) |
 | 261209-gtm | Restore gamepad editing for Hero focus coordinates | 2026-12-09 | this commit | [Phase 66 gamepad review repair](./quick/261209-gtm-phase-66-review-gamepad-steuerung-f-r-he/) |
 | 261209-gk0 | Restore Phase 66 detail scroll ownership and universal Hero focus editing | 2026-12-09 | this commit | [Phase 66 review repair](./quick/261209-gk0-phase-66-review-detail-scroll-owner-und-/) |

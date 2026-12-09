@@ -116,6 +116,8 @@ function markUnavailable() {
   inset: 0;
   display: grid;
   place-items: start center;
+  width: 100%;
+  max-width: 100%;
   overflow: hidden;
 }
 .r-v2-hero__backdrop {
@@ -144,8 +146,25 @@ function markUnavailable() {
 .r-v2-hero__stage {
   position: relative;
   z-index: 1;
-  width: var(--r-hero-stage-w);
+  width: min(100%, var(--r-hero-stage-w));
+  max-width: 100%;
   height: var(--r-hero-stage-h);
+  -webkit-mask-image:
+    linear-gradient(
+      to bottom,
+      black var(--r-hero-stage-lower-fade-start),
+      transparent
+    ),
+    linear-gradient(to right, transparent, black 12%, black 88%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(
+      to bottom,
+      black var(--r-hero-stage-lower-fade-start),
+      transparent
+    ),
+    linear-gradient(to right, transparent, black 12%, black 88%, transparent);
+  mask-composite: intersect;
 }
 .r-v2-hero__media {
   display: block;

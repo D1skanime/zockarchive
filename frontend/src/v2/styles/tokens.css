@@ -157,6 +157,7 @@
   --r-layout-hero-stage-viewport-cap: 45dvh;
   --r-layout-hero-stage-first-screen-reservation: 250px;
   --r-layout-hero-stage-cover-projection: 170px;
+  --r-layout-hero-stage-tab-offset: 18px;
   --r-layout-hero-stage-backdrop-opacity: 50%;
   --r-layout-hero-stage-lower-fade-start: 70%;
   --r-coll-cover-w: 140px;

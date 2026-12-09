@@ -98,9 +98,9 @@ export function useGameDetailsBackground({
   );
 
   watch(
-    [isActiveDetailsRoute, lowerElement],
-    ([isDetailsRoute, element], _previous, onCleanup) => {
-      if (!isDetailsRoute || !element) {
+    [isActiveDetailsRoute, lowerElement, heroVisible],
+    ([isDetailsRoute, element, hasHero], _previous, onCleanup) => {
+      if (!isDetailsRoute || !element || !hasHero) {
         setBackgroundArtStart(null);
         return;
       }
