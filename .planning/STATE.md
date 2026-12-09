@@ -3,7 +3,7 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
 status: active
-stopped_at: Phase 66 technical verification passed; awaiting human browser UAT
+stopped_at: Phase 66 technical verification passed; awaiting human browser UAT, including authenticated 261209-ktl logo containment evidence
 last_updated: "2026-12-09T00:00:00Z"
 last_activity: 2026-12-09
 progress:
@@ -103,6 +103,15 @@ or push action was performed for this handoff.
 - Phase 51 added: ZA: Medien bei bestehender Zuordnung nachladen und bewusste Löschungen erhalten.
 
 ## Latest quick task
+
+- 261209-ktl separates the owned-logo lane from the unchanged 270 px cover in
+  the Game Details left column. `CoverColumn` now uses normal-flow grid rows,
+  bounded contain sizing, and a token-based gap rather than relying on paint
+  order. Frontend typecheck, production build, scoped Trunk, and whitespace
+  checks passed. Playwright could reach the local app but was redirected to
+  login for ROM 25, so authenticated wide/tall-logo, mobile, and no-Hero UAT
+  evidence remains pending. No tests, media/data mutation, Docker, providers,
+  merge, or push occurred.
 
 - 261209-he0 resolved the Phase 66 review blocker for Hero-header actions.
   `GameActions` now omits desktop metric controls in the header before grid
