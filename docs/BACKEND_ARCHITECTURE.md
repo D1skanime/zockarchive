@@ -756,7 +756,8 @@ project's file-size gate:
 - ROM-level owned media: `RomMediaMutationMixin` in `roms_media.py` (ROM
   owned-media upload/provider reconciliation, background-audio selection),
   `RomMediaPlacementMixin` in `roms_media_placements.py` (gallery-surface
-  placement/deletion and the nullable active-logo pointer), `RomMediaSteamMixin` in `roms_media_steam.py`
+  placement/deletion, the nullable active-logo pointer, and protected Hero-focus
+  updates), `RomMediaSteamMixin` in `roms_media_steam.py`
   (Steam scan-time inventory reconciliation), `RomMediaCleanupMixin` in
   `roms_media_cleanup.py` (locked reference reads and the owned-media
   cleanup intent lifecycle).
@@ -777,6 +778,17 @@ type-check `self`. The remaining catalog-query/filter responsibility (ROM
 listing, search, sorting and the filter-values cache) is a documented
 follow-on extraction (see
 `.planning/phases/54-za-uat-expanded-large-production-module-decomposition/`).
+
+Owned Hero media may carry `focus_x` and `focus_y` as one optional complete pair
+of percentage coordinates. The values belong to the owned Hero row rather than
+to a ROM-wide display setting, so each selected image or WebM can preserve its
+own composition. `PUT /api/roms/{id}/media/hero/focus` is the only mutation that
+writes the pair: it requires `roms.write`, the current ROM version, and an active
+Hero row owned by that ROM, then uses the locked placement handler and returns
+the canonical detailed ROM. Partial pairs are rejected. Reset clears both values
+through the same protected versioned mutation. The fields intentionally reserve
+an integration point for a future automatic focus detector, but no automatic
+detection writes or infers focus today.
 
 ### Background work, WebSockets and deployment
 

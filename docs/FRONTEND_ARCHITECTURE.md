@@ -283,7 +283,7 @@ Home.vue uses CardRow and v2 home adapters. Platform, Search, and Collection vie
 
 ### ROM detail
 
-GameDetails.vue is a cover column plus tab panel. ?tab= is persistent. The typed resolveDescription contract in useManualDescription selects requested exact/base manual text, requested exact/base provider text, manual English, provider English, then empty. A persisted IGDB English summary is the first provider candidate only when the ROM has an IGDB identity, so manual text still wins and unrelated scalar legacy summaries stay hidden. OverviewTab.vue and PcDlcDetail.vue are normal user-facing surfaces: they render only the resolver-selected description, including an English fallback when selected, or the established empty-description state. LocalizedDescriptionEditor.vue is the explicit metadata-management surface and intentionally retains provider and fallback provenance alongside its editing, loading, empty, and error states. Tabs cover overview, metadata/providers, files/downloads, media, saves/states, achievements, notes, patcher, related games, screenshots, artwork, soundtrack, and PC components.
+GameDetails.vue uses a shared desktop two-column detail grid: the left rail contains the 270px cover and its supporting metrics, play-time and related-game content, while the right column owns the persistent `?tab=` tab row, its separator, panel, and previous/next navigation. This single grid boundary keeps the cover, tabs, content, and lower page-art start aligned. On mobile, the same information returns to a logical stacked order. The typed resolveDescription contract in useManualDescription selects requested exact/base manual text, requested exact/base provider text, manual English, provider English, then empty. A persisted IGDB English summary is the first provider candidate only when the ROM has an IGDB identity, so manual text still wins and unrelated scalar legacy summaries stay hidden. OverviewTab.vue and PcDlcDetail.vue are normal user-facing surfaces: they render only the resolver-selected description, including an English fallback when selected, or the established empty-description state. LocalizedDescriptionEditor.vue is the explicit metadata-management surface and intentionally retains provider and fallback provenance alongside its editing, loading, empty, and error states. Tabs cover overview, metadata/providers, files/downloads, media, saves/states, achievements, notes, patcher, related games, screenshots, artwork, soundtrack, and PC components.
 
 The Overview Similar games section is controlled by the persisted, per-account
 `showSimilarGamesOutsideLibrary` UI setting from `useUISettings`. An absent
@@ -339,22 +339,31 @@ actions, and its version conflict recovery refreshes the canonical detail.
 
 HeroSubtab uses the same owned-media lifecycle as the other role-local tabs,
 including upload, suppression, deletion, provider/upload/unknown provenance and
-canonical conflict recovery. Its Hero-specific labels describe upload, selection,
-and active-Hero removal, while WebP and WebM previews remain animated. The
-`GameHeroBanner` is a full-width background layer of the shared game-head stage,
-including the cover column, rather than a separate card. Its alpha mask preserves
-the independently selected page background, while the centred desktop and
-top-biased mobile focal strategy protects the head content. Static media use an
-image and supported video MIME uses muted looping inline video without controls.
-A Hero reserves its stage height only after its image or video becomes renderable.
-Failed, removed, and absent Hero media keep the compact header and normal global
-selected-background rotation. A renderable Hero keeps the selected background in
-the global two-layer `BackgroundArt` renderer, so its dimming and overlays extend
-through the lower details continuation and the Hero dissolves into the same art.
-Only while that route-scoped Hero is renderable does it suppress the ZA-glass
-fallback on both cross-fade layers; watcher cleanup, Hero loss, route changes,
-and disposal restore the normal fallback policy. Reduced motion still keeps the
-first selected background and disables only rotation.
+canonical conflict recovery. Editors can set a durable Hero focus point by
+clicking its contained preview and can reset it to the renderer default. The
+marker is visible before saving, every write uses the existing protected
+versioned mutation and canonical refresh, and users without edit permission do
+not receive mutation controls. Its Hero-specific labels describe upload,
+selection, focus, and active-Hero removal, while WebP and WebM previews remain
+animated.
+
+`GameHeroBanner` measures a renderable image or supported muted looping inline
+WebM and provides its intrinsic dimensions to `GameHeroHead`. The head derives a
+bounded stage from that ratio, capped by viewport height and the first-screen
+reservation, rather than using a fixed full-width height. The sharp media layer
+uses `contain` and the stored focus pair, or the 50%/30% default, for both images
+and video. A non-interactive, soft blurred copy of the same source fills only the
+remaining stage edges. This preserves the artwork composition while allowing the
+stage to narrow when its height reaches the cap. Failed, removed, and absent Hero
+media reserve no stage.
+
+Hero title/logo, platform metadata, and primary actions use one local soft
+contrast field. The selected page background begins below the stage, where it is
+subdued and blurred, rather than competing with the Hero in the header. The
+route-specific navigation treatment is translucent glass for readable controls,
+not a full-width dark band. Watcher cleanup, Hero loss, route changes, and
+disposal restore the normal selected-background policy. Reduced motion still
+keeps the first selected background and disables only rotation.
 The media-refresh result is backend-classified and URL-free; frontend transport
 never reclassifies candidates. Browser UAT and fixture-backed tests remain the
 post-acceptance coverage boundary.
@@ -362,12 +371,11 @@ post-acceptance coverage boundary.
 GameHeader renders an active logo only in the detail title position through the
 authorized content URL. Its image alternative remains the game title; a failed,
 cleared, or absent logo renders the textual title instead, while cards, search,
-and the rest of the accessible detail metadata continue to use the title. When
-an active Hero URL is present, the header replaces its normal backdrop with a
-local transparent contrast gradient for readable title, metadata, and actions.
-That treatment fades at the edges and does not replace the Hero media alpha mask
-or the independently selected page background. Headers without a Hero keep
-their existing backdrop.
+and the rest of the accessible detail metadata continue to use the title. The
+header shares the Hero's single local contrast field for readable title,
+metadata, and actions. Previous/next navigation and persistent desktop metrics
+stay outside the artwork in the tab row and support rail. Headers without a Hero
+keep the normal document-flow layout without a full-width backdrop band.
 
 Single-ROM media refreshes use the durable scan-operation lifecycle and reload
 the canonical ROM after every terminal state before later media mutations use
@@ -669,40 +677,29 @@ shared `r-v2-za-glass-background` fallback when no cover is selected. The
 layout preloads and decodes an incoming image in the inactive A/B layer before
 starting its 1.8-second opacity transition, so an unavailable target cannot
 replace the current artwork with a flash. Game
-Details can temporarily suppress that fallback only for an active renderable
-Hero, including the inactive preloaded cross-fade layer, and gives both shared
-layers a lower rendering area anchored to the lower details section and its
-small Hero overlap. The background boundary waits for the compact head's first
-layout passes rather than retaining an off-viewport intermediate coordinate.
-`GameHeroHead` owns its nested desktop grid, so the full cover and functional
-header share the compact Hero row. Both bounded renderer wrappers remain fixed
-and non-interactive, so their masked lower area cannot reserve shell layout
-space or intercept game actions. Selected page art therefore begins below the
-banner rather than being cropped from a viewport-sized image, even when the
-Hero's compact desktop layout changes the head content size.
-The desktop Hero detail stage consumes the Hero media's already-transparent
-upper mask inside a small part of the navigation reservation, moving the whole
-Hero, tabs, and bounded lower art upward together while visible Hero pixels
-remain safely below the fixed navigation. Mobile keeps its normal route spacing.
-On mobile, the compact Hero image itself remains bounded while the stacked
-cover and functional header continue below it without clipping. The mobile
-Status action retains the existing sheet-based access to completion, rating,
-and difficulty: activate Status (not More) to expose its `GameMetricsSections`
-after the status controls. No-Hero headers render their local radial contrast
-falloff in an oversized blurred pseudo-layer, so selected background art stays
-visible around readable metadata and actions without a rectangular card edge.
-For a renderable Hero, its lower alpha mask, the small bounded A/B-art overlap,
-and the lower detail contrast use matching extended fades. This preserves the
-dimmed background treatment and A/B cross-fade while avoiding a full-width dark
-transition band or any selected game art above the Hero.
-On desktop, the existing detail cover may overlap the lower Hero edge by a
-small reserved amount. The existing header keeps its title and metadata directly
-above the action row, whose circular controls finish flush with the Hero's lower
-edge; its previous/next group aligns to the shared content edge. Mobile retains
-the header's natural document flow. The selected desktop game logo can occupy
-up to 2.7 times the `4xl` token height (about 35 percent above its earlier
-limit), while `contain` and the header-column width preserve its aspect ratio;
-mobile deliberately keeps the earlier two-token limit.
+Details gives both shared layers a lower rendering area anchored to the shared
+detail grid, after the Hero stage when one is renderable. The background
+boundary is measured from that grid rather than from a viewport-sized Hero or a
+negative overlap. `GameHeroHead` owns the measured Hero stage and header
+composition, while `GameDetails` owns the common cover/support and tab/panel
+grid. The sharp renderer and blurred continuation are non-interactive, so they
+cannot reserve extra layout space or intercept actions. Selected page art begins
+below the stage and is subdued there; no selected game art competes with the
+Hero above the boundary.
+
+On desktop the cover keeps its shared 270px token width and projects over the
+lower Hero edge without crossing the tab row or panel. The header keeps title,
+metadata, logo, and primary actions in the local contrast field, while
+previous/next navigation is aligned with the right-column tabs. On mobile the
+stage, cover, header, support information, tabs, and panel stack in document
+flow without clipping. The mobile Status action retains the existing sheet-based
+access to completion, rating, and difficulty: activate Status (not More) to
+expose its `GameMetricsSections` after the status controls. No-Hero details use
+the same grid and background boundary without a rectangular or full-width dark
+header band. The selected desktop game logo can occupy up to 2.7 times the
+`4xl` token height (about 35 percent above its earlier limit), while `contain`
+and the header-column width preserve its aspect ratio; mobile deliberately keeps
+the earlier two-token limit.
 All other routes and no-Hero details retain the default fallback lifecycle. In
 the dark theme it
 marks image-bearing layers and their overlay separately, so game art keeps more
