@@ -340,11 +340,13 @@ const tabs = computed<ZATabNavItem[]>(() => [
           :tags="tags"
           @hero-visibility-change="heroVisible = $event"
         >
-          <template #cover>
+          <template #cover="{ logoSrc, onLogoError }">
             <CoverColumn
               :rom="currentRom"
               :alt="title"
               :cover-src="activeOwnedCoverSrc"
+              :logo-src="logoSrc"
+              @logo-error="onLogoError"
             />
           </template>
         </GameHeroHead>

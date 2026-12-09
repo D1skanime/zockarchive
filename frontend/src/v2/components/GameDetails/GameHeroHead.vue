@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, ref, watch } from "vue";
 import GameHeader from "@/v2/components/GameDetails/GameHeader.vue";
 import GameHeroBanner from "@/v2/components/GameDetails/GameHeroBanner.vue";
 import {
@@ -8,7 +8,7 @@ import {
 } from "@/v2/components/GameDetails/useHeroStageGeometry";
 import type { DetailedRom } from "@/v2/data/adapters/legacy/stores/roms";
 
-defineProps<{
+const props = defineProps<{
   rom: DetailedRom;
   title: string;
   platformLabel: string;
@@ -21,6 +21,19 @@ const emit = defineEmits<{ "hero-visibility-change": [visible: boolean] }>();
 
 const intrinsicDimensions = ref<HeroIntrinsicDimensions | null>(null);
 const heroStageStyle = useHeroStageGeometry(intrinsicDimensions);
+const logoFailed = ref(false);
+const activeLogoUrl = computed(() => props.rom.active_owned_logo_content_url);
+const usableLogoUrl = computed(() =>
+  activeLogoUrl.value && !logoFailed.value ? activeLogoUrl.value : null,
+);
+
+watch(activeLogoUrl, () => {
+  logoFailed.value = false;
+});
+
+function markLogoFailed() {
+  logoFailed.value = true;
+}
 
 function updateHeroStage(dimensions: HeroIntrinsicDimensions | null) {
   intrinsicDimensions.value = dimensions;
@@ -36,10 +49,15 @@ function updateHeroStage(dimensions: HeroIntrinsicDimensions | null) {
   >
     <GameHeroBanner :rom="rom" @hero-stage-change="updateHeroStage" />
     <div class="r-v2-det__game-head-content">
-      <slot name="cover" />
+      <slot
+        name="cover"
+        :logo-src="usableLogoUrl"
+        :on-logo-error="markLogoFailed"
+      />
       <GameHeader
         :rom="rom"
         :with-hero="Boolean(heroStageStyle)"
+        :show-text-title="!usableLogoUrl"
         :title="title"
         :platform-label="platformLabel"
         :verified="verified"
@@ -84,8 +102,8 @@ function updateHeroStage(dimensions: HeroIntrinsicDimensions | null) {
 }
 .r-v2-det__game-head--with-hero .r-v2-det__game-head-content {
   height: 100%;
-  /* The cover is deliberately projected below the stage. Keep its intrinsic
-     1.5x height from turning the shared grid row into a taller layout box. */
+  /* A bounded row keeps the header inside the Hero stage while its actions
+     retain the stage-end inset. */
   grid-template-rows: minmax(0, 100%);
   align-items: end;
 }
@@ -98,11 +116,8 @@ function updateHeroStage(dimensions: HeroIntrinsicDimensions | null) {
 .r-v2-det__game-head--with-hero :deep(.r-v2-det-cover) {
   position: relative;
   z-index: 2;
-  align-self: end;
+  align-self: start;
   padding-top: 0;
-  transform: translateY(
-    calc((var(--r-cover-w) * 1.5) - var(--r-hero-stage-cover-projection))
-  );
   filter: drop-shadow(var(--r-elev-2));
 }
 .r-v2-det__game-head--with-hero :deep(.r-v2-det-cover__art) {
@@ -114,6 +129,9 @@ html[data-bp~="sm-and-down"] .r-v2-det__game-head-content {
   justify-items: center;
   padding-top: var(--r-space-2);
   row-gap: var(--r-space-4);
+}
+html[data-bp~="md-and-up"] .r-v2-det__game-head-content {
+  padding-top: calc(var(--r-nav-h) + var(--r-space-6));
 }
 html[data-bp~="sm-and-down"] .r-v2-det__game-head--with-hero {
   height: auto;
@@ -132,7 +150,6 @@ html[data-bp~="sm-and-down"]
 html[data-bp~="sm-and-down"]
   .r-v2-det__game-head--with-hero
   :deep(.r-v2-det-cover) {
-  transform: none;
   filter: none;
 }
 </style>

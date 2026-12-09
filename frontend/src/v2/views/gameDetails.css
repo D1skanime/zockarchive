@@ -44,11 +44,6 @@
   z-index: 0;
   padding-top: var(--r-layout-hero-stage-tab-offset);
 }
-.r-v2-det--with-hero .r-v2-det-support {
-  padding-top: calc(
-    (var(--r-cover-w) * 1.5) - var(--r-hero-stage-cover-projection)
-  );
-}
 .r-v2-det__right-column {
   min-width: 0;
 }

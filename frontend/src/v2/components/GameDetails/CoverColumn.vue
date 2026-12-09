@@ -11,6 +11,9 @@
 // upgrades to the interactive ZABox3D the user can spin. Anything missing —
 // a different style, an incomplete set, or a failed image — falls straight
 // back to the flat GameCover.
+//
+// An owned game logo is rendered here rather than in the metadata header so
+// the branded left column stays top-anchored when Hero artwork changes size.
 import { ZABox3D } from "@v2/lib";
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
@@ -25,7 +28,9 @@ const props = defineProps<{
   rom: DetailedRom;
   alt: string;
   coverSrc?: string | null;
+  logoSrc?: string | null;
 }>();
+const emit = defineEmits<{ "logo-error": [] }>();
 
 const { t } = useI18n();
 const detailsStyle = useBoxartStyle("details");
@@ -44,6 +49,14 @@ const box3d = computed(() => {
 
 <template>
   <div class="r-v2-det-cover">
+    <h1 v-if="logoSrc" class="r-v2-det-cover__logo-heading">
+      <img
+        class="r-v2-det-cover__logo"
+        :src="logoSrc"
+        :alt="alt"
+        @error="emit('logo-error')"
+      />
+    </h1>
     <ZABox3D
       v-if="box3d"
       class="r-v2-det-cover__box3d"
@@ -74,8 +87,23 @@ const box3d = computed(() => {
   align-self: flex-start;
   /* No sticky needed: GameDetails fits the main viewport exactly and only
      the inner tab panel scrolls. */
-  padding-top: 40px;
+  padding-top: 0;
   width: var(--r-cover-w);
+}
+.r-v2-det-cover__logo-heading {
+  display: grid;
+  place-items: center;
+  width: var(--r-cover-w);
+  height: calc(var(--r-font-size-4xl) * 2.2);
+  margin: 0 0 var(--r-space-3);
+}
+.r-v2-det-cover__logo {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  object-position: center;
+  filter: drop-shadow(var(--r-elev-2));
 }
 /* Larger radius than the gallery card (this is the hero cover). */
 .r-v2-det-cover__art {

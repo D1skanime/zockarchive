@@ -9,7 +9,6 @@
 // Metadata-provider links live in the Metadata tab, not the header.
 // Genre/franchise belong in the Overview tab info grid.
 import { ZAIcon, ZAPlatformIcon, ZATag, ZATooltip } from "@v2/lib";
-import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import GameActions from "@/v2/components/GameActions/GameActions.vue";
 import MainSiblingToggle from "@/v2/components/GameDetails/MainSiblingToggle.vue";
@@ -25,6 +24,7 @@ const props = withDefaults(
   defineProps<{
     rom: DetailedRom;
     withHero?: boolean;
+    showTextTitle?: boolean;
     title: string;
     platformLabel: string;
     verified: boolean;
@@ -34,15 +34,11 @@ const props = withDefaults(
   }>(),
   {
     withHero: false,
+    showTextTitle: true,
   },
 );
 
 const actions = useGameActions(() => props.rom);
-const logoFailed = ref(false);
-const activeLogoUrl = computed(() => props.rom.active_owned_logo_content_url);
-watch(activeLogoUrl, () => {
-  logoFailed.value = false;
-});
 </script>
 
 <template>
@@ -50,16 +46,9 @@ watch(activeLogoUrl, () => {
     class="r-v2-det-header"
     :class="{ 'r-v2-det-header--with-hero': withHero }"
   >
-    <div class="r-v2-det-header__title-row">
+    <div v-if="showTextTitle" class="r-v2-det-header__title-row">
       <h1 class="r-v2-det-header__title">
-        <img
-          v-if="activeLogoUrl && !logoFailed"
-          class="r-v2-det-header__logo"
-          :src="activeLogoUrl"
-          :alt="title"
-          @error="logoFailed = true"
-        />
-        <span v-else>{{ title }}</span>
+        {{ title }}
       </h1>
     </div>
 
@@ -183,16 +172,6 @@ watch(activeLogoUrl, () => {
   color: var(--r-color-fg-heading);
   text-shadow: 0 2px 20px var(--r-color-title-shadow);
 }
-.r-v2-det-header__logo {
-  display: block;
-  max-width: 100%;
-  /* Desktop detail branding is intentionally more prominent than the text
-     fallback, while contain keeps both very wide and very tall game logos
-     proportional inside the existing header column. */
-  max-height: calc(var(--r-font-size-4xl) * 2.7);
-  object-fit: contain;
-  object-position: left center;
-}
 
 .r-v2-det-header__meta {
   display: flex;
@@ -244,9 +223,6 @@ html[data-bp~="md-and-up"] .r-v2-det-header--with-hero {
   gap: var(--r-space-1);
   padding-top: var(--r-space-1);
 }
-html[data-bp~="md-and-up"] .r-v2-det-header--with-hero .r-v2-det-header__logo {
-  max-height: calc(var(--r-font-size-4xl) * 1.6);
-}
 html[data-bp~="md-and-up"] .r-v2-det-header--with-hero :deep(.game-actions) {
   margin-block: 0;
 }
@@ -273,10 +249,5 @@ html[data-bp~="sm-and-down"] .r-v2-det-header__meta,
 html[data-bp~="sm-and-down"] .r-v2-det-header__tags,
 html[data-bp~="sm-and-down"] .r-v2-det-header__versions {
   justify-content: center;
-}
-html[data-bp~="sm-and-down"] .r-v2-det-header__logo {
-  margin: 0 auto;
-  max-height: calc(var(--r-font-size-4xl) * 2);
-  object-position: center;
 }
 </style>
