@@ -3,7 +3,7 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
 status: active
-stopped_at: Phase 66 technical verification passed; awaiting human browser UAT, including authenticated 261209-ktl logo containment evidence
+stopped_at: Phase 66 technical verification passed; awaiting human browser UAT for 261209-ktl Hero follow-up evidence
 last_updated: "2026-12-09T00:00:00Z"
 last_activity: 2026-12-09
 progress:
@@ -104,14 +104,18 @@ or push action was performed for this handoff.
 
 ## Latest quick task
 
-- 261209-ktl separates the owned-logo lane from the unchanged 270 px cover in
-  the Game Details left column. `CoverColumn` now uses normal-flow grid rows,
-  bounded contain sizing, and a token-based gap rather than relying on paint
-  order. Frontend typecheck, production build, scoped Trunk, and whitespace
-  checks passed. Playwright could reach the local app but was redirected to
-  login for ROM 25, so authenticated wide/tall-logo, mobile, and no-Hero UAT
-  evidence remains pending. No tests, media/data mutation, Docker, providers,
-  merge, or push occurred.
+- 261209-ktl preserves the accepted 270 px cover track while tall owned logos
+  grow upward through their bounded contain lane and retain a physical token
+  gap. The Hero focus editor now states when measured `contain` geometry makes
+  a coordinate axis visually inactive, while image/WebM Hero media still use
+  persisted focus on clipped responsive stages. Bounded background A/B layers
+  now keep viewport-sized image coordinates while a mask reveals them below
+  the measured Hero edge, eliminating scroll-driven re-scaling without changing
+  the intentional cross-fade. Typecheck, build, both locale validators, scoped
+  Trunk and whitespace checks passed. Authenticated Live-UAT remains required
+  for tall/wide logos, focus editor fit and clipped stages, stable same-URL
+  scrolling, mobile and no-Hero behavior. No tests, media/data mutation,
+  Docker, providers, merge, or push occurred.
 
 - 261209-he0 resolved the Phase 66 review blocker for Hero-header actions.
   `GameActions` now omits desktop metric controls in the header before grid

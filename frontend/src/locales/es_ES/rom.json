@@ -235,6 +235,8 @@
   "genres": "Géneros",
   "hash-matchers": "Emparejadores por hash",
   "hashes-label": "Hashes",
+  "hero-focus-preview-x-inactive": "La vista previa de la imagen completa no puede mostrar un desplazamiento horizontal visible del foco.",
+  "hero-focus-preview-y-inactive": "La vista previa de la imagen completa no puede mostrar un desplazamiento vertical visible del foco.",
   "hero-focus-reset": "Restablecer punto focal del héroe",
   "hero-focus-set": "Establecer punto focal del héroe",
   "heroes": "Héroes",

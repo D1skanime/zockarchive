@@ -17,7 +17,7 @@
 // The logo gets its own bounded flow lane, keeping arbitrary source proportions
 // clear of the cover without depending on paint order.
 import { ZABox3D } from "@v2/lib";
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import GameCover from "@/v2/components/shared/GameCover.vue";
 import { useBoxFaces } from "@/v2/composables/useBoxFaces";
@@ -38,6 +38,19 @@ const { t } = useI18n();
 const detailsStyle = useBoxartStyle("details");
 const faces = useBoxFaces(() => props.rom);
 const box3dFailed = ref(false);
+const tallLogo = ref(false);
+
+watch(
+  () => props.logoSrc,
+  () => {
+    tallLogo.value = false;
+  },
+);
+
+function measureLogo(event: Event) {
+  const logo = event.currentTarget as HTMLImageElement;
+  tallLogo.value = logo.naturalHeight > logo.naturalWidth;
+}
 
 // Resolved faces, or null when the interactive box can't / shouldn't render.
 // Returning the concrete object keeps the template free of non-null asserts.
@@ -50,12 +63,16 @@ const box3d = computed(() => {
 </script>
 
 <template>
-  <div class="r-v2-det-cover">
+  <div
+    class="r-v2-det-cover"
+    :class="{ 'r-v2-det-cover--tall-logo': tallLogo }"
+  >
     <h1 v-if="logoSrc" class="r-v2-det-cover__logo-heading">
       <img
         class="r-v2-det-cover__logo"
         :src="logoSrc"
         :alt="alt"
+        @load="measureLogo"
         @error="emit('logo-error')"
       />
     </h1>
@@ -85,8 +102,11 @@ const box3d = computed(() => {
 
 <style scoped>
 .r-v2-det-cover {
+  --r-det-logo-track-h: calc(var(--r-font-size-4xl) * 2.2);
+  --r-det-logo-art-h: var(--r-det-logo-track-h);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, var(--r-det-logo-track-h)) auto;
   align-content: start;
   row-gap: var(--r-space-3);
   flex-shrink: 0;
@@ -99,8 +119,10 @@ const box3d = computed(() => {
 .r-v2-det-cover__logo-heading {
   display: grid;
   place-items: center;
+  align-self: end;
   inline-size: 100%;
-  block-size: calc(var(--r-font-size-4xl) * 2.2);
+  min-block-size: 0;
+  block-size: var(--r-det-logo-art-h);
   margin: 0;
 }
 .r-v2-det-cover__logo {
@@ -111,6 +133,11 @@ const box3d = computed(() => {
   object-position: center;
   filter: drop-shadow(var(--r-elev-2));
 }
+.r-v2-det-cover--tall-logo {
+  /* The cover's flow track remains fixed. Tall artwork grows upward from the
+     track's end, consuming the open upper area without moving the cover. */
+  --r-det-logo-art-h: calc(var(--r-font-size-4xl) * 3.2);
+}
 /* Larger radius than the gallery card (this is the hero cover). */
 .r-v2-det-cover__art {
   --r-cover-radius: var(--r-radius-lg);
@@ -119,6 +146,7 @@ const box3d = computed(() => {
 /* Stacked layout (sm-and-down): the cover sits centred above the info
    column at a readable hero size instead of the old ~100px side rail. */
 html[data-bp~="sm-and-down"] .r-v2-det-cover {
+  --r-det-logo-art-h: var(--r-det-logo-track-h);
   width: clamp(160px, 50vw, 260px);
   align-self: center;
   padding-top: 0;

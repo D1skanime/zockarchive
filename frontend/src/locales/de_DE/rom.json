@@ -235,6 +235,8 @@
   "genres": "Genres",
   "hash-matchers": "Hash-Matcher",
   "hashes-label": "Hashes",
+  "hero-focus-preview-x-inactive": "Die Vollbildvorschau kann keine sichtbare horizontale Fokusverschiebung zeigen.",
+  "hero-focus-preview-y-inactive": "Die Vollbildvorschau kann keine sichtbare vertikale Fokusverschiebung zeigen.",
   "hero-focus-reset": "Fokuspunkt des Heldenbilds zurücksetzen",
   "hero-focus-set": "Fokuspunkt des Heldenbilds festlegen",
   "heroes": "Heldenbilder",

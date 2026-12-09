@@ -235,6 +235,8 @@
   "genres": "Türler",
   "hash-matchers": "Hash eşleştiriciler",
   "hashes-label": "Hash değerleri",
+  "hero-focus-preview-x-inactive": "Tam görüntü önizlemesi, odağın görünür yatay kaymasını gösteremez.",
+  "hero-focus-preview-y-inactive": "Tam görüntü önizlemesi, odağın görünür dikey kaymasını gösteremez.",
   "hero-focus-reset": "Hero odak noktasını sıfırla",
   "hero-focus-set": "Hero odak noktasını ayarla",
   "heroes": "Hero görselleri",

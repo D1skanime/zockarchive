@@ -235,6 +235,8 @@
   "genres": "Generi",
   "hash-matchers": "Matcher per hash",
   "hashes-label": "Hash",
+  "hero-focus-preview-x-inactive": "L'anteprima dell'immagine completa non può mostrare uno spostamento orizzontale visibile del punto focale.",
+  "hero-focus-preview-y-inactive": "L'anteprima dell'immagine completa non può mostrare uno spostamento verticale visibile del punto focale.",
   "hero-focus-reset": "Reimposta punto focale dell'Hero",
   "hero-focus-set": "Imposta punto focale dell'Hero",
   "heroes": "Hero",

@@ -235,6 +235,8 @@
   "genres": "Genres",
   "hash-matchers": "Hash matchers",
   "hashes-label": "Hashes",
+  "hero-focus-preview-x-inactive": "The full-image preview cannot show a visible horizontal focus shift.",
+  "hero-focus-preview-y-inactive": "The full-image preview cannot show a visible vertical focus shift.",
   "hero-focus-reset": "Reset Hero focal point",
   "hero-focus-set": "Set Hero focal point",
   "heroes": "Heroes",

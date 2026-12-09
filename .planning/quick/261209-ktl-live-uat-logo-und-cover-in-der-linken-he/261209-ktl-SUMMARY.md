@@ -1,64 +1,105 @@
 ---
 quick_id: 261209-ktl
 job_id: 261209-ffff
-status: incomplete
-scope: game-details-logo-cover-flow-lane
+status: complete-awaiting-live-uat
+scope: game-details-hero-follow-up
 commits:
   - db5f92e83
 ---
 
-# Game Details logo and cover flow lane
+# Game Details Hero follow-up
 
-The owned game logo and the accepted 270 px cover now occupy separate rows in
-the top-anchored details column, so source proportions cannot make their layout
-boxes overlap.
+The Game Details Hero keeps its accepted composition while tall logos use their
+available upper space without moving the cover, the focus editor explains full
+fit axes honestly, and bounded background art retains one sizing viewport while
+the reveal boundary follows the Hero edge.
 
 ## Implementation
 
-- Made `CoverColumn` a one-column grid with a token-based row gap.
-- Reserved a bounded logo lane at the cover column width and made the image fill
-  that lane with `object-fit: contain`, preserving its aspect ratio for wide and
-  tall logo files.
-- Kept the cover as the following normal-flow child, without changing its
-  width, Hero-stage geometry, header/action placement, tabs, background,
-  no-Hero path, or mobile column width.
+- Kept the accepted cover track and its positive token gap. A measured tall
+  logo is bottom-aligned to that fixed track and grows only upward into the
+  otherwise unused area, with `object-fit: contain`. It therefore preserves
+  the cover's box, tabs and content positions while neither clipping nor
+  intersecting the cover.
+- Added localized, measured-fit status text to the focus editor. It reports
+  each axis that a contained whole-image preview fills exactly, where changing
+  `object-position` cannot produce a visible shift. Saving, reset, marker,
+  pointer, slider, keyboard and gamepad controls remain unchanged.
+- Confirmed `GameHeroBanner` still clamps and applies saved focus coordinates
+  to image and WebM foreground and backdrop media. Desktop continues to use
+  `contain`; mobile continues to use `cover`, where clipping leaves focus
+  visibly meaningful.
+- Changed bounded background art from a changing lower render box to a stable
+  viewport-sized A/B layer with a Hero-start mask. The mask alone follows the
+  measured boundary, preserving the soft 72 px overlap and existing opacity
+  cross-fade without scroll-driven cover re-scaling.
 
 ## Verification
 
 - `cd frontend && npm run typecheck` passed.
 - `cd frontend && npm run build` passed. Existing legacy `:deep` CSS,
   third-party `eval`, and bundle-size warnings were emitted unchanged.
-- `trunk check frontend/src/v2/components/GameDetails/CoverColumn.vue` passed.
+- Both locale parity and locale sorting validators passed for all 18 locales.
+- Scoped Trunk check passed for all changed production and locale files.
 - `git diff --check` passed.
-- Static inspection confirms two normal-flow grid rows with a positive
-  `--r-space-3` gap. The logo has finite inline and block dimensions plus
-  `object-fit: contain`; no negative positioning, transform, overlapping grid
-  placement, or stacking-only correction was introduced.
+- Static inspection confirms a fixed cover track, explicit `--r-space-3` gap,
+  finite `contain` logo constraints, stable full-viewport background layer
+  geometry, and a mask-only reveal. No stacking-only correction, image zoom,
+  Hero height change, new download, provider call, data write or fallback was
+  introduced.
 - No tests or test suites, media/data changes, Docker actions, or external
   provider requests occurred.
 
-## Browser evidence pending
+## Browser evidence and full-fit contract
 
-Playwright successfully reached `http://127.0.0.1:3100/`, but a new local
-browser context requesting `/rom/25` was redirected to
-`/login?next=/rom/25`. No authenticated session or credentials are available
-to this agent, so the required ROM 25 Media -> Logos selection and the desktop,
-mobile, and no-Hero measurements could not be performed without inventing
-evidence. Existing selected media was not changed.
+The authenticated human confirmed ROM 25 Hero 1798 (`d81a50cdc25b886525ec3e57015d7e3d.png`)
+persists focus changes and renders `object-position: 10% 10%` after reload.
+Its natural 1920 x 620 ratio and approximately 1757.25 x 567.44 desktop
+contain box have effectively equal ratios, so neither axis has surplus for
+`object-position` to move. The original 49.08 / 50.34 point was restored.
+This is an inherent whole-image desktop limitation, not a persistence defect.
+At responsive/mobile `cover` rendering or any clipped stage with surplus,
+the same stored image and WebM focus coordinates remain active.
+
+The human also measured one unchanged active background URL as y=-28 h=1289
+at scrollTop 883, y=224.4375 h=1036.5625 at scrollTop 315, and y=539.4375
+h=721.5625 at scrollTop 0. The old changing bounded box explained the observed
+reframe. This task fixes that cause by keeping the A/B image sizing viewport
+fixed; temporal A/B opacity cross-fade remains intentional and distinct.
+
+The local agent has no authenticated browser session and did not create a
+browser harness under the project rule. Fresh visual measurements of this
+change are therefore reserved for Live-UAT rather than inferred.
 
 ## Documentation
 
-No architecture document changed. `CoverColumn` remains the owner of the
-left-column logo and cover composition; its local responsibility comment now
-records the non-overlap invariant.
+No architecture document changed. `CoverColumn`, `HeroFocusPreview`,
+`GameHeroBanner` and the existing BackgroundArt provider retain their current
+owners and boundaries; only their local layout and display contracts changed.
 
 ## Deviations from Plan
 
-None in production implementation. The authenticated browser evidence remains
-open because the protected route requires a session unavailable to this agent.
+No production-scope deviations. Authenticated visual verification remains a
+Live-UAT responsibility because this agent has no session and must not create
+a browser harness.
+
+## Live-UAT recheck
+
+- In ROM 25 Media -> Logos, select wide and tall existing logos. At desktop
+  widths verify tall artwork grows above the unchanged cover, remains fully
+  visible with a gap, and does not move cover, tabs, actions or content. Check
+  390 px and a no-Hero game retain the accepted stacked layout.
+- In ROM 25 Hero focus editor, compare a whole-fit desktop stage with a clipped
+  mobile stage. Whole-fit axes show the localized note; marker, pointer drag,
+  sliders, keyboard/gamepad, save, reload and reset still work. Confirm image
+  and WebM media apply saved focus where clipping exists.
+- With one fixed active background URL, scroll down and up through the Hero
+  boundary. Its layer box and cover composition must remain stable while the
+  reveal starts below the Hero and a media change still cross-fades smoothly.
 
 ## Self-Check: PASSED
 
-- Production commit `db5f92e83` exists.
-- The bounded logo lane, token gap, and unchanged cover child are present in
-  `frontend/src/v2/components/GameDetails/CoverColumn.vue`.
+- The prior production commit `db5f92e83` exists.
+- Changed production files, all 18 locale files, this Summary and STATE exist.
+- The fixed cover track, token gap, measured fit notice and viewport-sized
+  bounded background mask are present in their respective source files.

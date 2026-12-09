@@ -235,6 +235,8 @@
   "genres": "Žánry",
   "hash-matchers": "Párovače hashů",
   "hashes-label": "Hashe",
+  "hero-focus-preview-x-inactive": "Náhled celého obrázku nemůže zobrazit viditelný vodorovný posun ohniska.",
+  "hero-focus-preview-y-inactive": "Náhled celého obrázku nemůže zobrazit viditelný svislý posun ohniska.",
   "hero-focus-reset": "Obnovit ohnisko Hero obrázku",
   "hero-focus-set": "Nastavit ohnisko Hero obrázku",
   "heroes": "Hero obrázky",

@@ -235,6 +235,8 @@
   "genres": "Genuri",
   "hash-matchers": "Asocieri pe bază de hash",
   "hashes-label": "Hash-uri",
+  "hero-focus-preview-x-inactive": "Previzualizarea imaginii complete nu poate arăta o deplasare orizontală vizibilă a punctului focal.",
+  "hero-focus-preview-y-inactive": "Previzualizarea imaginii complete nu poate arăta o deplasare verticală vizibilă a punctului focal.",
   "hero-focus-reset": "Resetează punctul focal Hero",
   "hero-focus-set": "Setează punctul focal Hero",
   "heroes": "Imagini hero",

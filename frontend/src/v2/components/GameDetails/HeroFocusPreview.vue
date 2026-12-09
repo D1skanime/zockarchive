@@ -55,6 +55,21 @@ const fittedMedia = computed(() => {
   };
 });
 
+// A contained image can fill an axis exactly. Moving its object position on
+// that axis cannot change what the preview shows, even though the saved point
+// remains meaningful on a clipped Hero stage at another breakpoint.
+const inactiveFocusAxes = computed(() => {
+  const media = fittedMedia.value;
+  const bounds = previewSize.value;
+  if (!media || !bounds.width || !bounds.height) return [];
+
+  const epsilon = 0.5;
+  return [
+    ...(Math.abs(media.width - bounds.width) <= epsilon ? ["x"] : []),
+    ...(Math.abs(media.height - bounds.height) <= epsilon ? ["y"] : []),
+  ];
+});
+
 const markerStyle = computed<CSSProperties>(() => {
   const media = fittedMedia.value;
   if (!media) return { visibility: "hidden" };
@@ -200,6 +215,18 @@ function savePointerFocus(event: MouseEvent) {
         aria-hidden="true"
       />
     </div>
+    <p
+      v-if="inactiveFocusAxes.length"
+      class="r-v2-hero-focus__fit-status"
+      aria-live="polite"
+    >
+      <template v-if="inactiveFocusAxes.includes('x')">
+        {{ t("rom.hero-focus-preview-x-inactive") }}
+      </template>
+      <template v-if="inactiveFocusAxes.includes('y')">
+        {{ t("rom.hero-focus-preview-y-inactive") }}
+      </template>
+    </p>
     <div class="r-v2-hero-focus__actions d-flex flex-wrap ga-1">
       <label ref="xCoordinate" class="r-v2-hero-focus__coordinate">
         <span>{{ t("rom.hero-focus-set") }} X: {{ focusX }}%</span>
@@ -288,6 +315,11 @@ function savePointerFocus(event: MouseEvent) {
 }
 .r-v2-hero-focus__actions :deep(.r-btn) {
   min-height: var(--r-touch-target);
+}
+.r-v2-hero-focus__fit-status {
+  margin: 0;
+  color: var(--r-color-fg-muted);
+  font-size: var(--r-font-size-sm);
 }
 .r-v2-hero-focus__coordinate {
   display: flex;

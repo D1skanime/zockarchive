@@ -235,6 +235,8 @@
   "genres": "Műfajok",
   "hash-matchers": "Hash-egyeztetők",
   "hashes-label": "Hash-értékek",
+  "hero-focus-preview-x-inactive": "A teljes képes előnézet nem tud látható vízszintes fókuszeltolást megjeleníteni.",
+  "hero-focus-preview-y-inactive": "A teljes képes előnézet nem tud látható függőleges fókuszeltolást megjeleníteni.",
   "hero-focus-reset": "Hero fókuszpont visszaállítása",
   "hero-focus-set": "Hero fókuszpont beállítása",
   "heroes": "Hero képek",
