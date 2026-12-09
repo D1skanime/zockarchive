@@ -235,6 +235,8 @@
   "genres": "Жанрове",
   "hash-matchers": "Хеш разпознавачи",
   "hashes-label": "Хешове",
+  "hero-focus-reset": "Нулиране на фокусната точка на Hero",
+  "hero-focus-set": "Задаване на фокусна точка на Hero",
   "heroes": "Hero изображения",
   "heroes-empty": "Няма налични hero изображения за тази игра.",
   "heroes-hint": "Manage Heroes for this game.",

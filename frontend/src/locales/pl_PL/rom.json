@@ -235,6 +235,8 @@
   "genres": "Gatunki",
   "hash-matchers": "Dopasowywacze hashy",
   "hashes-label": "Hashe",
+  "hero-focus-reset": "Zresetuj punkt skupienia grafiki hero",
+  "hero-focus-set": "Ustaw punkt skupienia grafiki hero",
   "heroes": "Grafiki hero",
   "heroes-empty": "Brak grafik hero dla tej gry.",
   "heroes-hint": "Manage Heroes for this game.",

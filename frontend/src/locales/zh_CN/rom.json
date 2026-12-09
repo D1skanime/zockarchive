@@ -235,6 +235,8 @@
   "genres": "类型",
   "hash-matchers": "哈希匹配器",
   "hashes-label": "哈希值",
+  "hero-focus-reset": "重置英雄图焦点",
+  "hero-focus-set": "设置英雄图焦点",
   "heroes": "英雄图",
   "heroes-empty": "此游戏没有可用的英雄图。",
   "heroes-hint": "Manage Heroes for this game.",

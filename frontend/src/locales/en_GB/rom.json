@@ -235,6 +235,8 @@
   "genres": "Genres",
   "hash-matchers": "Hash matchers",
   "hashes-label": "Hashes",
+  "hero-focus-reset": "Reset Hero focal point",
+  "hero-focus-set": "Set Hero focal point",
   "heroes": "Heroes",
   "heroes-empty": "No heroes available for this game.",
   "heroes-hint": "Manage Heroes for this game.",

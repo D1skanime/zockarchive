@@ -235,6 +235,8 @@
   "genres": "Genres",
   "hash-matchers": "Hash-Matcher",
   "hashes-label": "Hashes",
+  "hero-focus-reset": "Fokuspunkt des Heldenbilds zurücksetzen",
+  "hero-focus-set": "Fokuspunkt des Heldenbilds festlegen",
   "heroes": "Heldenbilder",
   "heroes-empty": "Für dieses Spiel sind keine Heldenbilder verfügbar.",
   "heroes-hint": "Verwalte Heldenbilder für dieses Spiel.",

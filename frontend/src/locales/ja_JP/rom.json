@@ -235,6 +235,8 @@
   "genres": "ジャンル",
   "hash-matchers": "ハッシュマッチャー",
   "hashes-label": "ハッシュ",
+  "hero-focus-reset": "ヒーロー画像の焦点をリセット",
+  "hero-focus-set": "ヒーロー画像の焦点を設定",
   "heroes": "ヒーロー画像",
   "heroes-empty": "このゲームで利用可能なヒーロー画像はありません。",
   "heroes-hint": "Manage Heroes for this game.",

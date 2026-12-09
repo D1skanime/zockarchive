@@ -235,6 +235,8 @@
   "genres": "장르",
   "hash-matchers": "해시 매처",
   "hashes-label": "해시",
+  "hero-focus-reset": "히어로 이미지 초점 재설정",
+  "hero-focus-set": "히어로 이미지 초점 설정",
   "heroes": "히어로 이미지",
   "heroes-empty": "이 게임에 사용할 수 있는 히어로 이미지가 없습니다.",
   "heroes-hint": "Manage Heroes for this game.",

@@ -235,6 +235,8 @@
   "genres": "類型",
   "hash-matchers": "雜湊匹配器",
   "hashes-label": "雜湊值",
+  "hero-focus-reset": "重設英雄圖焦點",
+  "hero-focus-set": "設定英雄圖焦點",
   "heroes": "英雄圖",
   "heroes-empty": "此遊戲沒有可用的英雄圖。",
   "heroes-hint": "Manage Heroes for this game.",

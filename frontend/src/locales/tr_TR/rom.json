@@ -235,6 +235,8 @@
   "genres": "Türler",
   "hash-matchers": "Hash eşleştiriciler",
   "hashes-label": "Hash değerleri",
+  "hero-focus-reset": "Hero odak noktasını sıfırla",
+  "hero-focus-set": "Hero odak noktasını ayarla",
   "heroes": "Hero görselleri",
   "heroes-empty": "Bu oyun için hero görseli yok.",
   "heroes-hint": "Manage Heroes for this game.",

@@ -235,6 +235,8 @@
   "genres": "Žánry",
   "hash-matchers": "Párovače hashů",
   "hashes-label": "Hashe",
+  "hero-focus-reset": "Obnovit ohnisko Hero obrázku",
+  "hero-focus-set": "Nastavit ohnisko Hero obrázku",
   "heroes": "Hero obrázky",
   "heroes-empty": "Pro tuto hru nejsou k dispozici žádné hero obrázky.",
   "heroes-hint": "Manage Heroes for this game.",

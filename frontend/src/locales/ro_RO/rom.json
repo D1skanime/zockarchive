@@ -235,6 +235,8 @@
   "genres": "Genuri",
   "hash-matchers": "Asocieri pe bază de hash",
   "hashes-label": "Hash-uri",
+  "hero-focus-reset": "Resetează punctul focal Hero",
+  "hero-focus-set": "Setează punctul focal Hero",
   "heroes": "Imagini hero",
   "heroes-empty": "Nu sunt disponibile imagini hero pentru acest joc.",
   "heroes-hint": "Manage Heroes for this game.",
