@@ -25,14 +25,17 @@ no Hero is active.
 
 1. **Visible action bottom at 1366x768:** the layout cause is corrected by
    reducing the `lg` Hero logo relative to the actual stage rather than its
-   header container. Static checks passed. The requested authenticated
-   `getBoundingClientRect()` measurements at 1366x768, 1920x1080, and
-   2560x1440 remain for the coordinating browser session.
+   header container. Static checks passed. A direct local browser attempt
+   against `127.0.0.1:3100` reached the login form, but the available
+   isolated account did not establish an authenticated session. The requested
+   authenticated `getBoundingClientRect()` measurements at 1366x768,
+   1920x1080, and 2560x1440 therefore remain for Live-UAT; no credentials,
+   service, or library data were changed to bypass that boundary.
 2. **Kirby no-Hero left column:** the global artwork overlay was the remaining
    source of the left-side contrast ramp. It now uses the existing vertical
    detail fade without the horizontal ramp when the rendered details page has
-   no Hero. The requested 1920 px visual confirmation remains for the
-   coordinating browser session.
+   no Hero. The requested 1920 px visual confirmation likewise remains for
+   Live-UAT because the local browser session could not authenticate.
 
 ## Verification
 
@@ -42,9 +45,10 @@ no Hero is active.
   `:deep` selectors, a third-party `eval`, and bundle size.
 - `trunk check frontend/src/v2/components/GameDetails/GameHeader.vue frontend/src/v2/styles/global.css` passed.
 - No tests or test suites were created or run.
-- Browser interaction is delegated to the coordinating agent's existing local
-  Dev session. This executor did not create a browser harness, start services,
-  alter credentials or data, or contact providers.
+- A direct browser check against the existing local Dev session reached the
+  login page but could not create an authenticated session with the available
+  isolated account. No browser harness or service was created, and no
+  credentials, data, or providers were altered or contacted.
 
 ## Documentation
 
