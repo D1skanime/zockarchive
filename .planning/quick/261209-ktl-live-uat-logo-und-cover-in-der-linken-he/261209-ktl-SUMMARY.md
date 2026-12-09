@@ -7,6 +7,7 @@ commits:
   - db5f92e83
   - cab5583d9
   - 4feb11194
+  - 45bd4bb11
 ---
 
 # Game Details Hero follow-up
@@ -15,6 +16,29 @@ The Game Details Hero keeps its accepted composition while tall logos use their
 available upper space without moving the cover, the focus editor explains full
 fit axes honestly, and bounded background art retains one sizing viewport while
 the reveal boundary follows the Hero edge.
+
+## Rejected overlap repair and correction
+
+The authenticated ROM 25 rejection screenshot is current evidence: the prior
+fixed grid track did not establish non-overlapping painted bounds. The portrait
+logo could paint outside its track and the left support column did not know the
+cover's actual lower edge, allowing both the tall logo and `Abschluss` label to
+be covered.
+
+`CoverColumn` now keeps the accepted cover footprint in normal flow and places
+the logo relative to its cover slot. After image decoding and every observed
+size change it uses the logo's intrinsic ratio and the available viewport space
+above the cover to set the logo box. The logo retains `object-fit: contain` and
+is separated from the cover by `--r-space-3`; it cannot use paint order to
+cross the cover. The `ResizeObserver` disconnects on unmount.
+
+The same observer publishes the real cover bottom through `GameHeroHead` to
+`GameDetails`. The view calculates only the amount by which the left lower
+column would otherwise start above that bound. `GameDetailSupportColumn` adds
+that measured clearance plus `--r-space-3` on desktop. It resets to zero on
+the existing stacked mobile layout. This covers changing cover ratios, 3D
+fallback, late image decoding and responsive width changes without moving tabs
+or the right column.
 
 ## Implementation
 
@@ -56,6 +80,15 @@ the reveal boundary follows the Hero edge.
   introduced.
 - No tests or test suites, media/data changes, Docker actions, or external
   provider requests occurred.
+- The corrected follow-up passed `npm run typecheck`, production `npm run
+  build`, scoped Trunk for the four changed Vue files, and `git diff --check`.
+  The production build emitted only pre-existing legacy `:deep`, third-party
+  `eval`, and bundle-size warnings.
+- A direct request to the running Vite dev server on port 3100 returned the
+  current `CoverColumn.vue` module with `projection-change`, `ResizeObserver`
+  and the updated absolute logo contract, plus `GameDetails.vue` with the
+  support-clearance calculation. This rules out stale served source or CSS for
+  this correction. It is source/HMR evidence, not authenticated visual UAT.
 
 ## Browser evidence and full-fit contract
 
@@ -75,8 +108,8 @@ reframe. This task fixes that cause by keeping the A/B image sizing viewport
 fixed; temporal A/B opacity cross-fade remains intentional and distinct.
 
 The local agent has no authenticated browser session and did not create a
-browser harness under the project rule. Fresh visual measurements of this
-change are therefore reserved for Live-UAT rather than inferred.
+browser harness, alter credentials or fixtures. Fresh visual measurements of
+this correction remain explicitly open for root Live-UAT rather than inferred.
 
 ## Documentation
 
@@ -93,9 +126,12 @@ a browser harness.
 ## Live-UAT recheck
 
 - In ROM 25 Media -> Logos, select wide and tall existing logos. At desktop
-  widths verify tall artwork grows above the unchanged cover, remains fully
-  visible with a gap, and does not move cover, tabs, actions or content. Check
-  390 px and a no-Hero game retain the accepted stacked layout.
+  widths verify the complete tall mark, its real painted lower bound and the
+  cover's real painted upper bound have a positive gap. Verify that the cover
+  bottom has a positive gap before `Abschluss` and every following support
+  section. Confirm at 1366, 1920 and 2560 that cover width, tabs, actions and
+  right content retain their accepted geometry. Check 390 px plus no-logo and
+  no-Hero fallbacks retain the accepted stacked layout with no overflow.
 - In ROM 25 Hero focus editor, compare a whole-fit desktop stage with a clipped
   mobile stage. Whole-fit axes show the localized note; marker, pointer drag,
   sliders, keyboard/gamepad, save, reload and reset still work. Confirm image

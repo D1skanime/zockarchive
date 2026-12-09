@@ -2011,3 +2011,17 @@ Hero selection authority assertions were moved into the existing recovered
 semantic-closure identity, avoiding a new checkpoint identity. The renamed
 Phase34 target and exact Vitest closure target passed. No product source,
 checkpoint artifact, browser, provider, Docker, or full regression action ran.
+
+## Quick Task 261209-ktl resume (2026-12-09)
+
+Live-UAT rejection evidence for ROM 25 showed actual painted-bound overlap,
+not stale HMR: a tall active logo was covered by the fixed cover and the cover
+covered the `Abschluss` support label. The repair measures decoded logo and
+cover bounds, keeps the cover in normal flow, places portrait logos above it
+with a token gap, and propagates the cover's real lower edge into desktop-only
+support clearance. Resizes, late image decoding and component unmount are
+handled through disconnected observers. Typecheck, build, scoped Trunk,
+whitespace verification and served-Vite source checks passed. Authenticated
+visual bounds are intentionally left for root Live-UAT; no tests, browser
+harness, fixture, data/media, Docker, provider, merge, push or release action
+occurred.
