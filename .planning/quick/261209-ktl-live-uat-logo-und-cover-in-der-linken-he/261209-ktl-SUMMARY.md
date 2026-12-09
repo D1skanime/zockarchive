@@ -13,6 +13,8 @@ commits:
   - 4fca234a0
   - 3cf282168
   - d27fe917b
+  - d77bff725
+  - 0538d5ddd
 ---
 
 # Game Details Hero follow-up
@@ -302,3 +304,7 @@ authenticated rectangles remain root Live-UAT evidence.
   superseded finite all-ratio logo lane and maximum image dimensions.
 - Commit `4fca234a0` exists and binds explicit, calculated pixel width and
   height to the actual decoded logo image.
+- Commit `d77bff725` exists and applies the navigation reservation as a local
+  margin that moves the cover slot.
+- Commit `0538d5ddd` records the rejected residual lane and the authenticated
+  UAT rectangle checks that remain with root.
