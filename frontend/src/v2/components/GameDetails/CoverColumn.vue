@@ -11,6 +11,11 @@
 // upgrades to the interactive ZABox3D the user can spin. Anything missing —
 // a different style, an incomplete set, or a failed image — falls straight
 // back to the flat GameCover.
+//
+// With Hero artwork, an owned game logo belongs in this left column so its
+// branded frame and cover retain one normal-flow contract. Without a Hero the
+// header renders that same logo in its title position instead. The frame keeps
+// arbitrary source proportions clear of the cover without paint-order rules.
 import { ZABox3D } from "@v2/lib";
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
@@ -25,6 +30,10 @@ const props = defineProps<{
   rom: DetailedRom;
   alt: string;
   coverSrc?: string | null;
+  logoSrc?: string | null;
+}>();
+const emit = defineEmits<{
+  "logo-error": [];
 }>();
 
 const { t } = useI18n();
@@ -43,39 +52,84 @@ const box3d = computed(() => {
 </script>
 
 <template>
-  <div class="r-v2-det-cover">
-    <ZABox3D
-      v-if="box3d"
-      class="r-v2-det-cover__box3d"
-      :front="box3d.front"
-      :back="box3d.back"
-      :spine="box3d.spine"
-      :alt="t('rom.box3d-alt', { title: alt })"
-      @error="box3dFailed = true"
-    />
-    <GameCover
-      v-else
-      class="r-v2-det-cover__art"
-      :rom="rom"
-      :title="alt"
-      :cover-src="coverSrc"
-      :identified="rom.is_identified"
-      :morph-id="rom.id"
-      style-context="details"
-      morph-static
-      hover-motion
-    />
+  <div
+    class="r-v2-det-cover"
+    :class="{ 'r-v2-det-cover--has-logo': Boolean(logoSrc) }"
+  >
+    <h1 v-if="logoSrc" class="r-v2-det-cover__logo-heading">
+      <img
+        class="r-v2-det-cover__logo"
+        :src="logoSrc"
+        :alt="alt"
+        @error="emit('logo-error')"
+      />
+    </h1>
+    <div class="r-v2-det-cover__cover-slot">
+      <ZABox3D
+        v-if="box3d"
+        class="r-v2-det-cover__box3d"
+        :front="box3d.front"
+        :back="box3d.back"
+        :spine="box3d.spine"
+        :alt="t('rom.box3d-alt', { title: alt })"
+        @error="box3dFailed = true"
+      />
+      <GameCover
+        v-else
+        class="r-v2-det-cover__art"
+        :rom="rom"
+        :title="alt"
+        :cover-src="coverSrc"
+        :identified="rom.is_identified"
+        :morph-id="rom.id"
+        style-context="details"
+        morph-static
+        hover-motion
+      />
+    </div>
   </div>
 </template>
 
 <style scoped>
 .r-v2-det-cover {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--r-det-logo-cover-gap, 0px);
   flex-shrink: 0;
   align-self: flex-start;
   /* No sticky needed: GameDetails fits the main viewport exactly and only
      the inner tab panel scrolls. */
-  padding-top: 40px;
+  padding-top: 0;
   width: var(--r-cover-w);
+}
+.r-v2-det-cover--has-logo {
+  --r-det-logo-cover-gap: var(--r-layout-detail-hero-logo-cover-gap);
+}
+.r-v2-det-cover__logo-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  inline-size: var(--r-layout-detail-hero-logo-frame-width);
+  block-size: var(--r-layout-detail-hero-logo-frame-height);
+  margin: 0;
+}
+.r-v2-det-cover__logo {
+  display: block;
+  inline-size: auto;
+  block-size: auto;
+  max-inline-size: 100%;
+  max-block-size: 100%;
+  object-fit: contain;
+  object-position: center;
+  filter: drop-shadow(var(--r-elev-2));
+}
+.r-v2-det-cover__cover-slot {
+  position: relative;
+  min-width: 0;
+}
+.r-v2-det-cover__cover-slot > :deep(.game-cover) {
+  width: 100%;
 }
 /* Larger radius than the gallery card (this is the hero cover). */
 .r-v2-det-cover__art {
@@ -85,8 +139,21 @@ const box3d = computed(() => {
 /* Stacked layout (sm-and-down): the cover sits centred above the info
    column at a readable hero size instead of the old ~100px side rail. */
 html[data-bp~="sm-and-down"] .r-v2-det-cover {
-  width: clamp(160px, 50vw, 260px);
+  width: min(var(--r-layout-detail-hero-logo-mobile-frame-max-width), 100%);
+  align-items: center;
   align-self: center;
-  padding-top: 0;
+}
+html[data-bp~="sm-and-down"] .r-v2-det-cover--has-logo {
+  --r-det-logo-cover-gap: var(--r-layout-detail-hero-logo-cover-gap);
+}
+html[data-bp~="sm-and-down"] .r-v2-det-cover__logo-heading {
+  inline-size: min(
+    var(--r-layout-detail-hero-logo-mobile-frame-max-width),
+    100%
+  );
+  block-size: var(--r-layout-detail-hero-logo-mobile-frame-height);
+}
+html[data-bp~="sm-and-down"] .r-v2-det-cover__cover-slot {
+  width: clamp(160px, 50vw, 260px);
 }
 </style>

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from decimal import Decimal
 from typing import TYPE_CHECKING
 
 from sqlalchemy import (
@@ -13,6 +14,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    Numeric,
     String,
     UniqueConstraint,
 )
@@ -104,6 +106,8 @@ class RomOwnedMedia(BaseModel):
     provider_media_id: Mapped[str | None] = mapped_column(
         String(length=OWNED_MEDIA_PROVIDER_ID_MAX_LENGTH), default=None
     )
+    focus_x: Mapped[Decimal | None] = mapped_column(Numeric(5, 2), default=None)
+    focus_y: Mapped[Decimal | None] = mapped_column(Numeric(5, 2), default=None)
 
     rom: Mapped[Rom] = relationship(back_populates="owned_media", foreign_keys=[rom_id])
     placements: Mapped[list[RomOwnedMediaPlacement]] = relationship(

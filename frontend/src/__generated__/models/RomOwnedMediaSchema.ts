@@ -16,8 +16,9 @@ export type RomOwnedMediaSchema = {
     owned_path: (string | null);
     provider: (string | null);
     provider_media_id: (string | null);
+    focus_x?: (number | null);
+    focus_y?: (number | null);
     placements?: Array<RomOwnedMediaPlacementSchema>;
     created_at: string;
     updated_at: string;
 };
-

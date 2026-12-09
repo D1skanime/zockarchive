@@ -9,11 +9,9 @@
 // Metadata-provider links live in the Metadata tab, not the header.
 // Genre/franchise belong in the Overview tab info grid.
 import { ZAIcon, ZAPlatformIcon, ZATag, ZATooltip } from "@v2/lib";
-import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import GameActions from "@/v2/components/GameActions/GameActions.vue";
 import MainSiblingToggle from "@/v2/components/GameDetails/MainSiblingToggle.vue";
-import PrevNextNav from "@/v2/components/GameDetails/PrevNextNav.vue";
 import VersionSwitcher from "@/v2/components/GameDetails/VersionSwitcher.vue";
 import { useGameActions } from "@/v2/composables/useGameActions";
 import type { DetailedRom } from "@/v2/data/adapters/legacy/stores/roms";
@@ -22,42 +20,46 @@ defineOptions({ inheritAttrs: false });
 
 const { t } = useI18n();
 
-const props = defineProps<{
-  rom: DetailedRom;
-  title: string;
-  platformLabel: string;
-  verified: boolean;
-  regions: string[];
-  languages: string[];
-  tags: string[];
-  hasHero: boolean;
-}>();
+const props = withDefaults(
+  defineProps<{
+    rom: DetailedRom;
+    withHero?: boolean;
+    showTextTitle?: boolean;
+    logoSrc?: string | null;
+    title: string;
+    platformLabel: string;
+    verified: boolean;
+    regions: string[];
+    languages: string[];
+    tags: string[];
+  }>(),
+  {
+    withHero: false,
+    showTextTitle: true,
+  },
+);
 
 const actions = useGameActions(() => props.rom);
-const logoFailed = ref(false);
-const activeLogoUrl = computed(() => props.rom.active_owned_logo_content_url);
-watch(activeLogoUrl, () => {
-  logoFailed.value = false;
-});
+const emit = defineEmits<{ "logo-error": [] }>();
 </script>
 
 <template>
   <div
     class="r-v2-det-header"
-    :class="{ 'r-v2-det-header--with-hero': hasHero }"
+    :class="{ 'r-v2-det-header--with-hero': withHero }"
   >
-    <div class="r-v2-det-header__title-row">
+    <div v-if="showTextTitle || logoSrc" class="r-v2-det-header__title-row">
       <h1 class="r-v2-det-header__title">
-        <img
-          v-if="activeLogoUrl && !logoFailed"
-          class="r-v2-det-header__logo"
-          :src="activeLogoUrl"
-          :alt="title"
-          @error="logoFailed = true"
-        />
-        <span v-else>{{ title }}</span>
+        <template v-if="showTextTitle">{{ title }}</template>
+        <span v-else class="r-v2-det-header__logo-frame">
+          <img
+            class="r-v2-det-header__logo"
+            :src="logoSrc ?? undefined"
+            :alt="title"
+            @error="emit('logo-error')"
+          />
+        </span>
       </h1>
-      <PrevNextNav :rom-id="rom.id" :platform-id="rom.platform_id" />
     </div>
 
     <div class="r-v2-det-header__meta">
@@ -129,7 +131,7 @@ watch(activeLogoUrl, () => {
       <MainSiblingToggle :rom="rom" />
     </div>
 
-    <GameActions :rom="rom" />
+    <GameActions :rom="rom" :show-metrics="false" />
   </div>
 </template>
 
@@ -148,7 +150,7 @@ watch(activeLogoUrl, () => {
 /* The contrast field intentionally extends beyond the header's layout box and
    blurs at its perimeter. A gradient painted on the box itself is clipped at
    its rectangular bounds, which reads as a dark card over selected artwork. */
-.r-v2-det-header::before {
+.r-v2-det-header--with-hero::before {
   content: "";
   position: absolute;
   z-index: -1;
@@ -161,28 +163,6 @@ watch(activeLogoUrl, () => {
     transparent 78%
   );
   filter: blur(18px);
-}
-
-/* A Hero is already softly masked into the selected page background. Keep the
-   content contrast local so the shared header does not recreate a dark card. */
-.r-v2-det-header--with-hero {
-  width: 100%;
-  max-width: none;
-  height: 100%;
-  box-sizing: border-box;
-  justify-content: flex-end;
-  padding-bottom: 0;
-  background: radial-gradient(
-    ellipse at 18% 24%,
-    color-mix(in srgb, var(--r-color-bg) 42%, transparent),
-    transparent 68%
-  );
-}
-.r-v2-det-header--with-hero::before {
-  display: none;
-}
-.r-v2-det-header--with-hero :deep(.game-actions) {
-  margin: 18px 0 0;
 }
 
 .r-v2-det-header__title-row {
@@ -202,15 +182,22 @@ watch(activeLogoUrl, () => {
   color: var(--r-color-fg-heading);
   text-shadow: 0 2px 20px var(--r-color-title-shadow);
 }
+.r-v2-det-header__logo-frame {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-start;
+  inline-size: var(--r-layout-detail-header-logo-frame-width);
+  block-size: var(--r-layout-detail-header-logo-frame-height);
+}
 .r-v2-det-header__logo {
   display: block;
-  max-width: 100%;
-  /* Desktop detail branding is intentionally more prominent than the text
-     fallback, while contain keeps both very wide and very tall game logos
-     proportional inside the existing header column. */
-  max-height: calc(var(--r-font-size-4xl) * 2.7);
+  inline-size: auto;
+  block-size: auto;
+  max-inline-size: 100%;
+  max-block-size: 100%;
   object-fit: contain;
-  object-position: left center;
+  object-position: left bottom;
+  filter: drop-shadow(var(--r-elev-2));
 }
 
 .r-v2-det-header__meta {
@@ -257,7 +244,15 @@ watch(activeLogoUrl, () => {
   gap: 8px;
   flex-wrap: wrap;
 }
-
+/* The capped desktop stage reserves room for the tab row. Compacting only the
+   Hero header preserves the regular desktop and no-Hero detail layouts. */
+html[data-bp~="md-and-up"] .r-v2-det-header--with-hero {
+  gap: var(--r-space-1);
+  padding-top: var(--r-space-1);
+}
+html[data-bp~="md-and-up"] .r-v2-det-header--with-hero :deep(.game-actions) {
+  margin-block: 0;
+}
 html[data-bp~="xs"] .r-v2-det-header__title {
   font-size: 20px;
 }
@@ -271,34 +266,23 @@ html[data-bp~="sm-and-down"] .r-v2-det-header {
   padding: 16px 14px;
   background: transparent;
 }
-html[data-bp~="sm-and-down"] .r-v2-det-header--with-hero {
-  height: auto;
-  justify-content: normal;
-  background: radial-gradient(
-    ellipse at 50% 24%,
-    color-mix(in srgb, var(--r-color-bg) 42%, transparent),
-    transparent 70%
-  );
-}
-html[data-bp~="sm-and-down"] .r-v2-det-header--with-hero :deep(.game-actions) {
-  margin: 6px 0 4px;
-}
-/* Stack the arrows above the centred title: beside a wrapping title they'd
-   hang off the last line. */
 html[data-bp~="sm-and-down"] .r-v2-det-header__title-row {
-  flex-direction: column-reverse;
+  flex-direction: column;
   align-items: center;
   align-self: stretch;
   gap: 10px;
+}
+html[data-bp~="sm-and-down"] .r-v2-det-header__logo-frame {
+  inline-size: min(100%, var(--r-layout-detail-header-logo-frame-width));
+  block-size: var(--r-layout-detail-hero-logo-mobile-frame-height);
+  justify-content: center;
+}
+html[data-bp~="sm-and-down"] .r-v2-det-header__logo {
+  object-position: center bottom;
 }
 html[data-bp~="sm-and-down"] .r-v2-det-header__meta,
 html[data-bp~="sm-and-down"] .r-v2-det-header__tags,
 html[data-bp~="sm-and-down"] .r-v2-det-header__versions {
   justify-content: center;
-}
-html[data-bp~="sm-and-down"] .r-v2-det-header__logo {
-  margin: 0 auto;
-  max-height: calc(var(--r-font-size-4xl) * 2);
-  object-position: center;
 }
 </style>

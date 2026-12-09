@@ -172,6 +172,7 @@ export type { OIDCLogoutResponse } from './models/OIDCLogoutResponse';
 export type { OrphanedResourcesCleanupStats } from './models/OrphanedResourcesCleanupStats';
 export type { OverrideSchemaIO } from './models/OverrideSchemaIO';
 export type { OwnedCoverSelectionRequest } from './models/OwnedCoverSelectionRequest';
+export type { OwnedHeroFocusRequest } from './models/OwnedHeroFocusRequest';
 export type { OwnedHeroSelectionRequest } from './models/OwnedHeroSelectionRequest';
 export type { OwnedLogoSelectionRequest } from './models/OwnedLogoSelectionRequest';
 export type { PcAutomationBatchItemRequest } from './models/PcAutomationBatchItemRequest';

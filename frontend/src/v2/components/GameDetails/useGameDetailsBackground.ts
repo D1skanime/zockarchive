@@ -21,8 +21,6 @@ type UseGameDetailsBackgroundOptions = {
   lowerElement: Readonly<Ref<HTMLElement | null>>;
 };
 
-const HERO_BACKGROUND_OVERLAP_PX = 20;
-
 export function useGameDetailsBackground({
   currentRom,
   fallback,
@@ -70,7 +68,7 @@ export function useGameDetailsBackground({
       _previous,
       onCleanup,
     ) => {
-      setFallbackSuppressed(isDetailsRoute && hasHero);
+      setFallbackSuppressed(false);
       onCleanup(() => setFallbackSuppressed(false));
       if (!isDetailsRoute) {
         setGlobalBackground(fallbackUrl);
@@ -100,9 +98,9 @@ export function useGameDetailsBackground({
   );
 
   watch(
-    [isActiveDetailsRoute, heroVisible, lowerElement],
-    ([isDetailsRoute, hasHero, element], _previous, onCleanup) => {
-      if (!isDetailsRoute || !hasHero || !element) {
+    [isActiveDetailsRoute, lowerElement, heroVisible],
+    ([isDetailsRoute, element, hasHero], _previous, onCleanup) => {
+      if (!isDetailsRoute || !element || !hasHero) {
         setBackgroundArtStart(null);
         return;
       }
@@ -111,11 +109,9 @@ export function useGameDetailsBackground({
       let settlingFrames = 3;
       const updateStart = () => {
         frame = null;
-        const start =
-          element.getBoundingClientRect().top + HERO_BACKGROUND_OVERLAP_PX;
-        // The lower section intentionally overlaps the Hero by this amount.
-        // Ignore an intermediate placement below the viewport while the head
-        // is still resolving its grid and media dimensions.
+        const start = element.getBoundingClientRect().top;
+        // The lower grid is the sole boundary between stage and page art.
+        // Measuring it prevents selected art from sharing the Hero canvas.
         if (start < window.innerHeight) setBackgroundArtStart(start);
         if (settlingFrames > 0) {
           settlingFrames -= 1;

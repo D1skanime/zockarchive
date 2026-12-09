@@ -10,8 +10,10 @@
 // destinations — they live in the user menu's Library group, keeping the
 // primary nav focused on browsing destinations.
 import { ZASliderBtnGroup } from "@v2/lib";
-import { onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
+import { useRoute } from "vue-router";
+import { ROUTES } from "@/plugins/router";
 import ScanningIndicator from "@/v2/components/AppShell/ScanningIndicator.vue";
 import UserMenu from "@/v2/components/AppShell/UserMenu.vue";
 import ProjectBrand from "@/v2/components/shared/ProjectBrand.vue";
@@ -20,6 +22,8 @@ import { useNavDestinations } from "@/v2/composables/useNavDestinations";
 defineOptions({ inheritAttrs: false });
 
 const { t } = useI18n();
+const route = useRoute();
+const detailRoute = computed(() => route.name === ROUTES.ROM);
 
 // Primary destinations + active-tab logic shared with BottomNav.
 const { destinations: tabs, activeId: activeTab } = useNavDestinations();
@@ -48,7 +52,13 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <header class="r-v2-nav-bar" :class="{ 'r-v2-nav-bar--scrolled': scrolled }">
+  <header
+    class="r-v2-nav-bar"
+    :class="{
+      'r-v2-nav-bar--scrolled': scrolled,
+      'r-v2-nav-bar--detail': detailRoute,
+    }"
+  >
     <nav class="r-v2-nav">
       <router-link to="/" class="r-v2-nav__logo" :aria-label="t('common.home')">
         <ProjectBrand variant="navigation" aria-hidden="true" />
@@ -106,7 +116,10 @@ onBeforeUnmount(() => {
 .r-v2-nav-bar--scrolled::before {
   opacity: 1;
 }
-.r-v2-nav-bar--scrolled {
+.r-v2-nav-bar--detail::before {
+  opacity: 0;
+}
+.r-v2-nav-bar--scrolled:not(.r-v2-nav-bar--detail) {
   border-bottom-color: var(--r-color-border);
 }
 
@@ -155,6 +168,21 @@ onBeforeUnmount(() => {
 }
 .r-v2-nav__logo:focus-visible {
   outline: none;
+}
+
+/* Detail artwork reaches the viewport edge. The navigation keeps contrast on
+   each control instead of restoring a full-width navigation surface. */
+.r-v2-nav-bar--detail .r-v2-nav__logo {
+  background: linear-gradient(
+    135deg,
+    var(--r-color-glass-tint),
+    var(--r-color-surface)
+  );
+  border: 1px solid var(--r-color-border-strong);
+  border-radius: var(--r-radius-pill);
+  box-shadow: 0 8px 24px var(--r-color-glass-shadow);
+  backdrop-filter: blur(20px);
+  padding-inline: var(--r-space-2);
 }
 
 .r-v2-nav__center {

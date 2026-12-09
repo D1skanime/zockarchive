@@ -1686,3 +1686,22 @@ Plans:
 
 **Wave 1:** 65-01
 **Wave 2:** 65-02
+
+### Phase 66: ZA: Heldenbild auf der Spielseite, Fokus und Kopf neu anordnen
+
+**Goal:** Preserve each owned Hero artwork's composition with a durable per-medium focus point, while restoring a readable, responsive Game Details head with the cover/support rail on the left and tabs/content on the right.
+**Requirements**: CONTEXT-66
+**Depends on:** Phase 65
+**Plans:** 5 plans in 4 waves
+
+Plans:
+- [x] `66-01-PLAN.md` - Add the per-owned-Hero focus persistence, protected versioned API, generated contract, and transport bridge.
+- [x] `66-02-PLAN.md` - Deliver the permission-gated per-Hero focus editor and localized copy.
+- [x] `66-03-PLAN.md` - Replace the cropped fixed Hero with a measured focus-aware image/WebM stage.
+- [x] `66-04-PLAN.md` - Recompose desktop/mobile Game Details into aligned rails and remove competing visual layers.
+- [x] `66-05-PLAN.md` - Update architecture/UAT documentation and run only permitted static verification.
+
+**Wave 1:** 66-01
+**Wave 2:** 66-02, 66-03
+**Wave 3:** 66-04
+**Wave 4:** 66-05

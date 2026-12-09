@@ -130,6 +130,8 @@ class RomOwnedMediaSchema(BaseModel):
     owned_path: str | None
     provider: str | None
     provider_media_id: str | None
+    focus_x: float | None = None
+    focus_y: float | None = None
     placements: list[RomOwnedMediaPlacementSchema] = Field(default_factory=list)
     created_at: UTCDatetime
     updated_at: UTCDatetime
@@ -174,6 +176,24 @@ class RomOwnedMediaReorderRequest(BaseModel):
         if len(value) != len(set(value)):
             raise ValueError("media ids must be unique")
         return value
+
+
+class OwnedHeroFocusRequest(BaseModel):
+    """Versioned complete focus point, reserved for future detector output."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    media_id: int = Field(gt=0)
+    focus_x: float | None = Field(default=None, ge=0, le=100)
+    focus_y: float | None = Field(default=None, ge=0, le=100)
+    expected_version: UTCDatetime
+
+    @model_validator(mode="after")
+    def validate_complete_focus_point(self) -> OwnedHeroFocusRequest:
+        """A renderer must receive either both focus coordinates or neither."""
+        if (self.focus_x is None) != (self.focus_y is None):
+            raise ValueError("focus coordinates must both be set or both be null")
+        return self
 
 
 class RomLocalBackgroundAudioRequest(BaseModel):

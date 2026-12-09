@@ -18,6 +18,15 @@ export const compositionInventory = {
   "components/GameDetails/RelatedGamesGrid.stories.ts": {
     primitives: ["ZABtn", "ZAIcon"],
   },
+  "components/GameDetails/HeroFocusPreview.stories.ts": {
+    primitives: ["ZABtn", "ZASlider"],
+  },
+  "components/GameDetails/GameDetailTabRow.stories.ts": {
+    primitives: ["ZATabNav", "ZABtn"],
+  },
+  "components/GameDetails/GameDetailSupportColumn.stories.ts": {
+    primitives: ["ZADivider", "ZAIcon"],
+  },
   "components/GameCard/GameCard.stories.ts": {
     primitives: ["ZABtn", "ZACheckbox", "ZAPlatformIcon", "ZATooltip"],
   },

@@ -2,6 +2,7 @@
 import { ZACarousel, ZADropzone, ZAEmptyState } from "@v2/lib";
 import { ref } from "vue";
 import { useI18n } from "vue-i18n";
+import HeroFocusPreview from "@/v2/components/GameDetails/HeroFocusPreview.vue";
 import MediaManagementAction from "@/v2/components/GameDetails/MediaManagementAction.vue";
 import MediaManagementCard from "@/v2/components/GameDetails/MediaManagementCard.vue";
 import MediaUploadControl from "@/v2/components/GameDetails/MediaUploadControl.vue";
@@ -31,6 +32,8 @@ const {
   heroUrls,
   ownedHeroes,
   provenance,
+  resetFocus,
+  saveFocus,
   selectHero,
 } = useHeroMedia({ rom: () => props.rom, mutation });
 
@@ -100,6 +103,15 @@ const isMutating = (mediaId: number | null) =>
           >
           <span class="za-shot__source">{{ item.display_label }}</span
           ><span class="za-shot__source">{{ provenance(item) }}</span>
+          <HeroFocusPreview
+            v-if="canManage"
+            :medium="item"
+            :url="heroUrls[index]"
+            :can-manage="canManage"
+            :saving="isMutating(item.id)"
+            @save="saveFocus"
+            @reset="resetFocus"
+          />
           <div v-if="canManage" class="za-shot__actions d-flex flex-wrap ga-1">
             <MediaManagementAction
               icon="mdi-panorama-variant-outline"

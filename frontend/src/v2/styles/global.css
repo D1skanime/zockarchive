@@ -155,20 +155,26 @@ html[data-input="pad"] .r-v2 * {
   pointer-events: none;
 }
 
-/* Game Details gives the shared A/B renderer its own lower render area at the
-   measured Hero edge. Its image coordinates resolve inside that area, so the
-   Hero does not crop a viewport-sized artwork. The longer mask only softens
-   the intentional edge overlap without replacing cross-fade ownership. */
+/* Game Details reveals the shared viewport-sized A/B renderer at the measured
+   Hero edge. The mask moves with the boundary, but the layer's sizing box does
+   not, so scrolling cannot reframe the selected background image. */
 .r-v2-bg--bounded,
 .r-v2-bg__overlays--bounded {
   position: fixed;
-  inset: auto 0 auto 0;
-  top: calc(var(--r-v2-background-art-start) - 28px);
-  height: calc(100vh - var(--r-v2-background-art-start) + 28px);
-  height: calc(100lvh - var(--r-v2-background-art-start) + 28px);
+  inset: 0 0 auto 0;
+  height: 100vh;
+  height: 100lvh;
   pointer-events: none;
-  -webkit-mask-image: linear-gradient(to bottom, transparent, black 72px);
-  mask-image: linear-gradient(to bottom, transparent, black 72px);
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent calc(var(--r-v2-background-art-start) - 28px),
+    black calc(var(--r-v2-background-art-start) + 44px)
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent calc(var(--r-v2-background-art-start) - 28px),
+    black calc(var(--r-v2-background-art-start) + 44px)
+  );
 }
 
 .r-v2-bg__layer {
@@ -429,6 +435,20 @@ html.r-v2-reduced-motion *::after {
     color-mix(in srgb, var(--r-color-bg) 58%, transparent) 0%,
     color-mix(in srgb, var(--r-color-bg) 44%, transparent) 40%,
     color-mix(in srgb, var(--r-color-bg) 58%, transparent) 100%
+  );
+}
+
+/* A details page without a Hero uses the shared artwork as its complete page
+   background. Do not retain the left-side Hero contrast ramp there: it reads
+   as a separate, hard cover column beside an otherwise continuous backdrop. */
+.r-v2-bg__overlays:has(~ .r-v2-shell__app .r-v2-det:not(.r-v2-det--with-hero))
+  .r-v2-bg__overlay--art {
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--r-color-bg) 8%, transparent) 0%,
+    color-mix(in srgb, var(--r-color-bg) 0%, transparent) 35%,
+    color-mix(in srgb, var(--r-color-bg) 62%, transparent) 72%,
+    color-mix(in srgb, var(--r-color-bg) 88%, transparent) 100%
   );
 }
 

@@ -9,6 +9,7 @@ re-suppress it) but hard-deletes uploads.
 """
 
 from datetime import datetime, timezone
+from decimal import Decimal
 
 from sqlalchemy.orm import Session
 
@@ -202,6 +203,41 @@ class RomMediaPlacementMixin:
             rom.active_owned_hero_media_id = media.id
         else:
             rom.active_owned_hero_media_id = None
+        rom.updated_at = datetime.now(timezone.utc)
+        session.flush()
+        return rom
+
+    @begin_session
+    def set_owned_hero_focus(
+        self,
+        rom_id: int,
+        media_id: int,
+        focus_x: float | None,
+        focus_y: float | None,
+        expected_updated_at: datetime,
+        session: Session = None,  # type: ignore
+    ) -> Rom | None:
+        """Persist one complete Hero focus point through the locked media boundary."""
+        if (focus_x is None) != (focus_y is None):
+            return None
+        rom = self._get_locked_owned_media_rom(session, rom_id, expected_updated_at)
+        if rom is None:
+            return None
+        media = next(
+            (
+                item
+                for item in rom.owned_media
+                if item.id == media_id
+                and item.role is RomOwnedMediaRole.HERO
+                and item.state is RomOwnedMediaState.ACTIVE
+            ),
+            None,
+        )
+        if media is None:
+            return None
+        # Keep automatic detector output and editor updates on one complete pair.
+        media.focus_x = Decimal(str(focus_x)) if focus_x is not None else None
+        media.focus_y = Decimal(str(focus_y)) if focus_y is not None else None
         rom.updated_at = datetime.now(timezone.utc)
         session.flush()
         return rom

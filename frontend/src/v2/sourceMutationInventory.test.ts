@@ -1553,6 +1553,17 @@ function finalAuthority(call: RawCall, source: string): Authority {
     };
   }
   if (
+    call.method === "PUT" &&
+    /^\/roms\/\{[^}]+\}\/media\/hero\/focus$/.test(call.route)
+  ) {
+    return {
+      ...call,
+      operation: "WRITE",
+      storageClass: "database",
+      forbidden: false,
+    };
+  }
+  if (
     /^\/roms\/\{[^}]+\}\/pc-components\/\{[^}]+\}\/media(?:\/\{[^}]+\}\/placement|\/placements)$/.test(
       call.route,
     )
@@ -1825,6 +1836,18 @@ describe("final active v2 semantic mutation closure", () => {
     expect(heroSelection).toMatchObject({
       method: "PUT",
       route: "/roms/{rom_id}/media/hero",
+      operation: "WRITE",
+      storageClass: "database",
+      forbidden: false,
+    });
+
+    const [heroFocus] = finalInventorySource(
+      "api.put(`/roms/${romId}/media/hero/focus`, {});",
+      "v2/data/adapters/legacy/services/api/rom.ts",
+    );
+    expect(heroFocus).toMatchObject({
+      method: "PUT",
+      route: "/roms/{rom_id}/media/hero/focus",
       operation: "WRITE",
       storageClass: "database",
       forbidden: false,

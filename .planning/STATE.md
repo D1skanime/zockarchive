@@ -3,7 +3,7 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
 status: active
-stopped_at: Phase 65 analysis report complete; awaiting human report acceptance
+stopped_at: Quick task 261209-luy completed; awaiting human browser UAT for Phase 66 Hero follow-up evidence
 last_updated: "2026-12-09T00:00:00Z"
 last_activity: 2026-12-09
 progress:
@@ -17,6 +17,20 @@ progress:
 # Project State
 
 ## Accumulated Context
+
+### Phase 66 technical handoff (2026-12-09)
+
+Phase 66 has a static verification pass: durable per-owned-Hero focus storage,
+the protected versioned mutation/API contract, generated frontend types, a
+permission-gated universal-input editor, a measured image/WebM stage, and the
+desktop support/tab rails are present in the current code. The two independent
+review findings were repaired through quick tasks, including document scroll
+ownership and direct gamepad slider adjustment. Typecheck, locale validation,
+targeted Trunk, production build, and current whitespace inspection are the
+available technical evidence. Human browser UAT remains mandatory for approved
+visual fidelity, authenticated persistence, mobile behavior, and the required
+main-versus-branch comparison pairs. No browser, tests, Docker, provider,
+database, migration execution, merge, or push was performed for this handoff.
 
 ### Phase 62 pre-UAT handoff (2026-12-07)
 
@@ -47,6 +61,8 @@ or push action was performed for this handoff.
 
 ### Roadmap Evolution
 
+- Phase 66 added: Hero image focal-point persistence and Game Details header layout
+  aligned with the approved responsive design (job 261209-ffff).
 - Phase 65 added: read-only analysis of crawler metadata misassignments,
   measured against the permanent development stack (job 261209-3003).
 - Phase 64 added: independently selectable SteamGridDB matching and
@@ -87,6 +103,56 @@ or push action was performed for this handoff.
 - Phase 51 added: ZA: Medien bei bestehender Zuordnung nachladen und bewusste Löschungen erhalten.
 
 ## Latest quick task
+
+- 261209-luy restores the Game Details line-limit gate by extracting the
+  measured cover-to-support clearance lifecycle into
+  `useCoverSupportClearance`. The exact projection event, clearance custom
+  property, resize observation/listening and teardown contracts remain
+  unchanged. `GameDetails.vue` is 441 lines. Frontend typecheck, production
+  build, scoped Trunk and whitespace checks passed. No tests, browser,
+  provider, Docker, media/data, deployment, merge, or push action occurred.
+
+- 261209-ktl preserves the accepted 270 px cover track while tall owned logos
+  grow upward through their bounded contain lane and retain a physical token
+  gap. The Hero focus editor now states when measured `contain` geometry makes
+  a coordinate axis visually inactive, while image/WebM Hero media still use
+  persisted focus on clipped responsive stages. Bounded background A/B layers
+  now keep viewport-sized image coordinates while a mask reveals them below
+  the measured Hero edge, eliminating scroll-driven re-scaling without changing
+  the intentional cross-fade. Typecheck, build, both locale validators, scoped
+  Trunk and whitespace checks passed. Authenticated Live-UAT remains required
+  for tall/wide logos, focus editor fit and clipped stages, stable same-URL
+  scrolling, mobile and no-Hero behavior. No tests, media/data mutation,
+  Docker, providers, merge, or push occurred.
+  A narrow follow-up restores first-row cover placement when no active logo is
+  present, so the conditional logo lane cannot add empty no-Hero space.
+  The latest authenticated rejection showed that percentage maximum dimensions
+  did not constrain the intrinsic logo image itself. `CoverColumn` now computes
+  and assigns explicit pixel width and height from the decoded aspect ratio and
+  measured upward lane, so the image bounds, not only its heading, finish one
+  token gap before the unchanged cover. Static checks passed; authenticated
+  DOM-bound verification remains with Live-UAT.
+  The latest approved mockup supersedes that measured lane: `CoverColumn` now
+  uses only tokenized CSS frames and normal flow, while `GameHeader` owns the
+  no-Hero logo frame. Intrinsic-size, DOM-rectangle, observer, resize, scroll,
+  source-load and projection calculations were removed. Fixed-token CSS keeps
+  the desktop support rail below the cover, and the stacked Hero logo overlaps
+  only its lower fade. Typecheck, token generation, production build, scoped
+  Trunk and whitespace checks passed. Root Live-UAT remains required for the
+  authenticated ten-logo, source-switch and scroll matrix; no tests, browser
+  harness, data/media, providers, Docker, merge or push occurred.
+
+- 261209-he0 resolved the Phase 66 review blocker for Hero-header actions.
+  `GameActions` now omits desktop metric controls in the header before grid
+  navigation collects cells; all other callers retain the existing default.
+  Targeted Trunk and frontend typecheck passed. No tests, browser, Docker,
+  provider, database, migration, or full suite was run by this quick task.
+
+- 261209-gtm resolved Phase 66 review blocker CR-02. Focused Hero X/Y sliders
+  now consume the established D-pad event and explicitly mutate their clamped
+  coordinate, so controller input no longer relies on untrusted synthetic
+  keyboard default actions. Frontend typecheck passed; no tests, browser,
+  Docker, provider, database, migration, or full suite was run.
 
 - 261208-vjv repaired two post-acceptance test contracts without production
   changes. The Match ROM dialog flow now exercises the extracted toolbar's
@@ -1511,6 +1577,18 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261209-luy | Extract Game Details support-clearance lifecycle | 2026-12-09 | 6a9f1e371 | [Game Details support projection extraction](./quick/261209-luy-extract-game-details-support-projection/) |
+| 261209-kek | Anchor the active game logo and cover in the left detail column | 2026-12-09 | 630952dbf | [Game logo and cover column](./quick/261209-kek-live-uat-spiel-logo-und-cover-spalte-im/) |
+| 261209-k0s | Overlay Game Details Hero artwork behind route-local navigation controls | 2026-12-09 | 732522fab | [Game Details Hero navigation overlay](./quick/261209-k0s-live-uat-spielseite-hero-hinter-transpar/) |
+| 261209-j78 | Constrain the Hero header grid row and restore desktop logo sizing | 2026-12-09 | 7892457c6 | [Hero grid overflow repair](./quick/261209-j78-live-uat-hero-header-grid-berlauf-und-ak/) |
+| 261209-im7 | Keep Hero action bottoms clear and smooth the no-Hero backdrop | 2026-12-09 | 946a9285f, f9c0fd761 | [Hero action bottom and no-Hero backdrop repair](./quick/261209-im7-live-uat-hero-button-unterkante-und-no-h/) |
+| 261209-ix5 | Apply Hero compaction at emitted desktop breakpoints | 2026-12-09 | cc1f0e37c | [Hero breakpoint selector repair](./quick/261209-ix5-live-uat-hero-breakpoint-selektor-f-r-ak/) |
+| 261209-ib9 | Clear Hero action tabs, mobile fade bands, and no-Hero contrast rectangle | 2026-12-09 | this commit | [Hero UAT round-two repair](./quick/261209-ib9-live-uat-hero-aktionen-mobile-b-nder-und/) |
+| 261209-i0d | Render the Hero focus marker above preview media | 2026-12-09 | this commit | [Hero focus marker layering](./quick/261209-i0d-live-uat-fokusmarker-im-heldenbild-edito/) |
+| 261209-hp2 | Correct Phase 66 Hero UAT spacing, fades, and mobile width | 2026-12-09 | this commit | [Phase 66 Hero UAT repair](./quick/261209-hp2-live-uat-phase-66-hero-b-hne-abst-nde-ka/) |
+| 261209-he0 | Remove hidden Hero-header metric buttons from grid navigation | 2026-12-09 | this commit | [Phase 66 metric navigation review repair](./quick/261209-he0-phase-66-review-versteckte-metrik-button/) |
+| 261209-gtm | Restore gamepad editing for Hero focus coordinates | 2026-12-09 | this commit | [Phase 66 gamepad review repair](./quick/261209-gtm-phase-66-review-gamepad-steuerung-f-r-he/) |
+| 261209-gk0 | Restore Phase 66 detail scroll ownership and universal Hero focus editing | 2026-12-09 | this commit | [Phase 66 review repair](./quick/261209-gk0-phase-66-review-detail-scroll-owner-und-/) |
 | 261209-dr7 | Document post-UAT test scope for documentation-only Phase 65 | 2026-12-09 | this commit | [Phase 65 post-UAT scope](./quick/261209-dr7-document-post-uat-test-scope-for-documen/) |
 | 261209-ddn | Bind GSD job identity to Phase 65 context artifacts | 2026-12-09 | this commit | [Phase 65 job binding](./quick/261209-ddn-bind-gsd-job-identity-to-phase-65-contex/) |
 | 261208-vjv | Repair post-acceptance regression test contracts | 2026-12-08 | this commit | [Regression test repair](./quick/261208-vjv-repair-post-acceptance-regression-failur/) |
@@ -1957,3 +2035,125 @@ Hero selection authority assertions were moved into the existing recovered
 semantic-closure identity, avoiding a new checkpoint identity. The renamed
 Phase34 target and exact Vitest closure target passed. No product source,
 checkpoint artifact, browser, provider, Docker, or full regression action ran.
+
+## Quick Task 261209-ktl resume (2026-12-09)
+
+Live-UAT rejection evidence for ROM 25 showed actual painted-bound overlap,
+not stale HMR: a tall active logo was covered by the fixed cover and the cover
+covered the `Abschluss` support label. The repair measures decoded logo and
+cover bounds, keeps the cover in normal flow, places portrait logos above it
+with a token gap, and propagates the cover's real lower edge into desktop-only
+support clearance. Resizes, late image decoding and component unmount are
+handled through disconnected observers. Typecheck, build, scoped Trunk,
+whitespace verification and served-Vite source checks passed. Authenticated
+visual bounds are intentionally left for root Live-UAT; no tests, browser
+harness, fixture, data/media, Docker, provider, merge, push or release action
+occurred.
+
+The resumed source review added the matching window-resize listener in
+`CoverColumn`, because a breakpoint can change the cover slot's viewport
+position without changing its observed dimensions. The listener is removed on
+unmount; targeted typecheck, Trunk and whitespace checks passed.
+
+The subsequent authenticated ROM 25 rejection isolated the remaining defect to
+the actual logo `img`, which could paint beyond its short heading despite the
+heading gap. `CoverColumn` now computes a finite, all-ratio desktop contain
+lane and imposes automatic dimensions with maximum inline and block bounds on
+the image itself. The accepted support clearance remains unchanged. Typecheck,
+production build, scoped Trunk, whitespace and served-Vite source/style checks
+passed. Root Live-UAT must still measure actual logo-image, heading and cover
+bounds for tall/wide logos; no tests, browser automation, provider, data/media,
+Docker, merge, push or release action occurred.
+
+The latest authenticated measurement accepted the finite logo-image sizing and
+support clearance but found the 1366px left column still underneath the fixed
+navigation brand. `CoverColumn` now conditionally reserves local vertical
+space only when the measured navigation brand intersects the cover column
+horizontally. It derives finite image dimensions from the stable pre-offset
+cover anchor, keeps token gaps above and below the logo, emits the post-offset
+cover bottom for the existing support clearance, and observes the brand,
+cover slot and resize lifecycle with cleanup. Typecheck, production build,
+scoped Trunk, whitespace and served-source verification passed. Root Live-UAT
+must measure the authenticated logo, brand, cover and `Abschluss` rectangles
+at 1366, 1920 and wide widths. No tests, browser automation, provider,
+data/media, Docker, merge, push or release action occurred.
+
+Source review then corrected a projection precision issue in that local
+reservation: an already offset cover slot could have its offset added twice
+before the support column received it. `CoverColumn` now waits for the reactive
+padding update, remeasures the cover slot, and emits only its actual post-offset
+bottom. Typecheck, production build, scoped Trunk, whitespace and served-source
+checks passed. Root Live-UAT still owns authenticated rectangle verification;
+no tests, browser automation, provider, data/media, Docker, merge, push or
+release action occurred.
+
+The following authenticated 1366 x 768 measurement showed that the navigation
+clearance was applied through padding that the Hero's more-specific
+`padding-top: 0` reset. The cover stayed at y=128 while the calculated logo
+lane collapsed to 8.5px. `CoverColumn` now uses a conditional local
+`margin-block-start` instead, which moves the real cover slot below an
+intersecting navigation brand while retaining the stable pre-offset 116px logo
+lane. The post-margin slot bottom is emitted to preserve the accepted support
+clearance. Typecheck, build, scoped Trunk, whitespace and served-source checks
+passed. Root Live-UAT must still verify authenticated logo, brand, cover and
+support rectangles at 1366, 1920 and wide widths. No tests, browser automation,
+provider, data/media, Docker, merge, push or release action occurred.
+
+The next authenticated Media-gallery switch exposed a separate dynamic defect:
+selecting wide ROM 25 logo media 1781 while scrolled then returning to Overview
+at scrollTop 0 used a stale shifted viewport rectangle, leaving a 0 x 0 logo at
+y=869.5 and cover at y=881.5. `CoverColumn` now derives its pre-reservation
+anchor from the cover slot relative to the local game-head content and measures
+the navigation brand relative to its nav shell. Source changes and resizes
+invalidate only after Vue has applied the zero-reservation state, so no old
+margin or document scroll can accumulate into the next finite decoded-logo
+lane. The accepted tall-logo, cover and support geometry is retained.
+Typecheck, production build, scoped Trunk, whitespace and served-source checks
+passed. Root retains authenticated Live-UAT for the scrolled wide/tall switch;
+no tests, browser automation, provider, credentials, data/media, Docker,
+merge, push or release action occurred.
+
+## Quick Task 261209-post-uat-hero-tests-and-stories (2026-12-09)
+
+Nach der ausdrücklich erteilten Live-UAT-Freigabe wurden ausschließlich die
+aufgeschobenen direkten Verträge ergänzt: Hero-Fokus-Endpunkt (Speichern,
+Reset, Validierung und Konflikte), `useHeroMedia`-Mutation inklusive Fehlerpfad
+und `useHeroStageGeometry`. Storybook dokumentiert die drei neuen
+zusammengesetzten Phase-66-Bausteine `HeroFocusPreview`, `GameDetailTabRow`
+und `GameDetailSupportColumn`; neue Grundbausteine waren nicht nötig. Der
+isolierte Phase-34-Endpoint-Lauf, die beiden gezielten Vitest-Dateien (7),
+Typecheck, Produktions-Build, Scoped Trunk und Whitespace-Prüfung bestanden.
+Es änderten sich keine Produktdateien, Medien, Daten oder Laufzeitressourcen;
+der spätere Vollregressionslauf verbleibt bei ki-run.
+
+## Quick Task 261209-hero-mobile-logo-padding (2026-12-09)
+
+Review evidence identified a real mobile CSS-cascade defect in the Hero logo
+lane. The desktop navigation offset in `GameHeroHead` is now guarded by
+`md-and-up`, allowing the existing `sm-and-down` 8px padding and lower-fade
+overlap to apply at mobile widths. Typecheck, production build, scoped Trunk
+and whitespace checks passed; no tests ran before renewed Live-UAT. Per the
+project browser rule, human Dev-browser verification of ROM 25 at 390x844
+remains the visual confirmation.
+
+## Quick Task 261209-post-uat-hero-banner-contracts (2026-12-09)
+
+After the renewed Live-UAT acceptance, direct Hero-banner contracts now cover
+image and WebM intrinsic-size handlers, stored/default focus coordinates and
+the unavailable-media error path. The earlier focus-persistence and stage-
+geometry contracts were re-run with them, for 10 targeted tests total.
+No new primitive or composite shipped after the preceding accepted UAT, so the
+existing focused Hero, tab-row and support-column stories remain sufficient.
+Typecheck, production build, scoped Trunk and whitespace verification passed;
+no product code or runtime data changed.
+
+## Quick Task 261209-regression-locales-brand-inventory (2026-12-09)
+
+The post-acceptance full regression found three stale test contracts, not a
+production defect. The localized `rom` digest inventory now includes the
+accepted Hero-focus editor copy in all 18 languages; the existing AppNav brand
+consumer test provides its new route dependency; and the closed mutation
+inventory explicitly treats persisted Hero focus as an allowed database write.
+The three listed Vitest files passed 59 tests, along with typecheck, targeted
+Trunk and whitespace verification. No product source, browser automation,
+runtime data, media, Docker, provider, merge, push or release action occurred.
