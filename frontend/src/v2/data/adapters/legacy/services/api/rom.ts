@@ -1,5 +1,6 @@
 import type {
   DetailedRomSchema,
+  OwnedHeroFocusRequest,
   OwnedHeroSelectionRequest,
   OwnedLogoSelectionRequest,
 } from "@/__generated__";
@@ -40,4 +41,31 @@ async function setActiveOwnedHero({
   return api.put<DetailedRomSchema>(`/roms/${romId}/media/hero`, payload);
 }
 
-export default { ...legacyRomApi, setActiveOwnedHero, setActiveOwnedLogo };
+async function setOwnedHeroFocus({
+  romId,
+  mediaId,
+  focusX,
+  focusY,
+  expectedVersion,
+}: {
+  romId: number;
+  mediaId: number;
+  focusX: number | null;
+  focusY: number | null;
+  expectedVersion: string;
+}) {
+  const payload: OwnedHeroFocusRequest = {
+    media_id: mediaId,
+    focus_x: focusX,
+    focus_y: focusY,
+    expected_version: expectedVersion,
+  };
+  return api.put<DetailedRomSchema>(`/roms/${romId}/media/hero/focus`, payload);
+}
+
+export default {
+  ...legacyRomApi,
+  setActiveOwnedHero,
+  setActiveOwnedLogo,
+  setOwnedHeroFocus,
+};
