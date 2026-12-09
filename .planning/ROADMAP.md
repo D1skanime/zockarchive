@@ -1657,3 +1657,32 @@ Plans:
 **Wave 1:** 64-01
 **Wave 2:** 64-02, 64-03
 **Wave 3:** 64-04
+
+### Phase 65: ZA: Analyse der Fehlzuordnungen beim Crawlen (nur Analyse, kein Umbau)
+
+**Goal:** Establish a measured, reproducible basis for improving crawler metadata
+matching, using current source code and read-only permanent development-stack
+data, without changing product behavior or durable data.
+**Requirements**: MATCH-INVENTORY-65, MATCH-MEASURE-65, MATCH-CAUSES-65,
+MATCH-CROSS-ID-65, MATCH-OPTIONS-65, MATCH-REPORT-65
+**Depends on:** Phase 64
+**Success Criteria** (what must be TRUE):
+
+1. A German report inventories all current name-to-game decisions with source
+   locations, scoring or exact-match rules, thresholds, and ambiguity behavior.
+2. Read-only development-stack evidence quantifies observable missing and wrong
+   associations, explains how manual corrections were identified, and assigns
+   every observed case to a defined cause category or an explicit limitation.
+3. The report measures possible cross-provider ID corroboration, documents
+   current consumption, compares RapidFuzz to current matching on a local
+   sample, and ranks the three requested follow-up approaches with a scoped,
+   non-implementation proposal.
+
+**Plans:** 2/2 plans complete
+
+Plans:
+- [x] `65-01-PLAN.md` - Read-only source, schema, and development-stack evidence inventory
+- [x] `65-02-PLAN.md` - German mismatch analysis report, recommendation, and technical verification
+
+**Wave 1:** 65-01
+**Wave 2:** 65-02

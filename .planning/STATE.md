@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
 status: active
-stopped_at: Phase 64 post-acceptance regression repair complete; awaiting ki-run regression
-last_updated: "2026-12-08T00:00:00Z"
-last_activity: 2026-12-08
+stopped_at: Phase 65 analysis report complete; awaiting human report acceptance
+last_updated: "2026-12-09T00:00:00Z"
+last_activity: 2026-12-09
 progress:
   total_phases: 59
   completed_phases: 49
@@ -29,6 +29,16 @@ media state. Frontend typecheck, production build, and scoped Trunk passed.
 No tests, browser automation, database work, library scans, or live provider
 requests were performed. Human UAT and post-acceptance tests remain pending.
 
+### Phase 65 report handoff (2026-12-09)
+
+Phase 65 is documentation-only. Its German report measures current
+metadata-matching decisions and the read-only `pgdp` development fixture, but
+finds no durable marker distinguishing historical human corrections from scanner
+writes. It recommends provenance-backed multi-signal confidence before learned
+corrections, targeted sequel/edition recognition, and RapidFuzz consolidation.
+No product source, database row, provider, test, browser, scan, or deployment
+resource changed.
+
 Phase 62 product work, generated API contract, documentation, and static evidence
 are complete on `ki/za-261207-60f7`. Frontend typecheck, production build, and
 scoped Trunk passed. Human browser UAT and post-acceptance fixture tests/Stories
@@ -37,6 +47,8 @@ or push action was performed for this handoff.
 
 ### Roadmap Evolution
 
+- Phase 65 added: read-only analysis of crawler metadata misassignments,
+  measured against the permanent development stack (job 261209-3003).
 - Phase 64 added: independently selectable SteamGridDB matching and
   role-correct LaunchBox Banner-to-Hero projection (job 261208-5742).
 - Phase 63 added: close release-candidate evidence, manual viewer behavior,
