@@ -2025,3 +2025,8 @@ whitespace verification and served-Vite source checks passed. Authenticated
 visual bounds are intentionally left for root Live-UAT; no tests, browser
 harness, fixture, data/media, Docker, provider, merge, push or release action
 occurred.
+
+The resumed source review added the matching window-resize listener in
+`CoverColumn`, because a breakpoint can change the cover slot's viewport
+position without changing its observed dimensions. The listener is removed on
+unmount; targeted typecheck, Trunk and whitespace checks passed.

@@ -8,6 +8,7 @@ commits:
   - cab5583d9
   - 4feb11194
   - 45bd4bb11
+  - abae26f06
 ---
 
 # Game Details Hero follow-up
@@ -31,6 +32,11 @@ size change it uses the logo's intrinsic ratio and the available viewport space
 above the cover to set the logo box. The logo retains `object-fit: contain` and
 is separated from the cover by `--r-space-3`; it cannot use paint order to
 cross the cover. The `ResizeObserver` disconnects on unmount.
+
+The same recalculation also runs on `window.resize`. This covers responsive
+layout changes that move the cover slot without changing its observed size, so
+the available upward portrait-logo space and emitted cover projection stay
+current across breakpoint changes.
 
 The same observer publishes the real cover bottom through `GameHeroHead` to
 `GameDetails`. The view calculates only the amount by which the left lower
