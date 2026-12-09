@@ -1,6 +1,6 @@
 ---
 quick_id: 261209-kek
-status: incomplete
+status: complete
 completed: 2026-12-09
 commits:
   - 630952dbf
@@ -29,16 +29,25 @@ header retains its semantic text title only when no usable logo is available.
   size warnings were emitted unchanged.
 - Targeted `trunk check` passed for the five changed Vue/CSS files.
 - `git diff --check` passed.
-- A direct Playwright visit to `http://127.0.0.1:3100/rom/24` redirected the
-  unauthenticated browser to `/login?next=/rom/24` (HTTP 200 login page).
-  No authenticated session or credentials were available, so the required
-  protected-page measurements were not asserted.
+- Human authenticated Playwright verification completed the required protected
+  route measurements and visual inspection on commit `630952dbf`.
 
 ## Browser measurements
 
-Not available. The local browser reached the login redirect above but could
-not read games 1, 22, 24, or 25 without an authenticated session. No data,
-credentials, services, or external providers were modified.
+The human measured games 1, 22, 24, and 25 while authenticated. The left
+column begins at y=128 in every requested desktop width, for Hero and no-Hero
+games alike. Mobile `scrollWidth` is 390 for every requested game, with no
+horizontal overflow.
+
+| Viewport | Hero stage bottom | Button bottom | Tab top |
+| --- | --- | --- | --- |
+| 1366x768 | 346 | 318 | 364 |
+| 1920x1080 | 486 | 458 | 504 |
+| 2560x1440 | 648 | 620 | 666 |
+
+The Hero measurements apply equally to games 22, 24, and 25. For no-Hero game
+1, the action-button bottom is 363 and the tab row begins at 413. The visual
+inspection confirmed that logo, cover, and actions do not overlap.
 
 ## Decisions
 
@@ -55,10 +64,9 @@ credentials, services, or external providers were modified.
   against the Hero header overflow; only the cover projection and lower
   reservation were removed.
 
-## Self-Check: INCOMPLETE
+## Self-Check: PASSED
 
 - Production commit `630952dbf` exists.
 - All five changed production files and this summary exist.
-- The required authenticated logo, cover, action, and overflow measurements
-  remain unavailable because the isolated browser redirects to the Dev-App
-  login page.
+- The authenticated measurement confirms the stable left-column anchor, action
+  clearance, tab spacing, and mobile-width requirements.
