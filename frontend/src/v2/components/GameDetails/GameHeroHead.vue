@@ -19,7 +19,7 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{
   "hero-visibility-change": [visible: boolean];
-  "cover-projection-change": [coverBottom: number];
+  "hero-logo-visibility-change": [visible: boolean];
 }>();
 
 const intrinsicDimensions = ref<HeroIntrinsicDimensions | null>(null);
@@ -34,6 +34,12 @@ watch(activeLogoUrl, () => {
   logoFailed.value = false;
 });
 
+watch(
+  () => Boolean(heroStageStyle.value && usableLogoUrl.value),
+  (visible) => emit("hero-logo-visibility-change", visible),
+  { immediate: true },
+);
+
 function markLogoFailed() {
   logoFailed.value = true;
 }
@@ -41,10 +47,6 @@ function markLogoFailed() {
 function updateHeroStage(dimensions: HeroIntrinsicDimensions | null) {
   intrinsicDimensions.value = dimensions;
   emit("hero-visibility-change", dimensions !== null);
-}
-
-function updateCoverProjection(coverBottom: number) {
-  emit("cover-projection-change", coverBottom);
 }
 </script>
 
@@ -61,14 +63,15 @@ function updateCoverProjection(coverBottom: number) {
     <div class="r-v2-det__game-head-content">
       <slot
         name="cover"
-        :logo-src="usableLogoUrl"
+        :logo-src="heroStageStyle ? usableLogoUrl : null"
         :on-logo-error="markLogoFailed"
-        :on-projection-change="updateCoverProjection"
       />
       <GameHeader
         :rom="rom"
         :with-hero="Boolean(heroStageStyle)"
         :show-text-title="!usableLogoUrl"
+        :logo-src="heroStageStyle ? null : usableLogoUrl"
+        @logo-error="markLogoFailed"
         :title="title"
         :platform-label="platformLabel"
         :verified="verified"
@@ -121,6 +124,10 @@ function updateCoverProjection(coverBottom: number) {
   grid-template-rows: minmax(0, 100%);
   align-items: end;
 }
+.r-v2-det__game-head--with-hero.r-v2-det__game-head--with-logo
+  .r-v2-det__game-head-content {
+  padding-top: calc(var(--r-nav-h) + var(--r-layout-detail-hero-logo-nav-gap));
+}
 .r-v2-det__game-head--with-hero :deep(.r-v2-det-header) {
   align-self: end;
   /* The action ribbon shares the stage baseline with the cover projection.
@@ -160,6 +167,13 @@ html[data-bp~="sm-and-down"]
   .r-v2-det__game-head--with-hero
   .r-v2-det__game-head-content {
   height: auto;
+}
+/* The stacked logo stays in normal flow with its cover, but overlaps the
+   Hero's lower fade so the artwork and column read as one compact header. */
+html[data-bp~="sm-and-down"]
+  .r-v2-det__game-head--with-hero.r-v2-det__game-head--with-logo
+  .r-v2-det__game-head-content {
+  margin-top: calc(-1 * var(--r-space-10));
 }
 html[data-bp~="sm-and-down"]
   .r-v2-det__game-head--with-hero

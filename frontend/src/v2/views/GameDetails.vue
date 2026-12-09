@@ -20,7 +20,6 @@ import PatcherTab from "@/v2/components/GameDetails/PatcherTab.vue";
 import PcComponents from "@/v2/components/GameDetails/PcComponents.vue";
 import SaveDataTab from "@/v2/components/GameDetails/SaveDataTab.vue";
 import { useGameDetailsBackground } from "@/v2/components/GameDetails/useGameDetailsBackground";
-import { useCoverSupportClearance } from "@/v2/composables/useCoverSupportClearance";
 import { useGameDownloadDetails } from "@/v2/composables/useGameDownloadDetails";
 import { useLocalDlcOverviewCandidates } from "@/v2/composables/useLocalDlcOverviewCandidates";
 import { resolveDescription } from "@/v2/composables/useManualDescription";
@@ -54,8 +53,8 @@ const { enabled: reducedMotion } = useReducedMotion();
 // ROM's overview doesn't start halfway down where the user clicked.
 const pdfDocumentActive = ref(false);
 const heroVisible = ref(false);
-const { lowerElement, supportProjectionStyle, updateCoverProjection } =
-  useCoverSupportClearance();
+const heroLogoVisible = ref(false);
+const lowerElement = ref<HTMLElement | null>(null);
 
 // Right stick moves the document viewport for detail tabs. An active PDF
 // keeps its independent scroll owner through usePdfDocumentControls.
@@ -328,7 +327,10 @@ const tabs = computed<ZATabNavItem[]>(() => [
   <section
     v-if="currentRom"
     class="r-v2-det"
-    :class="{ 'r-v2-det--with-hero': heroVisible }"
+    :class="{
+      'r-v2-det--with-hero': heroVisible,
+      'r-v2-det--with-hero-logo': heroLogoVisible,
+    }"
   >
     <div class="r-v2-det__body">
       <div class="r-v2-det__hero-stage">
@@ -341,16 +343,15 @@ const tabs = computed<ZATabNavItem[]>(() => [
           :languages="languages"
           :tags="tags"
           @hero-visibility-change="heroVisible = $event"
-          @cover-projection-change="updateCoverProjection"
+          @hero-logo-visibility-change="heroLogoVisible = $event"
         >
-          <template #cover="{ logoSrc, onLogoError, onProjectionChange }">
+          <template #cover="{ logoSrc, onLogoError }">
             <CoverColumn
               :rom="currentRom"
               :alt="title"
               :cover-src="activeOwnedCoverSrc"
               :logo-src="logoSrc"
               @logo-error="onLogoError"
-              @projection-change="onProjectionChange"
             />
           </template>
         </GameHeroHead>
@@ -358,7 +359,6 @@ const tabs = computed<ZATabNavItem[]>(() => [
       <div ref="lowerElement" class="r-v2-det__lower">
         <div class="r-v2-det__lower-content">
           <GameDetailSupportColumn
-            :style="supportProjectionStyle"
             :rom="currentRom"
             :hltb="currentRom.hltb_metadata"
             :similar-games="visibleSimilarGames"

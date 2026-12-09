@@ -153,6 +153,15 @@
   --r-hero-w-xl: 460px;
   --r-hero-h-xl: 259px;
   --r-cover-w: 270px;
+  --r-layout-detail-cover-height: 405px;
+  --r-layout-detail-hero-logo-frame-width: 270px;
+  --r-layout-detail-hero-logo-frame-height: 110px;
+  --r-layout-detail-hero-logo-nav-gap: 16px;
+  --r-layout-detail-hero-logo-cover-gap: 14px;
+  --r-layout-detail-hero-logo-mobile-frame-max-width: 320px;
+  --r-layout-detail-hero-logo-mobile-frame-height: 90px;
+  --r-layout-detail-header-logo-frame-width: 440px;
+  --r-layout-detail-header-logo-frame-height: 110px;
   --r-layout-hero-stage-min-height: 200px;
   --r-layout-hero-stage-viewport-cap: 45dvh;
   --r-layout-hero-stage-first-screen-reservation: 250px;

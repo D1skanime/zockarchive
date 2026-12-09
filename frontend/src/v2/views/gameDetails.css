@@ -48,6 +48,38 @@
   min-width: 0;
 }
 
+/* The left Hero column is deliberately pure CSS flow: its logo frame and
+   cover have definite tokenized footprints, so support clearance must use the
+   same stable contract rather than a viewport rectangle measured in script. */
+.r-v2-det--with-hero .r-v2-det-support {
+  margin-top: max(
+    var(--r-space-3),
+    calc(
+      var(--r-nav-h) + var(--r-space-6) + var(--r-layout-detail-cover-height) +
+        var(--r-space-3) -
+        (
+          var(--r-layout-hero-stage-viewport-cap) +
+            var(--r-layout-hero-stage-tab-offset)
+        )
+    )
+  );
+}
+.r-v2-det--with-hero-logo .r-v2-det-support {
+  margin-top: max(
+    var(--r-space-3),
+    calc(
+      var(--r-nav-h) + var(--r-layout-detail-hero-logo-nav-gap) +
+        var(--r-layout-detail-hero-logo-frame-height) +
+        var(--r-layout-detail-hero-logo-cover-gap) +
+        var(--r-layout-detail-cover-height) + var(--r-space-3) -
+        (
+          var(--r-layout-hero-stage-viewport-cap) +
+            var(--r-layout-hero-stage-tab-offset)
+        )
+    )
+  );
+}
+
 .r-v2-det__panel {
   position: relative;
   min-height: 1px;
@@ -81,6 +113,9 @@ html[data-bp~="sm-and-down"] .r-v2-det__lower-content {
 }
 html[data-bp~="sm-and-down"] .r-v2-det__lower {
   padding-top: 0;
+}
+html[data-bp~="sm-and-down"] .r-v2-det--with-hero .r-v2-det-support {
+  margin-top: 0;
 }
 html[data-bp~="sm-and-down"] .r-v2-det__panel {
   overflow: visible;

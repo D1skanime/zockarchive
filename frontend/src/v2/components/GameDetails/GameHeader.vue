@@ -25,6 +25,7 @@ const props = withDefaults(
     rom: DetailedRom;
     withHero?: boolean;
     showTextTitle?: boolean;
+    logoSrc?: string | null;
     title: string;
     platformLabel: string;
     verified: boolean;
@@ -39,6 +40,7 @@ const props = withDefaults(
 );
 
 const actions = useGameActions(() => props.rom);
+const emit = defineEmits<{ "logo-error": [] }>();
 </script>
 
 <template>
@@ -46,9 +48,17 @@ const actions = useGameActions(() => props.rom);
     class="r-v2-det-header"
     :class="{ 'r-v2-det-header--with-hero': withHero }"
   >
-    <div v-if="showTextTitle" class="r-v2-det-header__title-row">
+    <div v-if="showTextTitle || logoSrc" class="r-v2-det-header__title-row">
       <h1 class="r-v2-det-header__title">
-        {{ title }}
+        <template v-if="showTextTitle">{{ title }}</template>
+        <span v-else class="r-v2-det-header__logo-frame">
+          <img
+            class="r-v2-det-header__logo"
+            :src="logoSrc ?? undefined"
+            :alt="title"
+            @error="emit('logo-error')"
+          />
+        </span>
       </h1>
     </div>
 
@@ -172,6 +182,23 @@ const actions = useGameActions(() => props.rom);
   color: var(--r-color-fg-heading);
   text-shadow: 0 2px 20px var(--r-color-title-shadow);
 }
+.r-v2-det-header__logo-frame {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-start;
+  inline-size: var(--r-layout-detail-header-logo-frame-width);
+  block-size: var(--r-layout-detail-header-logo-frame-height);
+}
+.r-v2-det-header__logo {
+  display: block;
+  inline-size: auto;
+  block-size: auto;
+  max-inline-size: 100%;
+  max-block-size: 100%;
+  object-fit: contain;
+  object-position: left bottom;
+  filter: drop-shadow(var(--r-elev-2));
+}
 
 .r-v2-det-header__meta {
   display: flex;
@@ -244,6 +271,14 @@ html[data-bp~="sm-and-down"] .r-v2-det-header__title-row {
   align-items: center;
   align-self: stretch;
   gap: 10px;
+}
+html[data-bp~="sm-and-down"] .r-v2-det-header__logo-frame {
+  inline-size: min(100%, var(--r-layout-detail-header-logo-frame-width));
+  block-size: var(--r-layout-detail-hero-logo-mobile-frame-height);
+  justify-content: center;
+}
+html[data-bp~="sm-and-down"] .r-v2-det-header__logo {
+  object-position: center bottom;
 }
 html[data-bp~="sm-and-down"] .r-v2-det-header__meta,
 html[data-bp~="sm-and-down"] .r-v2-det-header__tags,
