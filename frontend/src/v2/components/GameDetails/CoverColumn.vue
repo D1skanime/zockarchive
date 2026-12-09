@@ -74,15 +74,10 @@ function updateLayout() {
   const slotRect = slot.getBoundingClientRect();
   const gap = Number.parseFloat(getComputedStyle(column).rowGap) || 0;
 
-  // A portrait mark uses the unused space above the already positioned cover.
-  // Its own box is capped by the visible viewport, so object-fit can retain the
-  // complete intrinsic artwork without ever painting through the cover.
+  // The logo lane uses the unused space above the already positioned cover.
+  // Its finite contain box keeps every source proportion clear of the cover.
   const isMobile = document.documentElement.dataset.bp?.includes("sm-and-down");
-  if (
-    !isMobile &&
-    logo?.naturalWidth &&
-    logo.naturalHeight > logo.naturalWidth
-  ) {
+  if (!isMobile && logo?.naturalWidth && logo.naturalHeight) {
     const naturalHeight =
       (slotRect.width * logo.naturalHeight) / logo.naturalWidth;
     logoHeight.value = Math.min(naturalHeight, Math.max(0, slotRect.top - gap));
@@ -198,9 +193,10 @@ const box3d = computed(() => {
 }
 .r-v2-det-cover__logo {
   display: block;
-  inline-size: 100%;
-  block-size: 100%;
-  object-fit: contain;
+  inline-size: auto;
+  block-size: auto;
+  max-inline-size: 100%;
+  max-block-size: 100%;
   object-position: center;
   filter: drop-shadow(var(--r-elev-2));
 }
