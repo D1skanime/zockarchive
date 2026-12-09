@@ -52,15 +52,17 @@ const coverColumn = ref<HTMLElement | null>(null);
 const coverSlot = ref<HTMLElement | null>(null);
 const logoDimensions = ref<{ width: number; height: number } | null>(null);
 const logoClearanceOffset = ref(0);
+const baseSlotTop = ref<number | null>(null);
 let layoutObserver: ResizeObserver | null = null;
 let navigationBrand: HTMLElement | null = null;
+let layoutResetPending = false;
 
 watch(
   () => props.logoSrc,
   () => {
     logoDimensions.value = null;
     logoClearanceOffset.value = 0;
-    void nextTick(updateLayout);
+    scheduleLayoutReset();
   },
 );
 
@@ -68,23 +70,50 @@ function measureLogo() {
   updateLayout();
 }
 
+function scheduleLayoutReset() {
+  layoutResetPending = true;
+  void nextTick(() => {
+    baseSlotTop.value = null;
+    layoutResetPending = false;
+    updateLayout();
+  });
+}
+
+function getBaseSlotTop(column: HTMLElement, slot: HTMLElement) {
+  if (baseSlotTop.value !== null) return baseSlotTop.value;
+
+  const content = column.closest<HTMLElement>(".r-v2-det__game-head-content");
+  if (!content) return null;
+
+  // Both rectangles belong to the same scrolling details tree. Their
+  // difference is a layout-local position, so document scroll never changes
+  // the anchor used to reserve room for the navigation brand.
+  const slotTop =
+    slot.getBoundingClientRect().top - content.getBoundingClientRect().top;
+  const anchor = slotTop - logoClearanceOffset.value;
+  if (!Number.isFinite(anchor)) return null;
+
+  baseSlotTop.value = anchor;
+  return anchor;
+}
+
 function updateLayout() {
   const column = coverColumn.value;
   const slot = coverSlot.value;
-  if (!column || !slot) return;
+  if (!column || !slot || layoutResetPending) return;
 
   const logo = column.querySelector<HTMLImageElement>(".r-v2-det-cover__logo");
   const slotRect = slot.getBoundingClientRect();
   const gap = Number.parseFloat(getComputedStyle(column).rowGap) || 0;
-  // The slot moves by this local reservation. Subtract it before measuring so
-  // repeated ResizeObserver callbacks retain a stable pre-offset anchor.
-  const baseSlotTop = slotRect.top - logoClearanceOffset.value;
+  const slotAnchor = getBaseSlotTop(column, slot);
+  if (slotAnchor === null) return;
 
-  // Measure from the pre-offset slot anchor. The finite logo lane must not
-  // shrink after its own clearance has moved the cover below navigation.
+  // The finite logo lane is measured from the pre-reservation local anchor.
+  // It therefore remains stable after Media changes, observer callbacks, and
+  // scrolling the gallery that selected the logo.
   const isMobile = document.documentElement.dataset.bp?.includes("sm-and-down");
   if (!isMobile && logo?.naturalWidth && logo.naturalHeight) {
-    const availableHeight = Math.max(0, baseSlotTop - gap);
+    const availableHeight = Math.max(0, slotAnchor - gap);
     const scale = Math.min(
       slotRect.width / logo.naturalWidth,
       availableHeight / logo.naturalHeight,
@@ -104,20 +133,23 @@ function updateLayout() {
     }
 
     const brandRect = brand?.getBoundingClientRect();
+    const navBar = brand?.closest<HTMLElement>(".r-v2-nav-bar");
+    const navRect = navBar?.getBoundingClientRect();
     const columnRect = column.getBoundingClientRect();
     const overlapsBrand =
       brandRect !== undefined &&
       brandRect.right > columnRect.left &&
       brandRect.left < columnRect.right;
     logoClearanceOffset.value =
-      overlapsBrand && brandRect
+      overlapsBrand && brandRect && navRect
         ? Math.max(
             0,
-            brandRect.bottom +
+            brandRect.bottom -
+              navRect.top +
               gap +
               logoDimensions.value.height +
               gap -
-              baseSlotTop,
+              slotAnchor,
           )
         : 0;
   } else {
@@ -151,12 +183,12 @@ onMounted(() => {
   layoutObserver = new ResizeObserver(() => updateLayout());
   if (coverColumn.value) layoutObserver.observe(coverColumn.value);
   if (coverSlot.value) layoutObserver.observe(coverSlot.value);
-  window.addEventListener("resize", updateLayout);
+  window.addEventListener("resize", scheduleLayoutReset);
   updateLayout();
 });
 
 onBeforeUnmount(() => {
-  window.removeEventListener("resize", updateLayout);
+  window.removeEventListener("resize", scheduleLayoutReset);
   layoutObserver?.disconnect();
   layoutObserver = null;
   navigationBrand = null;
