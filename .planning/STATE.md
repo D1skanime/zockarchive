@@ -104,6 +104,12 @@ or push action was performed for this handoff.
 
 ## Latest quick task
 
+- 261209-he0 resolved the Phase 66 review blocker for Hero-header actions.
+  `GameActions` now omits desktop metric controls in the header before grid
+  navigation collects cells; all other callers retain the existing default.
+  Targeted Trunk and frontend typecheck passed. No tests, browser, Docker,
+  provider, database, migration, or full suite was run by this quick task.
+
 - 261209-gtm resolved Phase 66 review blocker CR-02. Focused Hero X/Y sliders
   now consume the established D-pad event and explicitly mutate their clamped
   coordinate, so controller input no longer relies on untrusted synthetic
@@ -1533,6 +1539,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261209-he0 | Remove hidden Hero-header metric buttons from grid navigation | 2026-12-09 | this commit | [Phase 66 metric navigation review repair](./quick/261209-he0-phase-66-review-versteckte-metrik-button/) |
 | 261209-gtm | Restore gamepad editing for Hero focus coordinates | 2026-12-09 | this commit | [Phase 66 gamepad review repair](./quick/261209-gtm-phase-66-review-gamepad-steuerung-f-r-he/) |
 | 261209-gk0 | Restore Phase 66 detail scroll ownership and universal Hero focus editing | 2026-12-09 | this commit | [Phase 66 review repair](./quick/261209-gk0-phase-66-review-detail-scroll-owner-und-/) |
 | 261209-dr7 | Document post-UAT test scope for documentation-only Phase 65 | 2026-12-09 | this commit | [Phase 65 post-UAT scope](./quick/261209-dr7-document-post-uat-test-scope-for-documen/) |

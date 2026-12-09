@@ -123,7 +123,7 @@ watch(activeLogoUrl, () => {
       <MainSiblingToggle :rom="rom" />
     </div>
 
-    <GameActions :rom="rom" />
+    <GameActions :rom="rom" :show-metrics="false" />
   </div>
 </template>
 
@@ -229,10 +229,6 @@ watch(activeLogoUrl, () => {
   gap: 8px;
   flex-wrap: wrap;
 }
-.r-v2-det-header :deep(.r-v2-metric-btn) {
-  display: none;
-}
-
 html[data-bp~="xs"] .r-v2-det-header__title {
   font-size: 20px;
 }

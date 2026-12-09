@@ -26,6 +26,7 @@ defineOptions({ inheritAttrs: false });
 
 const props = defineProps<{
   rom: SimpleRom;
+  showMetrics?: boolean;
 }>();
 
 const { t } = useI18n();
@@ -116,7 +117,7 @@ useGridNav(rootEl, {
 
     <!-- Desktop only: the metric pills sit in the ribbon. On phones they
          move into the status sheet (see the status button's `withMetrics`). -->
-    <template v-if="rom.rom_user && !smAndDown">
+    <template v-if="showMetrics !== false && rom.rom_user && !smAndDown">
       <div class="game-actions__spacer" />
       <MetricMenuBtn
         v-for="m in METRICS"
