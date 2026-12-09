@@ -34,10 +34,14 @@ fitted `object-fit: contain` media rectangle used for pointer conversion.
 
 ## Browser UAT
 
-The executor did not start services or create a browser harness. The focused
-authenticated walkthrough for static and WebM Heroes at desktop and 390px,
-including edge and letterboxed coordinates, is delegated to the orchestrator
-for the requested Live UAT.
+The executor did not start services or create a browser harness. The
+coordinating agent made one focused fixture-login attempt against the already
+running local page at `127.0.0.1:3100` before the editor walkthrough. The
+stack reached its login form but did not establish an authenticated session or
+show a visible rejection within the bounded wait. Static/WebM previews and the
+protected focus editor were therefore unavailable at desktop and 390px. No
+credentials, Dev data, media, or service configuration were changed to work
+around that local access limit; the editor walkthrough remains for Live UAT.
 
 ## Documentation
 
