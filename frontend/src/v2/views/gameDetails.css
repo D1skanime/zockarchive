@@ -3,6 +3,13 @@
   min-height: calc(100vh - var(--r-nav-h));
 }
 
+/* AppLayout reserves the fixed navigation height for every route. A loaded
+   Hero deliberately occupies that reservation so artwork can continue behind
+   the detail controls without changing the shell contract for other views. */
+.r-v2-det--with-hero {
+  margin-top: calc(var(--r-nav-h) * -1);
+}
+
 .r-v2-det__topbar {
   position: relative;
   z-index: 2;

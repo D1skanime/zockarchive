@@ -117,9 +117,9 @@ onBeforeUnmount(() => {
   opacity: 1;
 }
 .r-v2-nav-bar--detail::before {
-  opacity: var(--r-hero-stage-backdrop-opacity);
+  opacity: 0;
 }
-.r-v2-nav-bar--scrolled {
+.r-v2-nav-bar--scrolled:not(.r-v2-nav-bar--detail) {
   border-bottom-color: var(--r-color-border);
 }
 
@@ -168,6 +168,21 @@ onBeforeUnmount(() => {
 }
 .r-v2-nav__logo:focus-visible {
   outline: none;
+}
+
+/* Detail artwork reaches the viewport edge. The navigation keeps contrast on
+   each control instead of restoring a full-width navigation surface. */
+.r-v2-nav-bar--detail .r-v2-nav__logo {
+  background: linear-gradient(
+    135deg,
+    var(--r-color-glass-tint),
+    var(--r-color-surface)
+  );
+  border: 1px solid var(--r-color-border-strong);
+  border-radius: var(--r-radius-pill);
+  box-shadow: 0 8px 24px var(--r-color-glass-shadow);
+  backdrop-filter: blur(20px);
+  padding-inline: var(--r-space-2);
 }
 
 .r-v2-nav__center {
