@@ -12,10 +12,10 @@
 // a different style, an incomplete set, or a failed image — falls straight
 // back to the flat GameCover.
 //
-// An owned game logo is rendered here rather than in the metadata header so
-// the branded left column stays top-anchored when Hero artwork changes size.
-// The logo gets its own bounded flow lane, keeping arbitrary source proportions
-// clear of the cover without depending on paint order.
+// With Hero artwork, an owned game logo belongs in this left column so its
+// branded frame and cover retain one normal-flow contract. Without a Hero the
+// header renders that same logo in its title position instead. The frame keeps
+// arbitrary source proportions clear of the cover without paint-order rules.
 import { ZABox3D } from "@v2/lib";
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
