@@ -1540,6 +1540,7 @@ Recent decisions affecting current work:
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
 | 261209-im7 | Keep Hero action bottoms clear and smooth the no-Hero backdrop | 2026-12-09 | 946a9285f, f9c0fd761 | [Hero action bottom and no-Hero backdrop repair](./quick/261209-im7-live-uat-hero-button-unterkante-und-no-h/) |
+| 261209-ix5 | Apply Hero compaction at emitted desktop breakpoints | 2026-12-09 | cc1f0e37c | [Hero breakpoint selector repair](./quick/261209-ix5-live-uat-hero-breakpoint-selektor-f-r-ak/) |
 | 261209-ib9 | Clear Hero action tabs, mobile fade bands, and no-Hero contrast rectangle | 2026-12-09 | this commit | [Hero UAT round-two repair](./quick/261209-ib9-live-uat-hero-aktionen-mobile-b-nder-und/) |
 | 261209-i0d | Render the Hero focus marker above preview media | 2026-12-09 | this commit | [Hero focus marker layering](./quick/261209-i0d-live-uat-fokusmarker-im-heldenbild-edito/) |
 | 261209-hp2 | Correct Phase 66 Hero UAT spacing, fades, and mobile width | 2026-12-09 | this commit | [Phase 66 Hero UAT repair](./quick/261209-hp2-live-uat-phase-66-hero-b-hne-abst-nde-ka/) |
