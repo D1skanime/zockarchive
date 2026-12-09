@@ -1,6 +1,6 @@
 ---
 quick_id: 261209-kek
-status: complete
+status: incomplete
 completed: 2026-12-09
 commits:
   - 630952dbf
@@ -55,7 +55,10 @@ credentials, services, or external providers were modified.
   against the Hero header overflow; only the cover projection and lower
   reservation were removed.
 
-## Self-Check: PASSED
+## Self-Check: INCOMPLETE
 
 - Production commit `630952dbf` exists.
 - All five changed production files and this summary exist.
+- The required authenticated logo, cover, action, and overflow measurements
+  remain unavailable because the isolated browser redirects to the Dev-App
+  login page.

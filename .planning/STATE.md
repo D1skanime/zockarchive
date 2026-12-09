@@ -1539,7 +1539,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
-| 261209-kek | Anchor the active game logo and cover in the left detail column | 2026-12-09 | 630952dbf | [Game logo and cover column](./quick/261209-kek-live-uat-spiel-logo-und-cover-spalte-im/) |
+| 261209-kek | Anchor the active game logo and cover in the left detail column (authenticated browser metrics pending) | 2026-12-09 | 630952dbf | [Game logo and cover column](./quick/261209-kek-live-uat-spiel-logo-und-cover-spalte-im/) |
 | 261209-k0s | Overlay Game Details Hero artwork behind route-local navigation controls | 2026-12-09 | 732522fab | [Game Details Hero navigation overlay](./quick/261209-k0s-live-uat-spielseite-hero-hinter-transpar/) |
 | 261209-j78 | Constrain the Hero header grid row and restore desktop logo sizing | 2026-12-09 | 7892457c6 | [Hero grid overflow repair](./quick/261209-j78-live-uat-hero-header-grid-berlauf-und-ak/) |
 | 261209-im7 | Keep Hero action bottoms clear and smooth the no-Hero backdrop | 2026-12-09 | 946a9285f, f9c0fd761 | [Hero action bottom and no-Hero backdrop repair](./quick/261209-im7-live-uat-hero-button-unterkante-und-no-h/) |
