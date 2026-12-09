@@ -3,7 +3,7 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
 status: active
-stopped_at: Phase 66 technical verification passed; awaiting human browser UAT for 261209-ktl Hero follow-up evidence
+stopped_at: Quick task 261209-luy completed; awaiting human browser UAT for Phase 66 Hero follow-up evidence
 last_updated: "2026-12-09T00:00:00Z"
 last_activity: 2026-12-09
 progress:
@@ -103,6 +103,14 @@ or push action was performed for this handoff.
 - Phase 51 added: ZA: Medien bei bestehender Zuordnung nachladen und bewusste Löschungen erhalten.
 
 ## Latest quick task
+
+- 261209-luy restores the Game Details line-limit gate by extracting the
+  measured cover-to-support clearance lifecycle into
+  `useCoverSupportClearance`. The exact projection event, clearance custom
+  property, resize observation/listening and teardown contracts remain
+  unchanged. `GameDetails.vue` is 441 lines. Frontend typecheck, production
+  build, scoped Trunk and whitespace checks passed. No tests, browser,
+  provider, Docker, media/data, deployment, merge, or push action occurred.
 
 - 261209-ktl preserves the accepted 270 px cover track while tall owned logos
   grow upward through their bounded contain lane and retain a physical token
@@ -1554,6 +1562,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261209-luy | Extract Game Details support-clearance lifecycle | 2026-12-09 | 6a9f1e371 | [Game Details support projection extraction](./quick/261209-luy-extract-game-details-support-projection/) |
 | 261209-kek | Anchor the active game logo and cover in the left detail column | 2026-12-09 | 630952dbf | [Game logo and cover column](./quick/261209-kek-live-uat-spiel-logo-und-cover-spalte-im/) |
 | 261209-k0s | Overlay Game Details Hero artwork behind route-local navigation controls | 2026-12-09 | 732522fab | [Game Details Hero navigation overlay](./quick/261209-k0s-live-uat-spielseite-hero-hinter-transpar/) |
 | 261209-j78 | Constrain the Hero header grid row and restore desktop logo sizing | 2026-12-09 | 7892457c6 | [Hero grid overflow repair](./quick/261209-j78-live-uat-hero-header-grid-berlauf-und-ak/) |
