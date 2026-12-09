@@ -49,17 +49,18 @@ const { enabled: reducedMotion } = useReducedMotion();
 // `/rom/123` and `/rom/456` reuses this component, so currentRom
 // would stay stale (e.g. clicking an "Owned" related game card
 // wouldn't refresh the view). Mirror the beforeEnter logic here for
-// param updates, then scroll the panel back to the top so the new
+// param updates, then scroll the document viewport back to the top so the new
 // ROM's overview doesn't start halfway down where the user clicked.
-const panelEl = ref<HTMLElement | null>(null);
 const lowerElement = ref<HTMLElement | null>(null);
 const pdfDocumentActive = ref(false);
 const heroVisible = ref(false);
 
-// Right stick scrolls the tab panel — D-pad / A move focus across the
-// action ribbon, right stick scrolls long tabs (Overview, Achievements)
-// without needing to leave the ribbon focus.
-useRightStickScroll(panelEl, () => !pdfDocumentActive.value);
+// Right stick moves the document viewport for detail tabs. An active PDF
+// keeps its independent scroll owner through usePdfDocumentControls.
+useRightStickScroll(
+  () => window,
+  () => !pdfDocumentActive.value,
+);
 
 onBeforeRouteUpdate(async (to) => {
   pdfDocumentActive.value = false;
@@ -74,10 +75,10 @@ onBeforeRouteUpdate(async (to) => {
       console.error(error);
     }
   }
-  // Reset the per-view scroll on every navigation (even if the
+  // Reset the document viewport on every navigation (even if the
   // currentRom hasn't changed — e.g. re-entering the same ROM from
-  // its own page): the panel is the sole scroll context here.
-  panelEl.value?.scrollTo({ top: 0, behavior: "smooth" });
+  // its own page): the document is the sole non-PDF scroll context here.
+  window.scrollTo({ top: 0, behavior: "smooth" });
 });
 // Active tab — URL-persistent via `?tab=`.
 const tab = ref<string>((route.query.tab as string) || "overview");
@@ -364,7 +365,7 @@ const tabs = computed<ZATabNavItem[]>(() => [
               :platform-id="currentRom.platform_id"
             />
 
-            <div ref="panelEl" class="r-v2-det__panel">
+            <div class="r-v2-det__panel">
               <OverviewTab
                 v-if="tab === 'overview'"
                 :rom="currentRom"

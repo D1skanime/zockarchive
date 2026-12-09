@@ -1511,6 +1511,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261209-gk0 | Restore Phase 66 detail scroll ownership and universal Hero focus editing | 2026-12-09 | this commit | [Phase 66 review repair](./quick/261209-gk0-phase-66-review-detail-scroll-owner-und-/) |
 | 261209-dr7 | Document post-UAT test scope for documentation-only Phase 65 | 2026-12-09 | this commit | [Phase 65 post-UAT scope](./quick/261209-dr7-document-post-uat-test-scope-for-documen/) |
 | 261209-ddn | Bind GSD job identity to Phase 65 context artifacts | 2026-12-09 | this commit | [Phase 65 job binding](./quick/261209-ddn-bind-gsd-job-identity-to-phase-65-contex/) |
 | 261208-vjv | Repair post-acceptance regression test contracts | 2026-12-08 | this commit | [Regression test repair](./quick/261208-vjv-repair-post-acceptance-regression-failur/) |

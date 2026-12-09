@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ZABtn } from "@v2/lib";
-import { computed, ref } from "vue";
+import { ZABtn, ZASlider } from "@v2/lib";
+import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import type { RomOwnedMediaSchema } from "@/__generated__";
 
@@ -18,18 +18,39 @@ const { t } = useI18n();
 const preview = ref<HTMLElement | null>(null);
 const intrinsicSize = ref<{ width: number; height: number } | null>(null);
 
-const resolvedFocus = computed(() => ({
+const storedFocus = computed(() => ({
   x: props.medium.focus_x ?? 50,
   y: props.medium.focus_y ?? 30,
 }));
+const focusX = ref(storedFocus.value.x);
+const focusY = ref(storedFocus.value.y);
 const markerStyle = computed(() => ({
-  left: `${resolvedFocus.value.x}%`,
-  top: `${resolvedFocus.value.y}%`,
+  left: `${focusX.value}%`,
+  top: `${focusY.value}%`,
 }));
 
 function clamp(value: number) {
   return Math.min(100, Math.max(0, value));
 }
+
+function setFocus(x: number, y: number) {
+  focusX.value = clamp(x);
+  focusY.value = clamp(y);
+}
+
+function saveFocus() {
+  if (props.saving) return;
+  setFocus(focusX.value, focusY.value);
+  emit("save", props.medium.id, focusX.value, focusY.value);
+}
+
+function resetFocus() {
+  if (props.saving) return;
+  setFocus(50, 30);
+  emit("reset", props.medium.id);
+}
+
+watch(storedFocus, ({ x, y }) => setFocus(x, y));
 
 function updateIntrinsicSize(event: Event) {
   const element = event.currentTarget as HTMLImageElement | HTMLVideoElement;
@@ -64,16 +85,11 @@ function savePointerFocus(event: MouseEvent) {
   )
     return;
 
-  emit(
-    "save",
-    props.medium.id,
-    clamp(((pointerX - insetX) / mediaWidth) * 100),
-    clamp(((pointerY - insetY) / mediaHeight) * 100),
+  setFocus(
+    ((pointerX - insetX) / mediaWidth) * 100,
+    ((pointerY - insetY) / mediaHeight) * 100,
   );
-}
-
-function saveDefaultFocus() {
-  if (!props.saving) emit("save", props.medium.id, 50, 30);
+  saveFocus();
 }
 </script>
 
@@ -112,21 +128,36 @@ function saveDefaultFocus() {
       />
     </div>
     <div class="r-v2-hero-focus__actions d-flex flex-wrap ga-1">
+      <label class="r-v2-hero-focus__coordinate">
+        <span>{{ t("rom.hero-focus-set") }} X: {{ focusX }}%</span>
+        <ZASlider
+          v-model="focusX"
+          :disabled="saving"
+          value-position="right"
+          value-suffix="%"
+          :aria-label="`${t('rom.hero-focus-set')} X`"
+        />
+      </label>
+      <label class="r-v2-hero-focus__coordinate">
+        <span>{{ t("rom.hero-focus-set") }} Y: {{ focusY }}%</span>
+        <ZASlider
+          v-model="focusY"
+          :disabled="saving"
+          value-position="right"
+          value-suffix="%"
+          :aria-label="`${t('rom.hero-focus-set')} Y`"
+        />
+      </label>
       <ZABtn
         variant="text"
         size="small"
         :loading="saving"
         :disabled="saving"
-        @click="saveDefaultFocus"
+        @click="saveFocus"
       >
         {{ t("rom.hero-focus-set") }}
       </ZABtn>
-      <ZABtn
-        variant="text"
-        size="small"
-        :disabled="saving"
-        @click="emit('reset', medium.id)"
-      >
+      <ZABtn variant="text" size="small" :disabled="saving" @click="resetFocus">
         {{ t("rom.hero-focus-reset") }}
       </ZABtn>
     </div>
@@ -176,5 +207,13 @@ function saveDefaultFocus() {
 }
 .r-v2-hero-focus__actions :deep(.r-btn) {
   min-height: var(--r-touch-target);
+}
+.r-v2-hero-focus__coordinate {
+  display: flex;
+  flex: 1 1 100%;
+  flex-direction: column;
+  gap: var(--r-space-1);
+  color: var(--r-color-fg-muted);
+  font-size: var(--r-font-size-sm);
 }
 </style>
