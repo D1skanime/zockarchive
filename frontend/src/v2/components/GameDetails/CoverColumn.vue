@@ -80,9 +80,8 @@ function updateLayout() {
   // repeated ResizeObserver callbacks retain a stable pre-offset anchor.
   const baseSlotTop = slotRect.top - logoClearanceOffset.value;
 
-  // The logo lane uses the unused space above the already positioned cover.
-  // Both image dimensions are finite so replaced-element intrinsic sizing
-  // cannot paint beyond the measured contain lane.
+  // Measure from the pre-offset slot anchor. The finite logo lane must not
+  // shrink after its own clearance has moved the cover below navigation.
   const isMobile = document.documentElement.dataset.bp?.includes("sm-and-down");
   if (!isMobile && logo?.naturalWidth && logo.naturalHeight) {
     const availableHeight = Math.max(0, baseSlotTop - gap);
@@ -126,8 +125,8 @@ function updateLayout() {
     logoClearanceOffset.value = 0;
   }
 
-  // The clearance changes the slot's CSS padding. Publish only after Vue has
-  // applied it, otherwise a later observer callback could count it twice.
+  // The clearance changes this grid item's local margin. Publish only after
+  // Vue applies it so support clearance follows the painted cover bottom.
   void nextTick(() => {
     const updatedSlot = coverSlot.value;
     if (updatedSlot) {
@@ -235,10 +234,8 @@ const box3d = computed(() => {
 .r-v2-det-cover--has-logo {
   --r-det-logo-track-h: calc(var(--r-font-size-4xl) * 2.2);
   --r-det-logo-art-h: var(--r-det-logo-track-h);
-  padding-top: calc(
-    var(--r-det-logo-track-h) + var(--r-space-3) +
-      var(--r-det-logo-clearance, 0px)
-  );
+  margin-block-start: var(--r-det-logo-clearance, 0px);
+  padding-top: calc(var(--r-det-logo-track-h) + var(--r-space-3));
 }
 .r-v2-det-cover__logo-heading {
   display: grid;
