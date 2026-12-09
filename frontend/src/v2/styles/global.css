@@ -432,6 +432,20 @@ html.r-v2-reduced-motion *::after {
   );
 }
 
+/* A details page without a Hero uses the shared artwork as its complete page
+   background. Do not retain the left-side Hero contrast ramp there: it reads
+   as a separate, hard cover column beside an otherwise continuous backdrop. */
+.r-v2-bg__overlays:has(~ .r-v2-shell__app .r-v2-det:not(.r-v2-det--with-hero))
+  .r-v2-bg__overlay--art {
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--r-color-bg) 8%, transparent) 0%,
+    color-mix(in srgb, var(--r-color-bg) 0%, transparent) 35%,
+    color-mix(in srgb, var(--r-color-bg) 62%, transparent) 72%,
+    color-mix(in srgb, var(--r-color-bg) 88%, transparent) 100%
+  );
+}
+
 /* ── Utility classes ───────────────────────────────────────── */
 
 .r-v2-surface {
