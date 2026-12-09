@@ -5,6 +5,8 @@ status: complete-awaiting-live-uat
 scope: game-details-hero-follow-up
 commits:
   - db5f92e83
+  - cab5583d9
+  - 4feb11194
 ---
 
 # Game Details Hero follow-up
@@ -21,6 +23,9 @@ the reveal boundary follows the Hero edge.
   otherwise unused area, with `object-fit: contain`. It therefore preserves
   the cover's box, tabs and content positions while neither clipping nor
   intersecting the cover.
+- Reserve that logo track only when an active logo exists. Logo-free games now
+  auto-place their cover in the first grid row again, preserving the accepted
+  no-logo and no-Hero layout without an empty lane.
 - Added localized, measured-fit status text to the focus editor. It reports
   each axis that a contained whole-image preview fills exactly, where changing
   `object-position` cannot produce a visible shift. Saving, reset, marker,
@@ -42,6 +47,8 @@ the reveal boundary follows the Hero edge.
 - Both locale parity and locale sorting validators passed for all 18 locales.
 - Scoped Trunk check passed for all changed production and locale files.
 - `git diff --check` passed.
+- Follow-up no-logo regression: frontend typecheck, targeted CoverColumn Trunk
+  check and whitespace inspection passed after commit `4feb11194`.
 - Static inspection confirms a fixed cover track, explicit `--r-space-3` gap,
   finite `contain` logo constraints, stable full-viewport background layer
   geometry, and a mask-only reveal. No stacking-only correction, image zoom,

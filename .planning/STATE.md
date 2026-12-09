@@ -116,6 +116,8 @@ or push action was performed for this handoff.
   for tall/wide logos, focus editor fit and clipped stages, stable same-URL
   scrolling, mobile and no-Hero behavior. No tests, media/data mutation,
   Docker, providers, merge, or push occurred.
+  A narrow follow-up restores first-row cover placement when no active logo is
+  present, so the conditional logo lane cannot add empty no-Hero space.
 
 - 261209-he0 resolved the Phase 66 review blocker for Hero-header actions.
   `GameActions` now omits desktop metric controls in the header before grid
