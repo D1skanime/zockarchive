@@ -2055,3 +2055,16 @@ production build, scoped Trunk, whitespace and served-Vite source/style checks
 passed. Root Live-UAT must still measure actual logo-image, heading and cover
 bounds for tall/wide logos; no tests, browser automation, provider, data/media,
 Docker, merge, push or release action occurred.
+
+The latest authenticated measurement accepted the finite logo-image sizing and
+support clearance but found the 1366px left column still underneath the fixed
+navigation brand. `CoverColumn` now conditionally reserves local vertical
+space only when the measured navigation brand intersects the cover column
+horizontally. It derives finite image dimensions from the stable pre-offset
+cover anchor, keeps token gaps above and below the logo, emits the post-offset
+cover bottom for the existing support clearance, and observes the brand,
+cover slot and resize lifecycle with cleanup. Typecheck, production build,
+scoped Trunk, whitespace and served-source verification passed. Root Live-UAT
+must measure the authenticated logo, brand, cover and `Abschluss` rectangles
+at 1366, 1920 and wide widths. No tests, browser automation, provider,
+data/media, Docker, merge, push or release action occurred.

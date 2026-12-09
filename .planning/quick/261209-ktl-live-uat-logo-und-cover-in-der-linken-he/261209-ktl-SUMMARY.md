@@ -11,6 +11,7 @@ commits:
   - abae26f06
   - 5b2fb889d
   - 4fca234a0
+  - 3cf282168
 ---
 
 # Game Details Hero follow-up
@@ -200,6 +201,42 @@ a browser harness.
 - With one fixed active background URL, scroll down and up through the Hero
   boundary. Its layer box and cover composition must remain stable while the
   reveal starts below the Hero and a media change still cross-fades smoothly.
+
+## Navigation-brand clearance follow-up
+
+Root Live-UAT confirmed the explicit two-dimensional logo sizing works and
+the support label remains clear. At 1366 x 768, however, the correctly sized
+ROM 25 logo occupied y=0..116 while the fixed navigation brand occupied the
+same horizontal column at y=7.5..95.5. The logo was therefore hidden behind
+the navigation brand. This is a separate occupied-area constraint, not a
+failure of the image sizing contract.
+
+`CoverColumn` now queries and observes the navigation `ProjectBrand`. Only
+when its horizontal rectangle intersects the local cover column, it adds a
+local reservation that starts the finite logo after the brand bottom plus
+`--r-space-3` and keeps the same gap before the cover. The finite image pixels
+continue to derive from the stable, pre-offset cover anchor. The post-offset
+cover bottom is emitted so the accepted `Abschluss` clearance follows the real
+cover position. Wide viewports where the two rectangles do not intersect,
+mobile, logo-free and no-Hero layouts retain zero additional reservation.
+
+`npm run typecheck`, production build, scoped Trunk, whitespace inspection and
+a served-Vite source fetch passed. The build emitted only the existing legacy
+`:deep`, third-party `eval`, and chunk-size warnings. No tests, browser
+automation, provider request, data/media write, Docker action, merge, push or
+release occurred. The served-source check confirms code delivery only; root
+Live-UAT remains the authority for authenticated rectangle bounds.
+
+### Live-UAT recheck, navigation clearance
+
+- ROM 25 at 1366 x 768: verify the actual logo image begins below the actual
+  navigation-brand bottom by `--r-space-3`, ends before the cover by the same
+  gap, and that `Abschluss` remains below the cover.
+- Repeat at 1920 and a wide desktop width: the local offset applies only while
+  brand and left column overlap horizontally. Test wide and tall selected logos.
+- At 390px and with no logo or no Hero, confirm the accepted stacked order,
+  no horizontal overflow and no empty desktop reservation. Focus handling and
+  stable background scrolling are preserved but not reimplemented here.
 
 ## Self-Check: PASSED
 
