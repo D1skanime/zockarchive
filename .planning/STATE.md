@@ -2089,3 +2089,17 @@ clearance. Typecheck, build, scoped Trunk, whitespace and served-source checks
 passed. Root Live-UAT must still verify authenticated logo, brand, cover and
 support rectangles at 1366, 1920 and wide widths. No tests, browser automation,
 provider, data/media, Docker, merge, push or release action occurred.
+
+The next authenticated Media-gallery switch exposed a separate dynamic defect:
+selecting wide ROM 25 logo media 1781 while scrolled then returning to Overview
+at scrollTop 0 used a stale shifted viewport rectangle, leaving a 0 x 0 logo at
+y=869.5 and cover at y=881.5. `CoverColumn` now derives its pre-reservation
+anchor from the cover slot relative to the local game-head content and measures
+the navigation brand relative to its nav shell. Source changes and resizes
+invalidate only after Vue has applied the zero-reservation state, so no old
+margin or document scroll can accumulate into the next finite decoded-logo
+lane. The accepted tall-logo, cover and support geometry is retained.
+Typecheck, production build, scoped Trunk, whitespace and served-source checks
+passed. Root retains authenticated Live-UAT for the scrolled wide/tall switch;
+no tests, browser automation, provider, credentials, data/media, Docker,
+merge, push or release action occurred.

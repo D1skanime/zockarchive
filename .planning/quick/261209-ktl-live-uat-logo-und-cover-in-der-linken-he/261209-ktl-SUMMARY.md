@@ -15,6 +15,7 @@ commits:
   - d27fe917b
   - d77bff725
   - 0538d5ddd
+  - caa5c3ce8
 ---
 
 # Game Details Hero follow-up
@@ -308,3 +309,50 @@ authenticated rectangles remain root Live-UAT evidence.
   margin that moves the cover slot.
 - Commit `0538d5ddd` records the rejected residual lane and the authenticated
   UAT rectangle checks that remain with root.
+
+## Dynamic logo-switch follow-up
+
+Root accepted the navigation-safe tall-logo geometry: media 1779 paints at
+125.14 x 116px from y=107.5 to 223.5 at 1366 x 768 and 1920 x 1080, between
+the navigation brand and the 270px cover with 12px gaps. The cover and
+`Abschluss` support clearance remain passes. At 2560 x 1440 the horizontal
+brand collision disappears, retaining the accepted y=0 to 116 logo and y=128
+cover. Mobile remains unchanged.
+
+A separate authenticated sequence exposed stale coordinate bookkeeping: while
+scrolled in ROM 25 Media -> Logos, selecting wide media 1781 and returning to
+Overview at scrollTop 0 rendered its complete decoded image as 0 x 0 at
+y=869.5 and moved the cover to y=881.5. This was neither an image-load nor a
+media-persistence failure. The old calculation derived the next lane from a
+viewport rectangle that could already include the previous local margin.
+
+`CoverColumn` now caches a pre-reservation slot anchor as the difference
+between the cover slot and its `.r-v2-det__game-head-content` ancestor. That
+coordinate is local to the same scrolling details tree, so document scroll
+cannot move it. A logo-source change or window resize waits for Vue to apply
+the reset before invalidating and remeasuring the anchor, preventing stale
+margin feedback. Navigation-brand height is likewise measured relative to its
+`.r-v2-nav-bar`, while horizontal collision remains a rectangle comparison.
+Decoded wide and tall logos therefore receive fresh explicit finite contain
+dimensions without reusing an already shifted cover position. The existing
+post-layout cover projection still feeds support clearance.
+
+Frontend typecheck, production build, scoped Trunk and `git diff --check`
+passed. The build emitted only the existing legacy `:deep`, third-party
+`eval`, and bundle-size warnings. A Vite module fetch from port 3100 exposed
+the local-anchor reset and nav-relative measurement functions. This is served
+source evidence only. No browser automation, tests, provider requests,
+credentials, user-media writes, Docker actions, merge, push or release
+occurred.
+
+### Live-UAT recheck, dynamic switch
+
+- At 1366 x 768, scroll ROM 25 Media -> Logos, select wide media 1781, return
+  to Overview and scroll to top. Confirm a finite visible wide logo, cover and
+  support section in the first viewport, with no cumulative vertical shift.
+- Repeat the switch to tall media 1779 and up/down scrolling at 1366, 1920 and
+  a wide desktop width. Verify actual image, brand, cover and `Abschluss`
+  bounds retain positive token gaps.
+- At 390px, plus no-logo and no-Hero fallbacks, confirm the accepted stacked
+  order and no horizontal overflow. Focus handling and stable background
+  scrolling are preserved and not reimplemented here.
