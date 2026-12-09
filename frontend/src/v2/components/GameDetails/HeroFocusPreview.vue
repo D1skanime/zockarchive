@@ -1,6 +1,13 @@
 <script setup lang="ts">
 import { ZABtn, ZASlider } from "@v2/lib";
-import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import {
+  computed,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  watch,
+  type CSSProperties,
+} from "vue";
 import { useI18n } from "vue-i18n";
 import type { RomOwnedMediaSchema } from "@/__generated__";
 import type { GamepadButtonEventDetail } from "@/v2/composables/useGamepad";
@@ -20,6 +27,7 @@ const preview = ref<HTMLElement | null>(null);
 const xCoordinate = ref<HTMLElement | null>(null);
 const yCoordinate = ref<HTMLElement | null>(null);
 const intrinsicSize = ref<{ width: number; height: number } | null>(null);
+const previewSize = ref({ width: 0, height: 0 });
 const focusStep = 1;
 
 const storedFocus = computed(() => ({
@@ -28,10 +36,34 @@ const storedFocus = computed(() => ({
 }));
 const focusX = ref(storedFocus.value.x);
 const focusY = ref(storedFocus.value.y);
-const markerStyle = computed(() => ({
-  left: `${focusX.value}%`,
-  top: `${focusY.value}%`,
-}));
+const fittedMedia = computed(() => {
+  const size = intrinsicSize.value;
+  const previewBounds = previewSize.value;
+  if (!size || !previewBounds.width || !previewBounds.height) return null;
+
+  const scale = Math.min(
+    previewBounds.width / size.width,
+    previewBounds.height / size.height,
+  );
+  const width = size.width * scale;
+  const height = size.height * scale;
+  return {
+    width,
+    height,
+    insetX: (previewBounds.width - width) / 2,
+    insetY: (previewBounds.height - height) / 2,
+  };
+});
+
+const markerStyle = computed<CSSProperties>(() => {
+  const media = fittedMedia.value;
+  if (!media) return { visibility: "hidden" };
+
+  return {
+    left: `${media.insetX + (media.width * focusX.value) / 100}px`,
+    top: `${media.insetY + (media.height * focusY.value) / 100}px`,
+  };
+});
 
 function clamp(value: number) {
   return Math.min(100, Math.max(0, value));
@@ -80,10 +112,26 @@ function onGamepadButton(event: Event) {
   }
 }
 
-onMounted(() => window.addEventListener("gamepad:buttondown", onGamepadButton));
-onBeforeUnmount(() =>
-  window.removeEventListener("gamepad:buttondown", onGamepadButton),
-);
+let resizeObserver: ResizeObserver | undefined;
+
+function updatePreviewSize() {
+  const bounds = preview.value?.getBoundingClientRect();
+  if (!bounds) return;
+  previewSize.value = { width: bounds.width, height: bounds.height };
+}
+
+onMounted(() => {
+  window.addEventListener("gamepad:buttondown", onGamepadButton);
+  updatePreviewSize();
+  if (!preview.value) return;
+
+  resizeObserver = new ResizeObserver(updatePreviewSize);
+  resizeObserver.observe(preview.value);
+});
+onBeforeUnmount(() => {
+  window.removeEventListener("gamepad:buttondown", onGamepadButton);
+  resizeObserver?.disconnect();
+});
 
 function updateIntrinsicSize(event: Event) {
   const element = event.currentTarget as HTMLImageElement | HTMLVideoElement;
@@ -96,31 +144,23 @@ function updateIntrinsicSize(event: Event) {
 
 function savePointerFocus(event: MouseEvent) {
   const bounds = preview.value?.getBoundingClientRect();
-  const size = intrinsicSize.value;
-  if (!bounds || !size || props.saving) return;
+  const media = fittedMedia.value;
+  if (!bounds || !media || props.saving) return;
 
-  const scale = Math.min(
-    bounds.width / size.width,
-    bounds.height / size.height,
-  );
-  const mediaWidth = size.width * scale;
-  const mediaHeight = size.height * scale;
-  const insetX = (bounds.width - mediaWidth) / 2;
-  const insetY = (bounds.height - mediaHeight) / 2;
   const pointerX = event.clientX - bounds.left;
   const pointerY = event.clientY - bounds.top;
 
   if (
-    pointerX < insetX ||
-    pointerX > insetX + mediaWidth ||
-    pointerY < insetY ||
-    pointerY > insetY + mediaHeight
+    pointerX < media.insetX ||
+    pointerX > media.insetX + media.width ||
+    pointerY < media.insetY ||
+    pointerY > media.insetY + media.height
   )
     return;
 
   setFocus(
-    ((pointerX - insetX) / mediaWidth) * 100,
-    ((pointerY - insetY) / mediaHeight) * 100,
+    ((pointerX - media.insetX) / media.width) * 100,
+    ((pointerY - media.insetY) / media.height) * 100,
   );
   saveFocus();
 }
@@ -205,6 +245,7 @@ function savePointerFocus(event: MouseEvent) {
 }
 .r-v2-hero-focus__preview {
   position: relative;
+  isolation: isolate;
   width: 100%;
   aspect-ratio: 16 / 9;
   overflow: hidden;
@@ -212,6 +253,8 @@ function savePointerFocus(event: MouseEvent) {
   background: var(--r-color-cover-placeholder);
 }
 .r-v2-hero-focus__media {
+  position: relative;
+  z-index: 0;
   display: grid;
   place-items: center;
   width: 100%;
@@ -223,18 +266,23 @@ function savePointerFocus(event: MouseEvent) {
 }
 .r-v2-hero-focus__media img,
 .r-v2-hero-focus__media video {
+  position: relative;
+  z-index: 0;
   width: 100%;
   height: 100%;
   object-fit: contain;
 }
 .r-v2-hero-focus__marker {
   position: absolute;
+  z-index: 1;
   width: var(--r-space-3);
   height: var(--r-space-3);
   border: var(--r-border-width) solid var(--r-color-fg);
   border-radius: var(--r-radius-pill);
   background: color-mix(in srgb, var(--r-color-brand-primary) 65%, transparent);
-  box-shadow: 0 0 0 var(--r-border-width) var(--r-color-bg);
+  box-shadow:
+    0 0 0 var(--r-border-width) var(--r-color-bg),
+    0 0 0 calc(var(--r-border-width) * 2) var(--r-color-fg);
   pointer-events: none;
   transform: translate(-50%, -50%);
 }
