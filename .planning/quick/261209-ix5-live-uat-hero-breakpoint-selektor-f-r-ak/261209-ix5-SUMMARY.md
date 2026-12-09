@@ -30,11 +30,14 @@ width.
 
 ## Abweichungen vom Zielbild
 
-1. **Authenticated live measurements:** browser measurement of the button,
-   stage, and tab rectangles is delegated to the coordinating agent. This
-   implementation supplies the matching breakpoint condition but records no
-   fabricated browser values. Live-UAT must confirm at 1366x768, 1920x1080,
-   and 2560x1440 that `buttonBottom <= stageBottom - 28`.
+1. **Authenticated live measurements:** a direct local Playwright attempt
+   reached the unauthenticated application but did not expose `data-bp` or a
+   protected game page, so it cannot supply authentic button, stage, and tab
+   rectangles. The source proof is concrete: `md-and-up` uses
+   `(min-width: 960px)` and is emitted into `data-bp`; it therefore matches
+   1366, 1920, and 2560 px while excluding `sm-and-down`. Live-UAT must still
+   confirm at 1366x768, 1920x1080, and 2560x1440 that
+   `buttonBottom <= stageBottom - 28`.
 
 ## Verification
 

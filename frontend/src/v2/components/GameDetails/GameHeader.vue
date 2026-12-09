@@ -238,7 +238,7 @@ watch(activeLogoUrl, () => {
   gap: 8px;
   flex-wrap: wrap;
 }
-/* The capped lg stage reserves room for the tab row. Compacting only the
+/* The capped desktop stage reserves room for the tab row. Compacting only the
    Hero header preserves the regular desktop and no-Hero detail layouts. */
 html[data-bp~="md-and-up"] .r-v2-det-header--with-hero {
   gap: var(--r-space-1);
