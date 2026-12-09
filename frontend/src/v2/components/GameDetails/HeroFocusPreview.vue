@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { ZABtn, ZASlider } from "@v2/lib";
-import { computed, ref, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import type { RomOwnedMediaSchema } from "@/__generated__";
+import type { GamepadButtonEventDetail } from "@/v2/composables/useGamepad";
 
 const props = defineProps<{
   medium: RomOwnedMediaSchema;
@@ -16,7 +17,10 @@ const emit = defineEmits<{
 }>();
 const { t } = useI18n();
 const preview = ref<HTMLElement | null>(null);
+const xCoordinate = ref<HTMLElement | null>(null);
+const yCoordinate = ref<HTMLElement | null>(null);
 const intrinsicSize = ref<{ width: number; height: number } | null>(null);
+const focusStep = 1;
 
 const storedFocus = computed(() => ({
   x: props.medium.focus_x ?? 50,
@@ -38,6 +42,15 @@ function setFocus(x: number, y: number) {
   focusY.value = clamp(y);
 }
 
+const focusXModel = computed({
+  get: () => focusX.value,
+  set: (value: number) => setFocus(value, focusY.value),
+});
+const focusYModel = computed({
+  get: () => focusY.value,
+  set: (value: number) => setFocus(focusX.value, value),
+});
+
 function saveFocus() {
   if (props.saving) return;
   setFocus(focusX.value, focusY.value);
@@ -51,6 +64,26 @@ function resetFocus() {
 }
 
 watch(storedFocus, ({ x, y }) => setFocus(x, y));
+
+function onGamepadButton(event: Event) {
+  if (props.saving) return;
+  const detail = (event as CustomEvent<GamepadButtonEventDetail>).detail;
+  const direction = detail?.name;
+  if (direction !== "dpad-left" && direction !== "dpad-right") return;
+
+  const change = direction === "dpad-left" ? -focusStep : focusStep;
+  const focused = document.activeElement;
+  if (xCoordinate.value?.contains(focused)) {
+    setFocus(focusX.value + change, focusY.value);
+  } else if (yCoordinate.value?.contains(focused)) {
+    setFocus(focusX.value, focusY.value + change);
+  }
+}
+
+onMounted(() => window.addEventListener("gamepad:buttondown", onGamepadButton));
+onBeforeUnmount(() =>
+  window.removeEventListener("gamepad:buttondown", onGamepadButton),
+);
 
 function updateIntrinsicSize(event: Event) {
   const element = event.currentTarget as HTMLImageElement | HTMLVideoElement;
@@ -128,20 +161,20 @@ function savePointerFocus(event: MouseEvent) {
       />
     </div>
     <div class="r-v2-hero-focus__actions d-flex flex-wrap ga-1">
-      <label class="r-v2-hero-focus__coordinate">
+      <label ref="xCoordinate" class="r-v2-hero-focus__coordinate">
         <span>{{ t("rom.hero-focus-set") }} X: {{ focusX }}%</span>
         <ZASlider
-          v-model="focusX"
+          v-model="focusXModel"
           :disabled="saving"
           value-position="right"
           value-suffix="%"
           :aria-label="`${t('rom.hero-focus-set')} X`"
         />
       </label>
-      <label class="r-v2-hero-focus__coordinate">
+      <label ref="yCoordinate" class="r-v2-hero-focus__coordinate">
         <span>{{ t("rom.hero-focus-set") }} Y: {{ focusY }}%</span>
         <ZASlider
-          v-model="focusY"
+          v-model="focusYModel"
           :disabled="saving"
           value-position="right"
           value-suffix="%"

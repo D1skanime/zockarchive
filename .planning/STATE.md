@@ -88,6 +88,12 @@ or push action was performed for this handoff.
 
 ## Latest quick task
 
+- 261209-gtm resolved Phase 66 review blocker CR-02. Focused Hero X/Y sliders
+  now consume the established D-pad event and explicitly mutate their clamped
+  coordinate, so controller input no longer relies on untrusted synthetic
+  keyboard default actions. Frontend typecheck passed; no tests, browser,
+  Docker, provider, database, migration, or full suite was run.
+
 - 261208-vjv repaired two post-acceptance test contracts without production
   changes. The Match ROM dialog flow now exercises the extracted toolbar's
   public events directly, and the storage-policy test verifies that an
@@ -1511,6 +1517,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261209-gtm | Restore gamepad editing for Hero focus coordinates | 2026-12-09 | this commit | [Phase 66 gamepad review repair](./quick/261209-gtm-phase-66-review-gamepad-steuerung-f-r-he/) |
 | 261209-gk0 | Restore Phase 66 detail scroll ownership and universal Hero focus editing | 2026-12-09 | this commit | [Phase 66 review repair](./quick/261209-gk0-phase-66-review-detail-scroll-owner-und-/) |
 | 261209-dr7 | Document post-UAT test scope for documentation-only Phase 65 | 2026-12-09 | this commit | [Phase 65 post-UAT scope](./quick/261209-dr7-document-post-uat-test-scope-for-documen/) |
 | 261209-ddn | Bind GSD job identity to Phase 65 context artifacts | 2026-12-09 | this commit | [Phase 65 job binding](./quick/261209-ddn-bind-gsd-job-identity-to-phase-65-contex/) |
