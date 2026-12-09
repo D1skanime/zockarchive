@@ -126,6 +126,12 @@ or push action was performed for this handoff.
   Docker, providers, merge, or push occurred.
   A narrow follow-up restores first-row cover placement when no active logo is
   present, so the conditional logo lane cannot add empty no-Hero space.
+  The latest authenticated rejection showed that percentage maximum dimensions
+  did not constrain the intrinsic logo image itself. `CoverColumn` now computes
+  and assigns explicit pixel width and height from the decoded aspect ratio and
+  measured upward lane, so the image bounds, not only its heading, finish one
+  token gap before the unchanged cover. Static checks passed; authenticated
+  DOM-bound verification remains with Live-UAT.
 
 - 261209-he0 resolved the Phase 66 review blocker for Hero-header actions.
   `GameActions` now omits desktop metric controls in the header before grid

@@ -10,6 +10,7 @@ commits:
   - 45bd4bb11
   - abae26f06
   - 5b2fb889d
+  - 4fca234a0
 ---
 
 # Game Details Hero follow-up
@@ -133,14 +134,36 @@ only 83.59px high above the cover, but the unconstrained image painted at
 The support fix is retained and remains a pass: `Abschluss` starts visibly
 below the real cover bottom.
 
-`CoverColumn` now gives every decoded desktop logo, not just portrait media, a
-finite contain height from its natural ratio at the fixed cover width, capped
-by the actual upward space above the cover minus `--r-space-3`. The image has
-automatic dimensions plus `max-inline-size: 100%` and `max-block-size: 100%`
-inside the centered finite heading. Its painted bounds therefore cannot extend
-beyond that box, while the intrinsic aspect ratio stays intact. This neither
-changes the 270px cover nor grows the Hero, tabs, or right column. Mobile
-retains its existing stacked fallback because no desktop measured height is set.
+The immediately preceding attempt gave every decoded desktop logo, not just
+portrait media, a finite heading height from its natural ratio at the fixed
+cover width. Its automatic image dimensions plus percentage maximums did not,
+however, establish finite painted bounds for an intrinsic replaced element.
+The following correction supersedes that incomplete sizing contract without
+changing the 270px cover, Hero, tabs, or right column. Mobile retains its
+existing stacked fallback because no desktop measured dimensions are set.
+
+## Definite image-bound correction
+
+The prior percentage maximums were still not a definite used-size contract:
+the authenticated DOM showed media 1779 at 270 x 250.27px although its heading
+was only 270 x 116px. `max-height: 100%` therefore did not constrain the
+intrinsic replaced element, and the image crossed the cover by 122.27px.
+
+The follow-up computes both dimensions from the decoded natural ratio and the
+measured contain lane: `min(slotWidth / naturalWidth, availableHeight /
+naturalHeight)`. It binds the resulting pixel width and height directly to the
+actual `img` and uses the finite height for its centered heading. For the
+reported 1314 x 1218 logo with a 270px lane and 116px upward space, the height
+limit wins, producing approximately 125.3 x 116px. The actual image lower edge
+therefore coincides with the finite heading lower edge, leaving the existing
+12px `--r-space-3` gap before the unchanged cover. Wide logos retain the full
+lane width whenever their width-derived height fits. This is a sizing repair,
+not clipping, stacking, cover reduction, or a Hero/layout expansion.
+
+The local Vite module on port 3100 was fetched after the change and exposes
+both pixel custom properties plus the two-axis scale calculation. This confirms
+served source only. It is not authenticated visual proof; root Live-UAT must
+measure the final image rectangle separately from its heading and cover.
 
 The local Vite module and its scoped style were fetched from port 3100 after
 the edit. They contain the all-ratio size calculation and both maximum image
@@ -185,4 +208,6 @@ a browser harness.
 - The fixed cover track, token gap, measured fit notice and viewport-sized
   bounded background mask are present in their respective source files.
 - Commit `5b2fb889d` exists and its source plus scoped Vite style expose the
-  finite all-ratio logo lane and maximum image dimensions.
+  superseded finite all-ratio logo lane and maximum image dimensions.
+- Commit `4fca234a0` exists and binds explicit, calculated pixel width and
+  height to the actual decoded logo image.
