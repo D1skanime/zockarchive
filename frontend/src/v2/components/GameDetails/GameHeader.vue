@@ -13,7 +13,6 @@ import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import GameActions from "@/v2/components/GameActions/GameActions.vue";
 import MainSiblingToggle from "@/v2/components/GameDetails/MainSiblingToggle.vue";
-import PrevNextNav from "@/v2/components/GameDetails/PrevNextNav.vue";
 import VersionSwitcher from "@/v2/components/GameDetails/VersionSwitcher.vue";
 import { useGameActions } from "@/v2/composables/useGameActions";
 import type { DetailedRom } from "@/v2/data/adapters/legacy/stores/roms";
@@ -30,7 +29,6 @@ const props = defineProps<{
   regions: string[];
   languages: string[];
   tags: string[];
-  hasHero: boolean;
 }>();
 
 const actions = useGameActions(() => props.rom);
@@ -42,10 +40,7 @@ watch(activeLogoUrl, () => {
 </script>
 
 <template>
-  <div
-    class="r-v2-det-header"
-    :class="{ 'r-v2-det-header--with-hero': hasHero }"
-  >
+  <div class="r-v2-det-header">
     <div class="r-v2-det-header__title-row">
       <h1 class="r-v2-det-header__title">
         <img
@@ -57,7 +52,6 @@ watch(activeLogoUrl, () => {
         />
         <span v-else>{{ title }}</span>
       </h1>
-      <PrevNextNav :rom-id="rom.id" :platform-id="rom.platform_id" />
     </div>
 
     <div class="r-v2-det-header__meta">
@@ -163,28 +157,6 @@ watch(activeLogoUrl, () => {
   filter: blur(18px);
 }
 
-/* A Hero is already softly masked into the selected page background. Keep the
-   content contrast local so the shared header does not recreate a dark card. */
-.r-v2-det-header--with-hero {
-  width: 100%;
-  max-width: none;
-  height: 100%;
-  box-sizing: border-box;
-  justify-content: flex-end;
-  padding-bottom: 0;
-  background: radial-gradient(
-    ellipse at 18% 24%,
-    color-mix(in srgb, var(--r-color-bg) 42%, transparent),
-    transparent 68%
-  );
-}
-.r-v2-det-header--with-hero::before {
-  display: none;
-}
-.r-v2-det-header--with-hero :deep(.game-actions) {
-  margin: 18px 0 0;
-}
-
 .r-v2-det-header__title-row {
   display: flex;
   align-items: flex-start;
@@ -257,6 +229,9 @@ watch(activeLogoUrl, () => {
   gap: 8px;
   flex-wrap: wrap;
 }
+.r-v2-det-header :deep(.r-v2-metric-btn) {
+  display: none;
+}
 
 html[data-bp~="xs"] .r-v2-det-header__title {
   font-size: 20px;
@@ -271,22 +246,8 @@ html[data-bp~="sm-and-down"] .r-v2-det-header {
   padding: 16px 14px;
   background: transparent;
 }
-html[data-bp~="sm-and-down"] .r-v2-det-header--with-hero {
-  height: auto;
-  justify-content: normal;
-  background: radial-gradient(
-    ellipse at 50% 24%,
-    color-mix(in srgb, var(--r-color-bg) 42%, transparent),
-    transparent 70%
-  );
-}
-html[data-bp~="sm-and-down"] .r-v2-det-header--with-hero :deep(.game-actions) {
-  margin: 6px 0 4px;
-}
-/* Stack the arrows above the centred title: beside a wrapping title they'd
-   hang off the last line. */
 html[data-bp~="sm-and-down"] .r-v2-det-header__title-row {
-  flex-direction: column-reverse;
+  flex-direction: column;
   align-items: center;
   align-self: stretch;
   gap: 10px;
