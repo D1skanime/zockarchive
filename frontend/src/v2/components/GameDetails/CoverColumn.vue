@@ -14,6 +14,8 @@
 //
 // An owned game logo is rendered here rather than in the metadata header so
 // the branded left column stays top-anchored when Hero artwork changes size.
+// The logo gets its own bounded flow lane, keeping arbitrary source proportions
+// clear of the cover without depending on paint order.
 import { ZABox3D } from "@v2/lib";
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
@@ -83,6 +85,10 @@ const box3d = computed(() => {
 
 <style scoped>
 .r-v2-det-cover {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  row-gap: var(--r-space-3);
   flex-shrink: 0;
   align-self: flex-start;
   /* No sticky needed: GameDetails fits the main viewport exactly and only
@@ -93,14 +99,14 @@ const box3d = computed(() => {
 .r-v2-det-cover__logo-heading {
   display: grid;
   place-items: center;
-  width: var(--r-cover-w);
-  height: calc(var(--r-font-size-4xl) * 2.2);
-  margin: 0 0 var(--r-space-3);
+  inline-size: 100%;
+  block-size: calc(var(--r-font-size-4xl) * 2.2);
+  margin: 0;
 }
 .r-v2-det-cover__logo {
   display: block;
-  max-width: 100%;
-  max-height: 100%;
+  inline-size: 100%;
+  block-size: 100%;
   object-fit: contain;
   object-position: center;
   filter: drop-shadow(var(--r-elev-2));
