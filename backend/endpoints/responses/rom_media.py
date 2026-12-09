@@ -130,8 +130,8 @@ class RomOwnedMediaSchema(BaseModel):
     owned_path: str | None
     provider: str | None
     provider_media_id: str | None
-    focus_x: float | None
-    focus_y: float | None
+    focus_x: float | None = None
+    focus_y: float | None = None
     placements: list[RomOwnedMediaPlacementSchema] = Field(default_factory=list)
     created_at: UTCDatetime
     updated_at: UTCDatetime

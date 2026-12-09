@@ -152,7 +152,13 @@
   --r-hero-h-lg: 214px;
   --r-hero-w-xl: 460px;
   --r-hero-h-xl: 259px;
-  --r-cover-w: 240px;
+  --r-cover-w: 270px;
+  --r-layout-hero-stage-min-height: 200px;
+  --r-layout-hero-stage-viewport-cap: 45dvh;
+  --r-layout-hero-stage-first-screen-reservation: 250px;
+  --r-layout-hero-stage-cover-projection: 170px;
+  --r-layout-hero-stage-backdrop-opacity: 50%;
+  --r-layout-hero-stage-lower-fade-start: 70%;
   --r-coll-cover-w: 140px;
   --r-coll-cover-h: 188px;
   --r-coll-cover-w-xs: 150px;
