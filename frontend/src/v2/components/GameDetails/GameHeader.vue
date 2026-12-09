@@ -241,11 +241,14 @@ watch(activeLogoUrl, () => {
 /* The capped lg stage reserves room for the tab row. Compacting only the
    Hero header preserves the regular desktop and no-Hero detail layouts. */
 html[data-bp~="lg"] .r-v2-det-header--with-hero {
-  gap: var(--r-space-2);
-  padding-top: var(--r-space-3);
+  gap: var(--r-space-1);
+  padding-top: var(--r-space-1);
 }
 html[data-bp~="lg"] .r-v2-det-header--with-hero .r-v2-det-header__logo {
-  max-height: calc(var(--r-font-size-4xl) * 1.6);
+  /* At the first-screen Hero cap a tall transparent logo can otherwise push
+     the action row outside the stage. Relating its cap to the measured stage
+     keeps the action baseline, rather than only this header's box, clear. */
+  max-height: calc(var(--r-hero-stage-h) * 0.1);
 }
 html[data-bp~="lg"] .r-v2-det-header--with-hero :deep(.game-actions) {
   margin-block: 0;
