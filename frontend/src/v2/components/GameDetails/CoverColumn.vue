@@ -51,12 +51,15 @@ const box3dFailed = ref(false);
 const coverColumn = ref<HTMLElement | null>(null);
 const coverSlot = ref<HTMLElement | null>(null);
 const logoDimensions = ref<{ width: number; height: number } | null>(null);
+const logoClearanceOffset = ref(0);
 let layoutObserver: ResizeObserver | null = null;
+let navigationBrand: HTMLElement | null = null;
 
 watch(
   () => props.logoSrc,
   () => {
     logoDimensions.value = null;
+    logoClearanceOffset.value = 0;
     void nextTick(updateLayout);
   },
 );
@@ -73,13 +76,16 @@ function updateLayout() {
   const logo = column.querySelector<HTMLImageElement>(".r-v2-det-cover__logo");
   const slotRect = slot.getBoundingClientRect();
   const gap = Number.parseFloat(getComputedStyle(column).rowGap) || 0;
+  // The slot moves by this local reservation. Subtract it before measuring so
+  // repeated ResizeObserver callbacks retain a stable pre-offset anchor.
+  const baseSlotTop = slotRect.top - logoClearanceOffset.value;
 
   // The logo lane uses the unused space above the already positioned cover.
   // Both image dimensions are finite so replaced-element intrinsic sizing
   // cannot paint beyond the measured contain lane.
   const isMobile = document.documentElement.dataset.bp?.includes("sm-and-down");
   if (!isMobile && logo?.naturalWidth && logo.naturalHeight) {
-    const availableHeight = Math.max(0, slotRect.top - gap);
+    const availableHeight = Math.max(0, baseSlotTop - gap);
     const scale = Math.min(
       slotRect.width / logo.naturalWidth,
       availableHeight / logo.naturalHeight,
@@ -88,11 +94,39 @@ function updateLayout() {
       width: logo.naturalWidth * scale,
       height: logo.naturalHeight * scale,
     };
+
+    const brand = document.querySelector<HTMLElement>(
+      ".r-v2-nav__logo .project-brand--navigation",
+    );
+    if (brand !== navigationBrand) {
+      if (navigationBrand) layoutObserver?.unobserve(navigationBrand);
+      navigationBrand = brand;
+      if (navigationBrand) layoutObserver?.observe(navigationBrand);
+    }
+
+    const brandRect = brand?.getBoundingClientRect();
+    const columnRect = column.getBoundingClientRect();
+    const overlapsBrand =
+      brandRect !== undefined &&
+      brandRect.right > columnRect.left &&
+      brandRect.left < columnRect.right;
+    logoClearanceOffset.value =
+      overlapsBrand && brandRect
+        ? Math.max(
+            0,
+            brandRect.bottom +
+              gap +
+              logoDimensions.value.height +
+              gap -
+              baseSlotTop,
+          )
+        : 0;
   } else {
     logoDimensions.value = null;
+    logoClearanceOffset.value = 0;
   }
 
-  emit("projection-change", slotRect.bottom);
+  emit("projection-change", slotRect.bottom + logoClearanceOffset.value);
 }
 
 const logoStyle = computed(() =>
@@ -103,6 +137,9 @@ const logoStyle = computed(() =>
         "--r-det-logo-art-h": `${logoDimensions.value.height}px`,
       },
 );
+const coverColumnStyle = computed(() => ({
+  "--r-det-logo-clearance": `${logoClearanceOffset.value}px`,
+}));
 
 onMounted(() => {
   layoutObserver = new ResizeObserver(() => updateLayout());
@@ -116,6 +153,7 @@ onBeforeUnmount(() => {
   window.removeEventListener("resize", updateLayout);
   layoutObserver?.disconnect();
   layoutObserver = null;
+  navigationBrand = null;
 });
 
 // Resolved faces, or null when the interactive box can't / shouldn't render.
@@ -132,6 +170,7 @@ const box3d = computed(() => {
   <div
     class="r-v2-det-cover"
     :class="{ 'r-v2-det-cover--has-logo': Boolean(logoSrc) }"
+    :style="coverColumnStyle"
     ref="coverColumn"
   >
     <div ref="coverSlot" class="r-v2-det-cover__cover-slot">
@@ -189,7 +228,10 @@ const box3d = computed(() => {
 .r-v2-det-cover--has-logo {
   --r-det-logo-track-h: calc(var(--r-font-size-4xl) * 2.2);
   --r-det-logo-art-h: var(--r-det-logo-track-h);
-  padding-top: calc(var(--r-det-logo-track-h) + var(--r-space-3));
+  padding-top: calc(
+    var(--r-det-logo-track-h) + var(--r-space-3) +
+      var(--r-det-logo-clearance, 0px)
+  );
 }
 .r-v2-det-cover__logo-heading {
   display: grid;
