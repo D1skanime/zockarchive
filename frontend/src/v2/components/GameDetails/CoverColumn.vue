@@ -17,7 +17,14 @@
 // The logo gets its own bounded flow lane, keeping arbitrary source proportions
 // clear of the cover without depending on paint order.
 import { ZABox3D } from "@v2/lib";
-import { computed, ref, watch } from "vue";
+import {
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  watch,
+} from "vue";
 import { useI18n } from "vue-i18n";
 import GameCover from "@/v2/components/shared/GameCover.vue";
 import { useBoxFaces } from "@/v2/composables/useBoxFaces";
@@ -32,25 +39,77 @@ const props = defineProps<{
   coverSrc?: string | null;
   logoSrc?: string | null;
 }>();
-const emit = defineEmits<{ "logo-error": [] }>();
+const emit = defineEmits<{
+  "logo-error": [];
+  "projection-change": [coverBottom: number];
+}>();
 
 const { t } = useI18n();
 const detailsStyle = useBoxartStyle("details");
 const faces = useBoxFaces(() => props.rom);
 const box3dFailed = ref(false);
-const tallLogo = ref(false);
+const coverColumn = ref<HTMLElement | null>(null);
+const coverSlot = ref<HTMLElement | null>(null);
+const logoHeight = ref<number | null>(null);
+let layoutObserver: ResizeObserver | null = null;
 
 watch(
   () => props.logoSrc,
   () => {
-    tallLogo.value = false;
+    logoHeight.value = null;
+    void nextTick(updateLayout);
   },
 );
 
-function measureLogo(event: Event) {
-  const logo = event.currentTarget as HTMLImageElement;
-  tallLogo.value = logo.naturalHeight > logo.naturalWidth;
+function measureLogo() {
+  updateLayout();
 }
+
+function updateLayout() {
+  const column = coverColumn.value;
+  const slot = coverSlot.value;
+  if (!column || !slot) return;
+
+  const logo = column.querySelector<HTMLImageElement>(".r-v2-det-cover__logo");
+  const slotRect = slot.getBoundingClientRect();
+  const gap = Number.parseFloat(getComputedStyle(column).rowGap) || 0;
+
+  // A portrait mark uses the unused space above the already positioned cover.
+  // Its own box is capped by the visible viewport, so object-fit can retain the
+  // complete intrinsic artwork without ever painting through the cover.
+  const isMobile = document.documentElement.dataset.bp?.includes("sm-and-down");
+  if (
+    !isMobile &&
+    logo?.naturalWidth &&
+    logo.naturalHeight > logo.naturalWidth
+  ) {
+    const naturalHeight =
+      (slotRect.width * logo.naturalHeight) / logo.naturalWidth;
+    logoHeight.value = Math.min(naturalHeight, Math.max(0, slotRect.top - gap));
+  } else {
+    logoHeight.value = null;
+  }
+
+  emit("projection-change", slotRect.bottom);
+}
+
+const logoStyle = computed(() =>
+  logoHeight.value === null
+    ? undefined
+    : { "--r-det-logo-art-h": `${logoHeight.value}px` },
+);
+
+onMounted(() => {
+  layoutObserver = new ResizeObserver(() => updateLayout());
+  if (coverColumn.value) layoutObserver.observe(coverColumn.value);
+  if (coverSlot.value) layoutObserver.observe(coverSlot.value);
+  updateLayout();
+});
+
+onBeforeUnmount(() => {
+  layoutObserver?.disconnect();
+  layoutObserver = null;
+});
 
 // Resolved faces, or null when the interactive box can't / shouldn't render.
 // Returning the concrete object keeps the template free of non-null asserts.
@@ -65,41 +124,45 @@ const box3d = computed(() => {
 <template>
   <div
     class="r-v2-det-cover"
-    :class="{
-      'r-v2-det-cover--has-logo': Boolean(logoSrc),
-      'r-v2-det-cover--tall-logo': tallLogo,
-    }"
+    :class="{ 'r-v2-det-cover--has-logo': Boolean(logoSrc) }"
+    ref="coverColumn"
   >
-    <h1 v-if="logoSrc" class="r-v2-det-cover__logo-heading">
-      <img
-        class="r-v2-det-cover__logo"
-        :src="logoSrc"
-        :alt="alt"
-        @load="measureLogo"
-        @error="emit('logo-error')"
+    <div ref="coverSlot" class="r-v2-det-cover__cover-slot">
+      <h1
+        v-if="logoSrc"
+        class="r-v2-det-cover__logo-heading"
+        :style="logoStyle"
+      >
+        <img
+          class="r-v2-det-cover__logo"
+          :src="logoSrc"
+          :alt="alt"
+          @load="measureLogo"
+          @error="emit('logo-error')"
+        />
+      </h1>
+      <ZABox3D
+        v-if="box3d"
+        class="r-v2-det-cover__box3d"
+        :front="box3d.front"
+        :back="box3d.back"
+        :spine="box3d.spine"
+        :alt="t('rom.box3d-alt', { title: alt })"
+        @error="box3dFailed = true"
       />
-    </h1>
-    <ZABox3D
-      v-if="box3d"
-      class="r-v2-det-cover__box3d"
-      :front="box3d.front"
-      :back="box3d.back"
-      :spine="box3d.spine"
-      :alt="t('rom.box3d-alt', { title: alt })"
-      @error="box3dFailed = true"
-    />
-    <GameCover
-      v-else
-      class="r-v2-det-cover__art"
-      :rom="rom"
-      :title="alt"
-      :cover-src="coverSrc"
-      :identified="rom.is_identified"
-      :morph-id="rom.id"
-      style-context="details"
-      morph-static
-      hover-motion
-    />
+      <GameCover
+        v-else
+        class="r-v2-det-cover__art"
+        :rom="rom"
+        :title="alt"
+        :cover-src="coverSrc"
+        :identified="rom.is_identified"
+        :morph-id="rom.id"
+        style-context="details"
+        morph-static
+        hover-motion
+      />
+    </div>
   </div>
 </template>
 
@@ -119,16 +182,17 @@ const box3d = computed(() => {
 .r-v2-det-cover--has-logo {
   --r-det-logo-track-h: calc(var(--r-font-size-4xl) * 2.2);
   --r-det-logo-art-h: var(--r-det-logo-track-h);
-  grid-template-rows: minmax(0, var(--r-det-logo-track-h)) auto;
+  padding-top: calc(var(--r-det-logo-track-h) + var(--r-space-3));
 }
 .r-v2-det-cover__logo-heading {
   display: grid;
   place-items: center;
-  align-self: end;
   inline-size: 100%;
-  min-block-size: 0;
   block-size: var(--r-det-logo-art-h);
   margin: 0;
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(100% + var(--r-space-3));
 }
 .r-v2-det-cover__logo {
   display: block;
@@ -138,10 +202,12 @@ const box3d = computed(() => {
   object-position: center;
   filter: drop-shadow(var(--r-elev-2));
 }
-.r-v2-det-cover--tall-logo {
-  /* The cover's flow track remains fixed. Tall artwork grows upward from the
-     track's end, consuming the open upper area without moving the cover. */
-  --r-det-logo-art-h: calc(var(--r-font-size-4xl) * 3.2);
+.r-v2-det-cover__cover-slot {
+  position: relative;
+  min-width: 0;
+}
+.r-v2-det-cover__cover-slot > :deep(.game-cover) {
+  width: 100%;
 }
 /* Larger radius than the gallery card (this is the hero cover). */
 .r-v2-det-cover__art {

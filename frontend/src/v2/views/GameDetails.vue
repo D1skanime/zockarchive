@@ -1,7 +1,14 @@
 <script setup lang="ts">
 import type { ZATabNavItem } from "@v2/lib";
 import { storeToRefs } from "pinia";
-import { computed, onBeforeUnmount, ref, watch } from "vue";
+import {
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  watch,
+} from "vue";
 import { useI18n } from "vue-i18n";
 import { onBeforeRouteUpdate, useRoute, useRouter } from "vue-router";
 import { ROUTES } from "@/plugins/router";
@@ -54,6 +61,30 @@ const { enabled: reducedMotion } = useReducedMotion();
 const lowerElement = ref<HTMLElement | null>(null);
 const pdfDocumentActive = ref(false);
 const heroVisible = ref(false);
+const coverBottom = ref<number | null>(null);
+const supportClearance = ref(0);
+let lowerObserver: ResizeObserver | null = null;
+
+function updateSupportClearance() {
+  const lower = lowerElement.value;
+  if (!lower || coverBottom.value === null) {
+    supportClearance.value = 0;
+    return;
+  }
+  supportClearance.value = Math.max(
+    0,
+    coverBottom.value - lower.getBoundingClientRect().top,
+  );
+}
+
+function updateCoverProjection(nextCoverBottom: number) {
+  coverBottom.value = nextCoverBottom;
+  void nextTick(updateSupportClearance);
+}
+
+const supportProjectionStyle = computed(() => ({
+  "--r-det-support-cover-clearance": `${supportClearance.value}px`,
+}));
 
 // Right stick moves the document viewport for detail tabs. An active PDF
 // keeps its independent scroll owner through usePdfDocumentControls.
@@ -94,6 +125,16 @@ watch(tab, (value) => {
 
 onBeforeUnmount(() => {
   pdfDocumentActive.value = false;
+  lowerObserver?.disconnect();
+  lowerObserver = null;
+});
+onMounted(() => {
+  lowerObserver = new ResizeObserver(() => updateSupportClearance());
+  if (lowerElement.value) lowerObserver.observe(lowerElement.value);
+  window.addEventListener("resize", updateSupportClearance);
+});
+onBeforeUnmount(() => {
+  window.removeEventListener("resize", updateSupportClearance);
 });
 watch(
   () => route.query.tab,
@@ -339,14 +380,16 @@ const tabs = computed<ZATabNavItem[]>(() => [
           :languages="languages"
           :tags="tags"
           @hero-visibility-change="heroVisible = $event"
+          @cover-projection-change="updateCoverProjection"
         >
-          <template #cover="{ logoSrc, onLogoError }">
+          <template #cover="{ logoSrc, onLogoError, onProjectionChange }">
             <CoverColumn
               :rom="currentRom"
               :alt="title"
               :cover-src="activeOwnedCoverSrc"
               :logo-src="logoSrc"
               @logo-error="onLogoError"
+              @projection-change="onProjectionChange"
             />
           </template>
         </GameHeroHead>
@@ -354,6 +397,7 @@ const tabs = computed<ZATabNavItem[]>(() => [
       <div ref="lowerElement" class="r-v2-det__lower">
         <div class="r-v2-det__lower-content">
           <GameDetailSupportColumn
+            :style="supportProjectionStyle"
             :rom="currentRom"
             :hltb="currentRom.hltb_metadata"
             :similar-games="visibleSimilarGames"

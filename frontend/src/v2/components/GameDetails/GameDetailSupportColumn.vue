@@ -27,6 +27,9 @@ defineProps<{
   flex-direction: column;
   gap: var(--r-space-5);
   min-width: 0;
+  margin-top: calc(
+    var(--r-det-support-cover-clearance, 0px) + var(--r-space-3)
+  );
 }
 .r-v2-det-support :deep(.r-v2-det-hltb) {
   max-width: 100%;
@@ -36,6 +39,7 @@ defineProps<{
   margin: 0;
 }
 html[data-bp~="sm-and-down"] .r-v2-det-support {
+  margin-top: 0;
   padding: var(--r-space-4) var(--r-row-pad) 0;
 }
 html[data-bp~="sm-and-down"] .r-v2-det-support :deep(.game-metrics) {

@@ -17,7 +17,10 @@ const props = defineProps<{
   languages: string[];
   tags: string[];
 }>();
-const emit = defineEmits<{ "hero-visibility-change": [visible: boolean] }>();
+const emit = defineEmits<{
+  "hero-visibility-change": [visible: boolean];
+  "cover-projection-change": [coverBottom: number];
+}>();
 
 const intrinsicDimensions = ref<HeroIntrinsicDimensions | null>(null);
 const heroStageStyle = useHeroStageGeometry(intrinsicDimensions);
@@ -39,12 +42,19 @@ function updateHeroStage(dimensions: HeroIntrinsicDimensions | null) {
   intrinsicDimensions.value = dimensions;
   emit("hero-visibility-change", dimensions !== null);
 }
+
+function updateCoverProjection(coverBottom: number) {
+  emit("cover-projection-change", coverBottom);
+}
 </script>
 
 <template>
   <div
     class="r-v2-det__game-head"
-    :class="{ 'r-v2-det__game-head--with-hero': heroStageStyle }"
+    :class="{
+      'r-v2-det__game-head--with-hero': heroStageStyle,
+      'r-v2-det__game-head--with-logo': usableLogoUrl,
+    }"
     :style="heroStageStyle"
   >
     <GameHeroBanner :rom="rom" @hero-stage-change="updateHeroStage" />
@@ -53,6 +63,7 @@ function updateHeroStage(dimensions: HeroIntrinsicDimensions | null) {
         name="cover"
         :logo-src="usableLogoUrl"
         :on-logo-error="markLogoFailed"
+        :on-projection-change="updateCoverProjection"
       />
       <GameHeader
         :rom="rom"
@@ -98,6 +109,9 @@ function updateHeroStage(dimensions: HeroIntrinsicDimensions | null) {
 .r-v2-det__game-head--with-hero {
   height: var(--r-hero-stage-h);
   min-height: var(--r-hero-stage-h);
+  overflow: visible;
+}
+.r-v2-det__game-head--with-logo {
   overflow: visible;
 }
 .r-v2-det__game-head--with-hero .r-v2-det__game-head-content {
