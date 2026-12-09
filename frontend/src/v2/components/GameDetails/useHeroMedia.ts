@@ -51,12 +51,34 @@ export function useHeroMedia({
       }),
     );
   };
+  const saveFocus = (mediaId: number, focusX: number, focusY: number) =>
+    mutation.runMutation(mediaId, () =>
+      romApi.setOwnedHeroFocus({
+        romId: rom().id,
+        mediaId,
+        focusX,
+        focusY,
+        expectedVersion: rom().updated_at,
+      }),
+    );
+  const resetFocus = (mediaId: number) =>
+    mutation.runMutation(mediaId, () =>
+      romApi.setOwnedHeroFocus({
+        romId: rom().id,
+        mediaId,
+        focusX: null,
+        focusY: null,
+        expectedVersion: rom().updated_at,
+      }),
+    );
   return {
     activeHeroId,
     clearHero,
     heroUrls,
     ownedHeroes,
     provenance,
+    resetFocus,
+    saveFocus,
     selectHero,
   };
 }
