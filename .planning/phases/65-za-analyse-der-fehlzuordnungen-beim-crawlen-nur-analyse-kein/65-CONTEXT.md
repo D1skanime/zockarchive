@@ -3,6 +3,9 @@
 **Gathered:** 2026-12-09
 **Status:** Ready for planning
 **Mode:** Autonomous, user-supplied requirements are locked decisions
+**ki-run job:** `261209-3003`
+**Phase binding:** `.planning/ki-run/261209-3003.json` binds this job to
+`.planning/phases/65-za-analyse-der-fehlzuordnungen-beim-crawlen-nur-analyse-kein`.
 
 <domain>
 ## Phase Boundary

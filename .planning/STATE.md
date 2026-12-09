@@ -1511,6 +1511,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261209-ddn | Bind GSD job identity to Phase 65 context artifacts | 2026-12-09 | this commit | [Phase 65 job binding](./quick/261209-ddn-bind-gsd-job-identity-to-phase-65-contex/) |
 | 261208-vjv | Repair post-acceptance regression test contracts | 2026-12-08 | this commit | [Regression test repair](./quick/261208-vjv-repair-post-acceptance-regression-failur/) |
 | 261208-u6j | Add post-UAT targeted regression tests for approved Phase 64 behavior | 2026-12-08 | this commit | [Phase 64 post-UAT tests](./quick/261208-u6j-add-post-uat-targeted-regression-tests-f/) |
 | 261208-su7 | Fix LaunchBox-only ID save blocked by cover suppression | 2026-12-08 | this commit | [LaunchBox ID save repair](./quick/261208-su7-fix-launchbox-only-id-save-blocked-by-co/) |
