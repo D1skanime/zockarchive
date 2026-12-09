@@ -14,6 +14,7 @@ from .rom_detail import (
     UserCollectionSchema,
 )
 from .rom_media import (
+    OwnedHeroFocusRequest,
     PcComponentLocalMediaSchema,
     PcComponentManifestMemberSchema,
     PcComponentNoteCreateRequest,
@@ -87,6 +88,7 @@ __all__ = [
     "MetadataCompanyRoleSchema",
     "MetadataFacetOptionSchema",
     "OwnedCoverSelectionRequest",
+    "OwnedHeroFocusRequest",
     "PcAutomationBatchItemRequest",
     "PcAutomationBatchRequest",
     "PcAutomationBatchResponse",

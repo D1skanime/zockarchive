@@ -11,6 +11,7 @@ from decorators.auth import protected_route
 from endpoints.responses.rom import (
     DetailedRomSchema,
     OwnedCoverSelectionRequest,
+    OwnedHeroFocusRequest,
     ProviderMediaRefreshResponse,
     RomLocalBackgroundAudioRequest,
     RomOwnedBackgroundAudioRequest,
@@ -303,6 +304,24 @@ async def select_hero_media(
     _conflict(
         db_rom_handler.set_active_owned_hero_media(
             id, payload.media_id, payload.expected_version
+        )
+    )
+    return _detailed_rom_response(id, request)
+
+
+@protected_route(router.put, "/{id}/media/hero/focus", [Scope.ROMS_WRITE])
+async def set_hero_focus(
+    request: Request, id: int, payload: OwnedHeroFocusRequest
+) -> DetailedRomSchema:
+    """Persist or clear the focal point for one active owned Hero candidate."""
+    _visible_rom(request, id)
+    _conflict(
+        db_rom_handler.set_owned_hero_focus(
+            id,
+            payload.media_id,
+            payload.focus_x,
+            payload.focus_y,
+            payload.expected_version,
         )
     )
     return _detailed_rom_response(id, request)
