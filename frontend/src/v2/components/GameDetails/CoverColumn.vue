@@ -65,7 +65,10 @@ const box3d = computed(() => {
 <template>
   <div
     class="r-v2-det-cover"
-    :class="{ 'r-v2-det-cover--tall-logo': tallLogo }"
+    :class="{
+      'r-v2-det-cover--has-logo': Boolean(logoSrc),
+      'r-v2-det-cover--tall-logo': tallLogo,
+    }"
   >
     <h1 v-if="logoSrc" class="r-v2-det-cover__logo-heading">
       <img
@@ -102,11 +105,8 @@ const box3d = computed(() => {
 
 <style scoped>
 .r-v2-det-cover {
-  --r-det-logo-track-h: calc(var(--r-font-size-4xl) * 2.2);
-  --r-det-logo-art-h: var(--r-det-logo-track-h);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, var(--r-det-logo-track-h)) auto;
   align-content: start;
   row-gap: var(--r-space-3);
   flex-shrink: 0;
@@ -115,6 +115,11 @@ const box3d = computed(() => {
      the inner tab panel scrolls. */
   padding-top: 0;
   width: var(--r-cover-w);
+}
+.r-v2-det-cover--has-logo {
+  --r-det-logo-track-h: calc(var(--r-font-size-4xl) * 2.2);
+  --r-det-logo-art-h: var(--r-det-logo-track-h);
+  grid-template-rows: minmax(0, var(--r-det-logo-track-h)) auto;
 }
 .r-v2-det-cover__logo-heading {
   display: grid;
@@ -146,9 +151,11 @@ const box3d = computed(() => {
 /* Stacked layout (sm-and-down): the cover sits centred above the info
    column at a readable hero size instead of the old ~100px side rail. */
 html[data-bp~="sm-and-down"] .r-v2-det-cover {
-  --r-det-logo-art-h: var(--r-det-logo-track-h);
   width: clamp(160px, 50vw, 260px);
   align-self: center;
   padding-top: 0;
+}
+html[data-bp~="sm-and-down"] .r-v2-det-cover--has-logo {
+  --r-det-logo-art-h: var(--r-det-logo-track-h);
 }
 </style>
