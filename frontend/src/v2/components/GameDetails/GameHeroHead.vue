@@ -84,6 +84,9 @@ function updateHeroStage(dimensions: HeroIntrinsicDimensions | null) {
 }
 .r-v2-det__game-head--with-hero .r-v2-det__game-head-content {
   height: 100%;
+  /* The cover is deliberately projected below the stage. Keep its intrinsic
+     1.5x height from turning the shared grid row into a taller layout box. */
+  grid-template-rows: minmax(0, 100%);
   align-items: end;
 }
 .r-v2-det__game-head--with-hero :deep(.r-v2-det-header) {

@@ -245,10 +245,7 @@ html[data-bp~="md-and-up"] .r-v2-det-header--with-hero {
   padding-top: var(--r-space-1);
 }
 html[data-bp~="md-and-up"] .r-v2-det-header--with-hero .r-v2-det-header__logo {
-  /* At the first-screen Hero cap a tall transparent logo can otherwise push
-     the action row outside the stage. Relating its cap to the measured stage
-     keeps the action baseline, rather than only this header's box, clear. */
-  max-height: calc(var(--r-hero-stage-h) * 0.1);
+  max-height: calc(var(--r-font-size-4xl) * 1.6);
 }
 html[data-bp~="md-and-up"] .r-v2-det-header--with-hero :deep(.game-actions) {
   margin-block: 0;
