@@ -254,6 +254,44 @@ third-party `eval`, and chunk-size warnings. No tests, browser automation,
 provider request, data/media write, Docker action, merge, push or release
 occurred. Authenticated geometry remains for root Live-UAT.
 
+## Readable navigation-safe lane follow-up
+
+Fresh authenticated 1366 x 768 UAT confirmed that the prior collision check
+removed the navigation overlap but exposed the structural defect: the Hero's
+more-specific `padding-top: 0` rule prevented the clearance from moving the
+cover. The stable cover anchor remained at y=128, so the calculation subtracted
+the clearance from the logo lane itself and reduced ROM 25's tall logo to
+9.16 x 8.5px. The tiny result is rejected rather than treated as a valid fit.
+
+`CoverColumn` now applies navigation clearance as `margin-block-start` on its
+own desktop grid item. The Hero padding rule cannot reset that margin, so the
+cover slot physically moves down when and only when the navigation brand and
+left column overlap horizontally. The existing pre-offset measurement keeps
+the readable 116px lane stable, preserving the decoded two-dimensional image
+dimensions, its token gaps, the 270px cover width, and the compact Hero/right
+column geometry. After Vue renders the margin, the existing emission reads the
+actual slot bottom, so desktop support clearance continues to start after the
+painted cover. Mobile, no-logo and no-Hero variants retain zero reservation.
+
+Typecheck, production build, scoped Trunk, whitespace inspection and a served
+Vite module plus scoped-style fetch passed. The build emitted only existing
+legacy `:deep`, third-party `eval`, and chunk-size warnings. No tests, browser
+automation, credentials, data/media writes, providers, Docker, merge, push or
+release actions occurred. Served-source evidence confirms delivery only;
+authenticated rectangles remain root Live-UAT evidence.
+
+### Live-UAT recheck, readable lane
+
+- ROM 25 at 1366 x 768: verify the actual logo starts below the navigation
+  brand plus `--r-space-3`, remains readable at its finite contain size, ends
+  before the cover by the same gap, and that `Abschluss` plus following support
+  labels remain below the cover.
+- Repeat with tall and wide logos at 1920 and a wide desktop viewport. The
+  local margin must be zero when the horizontal rectangles do not intersect.
+- At 390px, with no selected logo, and with no Hero, confirm the accepted
+  stacked order, zero empty desktop lane and no horizontal overflow. Focus and
+  stable background scrolling are preserved and were not reimplemented here.
+
 ## Self-Check: PASSED
 
 - The prior production commit `db5f92e83` exists.

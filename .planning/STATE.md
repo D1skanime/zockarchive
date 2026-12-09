@@ -2077,3 +2077,15 @@ bottom. Typecheck, production build, scoped Trunk, whitespace and served-source
 checks passed. Root Live-UAT still owns authenticated rectangle verification;
 no tests, browser automation, provider, data/media, Docker, merge, push or
 release action occurred.
+
+The following authenticated 1366 x 768 measurement showed that the navigation
+clearance was applied through padding that the Hero's more-specific
+`padding-top: 0` reset. The cover stayed at y=128 while the calculated logo
+lane collapsed to 8.5px. `CoverColumn` now uses a conditional local
+`margin-block-start` instead, which moves the real cover slot below an
+intersecting navigation brand while retaining the stable pre-offset 116px logo
+lane. The post-margin slot bottom is emitted to preserve the accepted support
+clearance. Typecheck, build, scoped Trunk, whitespace and served-source checks
+passed. Root Live-UAT must still verify authenticated logo, brand, cover and
+support rectangles at 1366, 1920 and wide widths. No tests, browser automation,
+provider, data/media, Docker, merge, push or release action occurred.
