@@ -2125,3 +2125,13 @@ isolierte Phase-34-Endpoint-Lauf, die beiden gezielten Vitest-Dateien (7),
 Typecheck, Produktions-Build, Scoped Trunk und Whitespace-Prüfung bestanden.
 Es änderten sich keine Produktdateien, Medien, Daten oder Laufzeitressourcen;
 der spätere Vollregressionslauf verbleibt bei ki-run.
+
+## Quick Task 261209-hero-mobile-logo-padding (2026-12-09)
+
+Review evidence identified a real mobile CSS-cascade defect in the Hero logo
+lane. The desktop navigation offset in `GameHeroHead` is now guarded by
+`md-and-up`, allowing the existing `sm-and-down` 8px padding and lower-fade
+overlap to apply at mobile widths. Typecheck, production build, scoped Trunk
+and whitespace checks passed; no tests ran before renewed Live-UAT. Per the
+project browser rule, human Dev-browser verification of ROM 25 at 390x844
+remains the visual confirmation.

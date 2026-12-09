@@ -124,7 +124,8 @@ function updateHeroStage(dimensions: HeroIntrinsicDimensions | null) {
   grid-template-rows: minmax(0, 100%);
   align-items: end;
 }
-.r-v2-det__game-head--with-hero.r-v2-det__game-head--with-logo
+html[data-bp~="md-and-up"]
+  .r-v2-det__game-head--with-hero.r-v2-det__game-head--with-logo
   .r-v2-det__game-head-content {
   padding-top: calc(var(--r-nav-h) + var(--r-layout-detail-hero-logo-nav-gap));
 }
