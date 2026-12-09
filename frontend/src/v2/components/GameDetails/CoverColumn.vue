@@ -50,13 +50,13 @@ const faces = useBoxFaces(() => props.rom);
 const box3dFailed = ref(false);
 const coverColumn = ref<HTMLElement | null>(null);
 const coverSlot = ref<HTMLElement | null>(null);
-const logoHeight = ref<number | null>(null);
+const logoDimensions = ref<{ width: number; height: number } | null>(null);
 let layoutObserver: ResizeObserver | null = null;
 
 watch(
   () => props.logoSrc,
   () => {
-    logoHeight.value = null;
+    logoDimensions.value = null;
     void nextTick(updateLayout);
   },
 );
@@ -75,23 +75,33 @@ function updateLayout() {
   const gap = Number.parseFloat(getComputedStyle(column).rowGap) || 0;
 
   // The logo lane uses the unused space above the already positioned cover.
-  // Its finite contain box keeps every source proportion clear of the cover.
+  // Both image dimensions are finite so replaced-element intrinsic sizing
+  // cannot paint beyond the measured contain lane.
   const isMobile = document.documentElement.dataset.bp?.includes("sm-and-down");
   if (!isMobile && logo?.naturalWidth && logo.naturalHeight) {
-    const naturalHeight =
-      (slotRect.width * logo.naturalHeight) / logo.naturalWidth;
-    logoHeight.value = Math.min(naturalHeight, Math.max(0, slotRect.top - gap));
+    const availableHeight = Math.max(0, slotRect.top - gap);
+    const scale = Math.min(
+      slotRect.width / logo.naturalWidth,
+      availableHeight / logo.naturalHeight,
+    );
+    logoDimensions.value = {
+      width: logo.naturalWidth * scale,
+      height: logo.naturalHeight * scale,
+    };
   } else {
-    logoHeight.value = null;
+    logoDimensions.value = null;
   }
 
   emit("projection-change", slotRect.bottom);
 }
 
 const logoStyle = computed(() =>
-  logoHeight.value === null
+  logoDimensions.value === null
     ? undefined
-    : { "--r-det-logo-art-h": `${logoHeight.value}px` },
+    : {
+        "--r-det-logo-art-w": `${logoDimensions.value.width}px`,
+        "--r-det-logo-art-h": `${logoDimensions.value.height}px`,
+      },
 );
 
 onMounted(() => {
@@ -193,10 +203,11 @@ const box3d = computed(() => {
 }
 .r-v2-det-cover__logo {
   display: block;
-  inline-size: auto;
-  block-size: auto;
-  max-inline-size: 100%;
-  max-block-size: 100%;
+  inline-size: var(--r-det-logo-art-w, auto);
+  block-size: var(--r-det-logo-art-h);
+  max-inline-size: none;
+  max-block-size: none;
+  object-fit: contain;
   object-position: center;
   filter: drop-shadow(var(--r-elev-2));
 }
