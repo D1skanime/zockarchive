@@ -9,6 +9,7 @@ commits:
   - 4feb11194
   - 45bd4bb11
   - abae26f06
+  - 5b2fb889d
 ---
 
 # Game Details Hero follow-up
@@ -123,6 +124,36 @@ No architecture document changed. `CoverColumn`, `HeroFocusPreview`,
 `GameHeroBanner` and the existing BackgroundArt provider retain their current
 owners and boundaries; only their local layout and display contracts changed.
 
+## Actual image-bound correction
+
+Fresh authenticated Live-UAT rejected the preceding lane-only fix for ROM 25,
+active logo media 1779 (natural 1314 x 1218). At 2671 x 1261 the heading was
+only 83.59px high above the cover, but the unconstrained image painted at
+270 x 250.27px and crossed 154.67px into the cover. This was not stale HMR.
+The support fix is retained and remains a pass: `Abschluss` starts visibly
+below the real cover bottom.
+
+`CoverColumn` now gives every decoded desktop logo, not just portrait media, a
+finite contain height from its natural ratio at the fixed cover width, capped
+by the actual upward space above the cover minus `--r-space-3`. The image has
+automatic dimensions plus `max-inline-size: 100%` and `max-block-size: 100%`
+inside the centered finite heading. Its painted bounds therefore cannot extend
+beyond that box, while the intrinsic aspect ratio stays intact. This neither
+changes the 270px cover nor grows the Hero, tabs, or right column. Mobile
+retains its existing stacked fallback because no desktop measured height is set.
+
+The local Vite module and its scoped style were fetched from port 3100 after
+the edit. They contain the all-ratio size calculation and both maximum image
+dimensions, confirming the changed source and style are served. This is static
+HMR evidence only. Authenticated layout bounds remain open for root Live-UAT;
+the agent did not create a browser harness, use credentials, or alter media.
+
+The resumed correction passed frontend typecheck, production build, a scoped
+Trunk check of `CoverColumn.vue`, and `git diff --check`. The build emitted only
+the existing legacy `:deep`, third-party `eval`, and chunk-size warnings. No
+tests or test suites, browser automation, providers, Docker, data/media writes,
+merge, push, or release actions occurred.
+
 ## Deviations from Plan
 
 No production-scope deviations. Authenticated visual verification remains a
@@ -132,12 +163,13 @@ a browser harness.
 ## Live-UAT recheck
 
 - In ROM 25 Media -> Logos, select wide and tall existing logos. At desktop
-  widths verify the complete tall mark, its real painted lower bound and the
-  cover's real painted upper bound have a positive gap. Verify that the cover
-  bottom has a positive gap before `Abschluss` and every following support
-  section. Confirm at 1366, 1920 and 2560 that cover width, tabs, actions and
-  right content retain their accepted geometry. Check 390 px plus no-logo and
-  no-Hero fallbacks retain the accepted stacked layout with no overflow.
+  widths verify the heading and actual `img` rectangles separately. The image
+  lower bound must be at or above the heading lower bound and retain a positive
+  `--r-space-3` gap before the cover's actual upper bound. Verify that the
+  cover bottom has a positive gap before `Abschluss` and every following support
+  section. Confirm wide and tall marks at 1366, 1920 and 2560, then check 390px
+  plus no-logo and no-Hero fallbacks retain the accepted stacked layout with no
+  overflow.
 - In ROM 25 Hero focus editor, compare a whole-fit desktop stage with a clipped
   mobile stage. Whole-fit axes show the localized note; marker, pointer drag,
   sliders, keyboard/gamepad, save, reload and reset still work. Confirm image
@@ -152,3 +184,5 @@ a browser harness.
 - Changed production files, all 18 locale files, this Summary and STATE exist.
 - The fixed cover track, token gap, measured fit notice and viewport-sized
   bounded background mask are present in their respective source files.
+- Commit `5b2fb889d` exists and its source plus scoped Vite style expose the
+  finite all-ratio logo lane and maximum image dimensions.

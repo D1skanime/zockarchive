@@ -2039,3 +2039,13 @@ The resumed source review added the matching window-resize listener in
 `CoverColumn`, because a breakpoint can change the cover slot's viewport
 position without changing its observed dimensions. The listener is removed on
 unmount; targeted typecheck, Trunk and whitespace checks passed.
+
+The subsequent authenticated ROM 25 rejection isolated the remaining defect to
+the actual logo `img`, which could paint beyond its short heading despite the
+heading gap. `CoverColumn` now computes a finite, all-ratio desktop contain
+lane and imposes automatic dimensions with maximum inline and block bounds on
+the image itself. The accepted support clearance remains unchanged. Typecheck,
+production build, scoped Trunk, whitespace and served-Vite source/style checks
+passed. Root Live-UAT must still measure actual logo-image, heading and cover
+bounds for tall/wide logos; no tests, browser automation, provider, data/media,
+Docker, merge, push or release action occurred.
