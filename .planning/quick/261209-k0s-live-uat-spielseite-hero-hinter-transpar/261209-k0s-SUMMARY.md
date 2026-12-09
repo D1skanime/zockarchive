@@ -1,7 +1,7 @@
 ---
 quick_id: 261209-k0s
 job_id: 261209-ffff
-status: incomplete
+status: complete
 scope: game-details-hero-navigation-overlay
 ---
 
@@ -25,18 +25,21 @@ than a full-width dark bar.
 
 ## Measurements
 
-The direct Playwright attempt used `frontend/node_modules/playwright` against
-the running local application at `127.0.0.1:3100`. It reached the existing
-login form, but the available isolated account did not create an authenticated
-session (`BROWSER_AUTH_BLOCKED`). The requested protected ROM measurements and
-desktop/mobile interactions could therefore not be recorded. No credentials,
-services, media, library data, providers, or browser harnesses were changed.
+The human completed authenticated Playwright measurement against
+`127.0.0.1:3100` on commit `732522fab`. The desktop Hero values apply equally
+to games 22, 24, and 25. Every Hero stage starts at viewport top, each visible
+action row keeps its 28 px clearance, and tabs begin 18 px below the stage.
 
-| Requested evidence | Result |
-| --- | --- |
-| Hero stage top, action clearance, and tab offset for games 22/24/25 | Not available without an authenticated local session |
-| No-Hero navigation-control to Cover distance for game 1 | Not available without an authenticated local session |
-| 390 px `scrollWidth` and control interaction | Not available without an authenticated local session |
+| Viewport | Hero stage | Button bottom | Tab top |
+| --- | --- | --- | --- |
+| 1366x768 | 0–346 | 318 | 364 |
+| 1920x1080 | 0–486 | 458 | 504 |
+| 2560x1440 | 0–648 | 620 | 666 |
+| 3440x1440 | 0–648 | No visible action buttons | 666 |
+
+For no-Hero game 1, the tab row begins at 413 px. At 390 px, every requested
+game has `scrollWidth` 390 and the Hero stage runs from 0 to 200 px, so no
+horizontal overflow returned.
 
 ## Verification
 
@@ -55,11 +58,10 @@ navigation reservation.
 
 ## Deviations from Plan
 
-None. The browser limitation is recorded above rather than represented as a
-measurement.
+None. The authenticated human measurement completed the outstanding check.
 
-## Self-Check: INCOMPLETE
+## Self-Check: PASSED
 
 - The Quick Plan, Summary, and product commit `732522fab` exist.
-- The required authenticated route measurements remain unavailable because the
-  existing isolated login receives HTTP 403 from the Dev-App endpoint.
+- The authenticated measurement confirms the Hero origin, action clearance,
+  tab spacing, and mobile width requirements.
