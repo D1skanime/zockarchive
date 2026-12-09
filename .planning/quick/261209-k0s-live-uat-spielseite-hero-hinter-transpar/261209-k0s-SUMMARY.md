@@ -1,7 +1,7 @@
 ---
 quick_id: 261209-k0s
 job_id: 261209-ffff
-status: complete
+status: incomplete
 scope: game-details-hero-navigation-overlay
 ---
 
@@ -58,6 +58,8 @@ navigation reservation.
 None. The browser limitation is recorded above rather than represented as a
 measurement.
 
-## Self-Check: PASSED
+## Self-Check: INCOMPLETE
 
 - The Quick Plan, Summary, and product commit `732522fab` exist.
+- The required authenticated route measurements remain unavailable because the
+  existing isolated login receives HTTP 403 from the Dev-App endpoint.
