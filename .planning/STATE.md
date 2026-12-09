@@ -3,7 +3,7 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
 status: active
-stopped_at: Phase 65 analysis report complete; awaiting human report acceptance
+stopped_at: Phase 66 technical verification passed; awaiting human browser UAT
 last_updated: "2026-12-09T00:00:00Z"
 last_activity: 2026-12-09
 progress:
@@ -17,6 +17,20 @@ progress:
 # Project State
 
 ## Accumulated Context
+
+### Phase 66 technical handoff (2026-12-09)
+
+Phase 66 has a static verification pass: durable per-owned-Hero focus storage,
+the protected versioned mutation/API contract, generated frontend types, a
+permission-gated universal-input editor, a measured image/WebM stage, and the
+desktop support/tab rails are present in the current code. The two independent
+review findings were repaired through quick tasks, including document scroll
+ownership and direct gamepad slider adjustment. Typecheck, locale validation,
+targeted Trunk, production build, and current whitespace inspection are the
+available technical evidence. Human browser UAT remains mandatory for approved
+visual fidelity, authenticated persistence, mobile behavior, and the required
+main-versus-branch comparison pairs. No browser, tests, Docker, provider,
+database, migration execution, merge, or push was performed for this handoff.
 
 ### Phase 62 pre-UAT handoff (2026-12-07)
 
@@ -47,6 +61,8 @@ or push action was performed for this handoff.
 
 ### Roadmap Evolution
 
+- Phase 66 added: Hero image focal-point persistence and Game Details header layout
+  aligned with the approved responsive design (job 261209-ffff).
 - Phase 65 added: read-only analysis of crawler metadata misassignments,
   measured against the permanent development stack (job 261209-3003).
 - Phase 64 added: independently selectable SteamGridDB matching and
