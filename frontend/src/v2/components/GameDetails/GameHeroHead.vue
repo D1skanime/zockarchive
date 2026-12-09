@@ -2,6 +2,10 @@
 import { ref } from "vue";
 import GameHeader from "@/v2/components/GameDetails/GameHeader.vue";
 import GameHeroBanner from "@/v2/components/GameDetails/GameHeroBanner.vue";
+import {
+  useHeroStageGeometry,
+  type HeroIntrinsicDimensions,
+} from "@/v2/components/GameDetails/useHeroStageGeometry";
 import type { DetailedRom } from "@/v2/data/adapters/legacy/stores/roms";
 
 defineProps<{
@@ -15,19 +19,22 @@ defineProps<{
 }>();
 const emit = defineEmits<{ "hero-visibility-change": [visible: boolean] }>();
 
-const heroVisible = ref(false);
-function updateHeroVisibility(visible: boolean) {
-  heroVisible.value = visible;
-  emit("hero-visibility-change", visible);
+const intrinsicDimensions = ref<HeroIntrinsicDimensions | null>(null);
+const heroStageStyle = useHeroStageGeometry(intrinsicDimensions);
+
+function updateHeroStage(dimensions: HeroIntrinsicDimensions | null) {
+  intrinsicDimensions.value = dimensions;
+  emit("hero-visibility-change", dimensions !== null);
 }
 </script>
 
 <template>
   <div
     class="r-v2-det__game-head"
-    :class="{ 'r-v2-det__game-head--with-hero': heroVisible }"
+    :class="{ 'r-v2-det__game-head--with-hero': heroStageStyle }"
+    :style="heroStageStyle"
   >
-    <GameHeroBanner :rom="rom" @availability-change="updateHeroVisibility" />
+    <GameHeroBanner :rom="rom" @hero-stage-change="updateHeroStage" />
     <div class="r-v2-det__game-head-content">
       <slot name="cover" />
       <GameHeader
@@ -38,7 +45,7 @@ function updateHeroVisibility(visible: boolean) {
         :regions="regions"
         :languages="languages"
         :tags="tags"
-        :has-hero="heroVisible"
+        :has-hero="Boolean(heroStageStyle)"
       />
     </div>
   </div>
@@ -57,30 +64,29 @@ function updateHeroVisibility(visible: boolean) {
   display: grid;
   grid-template-columns: var(--r-cover-w) minmax(0, 1fr);
   align-items: end;
-  column-gap: 52px;
+  column-gap: var(--r-space-12);
   min-width: 0;
   margin-inline: auto;
   padding-inline: var(--r-row-pad);
 }
 .r-v2-det__game-head--with-hero {
-  height: 300px;
-  min-height: 300px;
+  height: var(--r-hero-stage-h);
+  min-height: var(--r-hero-stage-h);
   overflow: visible;
 }
 .r-v2-det__game-head--with-hero .r-v2-det__game-head-content {
   height: 100%;
-  grid-template-columns: 180px minmax(0, 1fr);
-  align-items: center;
-  column-gap: 36px;
+  align-items: end;
 }
 .r-v2-det__game-head--with-hero :deep(.r-v2-det-cover) {
-  width: 180px;
-  align-self: end;
-  padding-top: 0;
   position: relative;
   z-index: 2;
-  transform: translateY(28px);
-  filter: drop-shadow(0 10px 18px color-mix(in srgb, black 42%, transparent));
+  align-self: end;
+  padding-top: 0;
+  transform: translateY(
+    calc((var(--r-cover-w) * 1.5) - var(--r-hero-stage-cover-projection))
+  );
+  filter: drop-shadow(var(--r-elev-2));
 }
 .r-v2-det__game-head--with-hero :deep(.r-v2-det-cover__art) {
   outline: 1px solid color-mix(in srgb, var(--r-color-bg) 68%, transparent);
@@ -89,25 +95,23 @@ function updateHeroVisibility(visible: boolean) {
 html[data-bp~="sm-and-down"] .r-v2-det__game-head-content {
   grid-template-columns: minmax(0, 1fr);
   justify-items: center;
-  padding-top: 8px;
-  row-gap: 14px;
+  padding-top: var(--r-space-2);
+  row-gap: var(--r-space-4);
 }
 html[data-bp~="sm-and-down"] .r-v2-det__game-head--with-hero {
   height: auto;
   min-height: 0;
   overflow: visible;
 }
-/* Mobile stacks the cover above the functional header. Keep only the Hero
-   artwork at the compact height; clipping the stage itself would hide the
-   logo, navigation, and action controls below the cover. */
+html[data-bp~="sm-and-down"] .r-v2-det__game-head--with-hero :deep(.r-v2-hero) {
+  position: relative;
+  height: var(--r-hero-stage-h);
+  margin-bottom: var(--r-space-4);
+}
 html[data-bp~="sm-and-down"]
   .r-v2-det__game-head--with-hero
   .r-v2-det__game-head-content {
   height: auto;
-}
-html[data-bp~="sm-and-down"] .r-v2-det__game-head--with-hero :deep(.r-v2-hero) {
-  height: 300px;
-  bottom: auto;
 }
 html[data-bp~="sm-and-down"]
   .r-v2-det__game-head--with-hero
