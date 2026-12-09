@@ -126,7 +126,14 @@ function updateLayout() {
     logoClearanceOffset.value = 0;
   }
 
-  emit("projection-change", slotRect.bottom + logoClearanceOffset.value);
+  // The clearance changes the slot's CSS padding. Publish only after Vue has
+  // applied it, otherwise a later observer callback could count it twice.
+  void nextTick(() => {
+    const updatedSlot = coverSlot.value;
+    if (updatedSlot) {
+      emit("projection-change", updatedSlot.getBoundingClientRect().bottom);
+    }
+  });
 }
 
 const logoStyle = computed(() =>
