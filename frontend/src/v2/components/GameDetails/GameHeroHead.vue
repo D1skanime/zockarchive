@@ -45,7 +45,6 @@ function updateHeroStage(dimensions: HeroIntrinsicDimensions | null) {
         :regions="regions"
         :languages="languages"
         :tags="tags"
-        :has-hero="Boolean(heroStageStyle)"
       />
     </div>
   </div>
@@ -69,6 +68,14 @@ function updateHeroStage(dimensions: HeroIntrinsicDimensions | null) {
   margin-inline: auto;
   padding-inline: var(--r-row-pad);
 }
+.r-v2-det__game-head:not(.r-v2-det__game-head--with-hero)
+  .r-v2-det__game-head-content {
+  padding-top: var(--r-space-6);
+}
+.r-v2-det__game-head:not(.r-v2-det__game-head--with-hero)
+  :deep(.r-v2-det-cover) {
+  padding-top: 0;
+}
 .r-v2-det__game-head--with-hero {
   height: var(--r-hero-stage-h);
   min-height: var(--r-hero-stage-h);
@@ -77,6 +84,10 @@ function updateHeroStage(dimensions: HeroIntrinsicDimensions | null) {
 .r-v2-det__game-head--with-hero .r-v2-det__game-head-content {
   height: 100%;
   align-items: end;
+}
+.r-v2-det__game-head--with-hero :deep(.r-v2-det-header) {
+  align-self: end;
+  padding-bottom: var(--r-space-4);
 }
 .r-v2-det__game-head--with-hero :deep(.r-v2-det-cover) {
   position: relative;

@@ -10,8 +10,10 @@
 // destinations — they live in the user menu's Library group, keeping the
 // primary nav focused on browsing destinations.
 import { ZASliderBtnGroup } from "@v2/lib";
-import { onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
+import { useRoute } from "vue-router";
+import { ROUTES } from "@/plugins/router";
 import ScanningIndicator from "@/v2/components/AppShell/ScanningIndicator.vue";
 import UserMenu from "@/v2/components/AppShell/UserMenu.vue";
 import ProjectBrand from "@/v2/components/shared/ProjectBrand.vue";
@@ -20,6 +22,8 @@ import { useNavDestinations } from "@/v2/composables/useNavDestinations";
 defineOptions({ inheritAttrs: false });
 
 const { t } = useI18n();
+const route = useRoute();
+const detailRoute = computed(() => route.name === ROUTES.ROM);
 
 // Primary destinations + active-tab logic shared with BottomNav.
 const { destinations: tabs, activeId: activeTab } = useNavDestinations();
@@ -48,7 +52,13 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <header class="r-v2-nav-bar" :class="{ 'r-v2-nav-bar--scrolled': scrolled }">
+  <header
+    class="r-v2-nav-bar"
+    :class="{
+      'r-v2-nav-bar--scrolled': scrolled,
+      'r-v2-nav-bar--detail': detailRoute,
+    }"
+  >
     <nav class="r-v2-nav">
       <router-link to="/" class="r-v2-nav__logo" :aria-label="t('common.home')">
         <ProjectBrand variant="navigation" aria-hidden="true" />
@@ -105,6 +115,9 @@ onBeforeUnmount(() => {
 }
 .r-v2-nav-bar--scrolled::before {
   opacity: 1;
+}
+.r-v2-nav-bar--detail::before {
+  opacity: var(--r-hero-stage-backdrop-opacity);
 }
 .r-v2-nav-bar--scrolled {
   border-bottom-color: var(--r-color-border);
