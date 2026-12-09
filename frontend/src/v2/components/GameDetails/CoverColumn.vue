@@ -103,10 +103,12 @@ onMounted(() => {
   layoutObserver = new ResizeObserver(() => updateLayout());
   if (coverColumn.value) layoutObserver.observe(coverColumn.value);
   if (coverSlot.value) layoutObserver.observe(coverSlot.value);
+  window.addEventListener("resize", updateLayout);
   updateLayout();
 });
 
 onBeforeUnmount(() => {
+  window.removeEventListener("resize", updateLayout);
   layoutObserver?.disconnect();
   layoutObserver = null;
 });
