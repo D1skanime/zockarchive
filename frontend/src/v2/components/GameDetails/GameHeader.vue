@@ -21,15 +21,21 @@ defineOptions({ inheritAttrs: false });
 
 const { t } = useI18n();
 
-const props = defineProps<{
-  rom: DetailedRom;
-  title: string;
-  platformLabel: string;
-  verified: boolean;
-  regions: string[];
-  languages: string[];
-  tags: string[];
-}>();
+const props = withDefaults(
+  defineProps<{
+    rom: DetailedRom;
+    withHero?: boolean;
+    title: string;
+    platformLabel: string;
+    verified: boolean;
+    regions: string[];
+    languages: string[];
+    tags: string[];
+  }>(),
+  {
+    withHero: false,
+  },
+);
 
 const actions = useGameActions(() => props.rom);
 const logoFailed = ref(false);
@@ -40,7 +46,10 @@ watch(activeLogoUrl, () => {
 </script>
 
 <template>
-  <div class="r-v2-det-header">
+  <div
+    class="r-v2-det-header"
+    :class="{ 'r-v2-det-header--with-hero': withHero }"
+  >
     <div class="r-v2-det-header__title-row">
       <h1 class="r-v2-det-header__title">
         <img
@@ -142,7 +151,7 @@ watch(activeLogoUrl, () => {
 /* The contrast field intentionally extends beyond the header's layout box and
    blurs at its perimeter. A gradient painted on the box itself is clipped at
    its rectangular bounds, which reads as a dark card over selected artwork. */
-.r-v2-det-header::before {
+.r-v2-det-header--with-hero::before {
   content: "";
   position: absolute;
   z-index: -1;
@@ -228,6 +237,18 @@ watch(activeLogoUrl, () => {
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+}
+/* The capped lg stage reserves room for the tab row. Compacting only the
+   Hero header preserves the regular desktop and no-Hero detail layouts. */
+html[data-bp~="lg"] .r-v2-det-header--with-hero {
+  gap: var(--r-space-2);
+  padding-top: var(--r-space-3);
+}
+html[data-bp~="lg"] .r-v2-det-header--with-hero .r-v2-det-header__logo {
+  max-height: calc(var(--r-font-size-4xl) * 1.6);
+}
+html[data-bp~="lg"] .r-v2-det-header--with-hero :deep(.game-actions) {
+  margin-block: 0;
 }
 html[data-bp~="xs"] .r-v2-det-header__title {
   font-size: 20px;

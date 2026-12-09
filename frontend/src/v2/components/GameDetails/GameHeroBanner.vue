@@ -125,15 +125,15 @@ function markUnavailable() {
   inset: 0;
   overflow: hidden;
   opacity: var(--r-hero-stage-backdrop-opacity);
-}
-.r-v2-hero__backdrop::after {
-  position: absolute;
-  inset: 0;
-  content: "";
-  background: linear-gradient(
+  -webkit-mask-image: linear-gradient(
     to bottom,
-    transparent var(--r-hero-stage-lower-fade-start),
-    var(--r-color-bg)
+    black var(--r-hero-stage-lower-fade-start),
+    transparent
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    black var(--r-hero-stage-lower-fade-start),
+    transparent
   );
 }
 .r-v2-hero__backdrop-media {
@@ -171,6 +171,9 @@ function markUnavailable() {
   width: 100%;
   height: 100%;
   object-fit: contain;
+}
+html[data-bp~="sm-and-down"] .r-v2-hero__media {
+  object-fit: cover;
 }
 @media (prefers-reduced-motion: reduce) {
   .r-v2-hero__backdrop-media {

@@ -39,6 +39,7 @@ function updateHeroStage(dimensions: HeroIntrinsicDimensions | null) {
       <slot name="cover" />
       <GameHeader
         :rom="rom"
+        :with-hero="Boolean(heroStageStyle)"
         :title="title"
         :platform-label="platformLabel"
         :verified="verified"
@@ -87,7 +88,9 @@ function updateHeroStage(dimensions: HeroIntrinsicDimensions | null) {
 }
 .r-v2-det__game-head--with-hero :deep(.r-v2-det-header) {
   align-self: end;
-  padding-bottom: var(--r-space-4);
+  /* The action ribbon shares the stage baseline with the cover projection.
+     Keeping its content above this inset leaves the tab row unobstructed. */
+  padding-bottom: var(--r-space-7);
 }
 .r-v2-det__game-head--with-hero :deep(.r-v2-det-cover) {
   position: relative;
@@ -117,7 +120,6 @@ html[data-bp~="sm-and-down"] .r-v2-det__game-head--with-hero {
 html[data-bp~="sm-and-down"] .r-v2-det__game-head--with-hero :deep(.r-v2-hero) {
   position: relative;
   height: var(--r-hero-stage-h);
-  margin-bottom: var(--r-space-4);
 }
 html[data-bp~="sm-and-down"]
   .r-v2-det__game-head--with-hero

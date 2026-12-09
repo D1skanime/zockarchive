@@ -1539,6 +1539,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261209-ib9 | Clear Hero action tabs, mobile fade bands, and no-Hero contrast rectangle | 2026-12-09 | this commit | [Hero UAT round-two repair](./quick/261209-ib9-live-uat-hero-aktionen-mobile-b-nder-und/) |
 | 261209-i0d | Render the Hero focus marker above preview media | 2026-12-09 | this commit | [Hero focus marker layering](./quick/261209-i0d-live-uat-fokusmarker-im-heldenbild-edito/) |
 | 261209-hp2 | Correct Phase 66 Hero UAT spacing, fades, and mobile width | 2026-12-09 | this commit | [Phase 66 Hero UAT repair](./quick/261209-hp2-live-uat-phase-66-hero-b-hne-abst-nde-ka/) |
 | 261209-he0 | Remove hidden Hero-header metric buttons from grid navigation | 2026-12-09 | this commit | [Phase 66 metric navigation review repair](./quick/261209-he0-phase-66-review-versteckte-metrik-button/) |
