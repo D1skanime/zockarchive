@@ -3,7 +3,7 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
 status: active
-stopped_at: Quick task 261210-js8 completed; awaiting ki-run recognition of the restored ScreenshotsTab regression identity
+stopped_at: Phase 68 approved; isolated frontend groups have valid process provenance, historical full exits remain unobservable
 last_updated: "2026-12-10T00:00:00Z"
 last_activity: 2026-12-10
 progress:
@@ -17,6 +17,83 @@ progress:
 # Project State
 
 ## Accumulated Context
+
+### Quick task 261210-qio UAT checkout cleanup (2026-12-10)
+
+Root-Live-UAT approved the Phase 68 Hero correction and Beta 28. The failed
+Accept attempt found an untracked, zero-byte checkout path for
+`0161_metadata_learning.py`, created as the target of the temporary UAT bind
+mount. Only that path was removed. The actual revision definition remains a
+read-only, job-temporary mount outside the checkout because the durable Dev
+database is already at revision 0161. No migration, database, volume, media,
+or product source changed; the parked learning-system branch remains separate.
+
+### Quick task 261210-qmt UAT Alembic overlay (2026-12-10)
+
+The single-file UAT bind mount could recreate an untracked host target inside
+the checkout because `backend` is also bind-mounted. It was replaced by a
+read-only, job-temporary overlay of the complete Alembic versions directory,
+containing the Hero branch's files and the separately verified 0161 definition.
+After retained UAT cleanup and the configured `pgdp-dev` restart, the service
+was reachable, the overlay remained read-only, and the checkout still had no
+0161 path. Root Hero UAT approval and Beta 28 remain valid; no product,
+migration, database, volume, media, or learning-system change occurred.
+
+### Quick task 261210-qsj post-UAT Hero coverage (2026-12-10)
+
+After the Root Live-UAT approval, the direct Hero stage geometry test gained the
+approved 3840x1240-at-3440x1308 regression case. It verifies the capped natural
+width remains narrower than the wide composition frame. Only the direct
+geometry and banner-handler test files ran, with eight tests passing. No
+product code changed; full regression remains owned by ki-run.
+
+### Quick task 261210-vfr frontend regression evidence diagnosis (2026-12-10)
+
+The stored frontend Vitest JSON is complete and parses to 1,916 passing tests,
+zero failures, and zero skips. Its external runner did not persist the process
+return code or a terminating signal before rejecting it, so the historical
+execution wrapper cannot be classified retroactively. A targeted Hero JSON
+reporter run exited zero. The evidence must not be treated as either a failed
+test suite or a safely reusable full regression without runner-side process
+provenance. The minimal external fix is a returncode/signal sidecar written
+before `checked_process` evaluates the result; it was not changed from this ZA
+checkout.
+
+### Quick task 261210-vog isolated frontend process evidence (2026-12-10)
+
+The external runner's process-sidecar change postdates the second historical
+full frontend attempt, so it cannot establish that attempt's exit cause
+retroactively. Three distributed, isolated Vitest file groups ran through the
+updated path: 435 passing tests, each with return code zero, no signal, and a
+log hash. No reporter, npm, or process-exit fault reproduced. No further full
+frontend retry is justified without a new measured cause; backend evidence and
+historical frontend JSON are preserved.
+
+### Quick task 261210-q8i UAT environment handoff (2026-12-10)
+
+The permanent Dev database was already at the parked learning branch's
+`0161_metadata_learning` revision while the Hero branch lacked only its script.
+The script is now a retained read-only UAT-only bind mount outside the checkout.
+`pgdp-dev` was recreated on `pgdp_default` and serves the authenticated Dev UI
+at `http://127.0.0.1:3100`; no migration or database/data/volume operation
+occurred. Authenticated Chromium inspection reached an existing static Hero at
+3440x1308 and 390x844. The full Root live matrix, including a pre-existing
+active WebM Hero and all remaining viewports, remains required without changing
+media selection.
+
+### Phase 68 pre-UAT handoff (2026-12-10)
+
+Phase 68 restores soft Hero side transitions when a height-qualified wide
+composition frame is wider than the actual contained image or WebM. The outer
+stage remains frame-wide, while its new centered media frame retains the
+intrinsic geometry and owns the existing combined side/lower fade. The
+viewport-wide blurred continuation, focus, reduced-motion behavior, no-Hero
+collapse, and the Phase 67 header geometry remain unchanged. Frontend
+typecheck, scoped Trunk, production build, diff check, and commit hook passed.
+Human Dev-browser UAT remains mandatory for the prescribed static/WebM,
+viewport, 1299/1300px boundary, interaction, support-ad, no-Hero, and
+main-versus-branch layout comparison matrix. No tests, browser, provider,
+Docker, database, media/data, deployment, merge, or push action occurred.
 
 ### Phase 66 technical handoff (2026-12-09)
 
@@ -61,6 +138,9 @@ or push action was performed for this handoff.
 
 ### Roadmap Evolution
 
+- Phase 68 added: restore soft Hero side transitions for contained artwork on
+  height-qualified wide frames (job 261210-790b). The phase is intentionally
+  separate from Phase 67 and the learning-system job 261210-1714.
 - Phase 66 added: Hero image focal-point persistence and Game Details header layout
   aligned with the approved responsive design (job 261209-ffff).
 - Phase 65 added: read-only analysis of crawler metadata misassignments,
@@ -1577,6 +1657,11 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261210-vog | Measure isolated frontend Vitest groups with process evidence | 2026-12-10 | this commit | [Isolated frontend process evidence](./quick/261210-vog-measure-isolated-frontend-vitest-file-gr/) |
+| 261210-vfr | Diagnose stored frontend regression evidence | 2026-12-10 | this commit | [Frontend regression diagnosis](./quick/261210-vfr-diagnose-the-stored-frontend-regression-/) |
+| 261210-qsj | Add post-UAT direct Hero geometry regression coverage | 2026-12-10 | this commit | [Post-UAT Hero coverage](./quick/261210-qsj-add-post-uat-direct-logic-regression-cov/) |
+| 261210-qmt | Make the temporary Alembic UAT overlay checkout-safe | 2026-12-10 | this commit | [Alembic UAT overlay](./quick/261210-qmt-replace-the-temporary-single-alembic-rev/) |
+| 261210-qio | Remove the temporary Phase 68 UAT checkout residue | 2026-12-10 | this commit | [Phase 68 UAT checkout cleanup](./quick/261210-qio-clean-up-the-temporary-phase-68-uat-chec/) |
 | 261210-f3s | Fix the cumulative wide-2 Game Details content frame | 2026-12-10 | this commit | [Wide-2 detail frame correction](./quick/261210-f3s-fix-the-cumulative-wide-2-game-details-c/) |
 | 261210-gfg | Repair validated Game Details UAT layout regressions | 2026-12-10 | this commit | [Game Details UAT regression repair](./quick/261210-gfg-fix-validated-game-details-uat-regressio/) |
 | 261210-gxw | Repair the confirmed 1024px Hero header pseudo-element overflow | 2026-12-10 | this commit | [Hero header overflow repair](./quick/261210-gxw-repair-the-confirmed-1024px-hero-header-/) |

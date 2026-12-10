@@ -355,8 +355,10 @@ bounded stage from that ratio, capped by viewport height and the first-screen
 reservation, rather than using a fixed full-width height. The sharp media layer
 uses `contain` and the stored focus pair, or the 50%/30% default, for both images
 and video. A non-interactive, soft blurred copy of the same source fills only the
-remaining stage edges. This preserves the artwork composition while allowing the
-stage to narrow when its height reaches the cap. Failed, removed, and absent Hero
+remaining stage edges. When a height-qualified wide layout expands the outer
+composition frame, the intrinsically sized media frame retains the side fade so
+it follows the visible art rather than the wider frame. This preserves the artwork
+composition while allowing the stage to narrow when its height reaches the cap. Failed, removed, and absent Hero
 media reserve no stage.
 
 Hero title/logo, platform metadata, and primary actions use one local soft

@@ -60,4 +60,15 @@ describe("useHeroStageGeometry", () => {
     expect(style.value?.["--r-hero-stage-h"]).toBe("648px");
     expect(style.value?.["--r-hero-stage-w"]).toBe("2006.7096774193549px");
   });
+
+  it("keeps the approved 3840x1240 Hero narrower than its wide composition frame", () => {
+    setViewport(3440, 1308);
+    const style = useHeroStageGeometry(ref({ width: 3840, height: 1240 }));
+
+    expect(style.value?.["--r-hero-stage-h"]).toBe("588.6px");
+    expect(style.value?.["--r-hero-stage-w"]).toBe("1822.7612903225806px");
+    expect(
+      Number.parseFloat(style.value?.["--r-hero-stage-w"] ?? "0"),
+    ).toBeLessThan(3440);
+  });
 });
