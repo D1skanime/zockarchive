@@ -1723,3 +1723,13 @@ Plans:
 **Wave 1:** 67-01
 **Wave 2:** 67-02, 67-03, 67-04
 **Wave 3:** 67-05
+
+### Phase 68: ZA: Weiche Hero-Seitenübergänge auf Breitbild wiederherstellen
+
+**Goal:** Restore the approved soft horizontal Hero edge transitions when an intrinsic contained Hero is narrower than the height-qualified wide content frame, without changing media selection, cropping, focus behavior, or the established header composition.
+**Requirements**: HTRANS-01, HTRANS-02, HTRANS-03
+**Depends on:** Phase 67
+**Plans:** 1/1 plans complete
+
+Plans:
+- [x] `68-01-PLAN.md` - Bind the side fade to the intrinsic visible Hero frame while retaining the qualified wide composition frame.

@@ -61,6 +61,9 @@ or push action was performed for this handoff.
 
 ### Roadmap Evolution
 
+- Phase 68 added: restore soft Hero side transitions for contained artwork on
+  height-qualified wide frames (job 261210-790b). The phase is intentionally
+  separate from Phase 67 and the learning-system job 261210-1714.
 - Phase 66 added: Hero image focal-point persistence and Game Details header layout
   aligned with the approved responsive design (job 261209-ffff).
 - Phase 65 added: read-only analysis of crawler metadata misassignments,
