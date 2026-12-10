@@ -15,7 +15,7 @@ describe("ScreenshotsTab responsive layout contract", () => {
     expect(source).toContain("r-v2-det-shots");
   });
 
-  it("keeps Overview screenshots at three default columns, four at wide detail tiers, and reflows responsively", () => {
+  it("keeps Overview screenshots at three columns and reflows responsively", () => {
     expect(source).toContain('layout?: "overview"');
     expect(source).toContain("r-v2-det-shots--overview");
     expect(source).toContain("var(--r-det-overview-shot-columns, 3)");
