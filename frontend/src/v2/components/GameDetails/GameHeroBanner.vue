@@ -83,28 +83,30 @@ function markUnavailable() {
       />
     </div>
     <div class="r-v2-hero__stage">
-      <video
-        v-if="isVideo"
-        class="r-v2-hero__media"
-        :src="source"
-        muted
-        loop
-        playsinline
-        :autoplay="!reducedMotion"
-        :aria-hidden="true"
-        :style="{ objectPosition: focusPosition }"
-        @loadedmetadata="onVideoMetadata"
-        @error="markUnavailable"
-      />
-      <img
-        v-else
-        class="r-v2-hero__media"
-        :src="source"
-        :alt="hero?.display_label ?? ''"
-        :style="{ objectPosition: focusPosition }"
-        @load="onImageLoad"
-        @error="markUnavailable"
-      />
+      <div class="r-v2-hero__media-frame">
+        <video
+          v-if="isVideo"
+          class="r-v2-hero__media"
+          :src="source"
+          muted
+          loop
+          playsinline
+          :autoplay="!reducedMotion"
+          :aria-hidden="true"
+          :style="{ objectPosition: focusPosition }"
+          @loadedmetadata="onVideoMetadata"
+          @error="markUnavailable"
+        />
+        <img
+          v-else
+          class="r-v2-hero__media"
+          :src="source"
+          :alt="hero?.display_label ?? ''"
+          :style="{ objectPosition: focusPosition }"
+          @load="onImageLoad"
+          @error="markUnavailable"
+        />
+      </div>
     </div>
   </section>
 </template>
@@ -146,9 +148,16 @@ function markUnavailable() {
 .r-v2-hero__stage {
   position: relative;
   z-index: 1;
+  display: grid;
+  place-items: start center;
   width: min(100%, var(--r-hero-stage-w));
   max-width: 100%;
   height: var(--r-hero-stage-h);
+}
+.r-v2-hero__media-frame {
+  width: min(100%, var(--r-hero-stage-w));
+  max-width: 100%;
+  height: 100%;
   -webkit-mask-image:
     linear-gradient(
       to bottom,
@@ -166,8 +175,8 @@ function markUnavailable() {
     linear-gradient(to right, transparent, black 12%, black 88%, transparent);
   mask-composite: intersect;
 }
-/* Wide, tall displays promote the sharp artwork to the same frame as the
-   detail content. The backdrop remains viewport-wide beneath it. */
+/* The broad qualified stage is a composition frame. Its media frame retains
+   intrinsic width, so the side fade remains aligned with visible artwork. */
 html[data-bp~="wide-1"][data-bp~="tall"] .r-v2-hero__stage {
   width: var(--r-det-frame-w, var(--r-hero-stage-w));
 }

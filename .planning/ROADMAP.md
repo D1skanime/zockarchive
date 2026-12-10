@@ -1724,12 +1724,12 @@ Plans:
 **Wave 2:** 67-02, 67-03, 67-04
 **Wave 3:** 67-05
 
-### Phase 68: ZA: Lernende Spielzuordnung aus manuellen Korrekturen
+### Phase 68: ZA: Weiche Hero-Seitenübergänge auf Breitbild wiederherstellen
 
-**Goal:** Explicit manual metadata corrections become platform-scoped, revocable learning evidence that deterministically reuses confirmed context and conservatively improves ranking for previously unseen similar names in scans and the existing match dialog, without overwriting existing choices or relying on external training traffic.
-**Requirements**: Persist only successful conscious manual confirmation, replacement, rejection, and unmatch actions with source context and decision provenance; use a shared local learner in existing scan and manual-match flows; provide safe/suggestion/open results, explanations, learned-link management and retraction; preserve provider and manual authority; bound lookup/training for 100,000 entries; document migration, backup and rebuild; demonstrate exact reuse, unseen similar improvement, contradiction handling, retraction, restart persistence, and synthetic-scale measurements. No automatic test suites or new tests before live UAT.
+**Goal:** Restore the approved soft horizontal Hero edge transitions when an intrinsic contained Hero is narrower than the height-qualified wide content frame, without changing media selection, cropping, focus behavior, or the established header composition.
+**Requirements**: HTRANS-01, HTRANS-02, HTRANS-03
 **Depends on:** Phase 67
-**Plans:** 0 plans
+**Plans:** 1/1 plans complete
 
 Plans:
-- [ ] TBD (run /gsd-plan-phase 68 to break down)
+- [x] `68-01-PLAN.md` - Bind the side fade to the intrinsic visible Hero frame while retaining the qualified wide composition frame.
