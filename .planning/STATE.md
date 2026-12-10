@@ -3,7 +3,7 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
 status: active
-stopped_at: Quick task 261210-gxw completed; awaiting renewed authenticated browser UAT for Phase 67 Game Details evidence
+stopped_at: Quick task 261210-h3e completed; awaiting renewed authenticated browser UAT for Phase 67 Game Details evidence
 last_updated: "2026-12-10T00:00:00Z"
 last_activity: 2026-12-10
 progress:
@@ -1580,6 +1580,7 @@ Recent decisions affecting current work:
 | 261210-f3s | Fix the cumulative wide-2 Game Details content frame | 2026-12-10 | this commit | [Wide-2 detail frame correction](./quick/261210-f3s-fix-the-cumulative-wide-2-game-details-c/) |
 | 261210-gfg | Repair validated Game Details UAT layout regressions | 2026-12-10 | this commit | [Game Details UAT regression repair](./quick/261210-gfg-fix-validated-game-details-uat-regressio/) |
 | 261210-gxw | Repair the confirmed 1024px Hero header pseudo-element overflow | 2026-12-10 | this commit | [Hero header overflow repair](./quick/261210-gxw-repair-the-confirmed-1024px-hero-header-/) |
+| 261210-h3e | Repair the confirmed 900px Hero header blend overflow | 2026-12-10 | this commit | [Responsive Hero header blend repair](./quick/261210-h3e-repair-the-confirmed-900px-hero-header-b/) |
 | 261210-evq | Extract GameActionBtn and ZATabNav scale contracts to restore component size limits | 2026-12-10 | this commit | [Component size-limit extraction](./quick/261210-evq-extract-gameactionbtn-and-zatabnav-addit/) |
 | 261210-ct0 | Explicitly bind job 261210-cd9d in the Phase 67 GSD context | 2026-12-10 | this commit | [Quality gate round-three context binding](./quick/261210-ct0-quality-gate-round-3-explicitly-bind-job/) |
 | 261210-scale-game-details-controls | Complete central scale propagation for Game Details control chrome | 2026-12-10 | this commit | [Game Details control scale](./quick/261210-scale-game-details-controls/) |
