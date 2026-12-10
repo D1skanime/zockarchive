@@ -24,7 +24,49 @@ export function isPcMatchTarget(value: unknown): value is PcMatchTarget {
 
 export type MatchSearchRom = SearchRom & {
   steam_url_cover?: string;
+  learning_level?: string | null;
+  learning_score?: number | null;
+  learning_reasons?: string[];
 };
+
+/**
+ * Search results can carry a conservative local-learning outcome. The backend
+ * remains the authority for the level and the explanation codes, while the
+ * dialog only turns known codes into localized operator-facing text.
+ */
+export function learningLevelKey(level: string | null | undefined): string {
+  switch (level) {
+    case "exact":
+      return "rom.learning-level-exact";
+    case "suggestion":
+      return "rom.learning-level-suggestion";
+    case "open":
+      return "rom.learning-level-open";
+    default:
+      return "rom.learning-level-suggestion";
+  }
+}
+
+export function learningReasonKey(reason: string): string | null {
+  const keys: Record<string, string> = {
+    ambiguous: "rom.learning-reason-ambiguous",
+    conflicting_edition: "rom.learning-reason-conflicting-edition",
+    conflicting_platform: "rom.learning-reason-conflicting-platform",
+    conflicting_sequel: "rom.learning-reason-conflicting-sequel",
+    conflicting_serial: "rom.learning-reason-conflicting-serial",
+    learned_from_correction: "rom.learning-reason-learned-from-correction",
+    matching_platform: "rom.learning-reason-matching-platform",
+    similar_confirmed_spelling:
+      "rom.learning-reason-similar-confirmed-spelling",
+  };
+  return keys[reason] ?? null;
+}
+
+export function learningReasonKeys(candidate: MatchSearchRom): string[] {
+  return (candidate.learning_reasons ?? [])
+    .map(learningReasonKey)
+    .filter((key): key is string => key !== null);
+}
 
 export type PcMatchProvider =
   | "igdb"

@@ -267,6 +267,45 @@ async def search_rom(
 
     matched_roms: list = list(merged_dict.values())
 
+    # This is a local presentation ranking only. Provider fetching and existing
+    # manual associations are complete before we attach conservative evidence.
+    from handler.metadata.learning import (
+        LocalLearningRanker,
+        MetadataLearningRepository,
+        extract_features,
+    )
+
+    try:
+        learning = MetadataLearningRepository()
+        state = learning.model_state()
+        ranker = LocalLearningRanker(
+            state.coefficients if state else None,
+            trained=bool(state and state.trained_at),
+        )
+        evidence_count = state.active_event_count if state else 0
+        exact = learning.exact_link(
+            platform_id=rom.platform_id, source_context=search_term
+        )
+    except Exception:
+        # A migration/rebuild fault must leave the existing provider search intact.
+        ranker, evidence_count, exact = LocalLearningRanker(), 0, None
+    for candidate in matched_roms:
+        features = extract_features(search_term, candidate["name"])
+        outcome = ranker.score(features, evidence_count=evidence_count)
+        is_exact = exact is not None and (
+            candidate.get(f"{exact.provider}_id") == exact.provider_id
+        )
+        candidate["learning_level"] = "exact" if is_exact else outcome.level
+        candidate["learning_score"] = outcome.score
+        candidate["learning_reasons"] = (
+            ["learned_from_correction", "matching_platform"]
+            if is_exact
+            else list(outcome.reasons)
+        )
+    matched_roms.sort(
+        key=lambda candidate: candidate["learning_score"] or 0, reverse=True
+    )
+
     log.info("Results:")
     for m_rom in matched_roms:
         log.info(f"\t - {m_rom['name']}")

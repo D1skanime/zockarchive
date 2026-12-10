@@ -5,13 +5,21 @@
 // chips). Right column: detail panel for the currently picked match —
 // summary, source-cover picker and a sticky confirm.
 // In xs the columns stack with the detail panel below the list.
-import { ZABtn, ZAEmptyState, ZAIcon, ZAProgressCircular } from "@v2/lib";
+import {
+  ZABtn,
+  ZAChip,
+  ZAEmptyState,
+  ZAIcon,
+  ZAProgressCircular,
+} from "@v2/lib";
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import {
   type ConfirmPayload,
   firstAvailableCover,
   getMatchSources,
+  learningLevelKey,
+  learningReasonKeys,
   matchKey,
   steamGridDbGameUrl,
   type MatchSearchRom,
@@ -59,6 +67,10 @@ function providerLogos(
   r: MatchSearchRom,
 ): Array<{ name: string; logo: string }> {
   return getMatchSources(r).map((s) => ({ name: s.name, logo: s.logo_path }));
+}
+
+function learningReasons(r: MatchSearchRom): string[] {
+  return learningReasonKeys(r);
 }
 
 function select(r: MatchSearchRom) {
@@ -138,6 +150,14 @@ watch(
           </span>
           <span class="match-list__row-meta">
             <span class="match-list__row-name">{{ r.name }}</span>
+            <ZAChip
+              v-if="r.learning_level"
+              size="x-small"
+              color="primary"
+              class="match-list__learning-level"
+            >
+              {{ t(learningLevelKey(r.learning_level)) }}
+            </ZAChip>
             <span class="match-list__row-chips">
               <span
                 v-for="p in providerLogos(r)"
@@ -166,6 +186,24 @@ watch(
           <p v-if="selectedMatch.summary" class="match-list__detail-summary">
             {{ selectedMatch.summary }}
           </p>
+          <div v-if="selectedMatch.learning_level" class="match-list__learning">
+            <ZAChip size="small" color="primary">
+              {{ t(learningLevelKey(selectedMatch.learning_level)) }}
+            </ZAChip>
+            <div
+              v-if="learningReasons(selectedMatch).length"
+              class="match-list__learning-reasons"
+            >
+              <ZAChip
+                v-for="reason in learningReasons(selectedMatch)"
+                :key="reason"
+                size="x-small"
+                variant="translucent"
+              >
+                {{ t(reason) }}
+              </ZAChip>
+            </div>
+          </div>
           <a
             v-if="steamGridDbGameUrl(selectedMatch)"
             class="match-list__provider-link"

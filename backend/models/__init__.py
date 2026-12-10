@@ -1,5 +1,10 @@
 from typing import TYPE_CHECKING
 
+from .metadata_learning import (
+    MetadataLearningEvent,
+    MetadataLearningLink,
+    MetadataLearningModelState,
+)
 from .pc_automation import PcAutomationQueue
 from .scan_collection import ScanCollectionFolder
 from .scan_inventory import ScanInventoryBaseline, ScanMetadataRetry
@@ -21,6 +26,9 @@ def __getattr__(name: str):
 
 __all__ = [
     "PcAutomationQueue",
+    "MetadataLearningEvent",
+    "MetadataLearningLink",
+    "MetadataLearningModelState",
     "ScanCollectionFolder",
     "ScanExecutionSlot",
     "ScanInventoryBaseline",

@@ -122,6 +122,9 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.match-list__learning-level {
+  align-self: flex-start;
+}
 
 .match-list__row-chips {
   display: flex;
@@ -190,6 +193,19 @@
   max-height: 120px;
   overflow-y: auto;
   scrollbar-width: thin;
+}
+.match-list__learning {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+.match-list__learning-reasons {
+  display: flex;
+  flex: 1 1 180px;
+  flex-wrap: wrap;
+  gap: 4px;
 }
 .match-list__provider-link {
   display: inline-flex;

@@ -1,3 +1,5 @@
+from pydantic import Field
+
 from handler.metadata.sgdb_handler import SGDBResource
 
 from .base import BaseModel
@@ -30,6 +32,9 @@ class SearchRomSchema(BaseModel):
     libretro_url_cover: str = ""
     is_unidentified: bool
     is_identified: bool
+    learning_level: str | None = None
+    learning_score: float | None = None
+    learning_reasons: list[str] = Field(default_factory=list)
 
 
 class SearchCoverSchema(BaseModel):
