@@ -1580,6 +1580,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261210-nsa | Explicitly bind job 261210-1714 in the Phase 68 GSD context | 2026-12-10 | this commit | [Phase 68 context binding](./quick/261210-nsa-bind-phase-68-context-explicitly-to-ki-r/) |
 | 261210-f3s | Fix the cumulative wide-2 Game Details content frame | 2026-12-10 | this commit | [Wide-2 detail frame correction](./quick/261210-f3s-fix-the-cumulative-wide-2-game-details-c/) |
 | 261210-gfg | Repair validated Game Details UAT layout regressions | 2026-12-10 | this commit | [Game Details UAT regression repair](./quick/261210-gfg-fix-validated-game-details-uat-regressio/) |
 | 261210-gxw | Repair the confirmed 1024px Hero header pseudo-element overflow | 2026-12-10 | this commit | [Hero header overflow repair](./quick/261210-gxw-repair-the-confirmed-1024px-hero-header-/) |

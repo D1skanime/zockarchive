@@ -2,6 +2,9 @@
 
 **Gathered:** 2026-12-10
 **Status:** Ready for planning
+**ki-run job:** `261210-1714`
+**Phase binding:** `.planning/ki-run/261210-1714.json` binds this job to
+`.planning/phases/68-za-lernende-spielzuordnung-aus-manuellen-korrekturen`.
 
 <domain>
 ## Phase Boundary
