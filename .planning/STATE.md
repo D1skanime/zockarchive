@@ -3,7 +3,7 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
 status: active
-stopped_at: Phase 68 Root-Live-UAT approved; direct post-UAT Hero regression coverage is ready for ki-run regression
+stopped_at: Phase 68 approved; historical frontend regression JSON diagnosed, external runner needs process-status provenance for safe reuse
 last_updated: "2026-12-10T00:00:00Z"
 last_activity: 2026-12-10
 progress:
@@ -46,6 +46,18 @@ approved 3840x1240-at-3440x1308 regression case. It verifies the capped natural
 width remains narrower than the wide composition frame. Only the direct
 geometry and banner-handler test files ran, with eight tests passing. No
 product code changed; full regression remains owned by ki-run.
+
+### Quick task 261210-vfr frontend regression evidence diagnosis (2026-12-10)
+
+The stored frontend Vitest JSON is complete and parses to 1,916 passing tests,
+zero failures, and zero skips. Its external runner did not persist the process
+return code or a terminating signal before rejecting it, so the historical
+execution wrapper cannot be classified retroactively. A targeted Hero JSON
+reporter run exited zero. The evidence must not be treated as either a failed
+test suite or a safely reusable full regression without runner-side process
+provenance. The minimal external fix is a returncode/signal sidecar written
+before `checked_process` evaluates the result; it was not changed from this ZA
+checkout.
 
 ### Quick task 261210-q8i UAT environment handoff (2026-12-10)
 
@@ -1635,6 +1647,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261210-vfr | Diagnose stored frontend regression evidence | 2026-12-10 | this commit | [Frontend regression diagnosis](./quick/261210-vfr-diagnose-the-stored-frontend-regression-/) |
 | 261210-qsj | Add post-UAT direct Hero geometry regression coverage | 2026-12-10 | this commit | [Post-UAT Hero coverage](./quick/261210-qsj-add-post-uat-direct-logic-regression-cov/) |
 | 261210-qmt | Make the temporary Alembic UAT overlay checkout-safe | 2026-12-10 | this commit | [Alembic UAT overlay](./quick/261210-qmt-replace-the-temporary-single-alembic-rev/) |
 | 261210-qio | Remove the temporary Phase 68 UAT checkout residue | 2026-12-10 | this commit | [Phase 68 UAT checkout cleanup](./quick/261210-qio-clean-up-the-temporary-phase-68-uat-chec/) |
