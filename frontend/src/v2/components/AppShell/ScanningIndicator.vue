@@ -111,14 +111,14 @@ const counterLabel = computed(() => {
   flex-direction: column;
   align-items: stretch;
   gap: 0;
-  height: 32px;
-  padding: 0 12px;
+  height: calc(32px * var(--r-nav-scale, 1));
+  padding: 0 calc(12px * var(--r-nav-scale, 1));
   border-radius: var(--r-radius-pill);
   background: color-mix(in srgb, var(--r-color-brand-primary) 14%, transparent);
   border: 1px solid
     color-mix(in srgb, var(--r-color-brand-primary) 38%, transparent);
   color: var(--r-color-brand-primary);
-  font-size: 12px;
+  font-size: calc(12px * var(--r-nav-scale, 1));
   font-weight: var(--r-font-weight-medium);
   line-height: 1;
   text-decoration: none;
@@ -143,7 +143,7 @@ const counterLabel = computed(() => {
 .r-scan-indicator__row {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: calc(8px * var(--r-nav-scale, 1));
   flex: 1;
   min-width: 0;
   /* Leave a sliver of breathing room above the progress bar without

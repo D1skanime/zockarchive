@@ -35,6 +35,7 @@
   --r-det-tab-row-gap: calc(var(--r-space-3) * var(--r-det-scale));
   --r-det-tab-row-margin: calc(var(--r-space-4) * var(--r-det-scale));
   --r-det-tab-fade-w: calc(var(--r-space-8) * var(--r-det-scale));
+  --r-det-overview-shot-columns: 3;
   position: relative;
   min-width: 0;
   min-height: calc(100vh - var(--r-nav-h));
@@ -110,8 +111,8 @@ html[data-bp~="wide-2"][data-bp~="tall"] .r-v2-det {
   margin-top: max(
     var(--r-space-3),
     calc(
-      var(--r-nav-h) + var(--r-space-6) + var(--r-layout-detail-cover-height) +
-        var(--r-space-3) -
+      var(--r-nav-h) + calc(var(--r-space-6) * var(--r-det-scale)) +
+        var(--r-det-cover-h) + var(--r-space-3) -
         (
           var(--r-layout-hero-stage-viewport-cap) +
             var(--r-layout-hero-stage-tab-offset)
@@ -123,10 +124,11 @@ html[data-bp~="wide-2"][data-bp~="tall"] .r-v2-det {
   margin-top: max(
     var(--r-space-3),
     calc(
-      var(--r-nav-h) + var(--r-layout-detail-hero-logo-nav-gap) +
-        var(--r-layout-detail-hero-logo-frame-height) +
-        var(--r-layout-detail-hero-logo-cover-gap) +
-        var(--r-layout-detail-cover-height) + var(--r-space-3) -
+      var(--r-nav-h) +
+        calc(var(--r-layout-detail-hero-logo-nav-gap) * var(--r-det-scale)) +
+        var(--r-det-hero-logo-frame-h) +
+        calc(var(--r-layout-detail-hero-logo-cover-gap) * var(--r-det-scale)) +
+        var(--r-det-cover-h) + var(--r-space-3) -
         (
           var(--r-layout-hero-stage-viewport-cap) +
             var(--r-layout-hero-stage-tab-offset)
@@ -192,6 +194,10 @@ html[data-bp~="detail-two-column"][data-bp~="md-and-down"] .r-v2-det {
   --r-det-hero-logo-frame-h: calc(
     var(--r-layout-detail-hero-logo-frame-height-tablet) * var(--r-det-scale)
   );
+}
+
+html[data-bp~="wide-1"][data-bp~="tall"] .r-v2-det {
+  --r-det-overview-shot-columns: 4;
 }
 
 html[data-bp~="detail-stacked"] .r-v2-det {

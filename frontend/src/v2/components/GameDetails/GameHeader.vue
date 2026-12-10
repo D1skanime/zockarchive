@@ -145,6 +145,7 @@ const emit = defineEmits<{ "logo-error": [] }>();
   z-index: 1;
   isolation: isolate;
   width: min(100%, 54rem);
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: var(--r-det-header-gap, 12px);
@@ -254,6 +255,11 @@ const emit = defineEmits<{ "logo-error": [] }>();
 html[data-bp~="md-and-up"] .r-v2-det-header--with-hero {
   gap: var(--r-space-1);
   padding-top: var(--r-space-1);
+}
+html[data-bp~="detail-two-column"][data-bp~="md-and-down"]
+  .r-v2-det-header--with-hero {
+  max-width: 100%;
+  padding-inline: var(--r-space-4);
 }
 html[data-bp~="md-and-up"] .r-v2-det-header--with-hero :deep(.game-actions) {
   margin-block: 0;

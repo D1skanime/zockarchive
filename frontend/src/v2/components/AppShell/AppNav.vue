@@ -147,13 +147,12 @@ onBeforeUnmount(() => {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  padding: 0 var(--r-row-pad);
+  padding: 0 calc(var(--r-row-pad) * var(--r-nav-scale, 1));
   gap: 0;
 }
 
 /* The shell keeps its viewport-wide glass strip. Its controls share the page
-   frame, including the height-qualified wide tiers, without inheriting any
-   Game Details typography or control scaling. */
+   frame and the root-owned height-qualified navigation scale on every route. */
 html[data-bp~="wide-1"][data-bp~="tall"] .r-v2-nav {
   width: min(
     100%,
@@ -177,7 +176,7 @@ html[data-bp~="wide-2"][data-bp~="tall"] .r-v2-nav {
 .r-v2-nav__logo {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: calc(10px * var(--r-nav-scale, 1));
   text-decoration: none;
   color: var(--r-color-fg);
   flex-shrink: 0;
@@ -208,7 +207,7 @@ html[data-bp~="wide-2"][data-bp~="tall"] .r-v2-nav {
   border-radius: var(--r-radius-pill);
   box-shadow: 0 8px 24px var(--r-color-glass-shadow);
   backdrop-filter: blur(20px);
-  padding-inline: var(--r-space-2);
+  padding-inline: calc(var(--r-space-2) * var(--r-nav-scale, 1));
 }
 
 .r-v2-nav__center {
@@ -219,7 +218,7 @@ html[data-bp~="wide-2"][data-bp~="tall"] .r-v2-nav {
 .r-v2-nav__right {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: calc(10px * var(--r-nav-scale, 1));
   justify-self: end;
 }
 

@@ -93,6 +93,7 @@ function updateHeroStage(dimensions: HeroIntrinsicDimensions | null) {
 }
 .r-v2-det__game-head-content {
   width: var(--r-det-frame-w, min(100%, var(--r-page-max-w)));
+  box-sizing: border-box;
   display: grid;
   grid-template-columns: var(--r-det-cover-w, var(--r-cover-w)) minmax(0, 1fr);
   align-items: end;
@@ -154,6 +155,11 @@ html[data-bp~="detail-stacked"] .r-v2-det__game-head-content {
 }
 html[data-bp~="detail-two-column"] .r-v2-det__game-head-content {
   padding-top: calc(var(--r-nav-h) + var(--r-space-6));
+}
+html[data-bp~="detail-two-column"]
+  .r-v2-det__game-head--with-hero
+  .r-v2-det__game-head-content {
+  max-width: 100%;
 }
 html[data-bp~="detail-stacked"] .r-v2-det__game-head--with-hero {
   height: auto;

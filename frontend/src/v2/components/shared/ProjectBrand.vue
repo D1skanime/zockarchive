@@ -53,16 +53,16 @@ defineProps<Props>();
   width: 100%;
 }
 .project-brand--navigation {
-  gap: var(--r-space-2);
-  height: 88px;
+  gap: calc(var(--r-space-2) * var(--r-nav-scale, 1));
+  height: calc(88px * var(--r-nav-scale, 1));
 }
 .project-brand--navigation .project-brand__mark {
-  width: 128px;
-  height: 88px;
+  width: calc(128px * var(--r-nav-scale, 1));
+  height: calc(88px * var(--r-nav-scale, 1));
 }
 .project-brand__name {
   color: var(--r-color-fg);
-  font-size: 22px;
+  font-size: calc(22px * var(--r-nav-scale, 1));
   font-weight: 700;
   letter-spacing: -0.025em;
   line-height: 1.2;

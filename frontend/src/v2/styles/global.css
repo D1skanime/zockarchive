@@ -46,6 +46,17 @@ html[data-bp~="xs"].r-v2 {
   --r-row-pad: 14px;
 }
 
+/* Shared navigation scales from the root so AppLayout and overlays retain the
+   same reservation on every route. */
+html[data-bp~="wide-1"][data-bp~="tall"].r-v2 {
+  --r-nav-scale: var(--r-layout-detail-scale-wide1);
+  --r-nav-h: calc(104px * var(--r-nav-scale));
+}
+html[data-bp~="wide-2"][data-bp~="tall"].r-v2 {
+  --r-nav-scale: var(--r-layout-detail-scale-wide2);
+  --r-nav-h: calc(104px * var(--r-nav-scale));
+}
+
 /* Focus rings are modality-gated — invisible for mouse/touch so we don't
    dog-pile the hover states, visible and prominent for keyboard/pad so
    the user always knows where they are.

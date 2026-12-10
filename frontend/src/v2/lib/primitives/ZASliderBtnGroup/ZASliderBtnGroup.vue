@@ -303,8 +303,8 @@ function showBadge(badge: SliderBtnGroupItem<T>["badge"]): boolean {
 
 /* Tab — text-padded cluster (top-nav style). */
 .r-slider-btn-group--tab {
-  padding: 4px;
-  gap: 2px;
+  padding: calc(4px * var(--r-nav-scale, 1));
+  gap: calc(2px * var(--r-nav-scale, 1));
   background: var(--r-color-surface);
   border: 1px solid var(--r-color-border-strong);
   backdrop-filter: blur(20px);
@@ -448,14 +448,14 @@ function showBadge(badge: SliderBtnGroupItem<T>["badge"]): boolean {
    "x-small" computes a shorter button than the router-link, leading
    to a thin/short hover band on tabs that aren't router-links. */
 .r-slider-btn-group--tab .r-slider-btn-group__btn {
-  padding: 7px 22px !important;
-  min-height: 34px !important;
-  font-size: 13.5px;
+  padding: calc(7px * var(--r-nav-scale, 1)) calc(22px * var(--r-nav-scale, 1)) !important;
+  min-height: calc(34px * var(--r-nav-scale, 1)) !important;
+  font-size: calc(13.5px * var(--r-nav-scale, 1));
   font-weight: var(--r-font-weight-medium);
   color: var(--r-color-fg-secondary) !important;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: calc(6px * var(--r-nav-scale, 1));
 }
 .r-slider-btn-group--tab
   .r-slider-btn-group__btn:hover:not(.r-slider-btn-group__btn--active) {
