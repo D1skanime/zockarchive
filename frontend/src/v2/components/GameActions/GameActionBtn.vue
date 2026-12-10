@@ -535,7 +535,7 @@ function onClick(e: MouseEvent) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: calc(8px * var(--r-game-action-scale, 1));
   border-radius: var(--r-radius-pill);
   cursor: pointer;
   padding: 0;
@@ -560,64 +560,64 @@ function onClick(e: MouseEvent) {
 /* Size ladder — circular unless `--labelled`. Matches the
    x-small/small/default/large/x-large vocabulary used across primitives. */
 .r-v2-game-btn--x-small {
-  width: 22px;
-  height: 22px;
-  font-size: 10px;
+  width: calc(22px * var(--r-game-action-scale, 1));
+  height: calc(22px * var(--r-game-action-scale, 1));
+  font-size: calc(10px * var(--r-game-action-scale, 1));
 }
 .r-v2-game-btn--x-small :deep(.mdi) {
-  font-size: 14px;
+  font-size: calc(14px * var(--r-game-action-scale, 1));
 }
 .r-v2-game-btn--x-small :deep(img) {
-  width: 14px;
-  height: 14px;
+  width: calc(14px * var(--r-game-action-scale, 1));
+  height: calc(14px * var(--r-game-action-scale, 1));
 }
 .r-v2-game-btn--small {
-  width: 28px;
-  height: 28px;
-  font-size: 11px;
+  width: calc(28px * var(--r-game-action-scale, 1));
+  height: calc(28px * var(--r-game-action-scale, 1));
+  font-size: calc(11px * var(--r-game-action-scale, 1));
 }
 .r-v2-game-btn--small :deep(.mdi) {
-  font-size: 16px;
+  font-size: calc(16px * var(--r-game-action-scale, 1));
 }
 .r-v2-game-btn--small :deep(img) {
-  width: 16px;
-  height: 16px;
+  width: calc(16px * var(--r-game-action-scale, 1));
+  height: calc(16px * var(--r-game-action-scale, 1));
 }
 .r-v2-game-btn--default {
-  width: 40px;
-  height: 40px;
-  font-size: 13px;
+  width: calc(40px * var(--r-game-action-scale, 1));
+  height: calc(40px * var(--r-game-action-scale, 1));
+  font-size: calc(13px * var(--r-game-action-scale, 1));
 }
 .r-v2-game-btn--default :deep(.mdi) {
-  font-size: 20px;
+  font-size: calc(20px * var(--r-game-action-scale, 1));
 }
 .r-v2-game-btn--default :deep(img) {
-  width: 20px;
-  height: 20px;
+  width: calc(20px * var(--r-game-action-scale, 1));
+  height: calc(20px * var(--r-game-action-scale, 1));
 }
 .r-v2-game-btn--large {
-  width: 44px;
-  height: 44px;
-  font-size: 14px;
+  width: calc(44px * var(--r-game-action-scale, 1));
+  height: calc(44px * var(--r-game-action-scale, 1));
+  font-size: calc(14px * var(--r-game-action-scale, 1));
 }
 .r-v2-game-btn--large :deep(.mdi) {
-  font-size: 22px;
+  font-size: calc(22px * var(--r-game-action-scale, 1));
 }
 .r-v2-game-btn--large :deep(img) {
-  width: 22px;
-  height: 22px;
+  width: calc(22px * var(--r-game-action-scale, 1));
+  height: calc(22px * var(--r-game-action-scale, 1));
 }
 .r-v2-game-btn--x-large {
-  width: 52px;
-  height: 52px;
-  font-size: 15px;
+  width: calc(52px * var(--r-game-action-scale, 1));
+  height: calc(52px * var(--r-game-action-scale, 1));
+  font-size: calc(15px * var(--r-game-action-scale, 1));
 }
 .r-v2-game-btn--x-large :deep(.mdi) {
-  font-size: 26px;
+  font-size: calc(26px * var(--r-game-action-scale, 1));
 }
 .r-v2-game-btn--x-large :deep(img) {
-  width: 26px;
-  height: 26px;
+  width: calc(26px * var(--r-game-action-scale, 1));
+  height: calc(26px * var(--r-game-action-scale, 1));
 }
 
 /* Labelled — expands to a pill with text. Used by Play in the
@@ -625,19 +625,19 @@ function onClick(e: MouseEvent) {
    it can live in the same row without visual jumps. */
 .r-v2-game-btn--labelled {
   width: auto;
-  padding: 0 18px;
+  padding: 0 calc(18px * var(--r-game-action-scale, 1));
 }
 .r-v2-game-btn--labelled.r-v2-game-btn--x-small {
-  padding: 0 8px;
+  padding: 0 calc(8px * var(--r-game-action-scale, 1));
 }
 .r-v2-game-btn--labelled.r-v2-game-btn--small {
-  padding: 0 12px;
+  padding: 0 calc(12px * var(--r-game-action-scale, 1));
 }
 .r-v2-game-btn--labelled.r-v2-game-btn--large {
-  padding: 0 24px;
+  padding: 0 calc(24px * var(--r-game-action-scale, 1));
 }
 .r-v2-game-btn--labelled.r-v2-game-btn--x-large {
-  padding: 0 32px;
+  padding: 0 calc(32px * var(--r-game-action-scale, 1));
 }
 
 /* Surface — ZATag-style translucent grey. Used in the GameDetails
@@ -707,11 +707,11 @@ function onClick(e: MouseEvent) {
 }
 .r-v2-game-btn--orient-horizontal .r-v2-game-btn__icons {
   flex-direction: row;
-  gap: 6px;
+  gap: calc(6px * var(--r-game-action-scale, 1));
 }
 .r-v2-game-btn--orient-vertical .r-v2-game-btn__icons {
   flex-direction: column;
-  gap: 4px;
+  gap: calc(4px * var(--r-game-action-scale, 1));
 }
 
 .r-v2-game-btn--multi-status {
@@ -720,44 +720,54 @@ function onClick(e: MouseEvent) {
   border-radius: var(--r-radius-pill);
 }
 .r-v2-game-btn--multi-status.r-v2-game-btn--x-small {
-  min-width: 22px;
-  min-height: 22px;
-  padding: 3px 6px;
+  min-width: calc(22px * var(--r-game-action-scale, 1));
+  min-height: calc(22px * var(--r-game-action-scale, 1));
+  padding: calc(3px * var(--r-game-action-scale, 1))
+    calc(6px * var(--r-game-action-scale, 1));
 }
 .r-v2-game-btn--multi-status.r-v2-game-btn--small {
-  min-width: 28px;
-  min-height: 28px;
-  padding: 4px 8px;
+  min-width: calc(28px * var(--r-game-action-scale, 1));
+  min-height: calc(28px * var(--r-game-action-scale, 1));
+  padding: calc(4px * var(--r-game-action-scale, 1))
+    calc(8px * var(--r-game-action-scale, 1));
 }
 .r-v2-game-btn--multi-status.r-v2-game-btn--default {
-  min-width: 40px;
-  min-height: 40px;
-  padding: 4px 10px;
+  min-width: calc(40px * var(--r-game-action-scale, 1));
+  min-height: calc(40px * var(--r-game-action-scale, 1));
+  padding: calc(4px * var(--r-game-action-scale, 1))
+    calc(10px * var(--r-game-action-scale, 1));
 }
 .r-v2-game-btn--multi-status.r-v2-game-btn--large {
-  min-width: 44px;
-  min-height: 44px;
-  padding: 4px 12px;
+  min-width: calc(44px * var(--r-game-action-scale, 1));
+  min-height: calc(44px * var(--r-game-action-scale, 1));
+  padding: calc(4px * var(--r-game-action-scale, 1))
+    calc(12px * var(--r-game-action-scale, 1));
 }
 .r-v2-game-btn--multi-status.r-v2-game-btn--x-large {
-  min-width: 52px;
-  min-height: 52px;
-  padding: 4px 14px;
+  min-width: calc(52px * var(--r-game-action-scale, 1));
+  min-height: calc(52px * var(--r-game-action-scale, 1));
+  padding: calc(4px * var(--r-game-action-scale, 1))
+    calc(14px * var(--r-game-action-scale, 1));
 }
 /* Vertical: swap the padding axis so the pill grows tall, not wide. */
 .r-v2-game-btn--multi-status.r-v2-game-btn--orient-vertical.r-v2-game-btn--x-small {
-  padding: 6px 3px;
+  padding: calc(6px * var(--r-game-action-scale, 1))
+    calc(3px * var(--r-game-action-scale, 1));
 }
 .r-v2-game-btn--multi-status.r-v2-game-btn--orient-vertical.r-v2-game-btn--small {
-  padding: 8px 4px;
+  padding: calc(8px * var(--r-game-action-scale, 1))
+    calc(4px * var(--r-game-action-scale, 1));
 }
 .r-v2-game-btn--multi-status.r-v2-game-btn--orient-vertical.r-v2-game-btn--default {
-  padding: 10px 4px;
+  padding: calc(10px * var(--r-game-action-scale, 1))
+    calc(4px * var(--r-game-action-scale, 1));
 }
 .r-v2-game-btn--multi-status.r-v2-game-btn--orient-vertical.r-v2-game-btn--large {
-  padding: 12px 4px;
+  padding: calc(12px * var(--r-game-action-scale, 1))
+    calc(4px * var(--r-game-action-scale, 1));
 }
 .r-v2-game-btn--multi-status.r-v2-game-btn--orient-vertical.r-v2-game-btn--x-large {
-  padding: 14px 4px;
+  padding: calc(14px * var(--r-game-action-scale, 1))
+    calc(4px * var(--r-game-action-scale, 1));
 }
 </style>

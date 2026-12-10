@@ -54,13 +54,15 @@ const { detailStacked, detailNeighbourText } = useBreakpoint();
 
 <style scoped>
 .r-v2-det-tab-row {
+  --r-tab-nav-scale: var(--r-det-scale, 1);
+  --r-prev-next-scale: var(--r-det-scale, 1);
   min-width: 0;
-  margin: 0 0 var(--r-space-4);
+  margin: 0 0 var(--r-det-tab-row-margin, var(--r-space-4));
 }
 .r-v2-det-tab-row__primary {
   display: flex;
   align-items: center;
-  gap: var(--r-space-3);
+  gap: var(--r-det-tab-row-gap, var(--r-space-3));
   min-width: 0;
   border-bottom: 1px solid var(--r-color-border);
 }
@@ -76,15 +78,15 @@ const { detailStacked, detailNeighbourText } = useBreakpoint();
   position: absolute;
   inset-block: 0;
   inset-inline-end: 0;
-  inline-size: var(--r-space-8);
+  inline-size: var(--r-det-tab-fade-w, var(--r-space-8));
   pointer-events: none;
   background: linear-gradient(to right, transparent, var(--r-color-bg));
 }
 .r-v2-det-tab-row__neighbours {
-  padding-bottom: var(--r-space-2);
+  padding-bottom: calc(var(--r-space-2) * var(--r-det-scale, 1));
 }
 .r-v2-det-tab-row__stacked-neighbours {
-  padding-block: var(--r-space-3);
+  padding-block: calc(var(--r-space-3) * var(--r-det-scale, 1));
 }
 html[data-bp~="detail-stacked"] .r-v2-det-tab-row {
   margin-inline: var(--r-row-pad);

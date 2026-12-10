@@ -1577,6 +1577,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261210-scale-game-details-controls | Complete central scale propagation for Game Details control chrome | 2026-12-10 | this commit | [Game Details control scale](./quick/261210-scale-game-details-controls/) |
 | 261209-luy | Extract Game Details support-clearance lifecycle | 2026-12-09 | 6a9f1e371 | [Game Details support projection extraction](./quick/261209-luy-extract-game-details-support-projection/) |
 | 261209-kek | Anchor the active game logo and cover in the left detail column | 2026-12-09 | 630952dbf | [Game logo and cover column](./quick/261209-kek-live-uat-spiel-logo-und-cover-spalte-im/) |
 | 261209-k0s | Overlay Game Details Hero artwork behind route-local navigation controls | 2026-12-09 | 732522fab | [Game Details Hero navigation overlay](./quick/261209-k0s-live-uat-spielseite-hero-hinter-transpar/) |

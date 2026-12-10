@@ -156,7 +156,7 @@ function go(position: number | null) {
 .prev-next-nav {
   display: flex;
   align-items: center;
-  gap: var(--r-space-2);
+  gap: calc(var(--r-space-2) * var(--r-prev-next-scale, 1));
   flex-shrink: 0;
 }
 .prev-next-nav--stacked {
@@ -165,6 +165,20 @@ function go(position: number | null) {
 .prev-next-nav--stacked .prev-next-nav__button {
   flex: 1 1 0;
   min-inline-size: 0;
-  min-block-size: var(--r-touch-target);
+  min-block-size: calc(var(--r-touch-target) * var(--r-prev-next-scale, 1));
+}
+.prev-next-nav :deep(.r-btn--small) {
+  height: calc(32px * var(--r-prev-next-scale, 1));
+  padding-inline: calc(12px * var(--r-prev-next-scale, 1));
+  font-size: calc(13px * var(--r-prev-next-scale, 1));
+}
+.prev-next-nav :deep(.r-btn--small.r-btn--icon) {
+  width: calc(32px * var(--r-prev-next-scale, 1));
+  padding-inline: 0;
+}
+.prev-next-nav--stacked :deep(.r-btn--default) {
+  height: calc(40px * var(--r-prev-next-scale, 1));
+  padding-inline: calc(16px * var(--r-prev-next-scale, 1));
+  font-size: calc(14px * var(--r-prev-next-scale, 1));
 }
 </style>

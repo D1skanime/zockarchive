@@ -26,6 +26,15 @@
   --r-det-header-logo-frame-h: calc(
     var(--r-layout-detail-header-logo-frame-height) * var(--r-det-scale)
   );
+  --r-det-header-gap: calc(12px * var(--r-det-scale));
+  --r-det-header-pad-inline: calc(24px * var(--r-det-scale));
+  --r-det-header-pad-block-start: calc(24px * var(--r-det-scale));
+  --r-det-header-pad-block-end: calc(28px * var(--r-det-scale));
+  --r-det-header-title-size: calc(var(--r-font-size-4xl) * var(--r-det-scale));
+  --r-det-header-meta-size: calc(13.5px * var(--r-det-scale));
+  --r-det-tab-row-gap: calc(var(--r-space-3) * var(--r-det-scale));
+  --r-det-tab-row-margin: calc(var(--r-space-4) * var(--r-det-scale));
+  --r-det-tab-fade-w: calc(var(--r-space-8) * var(--r-det-scale));
   position: relative;
   min-width: 0;
   min-height: calc(100vh - var(--r-nav-h));

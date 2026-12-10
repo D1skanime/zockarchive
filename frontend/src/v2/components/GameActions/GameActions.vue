@@ -140,20 +140,21 @@ useGridNav(rootEl, {
 .game-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin: 6px 0 4px;
+  gap: calc(10px * var(--r-game-action-scale, 1));
+  margin: calc(6px * var(--r-game-action-scale, 1)) 0
+    calc(4px * var(--r-game-action-scale, 1));
   flex-wrap: wrap;
 }
 .game-actions__spacer {
   flex: 1;
-  min-width: 16px;
+  min-width: calc(16px * var(--r-game-action-scale, 1));
 }
 
 /* Mobile: centre the ribbon. The metrics move into the status sheet on
    phones (they aren't rendered here), so no spacer/hairline is needed. */
 html[data-bp~="sm-and-down"] .game-actions {
   justify-content: center;
-  gap: 8px;
+  gap: calc(8px * var(--r-game-action-scale, 1));
 }
 /* Full-width break after the Play CTA so it keeps its natural width but
    sits alone (centred) on its own row above the icon ribbon on phones.

@@ -73,7 +73,7 @@ const emit = defineEmits<{ "logo-error": [] }>();
           :slug="rom.platform_slug"
           :fs-slug="rom.platform_fs_slug"
           :alt="platformLabel"
-          :size="16"
+          size="calc(16px * var(--r-det-scale, 1))"
         />
         {{ platformLabel }}
       </router-link>
@@ -89,7 +89,11 @@ const emit = defineEmits<{ "logo-error": [] }>();
         :aria-label="t('rom.verified-rom')"
         tabindex="0"
       >
-        <ZAIcon icon="mdi-check-decagram" :size="18" color="success" />
+        <ZAIcon
+          icon="mdi-check-decagram"
+          size="calc(18px * var(--r-det-scale, 1))"
+          color="success"
+        />
         <ZATooltip
           :text="t('rom.verified-rom-hint')"
           location="top"
@@ -143,8 +147,9 @@ const emit = defineEmits<{ "logo-error": [] }>();
   width: min(100%, 54rem);
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 24px 24px 28px;
+  gap: var(--r-det-header-gap, 12px);
+  padding: var(--r-det-header-pad-block-start, 24px)
+    var(--r-det-header-pad-inline, 24px) var(--r-det-header-pad-block-end, 28px);
   background: transparent;
 }
 /* The contrast field intentionally extends beyond the header's layout box and
@@ -168,13 +173,13 @@ const emit = defineEmits<{ "logo-error": [] }>();
 .r-v2-det-header__title-row {
   display: flex;
   align-items: flex-start;
-  gap: 16px;
+  gap: calc(16px * var(--r-det-scale, 1));
 }
 
 .r-v2-det-header__title {
   flex: 1;
   min-width: 0;
-  font-size: var(--r-font-size-4xl);
+  font-size: var(--r-det-header-title-size, var(--r-font-size-4xl));
   font-weight: var(--r-font-weight-extrabold);
   line-height: 1.1;
   letter-spacing: -0.02em;
@@ -204,8 +209,8 @@ const emit = defineEmits<{ "logo-error": [] }>();
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px;
-  font-size: 13.5px;
+  gap: calc(10px * var(--r-det-scale, 1));
+  font-size: var(--r-det-header-meta-size, 13.5px);
   color: var(--r-color-fg-secondary);
 }
 .r-v2-det-header__sep {
@@ -214,7 +219,7 @@ const emit = defineEmits<{ "logo-error": [] }>();
 .r-v2-det-header__platform {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: calc(6px * var(--r-det-scale, 1));
   color: inherit;
   text-decoration: none;
   cursor: pointer;
@@ -241,7 +246,7 @@ const emit = defineEmits<{ "logo-error": [] }>();
 .r-v2-det-header__versions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: calc(8px * var(--r-det-scale, 1));
   flex-wrap: wrap;
 }
 /* The capped desktop stage reserves room for the tab row. Compacting only the
@@ -252,6 +257,9 @@ html[data-bp~="md-and-up"] .r-v2-det-header--with-hero {
 }
 html[data-bp~="md-and-up"] .r-v2-det-header--with-hero :deep(.game-actions) {
   margin-block: 0;
+}
+.r-v2-det-header :deep(.game-actions) {
+  --r-game-action-scale: var(--r-det-scale, 1);
 }
 html[data-bp~="xs"] .r-v2-det-header__title {
   font-size: 20px;
