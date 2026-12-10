@@ -140,12 +140,38 @@ onBeforeUnmount(() => {
    so the middle column stays anchored at the viewport's true centre. */
 .r-v2-nav {
   height: 100%;
-  width: 100%;
+  width: min(100%, var(--r-page-max-w));
+  box-sizing: border-box;
+  margin-inline: auto;
+  min-width: 0;
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   padding: 0 var(--r-row-pad);
   gap: 0;
+}
+
+/* The shell keeps its viewport-wide glass strip. Its controls share the page
+   frame, including the height-qualified wide tiers, without inheriting any
+   Game Details typography or control scaling. */
+html[data-bp~="wide-1"][data-bp~="tall"] .r-v2-nav {
+  width: min(
+    100%,
+    calc(
+      var(--r-layout-detail-frame-base-max-width) *
+        var(--r-layout-detail-scale-wide1)
+    )
+  );
+}
+
+html[data-bp~="wide-2"][data-bp~="tall"] .r-v2-nav {
+  width: min(
+    100%,
+    calc(
+      var(--r-layout-detail-frame-base-max-width) *
+        var(--r-layout-detail-scale-wide2)
+    )
+  );
 }
 
 .r-v2-nav__logo {
