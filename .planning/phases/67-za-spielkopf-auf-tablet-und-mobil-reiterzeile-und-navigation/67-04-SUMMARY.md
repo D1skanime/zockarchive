@@ -43,6 +43,7 @@ completed: 2026-12-10
 ## Task Commits
 
 1. **Tasks 1 and 2: Scope detail geometry and frame the focused Hero** - `c65d538d3` (feat)
+2. **Token-source correction: derive detail aliases from central vocabulary** - `7f408f073` (fix)
 
 ## Validation
 
@@ -56,12 +57,20 @@ completed: 2026-12-10
 
 - The two tightly coupled geometry tasks were committed together because the page aliases and their Hero consumers must land atomically to avoid an intermediate stage referencing absent page-local variables.
 
+### Auto-fixed Issues
+
+**1. [Rule 1 - Bug] Removed duplicated dimensions from page-local aliases**
+- **Found during:** Post-commit implementation review
+- **Issue:** The first alias implementation repeated dimensions already owned by central tokens.
+- **Fix:** Derived aliases directly from the central vocabulary and passed them explicitly to the page grids, preserving the later `CoverColumn` and `GameHeader` ownership boundary.
+- **Files modified:** `frontend/src/v2/views/gameDetails.css`, `frontend/src/v2/components/GameDetails/GameHeroHead.vue`
+- **Commit:** `7f408f073`
+
 ## Known Stubs
 
 None.
 
 ## Self-Check: PASSED
 
-- The four modified production files exist and are present in commit `c65d538d3`.
+- The four modified production files exist and are present in commits `c65d538d3` and `7f408f073`.
 - The scoped Trunk check completed without findings.
-
