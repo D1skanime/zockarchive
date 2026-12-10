@@ -184,6 +184,20 @@ class MetadataLearningRepository:
         )
 
     @begin_session
+    def active_links(
+        self, session: Session = None  # type: ignore
+    ) -> list[MetadataLearningLink]:
+        """Return active exact links for the operator's compact review list."""
+        return list(
+            session.scalars(
+                select(MetadataLearningLink)
+                .where(MetadataLearningLink.is_active.is_(True))
+                .order_by(MetadataLearningLink.id.desc())
+                .limit(100)
+            )
+        )
+
+    @begin_session
     def model_state(
         self, session: Session = None  # type: ignore
     ) -> MetadataLearningModelState | None:

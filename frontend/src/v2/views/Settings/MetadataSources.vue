@@ -15,6 +15,7 @@ import { ZABtn, ZATag } from "@v2/lib";
 import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import SettingsSection from "@/v2/components/Settings/SettingsSection.vue";
+import configApi from "@/v2/data/adapters/legacy/services/api/config";
 import storeConfig from "@/v2/data/adapters/legacy/stores/config";
 import storeHeartbeat from "@/v2/data/adapters/legacy/stores/heartbeat";
 
@@ -23,6 +24,35 @@ defineOptions({ inheritAttrs: false });
 const { t } = useI18n();
 const heartbeat = storeHeartbeat();
 const configStore = storeConfig();
+
+interface LearnedLink {
+  id: number;
+  platform_id: number;
+  source_context: string;
+  provider: string;
+  provider_id: string;
+  explanation: string;
+}
+
+const learnedLinks = ref<LearnedLink[]>([]);
+const learningLinksBusy = ref(false);
+
+async function loadLearnedLinks() {
+  learningLinksBusy.value = true;
+  try {
+    const { data } = await configApi.get<LearnedLink[]>(
+      "/metadata-learning/links",
+    );
+    learnedLinks.value = data;
+  } finally {
+    learningLinksBusy.value = false;
+  }
+}
+
+async function revokeLearnedLink(link: LearnedLink) {
+  await configApi.delete(`/metadata-learning/links/${link.id}`);
+  learnedLinks.value = learnedLinks.value.filter(({ id }) => id !== link.id);
+}
 
 const heartbeatStatus = ref<Record<string, boolean | undefined>>({
   igdb: undefined,
@@ -252,11 +282,36 @@ async function fetchAllHeartbeats() {
 onMounted(() => {
   configStore.fetchConfig();
   void fetchAllHeartbeats();
+  void loadLearnedLinks();
 });
 </script>
 
 <template>
   <div class="r-v2-section-stack">
+    <SettingsSection
+      :title="t('rom.learning-level-exact')"
+      icon="mdi-school-outline"
+    >
+      <div class="r-v2-meta__learning">
+        <p v-if="!learningLinksBusy && learnedLinks.length === 0">
+          {{ t("rom.learning-level-open") }}
+        </p>
+        <article
+          v-for="link in learnedLinks"
+          :key="link.id"
+          class="r-v2-meta__learning-row"
+        >
+          <div>
+            <strong>{{ link.source_context }}</strong>
+            <span>{{ link.provider }}: {{ link.provider_id }}</span>
+            <small>{{ link.explanation }}</small>
+          </div>
+          <ZABtn variant="text" size="small" @click="revokeLearnedLink(link)">
+            {{ t("common.delete") }}
+          </ZABtn>
+        </article>
+      </div>
+    </SettingsSection>
     <SettingsSection
       :title="t('settings.metadata-catalogs')"
       icon="mdi-database-search-outline"
@@ -441,6 +496,38 @@ onMounted(() => {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px;
   padding: 16px;
+}
+
+.r-v2-meta__learning {
+  padding: 12px 16px;
+}
+
+.r-v2-meta__learning p {
+  margin: 0;
+  color: var(--r-color-fg-muted);
+}
+
+.r-v2-meta__learning-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--r-color-border);
+}
+
+.r-v2-meta__learning-row:last-child {
+  border-bottom: 0;
+}
+
+.r-v2-meta__learning-row div {
+  display: grid;
+  min-width: 0;
+}
+
+.r-v2-meta__learning-row span,
+.r-v2-meta__learning-row small {
+  color: var(--r-color-fg-muted);
 }
 html[data-bp~="sm-and-down"] .r-v2-meta__grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));

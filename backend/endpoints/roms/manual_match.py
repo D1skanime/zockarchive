@@ -11,20 +11,41 @@ from models.rom import Rom
 from utils.background_tasks import fire_and_forget
 from utils.database import safe_int
 
+LEARNING_PROVIDER_FIELDS = (
+    "igdb",
+    "steam",
+    "ss",
+    "moby",
+    "launchbox",
+    "sgdb",
+)
+
+
+def capture_previous_metadata_assignments(rom: Rom) -> dict[str, tuple[str, str]]:
+    """Snapshot existing provider assignments before a manual mutation."""
+    title = rom.name or rom.fs_name_no_tags or rom.fs_name
+    return {
+        provider: (str(identifier), title)
+        for provider in LEARNING_PROVIDER_FIELDS
+        if (identifier := getattr(rom, f"{provider}_id", None)) is not None
+    }
+
 
 def _safe_int_or_none(value: Any) -> int | None:
     return None if value is None or value == "" else safe_int(value)
 
 
 def _record_learning_confirmation(
-    rom: Rom, form_data: Any, provided_fields: set[str]
+    rom: Rom,
+    form_data: Any,
+    provided_fields: set[str],
+    previous_assignments: dict[str, tuple[str, str]],
 ) -> None:
     """Record a completed explicit provider-ID choice, never a failed request."""
-    provider_fields = ("igdb", "steam", "ss", "moby", "launchbox", "sgdb")
     selected = next(
         (
             (provider, _safe_int_or_none(getattr(form_data, f"{provider}_id")))
-            for provider in provider_fields
+            for provider in LEARNING_PROVIDER_FIELDS
             if f"{provider}_id" in provided_fields
             and _safe_int_or_none(getattr(form_data, f"{provider}_id")) is not None
         ),
@@ -40,8 +61,11 @@ def _record_learning_confirmation(
 
     provider, target_id = selected
     source = rom.fs_name_no_tags or rom.fs_name
+    replaced = previous_assignments.get(provider)
+    replaced_id, replaced_name = replaced if replaced else (None, None)
+    is_replacement = replaced_id is not None and replaced_id != str(target_id)
     evidence_key = sha256(
-        f"{rom.id}:{rom.updated_at.isoformat()}:{provider}:{target_id}".encode()
+        f"{rom.id}:{rom.updated_at.isoformat()}:{provider}:{target_id}:{replaced_id}".encode()
     ).hexdigest()
     MetadataLearningRepository().record_confirmation(
         LearningEvidence(
@@ -53,7 +77,20 @@ def _record_learning_confirmation(
             target_provider=provider,
             target_id=str(target_id),
             candidates={},
-            features={"chosen_features": extract_features(source, rom.name).as_dict()},
+            features={
+                "chosen_features": extract_features(source, rom.name).as_dict(),
+                **(
+                    {
+                        "replaced_features": extract_features(
+                            source, replaced_name or source
+                        ).as_dict()
+                    }
+                    if is_replacement
+                    else {}
+                ),
+            },
+            replaced_provider=provider if is_replacement else None,
+            replaced_id=replaced_id if is_replacement else None,
         )
     )
 
@@ -64,6 +101,7 @@ async def finalize_manual_match(
     provided_fields: set[str],
     form_data: Any,
     captured_locale: str,
+    previous_assignments: dict[str, tuple[str, str]] | None = None,
 ) -> tuple[Rom, rm.ProviderMediaOperationError | None]:
     """Finish a manual match, preserving media errors until all side effects run.
 
@@ -91,7 +129,9 @@ async def finalize_manual_match(
                 rom = refreshed_rom
 
     if meta_playmatch_handler.is_manual_match(form_data.model_fields_set):
-        _record_learning_confirmation(rom, form_data, provided_fields)
+        _record_learning_confirmation(
+            rom, form_data, provided_fields, previous_assignments or {}
+        )
         fire_and_forget(meta_playmatch_handler.submit_manual_match_suggestion(rom))
 
     return rom, media_error

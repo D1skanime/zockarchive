@@ -1847,7 +1847,12 @@ class DBRomsHandler(
                 "fs_extension": parts.extension,
             }
 
-        return update_rom_with_scan_version_tracking(session, id, data, current)
+        updated = update_rom_with_scan_version_tracking(session, id, data, current)
+        if current is not None:
+            from handler.metadata.learning.mutations import retract_explicit_unmatch
+
+            retract_explicit_unmatch(current, data, session)
+        return updated
 
     @begin_session
     def update_manual_description(

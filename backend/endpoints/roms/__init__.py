@@ -129,7 +129,7 @@ from .files import (
 )
 from .files import router as files_router
 from .manual import router as manual_router
-from .manual_match import finalize_manual_match
+from .manual_match import capture_previous_metadata_assignments, finalize_manual_match
 from .media import PROVIDER_MEDIA_CONFLICT_RESPONSE, provider_media_conflict
 from .media import router as media_router
 from .notes import router as notes_router
@@ -1626,6 +1626,7 @@ async def update_rom(
         raise RomNotFoundInDatabaseException(id)
 
     assert_rom_visible(request, rom)
+    previous_metadata_assignments = capture_previous_metadata_assignments(rom)
 
     from handler.metadata.manual_description_refresh import refresh_manual_descriptions
     from handler.metadata.metadata_locale import effective_metadata_locale
@@ -2120,7 +2121,12 @@ async def update_rom(
         raise RomNotFoundInDatabaseException(id)
 
     rom, media_error = await finalize_manual_match(
-        rom, manual_igdb_media, provided_fields, form_data, captured_locale
+        rom,
+        manual_igdb_media,
+        provided_fields,
+        form_data,
+        captured_locale,
+        previous_metadata_assignments,
     )
 
     db_rom_handler.invalidate_filter_values_cache()

@@ -2181,3 +2181,12 @@ provider-ID confirmation remains in the focused `manual_match` helper. The
 repository retraction operation remains available but needs a later focused
 lifecycle integration rather than an extension of the legacy endpoint. Scoped
 Trunk passed; no tests were added or run before Live-UAT.
+
+## Quick Task 261210-o8v-fix-review-findings-for-phase-68-learnin (2026-12-10)
+
+The Phase-68 review findings are addressed through explicit pre-mutation
+assignment snapshots, transactionally retraced unmatch evidence and a compact
+Metadata Sources learned-link review/revoke surface. The local ranker now sees
+genuine A-to-B negative labels rather than inferred unselected candidates.
+Scoped Trunk, frontend typecheck and production build passed; no tests or
+browser automation ran before Live-UAT.
