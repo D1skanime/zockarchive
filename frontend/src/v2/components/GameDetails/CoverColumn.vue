@@ -101,7 +101,7 @@ const box3d = computed(() => {
   /* No sticky needed: GameDetails fits the main viewport exactly and only
      the inner tab panel scrolls. */
   padding-top: 0;
-  width: var(--r-cover-w);
+  width: var(--r-det-cover-w);
 }
 .r-v2-det-cover--has-logo {
   --r-det-logo-cover-gap: var(--r-layout-detail-hero-logo-cover-gap);
@@ -110,8 +110,8 @@ const box3d = computed(() => {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  inline-size: var(--r-layout-detail-hero-logo-frame-width);
-  block-size: var(--r-layout-detail-hero-logo-frame-height);
+  inline-size: var(--r-det-hero-logo-frame-w);
+  block-size: var(--r-det-hero-logo-frame-h);
   margin: 0;
 }
 .r-v2-det-cover__logo {
@@ -136,24 +136,42 @@ const box3d = computed(() => {
   --r-cover-radius: var(--r-radius-lg);
 }
 
-/* Stacked layout (sm-and-down): the cover sits centred above the info
-   column at a readable hero size instead of the old ~100px side rail. */
-html[data-bp~="sm-and-down"] .r-v2-det-cover {
-  width: min(var(--r-layout-detail-hero-logo-mobile-frame-max-width), 100%);
+/* The 900px detail boundary keeps the logo frame and cover in normal flow,
+   so arbitrary artwork proportions cannot change the stacked header geometry. */
+html[data-bp~="detail-stacked"] .r-v2-det-cover {
+  width: min(
+    calc(
+      var(--r-layout-detail-hero-logo-mobile-frame-max-width) *
+        var(--r-det-scale)
+    ),
+    100%
+  );
   align-items: center;
   align-self: center;
 }
-html[data-bp~="sm-and-down"] .r-v2-det-cover--has-logo {
+html[data-bp~="detail-stacked"] .r-v2-det-cover--has-logo {
   --r-det-logo-cover-gap: var(--r-layout-detail-hero-logo-cover-gap);
 }
-html[data-bp~="sm-and-down"] .r-v2-det-cover__logo-heading {
+html[data-bp~="detail-stacked"] .r-v2-det-cover__logo-heading {
   inline-size: min(
-    var(--r-layout-detail-hero-logo-mobile-frame-max-width),
+    calc(
+      var(--r-layout-detail-hero-logo-mobile-frame-max-width) *
+        var(--r-det-scale)
+    ),
     100%
   );
-  block-size: var(--r-layout-detail-hero-logo-mobile-frame-height);
+  block-size: calc(
+    var(--r-layout-detail-hero-logo-mobile-frame-height) * var(--r-det-scale)
+  );
 }
-html[data-bp~="sm-and-down"] .r-v2-det-cover__cover-slot {
-  width: clamp(160px, 50vw, 260px);
+html[data-bp~="detail-stacked"] .r-v2-det-cover__cover-slot {
+  width: calc(
+    var(--r-layout-detail-cover-width-stacked-tablet) * var(--r-det-scale)
+  );
+}
+html[data-bp~="detail-stacked"][data-bp~="xs"] .r-v2-det-cover__cover-slot {
+  width: calc(
+    var(--r-layout-detail-cover-width-stacked-mobile) * var(--r-det-scale)
+  );
 }
 </style>

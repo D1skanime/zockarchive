@@ -192,6 +192,13 @@ html[data-bp~="xs"] .r-v2-det-shots--overview {
   grid-template-columns: minmax(0, 1fr);
 }
 
+/* Game Details alone enlarges at height-qualified wide tiers. The right panel
+   has enough bounded frame width there for a fourth overview screenshot column. */
+:global(html[data-bp~="wide-1"][data-bp~="tall"] .r-v2-det)
+  .r-v2-det-shots--overview {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
 .r-v2-det-shots__cell {
   position: relative;
 }

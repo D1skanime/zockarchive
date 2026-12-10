@@ -186,8 +186,8 @@ const emit = defineEmits<{ "logo-error": [] }>();
   display: flex;
   align-items: flex-end;
   justify-content: flex-start;
-  inline-size: var(--r-layout-detail-header-logo-frame-width);
-  block-size: var(--r-layout-detail-header-logo-frame-height);
+  inline-size: var(--r-det-header-logo-frame-w);
+  block-size: var(--r-det-header-logo-frame-h);
 }
 .r-v2-det-header__logo {
   display: block;
@@ -259,30 +259,38 @@ html[data-bp~="xs"] .r-v2-det-header__title {
 
 /* Mobile: the cover sits centred above this header, so centre the title and
    its meta / tag rows to match instead of the desktop left-align. */
-html[data-bp~="sm-and-down"] .r-v2-det-header {
+html[data-bp~="detail-stacked"] .r-v2-det-header {
   align-items: center;
   text-align: center;
   width: 100%;
   padding: 16px 14px;
   background: transparent;
 }
-html[data-bp~="sm-and-down"] .r-v2-det-header__title-row {
+html[data-bp~="detail-stacked"] .r-v2-det-header__title-row {
   flex-direction: column;
   align-items: center;
   align-self: stretch;
   gap: 10px;
 }
-html[data-bp~="sm-and-down"] .r-v2-det-header__logo-frame {
-  inline-size: min(100%, var(--r-layout-detail-header-logo-frame-width));
-  block-size: var(--r-layout-detail-hero-logo-mobile-frame-height);
+html[data-bp~="detail-stacked"] .r-v2-det-header__logo-frame {
+  inline-size: min(
+    100%,
+    calc(
+      var(--r-layout-detail-hero-logo-mobile-frame-max-width) *
+        var(--r-det-scale)
+    )
+  );
+  block-size: calc(
+    var(--r-layout-detail-hero-logo-mobile-frame-height) * var(--r-det-scale)
+  );
   justify-content: center;
 }
-html[data-bp~="sm-and-down"] .r-v2-det-header__logo {
+html[data-bp~="detail-stacked"] .r-v2-det-header__logo {
   object-position: center bottom;
 }
-html[data-bp~="sm-and-down"] .r-v2-det-header__meta,
-html[data-bp~="sm-and-down"] .r-v2-det-header__tags,
-html[data-bp~="sm-and-down"] .r-v2-det-header__versions {
+html[data-bp~="detail-stacked"] .r-v2-det-header__meta,
+html[data-bp~="detail-stacked"] .r-v2-det-header__tags,
+html[data-bp~="detail-stacked"] .r-v2-det-header__versions {
   justify-content: center;
 }
 </style>
