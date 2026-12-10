@@ -261,6 +261,12 @@ html[data-bp~="detail-two-column"][data-bp~="md-and-down"]
   max-width: 100%;
   padding-inline: var(--r-space-4);
 }
+/* The tablet header's contrast field can still blend into the left cover
+   column, but its right edge must stay inside the remaining page gutter. */
+html[data-bp~="detail-two-column"][data-bp~="md-and-down"]
+  .r-v2-det-header--with-hero::before {
+  right: calc(-1 * var(--r-space-8));
+}
 html[data-bp~="md-and-up"] .r-v2-det-header--with-hero :deep(.game-actions) {
   margin-block: 0;
 }
