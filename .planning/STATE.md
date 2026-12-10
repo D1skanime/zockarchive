@@ -2171,3 +2171,13 @@ inventory explicitly treats persisted Hero focus as an allowed database write.
 The three listed Vitest files passed 59 tests, along with typecheck, targeted
 Trunk and whitespace verification. No product source, browser automation,
 runtime data, media, Docker, provider, merge, push or release action occurred.
+
+## Quick Task 261210-o1k-extract-phase-68-learning-retraction-fro (2026-12-10)
+
+The Phase-68 learning-retraction block was removed from the already oversized
+legacy ROM endpoint, returning that file to its pre-Phase-68 contents and
+clearing this branch's touch of the line-limit violation. Successful manual
+provider-ID confirmation remains in the focused `manual_match` helper. The
+repository retraction operation remains available but needs a later focused
+lifecycle integration rather than an extension of the legacy endpoint. Scoped
+Trunk passed; no tests were added or run before Live-UAT.

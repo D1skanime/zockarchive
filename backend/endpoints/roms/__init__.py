@@ -1711,18 +1711,6 @@ async def update_rom(
 
         db_rom_handler.invalidate_filter_values_cache()
         refresh_affected_smart_collections([id])
-        from hashlib import sha256
-
-        from handler.metadata.learning import MetadataLearningRepository
-
-        source_context = rom.fs_name_no_tags or rom.fs_name
-        MetadataLearningRepository().retract_context(
-            platform_id=rom.platform_id,
-            source_context=source_context,
-            idempotency_key=sha256(
-                f"unmatch:{rom.id}:{rom.updated_at.isoformat()}".encode()
-            ).hexdigest(),
-        )
         return DetailedRomSchema.from_orm_with_request(rom, request)
 
     provided_fields = form_data.model_fields_set
