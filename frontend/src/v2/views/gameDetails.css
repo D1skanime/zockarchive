@@ -49,6 +49,11 @@ html[data-bp~="wide-1"][data-bp~="tall"] .r-v2-det {
 
 html[data-bp~="wide-2"][data-bp~="tall"] .r-v2-det {
   --r-det-scale: var(--r-layout-detail-scale-wide2);
+  /* Breakpoint tokens are cumulative. Reassign the frame at every tier so
+     wide-2 replaces wide-1's 2400px frame with its own 3400px frame. */
+  --r-det-frame-max-w: calc(
+    var(--r-layout-detail-frame-base-max-width) * var(--r-det-scale)
+  );
 }
 
 /* AppLayout reserves the fixed navigation height for every route. A loaded
