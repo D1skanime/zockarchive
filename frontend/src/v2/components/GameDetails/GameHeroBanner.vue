@@ -166,6 +166,11 @@ function markUnavailable() {
     linear-gradient(to right, transparent, black 12%, black 88%, transparent);
   mask-composite: intersect;
 }
+/* Wide, tall displays promote the sharp artwork to the same frame as the
+   detail content. The backdrop remains viewport-wide beneath it. */
+html[data-bp~="wide-1"][data-bp~="tall"] .r-v2-hero__stage {
+  width: var(--r-det-frame-w, var(--r-hero-stage-w));
+}
 .r-v2-hero__media {
   display: block;
   width: 100%;
