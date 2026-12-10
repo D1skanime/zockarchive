@@ -522,6 +522,8 @@ function onClick(e: MouseEvent) {
 </template>
 
 <style scoped>
+@import "./gameActionScale.css";
+
 .r-v2-game-btn {
   appearance: none;
   /* Dark glass so the button still reads when sitting on top of a bright
@@ -555,89 +557,6 @@ function onClick(e: MouseEvent) {
 }
 .r-v2-game-btn:active {
   transform: scale(0.94);
-}
-
-/* Size ladder — circular unless `--labelled`. Matches the
-   x-small/small/default/large/x-large vocabulary used across primitives. */
-.r-v2-game-btn--x-small {
-  width: calc(22px * var(--r-game-action-scale, 1));
-  height: calc(22px * var(--r-game-action-scale, 1));
-  font-size: calc(10px * var(--r-game-action-scale, 1));
-}
-.r-v2-game-btn--x-small :deep(.mdi) {
-  font-size: calc(14px * var(--r-game-action-scale, 1));
-}
-.r-v2-game-btn--x-small :deep(img) {
-  width: calc(14px * var(--r-game-action-scale, 1));
-  height: calc(14px * var(--r-game-action-scale, 1));
-}
-.r-v2-game-btn--small {
-  width: calc(28px * var(--r-game-action-scale, 1));
-  height: calc(28px * var(--r-game-action-scale, 1));
-  font-size: calc(11px * var(--r-game-action-scale, 1));
-}
-.r-v2-game-btn--small :deep(.mdi) {
-  font-size: calc(16px * var(--r-game-action-scale, 1));
-}
-.r-v2-game-btn--small :deep(img) {
-  width: calc(16px * var(--r-game-action-scale, 1));
-  height: calc(16px * var(--r-game-action-scale, 1));
-}
-.r-v2-game-btn--default {
-  width: calc(40px * var(--r-game-action-scale, 1));
-  height: calc(40px * var(--r-game-action-scale, 1));
-  font-size: calc(13px * var(--r-game-action-scale, 1));
-}
-.r-v2-game-btn--default :deep(.mdi) {
-  font-size: calc(20px * var(--r-game-action-scale, 1));
-}
-.r-v2-game-btn--default :deep(img) {
-  width: calc(20px * var(--r-game-action-scale, 1));
-  height: calc(20px * var(--r-game-action-scale, 1));
-}
-.r-v2-game-btn--large {
-  width: calc(44px * var(--r-game-action-scale, 1));
-  height: calc(44px * var(--r-game-action-scale, 1));
-  font-size: calc(14px * var(--r-game-action-scale, 1));
-}
-.r-v2-game-btn--large :deep(.mdi) {
-  font-size: calc(22px * var(--r-game-action-scale, 1));
-}
-.r-v2-game-btn--large :deep(img) {
-  width: calc(22px * var(--r-game-action-scale, 1));
-  height: calc(22px * var(--r-game-action-scale, 1));
-}
-.r-v2-game-btn--x-large {
-  width: calc(52px * var(--r-game-action-scale, 1));
-  height: calc(52px * var(--r-game-action-scale, 1));
-  font-size: calc(15px * var(--r-game-action-scale, 1));
-}
-.r-v2-game-btn--x-large :deep(.mdi) {
-  font-size: calc(26px * var(--r-game-action-scale, 1));
-}
-.r-v2-game-btn--x-large :deep(img) {
-  width: calc(26px * var(--r-game-action-scale, 1));
-  height: calc(26px * var(--r-game-action-scale, 1));
-}
-
-/* Labelled — expands to a pill with text. Used by Play in the
-   GameDetails header. Height stays the same as the circular variant so
-   it can live in the same row without visual jumps. */
-.r-v2-game-btn--labelled {
-  width: auto;
-  padding: 0 calc(18px * var(--r-game-action-scale, 1));
-}
-.r-v2-game-btn--labelled.r-v2-game-btn--x-small {
-  padding: 0 calc(8px * var(--r-game-action-scale, 1));
-}
-.r-v2-game-btn--labelled.r-v2-game-btn--small {
-  padding: 0 calc(12px * var(--r-game-action-scale, 1));
-}
-.r-v2-game-btn--labelled.r-v2-game-btn--large {
-  padding: 0 calc(24px * var(--r-game-action-scale, 1));
-}
-.r-v2-game-btn--labelled.r-v2-game-btn--x-large {
-  padding: 0 calc(32px * var(--r-game-action-scale, 1));
 }
 
 /* Surface — ZATag-style translucent grey. Used in the GameDetails
@@ -718,56 +637,5 @@ function onClick(e: MouseEvent) {
   width: auto;
   height: auto;
   border-radius: var(--r-radius-pill);
-}
-.r-v2-game-btn--multi-status.r-v2-game-btn--x-small {
-  min-width: calc(22px * var(--r-game-action-scale, 1));
-  min-height: calc(22px * var(--r-game-action-scale, 1));
-  padding: calc(3px * var(--r-game-action-scale, 1))
-    calc(6px * var(--r-game-action-scale, 1));
-}
-.r-v2-game-btn--multi-status.r-v2-game-btn--small {
-  min-width: calc(28px * var(--r-game-action-scale, 1));
-  min-height: calc(28px * var(--r-game-action-scale, 1));
-  padding: calc(4px * var(--r-game-action-scale, 1))
-    calc(8px * var(--r-game-action-scale, 1));
-}
-.r-v2-game-btn--multi-status.r-v2-game-btn--default {
-  min-width: calc(40px * var(--r-game-action-scale, 1));
-  min-height: calc(40px * var(--r-game-action-scale, 1));
-  padding: calc(4px * var(--r-game-action-scale, 1))
-    calc(10px * var(--r-game-action-scale, 1));
-}
-.r-v2-game-btn--multi-status.r-v2-game-btn--large {
-  min-width: calc(44px * var(--r-game-action-scale, 1));
-  min-height: calc(44px * var(--r-game-action-scale, 1));
-  padding: calc(4px * var(--r-game-action-scale, 1))
-    calc(12px * var(--r-game-action-scale, 1));
-}
-.r-v2-game-btn--multi-status.r-v2-game-btn--x-large {
-  min-width: calc(52px * var(--r-game-action-scale, 1));
-  min-height: calc(52px * var(--r-game-action-scale, 1));
-  padding: calc(4px * var(--r-game-action-scale, 1))
-    calc(14px * var(--r-game-action-scale, 1));
-}
-/* Vertical: swap the padding axis so the pill grows tall, not wide. */
-.r-v2-game-btn--multi-status.r-v2-game-btn--orient-vertical.r-v2-game-btn--x-small {
-  padding: calc(6px * var(--r-game-action-scale, 1))
-    calc(3px * var(--r-game-action-scale, 1));
-}
-.r-v2-game-btn--multi-status.r-v2-game-btn--orient-vertical.r-v2-game-btn--small {
-  padding: calc(8px * var(--r-game-action-scale, 1))
-    calc(4px * var(--r-game-action-scale, 1));
-}
-.r-v2-game-btn--multi-status.r-v2-game-btn--orient-vertical.r-v2-game-btn--default {
-  padding: calc(10px * var(--r-game-action-scale, 1))
-    calc(4px * var(--r-game-action-scale, 1));
-}
-.r-v2-game-btn--multi-status.r-v2-game-btn--orient-vertical.r-v2-game-btn--large {
-  padding: calc(12px * var(--r-game-action-scale, 1))
-    calc(4px * var(--r-game-action-scale, 1));
-}
-.r-v2-game-btn--multi-status.r-v2-game-btn--orient-vertical.r-v2-game-btn--x-large {
-  padding: calc(14px * var(--r-game-action-scale, 1))
-    calc(4px * var(--r-game-action-scale, 1));
 }
 </style>

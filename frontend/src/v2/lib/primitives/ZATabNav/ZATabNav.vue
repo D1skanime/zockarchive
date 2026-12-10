@@ -214,6 +214,8 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+@import "./tabNavScale.css";
+
 .r-tab-nav {
   display: flex;
   gap: 0;
@@ -330,32 +332,6 @@ html[data-input="pad"] .r-tab-nav__btn:focus-visible::before {
 .r-tab-nav--underlined .r-tab-nav__btn--active {
   color: var(--r-color-fg);
 }
-.r-tab-nav--underlined.r-tab-nav--x-small .r-tab-nav__btn {
-  padding: calc(4px * var(--r-tab-nav-scale, 1))
-    calc(8px * var(--r-tab-nav-scale, 1));
-  font-size: calc(11px * var(--r-tab-nav-scale, 1));
-}
-.r-tab-nav--underlined.r-tab-nav--small .r-tab-nav__btn {
-  padding: calc(6px * var(--r-tab-nav-scale, 1))
-    calc(12px * var(--r-tab-nav-scale, 1));
-  font-size: calc(12px * var(--r-tab-nav-scale, 1));
-}
-.r-tab-nav--underlined.r-tab-nav--default .r-tab-nav__btn {
-  padding: calc(8px * var(--r-tab-nav-scale, 1))
-    calc(18px * var(--r-tab-nav-scale, 1));
-  font-size: calc(13px * var(--r-tab-nav-scale, 1));
-}
-.r-tab-nav--underlined.r-tab-nav--large .r-tab-nav__btn {
-  padding: calc(10px * var(--r-tab-nav-scale, 1))
-    calc(24px * var(--r-tab-nav-scale, 1));
-  font-size: calc(var(--r-font-size-lg) * var(--r-tab-nav-scale, 1));
-}
-.r-tab-nav--underlined.r-tab-nav--x-large .r-tab-nav__btn {
-  padding: calc(12px * var(--r-tab-nav-scale, 1))
-    calc(28px * var(--r-tab-nav-scale, 1));
-  font-size: calc(var(--r-font-size-xl) * var(--r-tab-nav-scale, 1));
-}
-
 /* Sliding underline — sits on the bottom border line, slides between
    buttons on modelValue change (parallels ZASliderBtnGroup's indicator). */
 .r-tab-nav__indicator {
