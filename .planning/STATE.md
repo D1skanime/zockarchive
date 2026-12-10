@@ -3,7 +3,7 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
 status: active
-stopped_at: Phase 68 implemented; human Dev-browser UAT remains required for the wide Hero transition matrix
+stopped_at: Phase 68 Dev UAT restored; Root browser matrix remains required
 last_updated: "2026-12-10T00:00:00Z"
 last_activity: 2026-12-10
 progress:
@@ -17,6 +17,18 @@ progress:
 # Project State
 
 ## Accumulated Context
+
+### Quick task 261210-q8i UAT environment handoff (2026-12-10)
+
+The permanent Dev database was already at the parked learning branch's
+`0161_metadata_learning` revision while the Hero branch lacked only its script.
+The script is now a retained read-only UAT-only bind mount outside the checkout.
+`pgdp-dev` was recreated on `pgdp_default` and serves the authenticated Dev UI
+at `http://127.0.0.1:3100`; no migration or database/data/volume operation
+occurred. Authenticated Chromium inspection reached an existing static Hero at
+3440x1308 and 390x844. The full Root live matrix, including a pre-existing
+active WebM Hero and all remaining viewports, remains required without changing
+media selection.
 
 ### Phase 68 pre-UAT handoff (2026-12-10)
 
