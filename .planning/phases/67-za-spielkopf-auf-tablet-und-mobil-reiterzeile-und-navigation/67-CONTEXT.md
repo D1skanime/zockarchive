@@ -3,6 +3,17 @@
 **Gathered:** 2026-12-10
 **Status:** Ready for planning
 **Mode:** Autonomous, all visual and acceptance decisions are locked by the job request.
+**Job ID:** `261210-cd9d`
+**Job binding:** `.planning/ki-run/261210-cd9d.json` binds this job to `.planning/phases/67-za-spielkopf-auf-tablet-und-mobil-reiterzeile-und-navigation`.
+
+<job_binding>
+## Job Binding
+
+This Phase 67 is the complete GSD discuss, plan, execute, and verify lifecycle
+for ki-run job `261210-cd9d`. The committed job mapping above is the canonical
+machine-readable association; this context records the same association so the
+phase evidence remains self-identifying when read independently.
+</job_binding>
 
 <domain>
 ## Phase Boundary
