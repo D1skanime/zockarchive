@@ -3,7 +3,7 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
 status: active
-stopped_at: Quick task 261210-js8 completed; awaiting ki-run recognition of the restored ScreenshotsTab regression identity
+stopped_at: Phase 68 implemented; human Dev-browser UAT remains required for the wide Hero transition matrix
 last_updated: "2026-12-10T00:00:00Z"
 last_activity: 2026-12-10
 progress:
@@ -17,6 +17,20 @@ progress:
 # Project State
 
 ## Accumulated Context
+
+### Phase 68 pre-UAT handoff (2026-12-10)
+
+Phase 68 restores soft Hero side transitions when a height-qualified wide
+composition frame is wider than the actual contained image or WebM. The outer
+stage remains frame-wide, while its new centered media frame retains the
+intrinsic geometry and owns the existing combined side/lower fade. The
+viewport-wide blurred continuation, focus, reduced-motion behavior, no-Hero
+collapse, and the Phase 67 header geometry remain unchanged. Frontend
+typecheck, scoped Trunk, production build, diff check, and commit hook passed.
+Human Dev-browser UAT remains mandatory for the prescribed static/WebM,
+viewport, 1299/1300px boundary, interaction, support-ad, no-Hero, and
+main-versus-branch layout comparison matrix. No tests, browser, provider,
+Docker, database, media/data, deployment, merge, or push action occurred.
 
 ### Phase 66 technical handoff (2026-12-09)
 
