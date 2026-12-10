@@ -138,6 +138,9 @@ or push action was performed for this handoff.
 
 ### Roadmap Evolution
 
+- Phase 69 assigned to the resumed learning-system job 261210-1714 after
+  Phase 68 became the completed Hero transition phase on main.
+
 - Phase 68 added: learn platform-scoped game assignment evidence from explicit
   manual corrections, provide conservative similar-case suggestions, and make
   that knowledge inspectable and revocable (job 261210-1714).

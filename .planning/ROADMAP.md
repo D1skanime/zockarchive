@@ -1733,3 +1733,13 @@ Plans:
 
 Plans:
 - [x] `68-01-PLAN.md` - Bind the side fade to the intrinsic visible Hero frame while retaining the qualified wide composition frame.
+
+### Phase 69: ZA: Lernende Spielzuordnung aus manuellen Korrekturen
+
+**Goal:** [To be planned]
+**Requirements**: TBD
+**Depends on:** Phase 68
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 69 to break down)
