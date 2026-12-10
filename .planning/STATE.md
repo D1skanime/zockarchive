@@ -61,6 +61,9 @@ or push action was performed for this handoff.
 
 ### Roadmap Evolution
 
+- Phase 68 added: learn platform-scoped game assignment evidence from explicit
+  manual corrections, provide conservative similar-case suggestions, and make
+  that knowledge inspectable and revocable (job 261210-1714).
 - Phase 66 added: Hero image focal-point persistence and Game Details header layout
   aligned with the approved responsive design (job 261209-ffff).
 - Phase 65 added: read-only analysis of crawler metadata misassignments,
