@@ -3,7 +3,7 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
 status: active
-stopped_at: Phase 68 Dev UAT restored; Root browser matrix remains required
+stopped_at: Phase 68 Root-Live-UAT approved; checkout residue removed and ready for accept/regression
 last_updated: "2026-12-10T00:00:00Z"
 last_activity: 2026-12-10
 progress:
@@ -17,6 +17,16 @@ progress:
 # Project State
 
 ## Accumulated Context
+
+### Quick task 261210-qio UAT checkout cleanup (2026-12-10)
+
+Root-Live-UAT approved the Phase 68 Hero correction and Beta 28. The failed
+Accept attempt found an untracked, zero-byte checkout path for
+`0161_metadata_learning.py`, created as the target of the temporary UAT bind
+mount. Only that path was removed. The actual revision definition remains a
+read-only, job-temporary mount outside the checkout because the durable Dev
+database is already at revision 0161. No migration, database, volume, media,
+or product source changed; the parked learning-system branch remains separate.
 
 ### Quick task 261210-q8i UAT environment handoff (2026-12-10)
 
@@ -1606,6 +1616,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261210-qio | Remove the temporary Phase 68 UAT checkout residue | 2026-12-10 | this commit | [Phase 68 UAT checkout cleanup](./quick/261210-qio-clean-up-the-temporary-phase-68-uat-chec/) |
 | 261210-f3s | Fix the cumulative wide-2 Game Details content frame | 2026-12-10 | this commit | [Wide-2 detail frame correction](./quick/261210-f3s-fix-the-cumulative-wide-2-game-details-c/) |
 | 261210-gfg | Repair validated Game Details UAT layout regressions | 2026-12-10 | this commit | [Game Details UAT regression repair](./quick/261210-gfg-fix-validated-game-details-uat-regressio/) |
 | 261210-gxw | Repair the confirmed 1024px Hero header pseudo-element overflow | 2026-12-10 | this commit | [Hero header overflow repair](./quick/261210-gxw-repair-the-confirmed-1024px-hero-header-/) |
