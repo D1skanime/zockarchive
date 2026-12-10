@@ -94,7 +94,7 @@ function updateHeroStage(dimensions: HeroIntrinsicDimensions | null) {
 .r-v2-det__game-head-content {
   width: var(--r-det-frame-w, min(100%, var(--r-page-max-w)));
   display: grid;
-  grid-template-columns: var(--r-cover-w) minmax(0, 1fr);
+  grid-template-columns: var(--r-det-cover-w, var(--r-cover-w)) minmax(0, 1fr);
   align-items: end;
   column-gap: var(--r-det-column-gap, var(--r-space-12));
   min-width: 0;

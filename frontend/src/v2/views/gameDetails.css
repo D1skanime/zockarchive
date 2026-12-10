@@ -9,19 +9,23 @@
     var(--r-layout-detail-body-max-width) * var(--r-det-scale)
   );
   --r-det-body-font-size: calc(14.5px * var(--r-det-scale));
-  --r-det-cover-w: calc(270px * var(--r-det-scale));
-  --r-det-cover-h: calc(405px * var(--r-det-scale));
+  --r-det-cover-w: calc(var(--r-cover-w) * var(--r-det-scale));
+  --r-det-cover-h: calc(
+    var(--r-layout-detail-cover-height) * var(--r-det-scale)
+  );
   --r-det-column-gap: calc(var(--r-space-12) * var(--r-det-scale));
-  --r-det-hero-logo-frame-w: calc(270px * var(--r-det-scale));
-  --r-det-hero-logo-frame-h: calc(110px * var(--r-det-scale));
-  --r-det-header-logo-frame-w: calc(440px * var(--r-det-scale));
-  --r-det-header-logo-frame-h: calc(110px * var(--r-det-scale));
-  --r-cover-w: var(--r-det-cover-w);
-  --r-layout-detail-cover-height: var(--r-det-cover-h);
-  --r-layout-detail-hero-logo-frame-width: var(--r-det-hero-logo-frame-w);
-  --r-layout-detail-hero-logo-frame-height: var(--r-det-hero-logo-frame-h);
-  --r-layout-detail-header-logo-frame-width: var(--r-det-header-logo-frame-w);
-  --r-layout-detail-header-logo-frame-height: var(--r-det-header-logo-frame-h);
+  --r-det-hero-logo-frame-w: calc(
+    var(--r-layout-detail-hero-logo-frame-width) * var(--r-det-scale)
+  );
+  --r-det-hero-logo-frame-h: calc(
+    var(--r-layout-detail-hero-logo-frame-height) * var(--r-det-scale)
+  );
+  --r-det-header-logo-frame-w: calc(
+    var(--r-layout-detail-header-logo-frame-width) * var(--r-det-scale)
+  );
+  --r-det-header-logo-frame-h: calc(
+    var(--r-layout-detail-header-logo-frame-height) * var(--r-det-scale)
+  );
   position: relative;
   min-width: 0;
   min-height: calc(100vh - var(--r-nav-h));
@@ -66,7 +70,7 @@ html[data-bp~="wide-2"][data-bp~="tall"] .r-v2-det {
 
 .r-v2-det__lower-content {
   display: grid;
-  grid-template-columns: var(--r-cover-w) minmax(0, 1fr);
+  grid-template-columns: var(--r-det-cover-w) minmax(0, 1fr);
   column-gap: var(--r-det-column-gap);
   min-width: 0;
 }
@@ -150,7 +154,7 @@ html[data-bp~="wide-2"][data-bp~="tall"] .r-v2-det {
 }
 
 html[data-bp~="detail-two-column"] .r-v2-det__lower-content {
-  grid-template-columns: var(--r-cover-w) minmax(0, 1fr);
+  grid-template-columns: var(--r-det-cover-w) minmax(0, 1fr);
 }
 
 html[data-bp~="detail-two-column"] .r-v2-det__lower-content > * {
@@ -164,14 +168,16 @@ html[data-bp~="detail-two-column"] .r-v2-det__right-column {
 /* The 900px contract intentionally differs from Material's generic md split.
    Keep this narrower two-column band bounded so intrinsic tab or metadata
    content cannot widen the document. */
-html[data-bp~="detail-two-column"] .r-v2-det {
-  --r-cover-w: var(--r-det-cover-w);
-}
-
 html[data-bp~="detail-two-column"][data-bp~="md-and-down"] .r-v2-det {
-  --r-cover-w: calc(220px * var(--r-det-scale));
-  --r-layout-detail-hero-logo-frame-width: calc(220px * var(--r-det-scale));
-  --r-layout-detail-hero-logo-frame-height: calc(90px * var(--r-det-scale));
+  --r-det-cover-w: calc(
+    var(--r-layout-detail-cover-width-tablet) * var(--r-det-scale)
+  );
+  --r-det-hero-logo-frame-w: calc(
+    var(--r-layout-detail-hero-logo-frame-width-tablet) * var(--r-det-scale)
+  );
+  --r-det-hero-logo-frame-h: calc(
+    var(--r-layout-detail-hero-logo-frame-height-tablet) * var(--r-det-scale)
+  );
 }
 
 html[data-bp~="detail-stacked"] .r-v2-det {
