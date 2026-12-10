@@ -3,7 +3,7 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
 status: active
-stopped_at: Phase 68 approved; historical frontend regression JSON diagnosed, external runner needs process-status provenance for safe reuse
+stopped_at: Phase 68 approved; isolated frontend groups have valid process provenance, historical full exits remain unobservable
 last_updated: "2026-12-10T00:00:00Z"
 last_activity: 2026-12-10
 progress:
@@ -58,6 +58,16 @@ test suite or a safely reusable full regression without runner-side process
 provenance. The minimal external fix is a returncode/signal sidecar written
 before `checked_process` evaluates the result; it was not changed from this ZA
 checkout.
+
+### Quick task 261210-vog isolated frontend process evidence (2026-12-10)
+
+The external runner's process-sidecar change postdates the second historical
+full frontend attempt, so it cannot establish that attempt's exit cause
+retroactively. Three distributed, isolated Vitest file groups ran through the
+updated path: 435 passing tests, each with return code zero, no signal, and a
+log hash. No reporter, npm, or process-exit fault reproduced. No further full
+frontend retry is justified without a new measured cause; backend evidence and
+historical frontend JSON are preserved.
 
 ### Quick task 261210-q8i UAT environment handoff (2026-12-10)
 
@@ -1647,6 +1657,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261210-vog | Measure isolated frontend Vitest groups with process evidence | 2026-12-10 | this commit | [Isolated frontend process evidence](./quick/261210-vog-measure-isolated-frontend-vitest-file-gr/) |
 | 261210-vfr | Diagnose stored frontend regression evidence | 2026-12-10 | this commit | [Frontend regression diagnosis](./quick/261210-vfr-diagnose-the-stored-frontend-regression-/) |
 | 261210-qsj | Add post-UAT direct Hero geometry regression coverage | 2026-12-10 | this commit | [Post-UAT Hero coverage](./quick/261210-qsj-add-post-uat-direct-logic-regression-cov/) |
 | 261210-qmt | Make the temporary Alembic UAT overlay checkout-safe | 2026-12-10 | this commit | [Alembic UAT overlay](./quick/261210-qmt-replace-the-temporary-single-alembic-rev/) |
