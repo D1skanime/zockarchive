@@ -3,7 +3,7 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
 status: active
-stopped_at: Phase 68 Root-Live-UAT approved; UAT Alembic overlay is checkout-safe and ready for accept/regression
+stopped_at: Phase 68 Root-Live-UAT approved; direct post-UAT Hero regression coverage is ready for ki-run regression
 last_updated: "2026-12-10T00:00:00Z"
 last_activity: 2026-12-10
 progress:
@@ -38,6 +38,14 @@ After retained UAT cleanup and the configured `pgdp-dev` restart, the service
 was reachable, the overlay remained read-only, and the checkout still had no
 0161 path. Root Hero UAT approval and Beta 28 remain valid; no product,
 migration, database, volume, media, or learning-system change occurred.
+
+### Quick task 261210-qsj post-UAT Hero coverage (2026-12-10)
+
+After the Root Live-UAT approval, the direct Hero stage geometry test gained the
+approved 3840x1240-at-3440x1308 regression case. It verifies the capped natural
+width remains narrower than the wide composition frame. Only the direct
+geometry and banner-handler test files ran, with eight tests passing. No
+product code changed; full regression remains owned by ki-run.
 
 ### Quick task 261210-q8i UAT environment handoff (2026-12-10)
 
@@ -1627,6 +1635,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261210-qsj | Add post-UAT direct Hero geometry regression coverage | 2026-12-10 | this commit | [Post-UAT Hero coverage](./quick/261210-qsj-add-post-uat-direct-logic-regression-cov/) |
 | 261210-qmt | Make the temporary Alembic UAT overlay checkout-safe | 2026-12-10 | this commit | [Alembic UAT overlay](./quick/261210-qmt-replace-the-temporary-single-alembic-rev/) |
 | 261210-qio | Remove the temporary Phase 68 UAT checkout residue | 2026-12-10 | this commit | [Phase 68 UAT checkout cleanup](./quick/261210-qio-clean-up-the-temporary-phase-68-uat-chec/) |
 | 261210-f3s | Fix the cumulative wide-2 Game Details content frame | 2026-12-10 | this commit | [Wide-2 detail frame correction](./quick/261210-f3s-fix-the-cumulative-wide-2-game-details-c/) |
