@@ -92,11 +92,12 @@ function updateHeroStage(dimensions: HeroIntrinsicDimensions | null) {
   overflow: hidden;
 }
 .r-v2-det__game-head-content {
-  width: min(100%, var(--r-page-max-w));
+  width: var(--r-det-frame-w, min(100%, var(--r-page-max-w)));
+  box-sizing: border-box;
   display: grid;
-  grid-template-columns: var(--r-cover-w) minmax(0, 1fr);
+  grid-template-columns: var(--r-det-cover-w, var(--r-cover-w)) minmax(0, 1fr);
   align-items: end;
-  column-gap: var(--r-space-12);
+  column-gap: var(--r-det-column-gap, var(--r-space-12));
   min-width: 0;
   margin-inline: auto;
   padding-inline: var(--r-row-pad);
@@ -124,7 +125,7 @@ function updateHeroStage(dimensions: HeroIntrinsicDimensions | null) {
   grid-template-rows: minmax(0, 100%);
   align-items: end;
 }
-html[data-bp~="md-and-up"]
+html[data-bp~="detail-two-column"]
   .r-v2-det__game-head--with-hero.r-v2-det__game-head--with-logo
   .r-v2-det__game-head-content {
   padding-top: calc(var(--r-nav-h) + var(--r-layout-detail-hero-logo-nav-gap));
@@ -146,37 +147,46 @@ html[data-bp~="md-and-up"]
   outline: 1px solid color-mix(in srgb, var(--r-color-bg) 68%, transparent);
 }
 
-html[data-bp~="sm-and-down"] .r-v2-det__game-head-content {
+html[data-bp~="detail-stacked"] .r-v2-det__game-head-content {
   grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   padding-top: var(--r-space-2);
   row-gap: var(--r-space-4);
 }
-html[data-bp~="md-and-up"] .r-v2-det__game-head-content {
+html[data-bp~="detail-two-column"] .r-v2-det__game-head-content {
   padding-top: calc(var(--r-nav-h) + var(--r-space-6));
 }
-html[data-bp~="sm-and-down"] .r-v2-det__game-head--with-hero {
+html[data-bp~="detail-two-column"]
+  .r-v2-det__game-head--with-hero
+  .r-v2-det__game-head-content {
+  max-width: 100%;
+}
+html[data-bp~="detail-stacked"] .r-v2-det__game-head--with-hero {
   height: auto;
   min-height: 0;
   overflow: clip;
 }
-html[data-bp~="sm-and-down"] .r-v2-det__game-head--with-hero :deep(.r-v2-hero) {
+html[data-bp~="detail-stacked"]
+  .r-v2-det__game-head--with-hero
+  :deep(.r-v2-hero) {
   position: relative;
   height: var(--r-hero-stage-h);
 }
-html[data-bp~="sm-and-down"]
+html[data-bp~="detail-stacked"]
   .r-v2-det__game-head--with-hero
   .r-v2-det__game-head-content {
   height: auto;
 }
 /* The stacked logo stays in normal flow with its cover, but overlaps the
    Hero's lower fade so the artwork and column read as one compact header. */
-html[data-bp~="sm-and-down"]
+html[data-bp~="detail-stacked"]
   .r-v2-det__game-head--with-hero.r-v2-det__game-head--with-logo
   .r-v2-det__game-head-content {
-  margin-top: calc(-1 * var(--r-space-10));
+  margin-top: calc(
+    -1 * (var(--r-space-10) + var(--r-layout-detail-hero-logo-nav-gap))
+  );
 }
-html[data-bp~="sm-and-down"]
+html[data-bp~="detail-stacked"]
   .r-v2-det__game-head--with-hero
   :deep(.r-v2-det-cover) {
   filter: none;

@@ -1,0 +1,31 @@
+/*
+ * ZATabNav's underlined size ladder is separate from its focus, keyboard, and
+ * indicator behavior. The selectors deliberately retain the primitive's
+ * --r-tab-nav-scale token so Game Details can scale tabs without changing the
+ * primitive API or its layout at ordinary viewport sizes.
+ */
+.r-tab-nav--underlined.r-tab-nav--x-small .r-tab-nav__btn {
+  padding: calc(4px * var(--r-tab-nav-scale, 1))
+    calc(8px * var(--r-tab-nav-scale, 1));
+  font-size: calc(11px * var(--r-tab-nav-scale, 1));
+}
+.r-tab-nav--underlined.r-tab-nav--small .r-tab-nav__btn {
+  padding: calc(6px * var(--r-tab-nav-scale, 1))
+    calc(12px * var(--r-tab-nav-scale, 1));
+  font-size: calc(12px * var(--r-tab-nav-scale, 1));
+}
+.r-tab-nav--underlined.r-tab-nav--default .r-tab-nav__btn {
+  padding: calc(8px * var(--r-tab-nav-scale, 1))
+    calc(18px * var(--r-tab-nav-scale, 1));
+  font-size: calc(13px * var(--r-tab-nav-scale, 1));
+}
+.r-tab-nav--underlined.r-tab-nav--large .r-tab-nav__btn {
+  padding: calc(10px * var(--r-tab-nav-scale, 1))
+    calc(24px * var(--r-tab-nav-scale, 1));
+  font-size: calc(var(--r-font-size-lg) * var(--r-tab-nav-scale, 1));
+}
+.r-tab-nav--underlined.r-tab-nav--x-large .r-tab-nav__btn {
+  padding: calc(12px * var(--r-tab-nav-scale, 1))
+    calc(28px * var(--r-tab-nav-scale, 1));
+  font-size: calc(var(--r-font-size-xl) * var(--r-tab-nav-scale, 1));
+}

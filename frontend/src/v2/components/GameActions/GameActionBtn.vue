@@ -522,6 +522,8 @@ function onClick(e: MouseEvent) {
 </template>
 
 <style scoped>
+@import "./gameActionScale.css";
+
 .r-v2-game-btn {
   appearance: none;
   /* Dark glass so the button still reads when sitting on top of a bright
@@ -535,7 +537,7 @@ function onClick(e: MouseEvent) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: calc(8px * var(--r-game-action-scale, 1));
   border-radius: var(--r-radius-pill);
   cursor: pointer;
   padding: 0;
@@ -555,89 +557,6 @@ function onClick(e: MouseEvent) {
 }
 .r-v2-game-btn:active {
   transform: scale(0.94);
-}
-
-/* Size ladder — circular unless `--labelled`. Matches the
-   x-small/small/default/large/x-large vocabulary used across primitives. */
-.r-v2-game-btn--x-small {
-  width: 22px;
-  height: 22px;
-  font-size: 10px;
-}
-.r-v2-game-btn--x-small :deep(.mdi) {
-  font-size: 14px;
-}
-.r-v2-game-btn--x-small :deep(img) {
-  width: 14px;
-  height: 14px;
-}
-.r-v2-game-btn--small {
-  width: 28px;
-  height: 28px;
-  font-size: 11px;
-}
-.r-v2-game-btn--small :deep(.mdi) {
-  font-size: 16px;
-}
-.r-v2-game-btn--small :deep(img) {
-  width: 16px;
-  height: 16px;
-}
-.r-v2-game-btn--default {
-  width: 40px;
-  height: 40px;
-  font-size: 13px;
-}
-.r-v2-game-btn--default :deep(.mdi) {
-  font-size: 20px;
-}
-.r-v2-game-btn--default :deep(img) {
-  width: 20px;
-  height: 20px;
-}
-.r-v2-game-btn--large {
-  width: 44px;
-  height: 44px;
-  font-size: 14px;
-}
-.r-v2-game-btn--large :deep(.mdi) {
-  font-size: 22px;
-}
-.r-v2-game-btn--large :deep(img) {
-  width: 22px;
-  height: 22px;
-}
-.r-v2-game-btn--x-large {
-  width: 52px;
-  height: 52px;
-  font-size: 15px;
-}
-.r-v2-game-btn--x-large :deep(.mdi) {
-  font-size: 26px;
-}
-.r-v2-game-btn--x-large :deep(img) {
-  width: 26px;
-  height: 26px;
-}
-
-/* Labelled — expands to a pill with text. Used by Play in the
-   GameDetails header. Height stays the same as the circular variant so
-   it can live in the same row without visual jumps. */
-.r-v2-game-btn--labelled {
-  width: auto;
-  padding: 0 18px;
-}
-.r-v2-game-btn--labelled.r-v2-game-btn--x-small {
-  padding: 0 8px;
-}
-.r-v2-game-btn--labelled.r-v2-game-btn--small {
-  padding: 0 12px;
-}
-.r-v2-game-btn--labelled.r-v2-game-btn--large {
-  padding: 0 24px;
-}
-.r-v2-game-btn--labelled.r-v2-game-btn--x-large {
-  padding: 0 32px;
 }
 
 /* Surface — ZATag-style translucent grey. Used in the GameDetails
@@ -707,57 +626,16 @@ function onClick(e: MouseEvent) {
 }
 .r-v2-game-btn--orient-horizontal .r-v2-game-btn__icons {
   flex-direction: row;
-  gap: 6px;
+  gap: calc(6px * var(--r-game-action-scale, 1));
 }
 .r-v2-game-btn--orient-vertical .r-v2-game-btn__icons {
   flex-direction: column;
-  gap: 4px;
+  gap: calc(4px * var(--r-game-action-scale, 1));
 }
 
 .r-v2-game-btn--multi-status {
   width: auto;
   height: auto;
   border-radius: var(--r-radius-pill);
-}
-.r-v2-game-btn--multi-status.r-v2-game-btn--x-small {
-  min-width: 22px;
-  min-height: 22px;
-  padding: 3px 6px;
-}
-.r-v2-game-btn--multi-status.r-v2-game-btn--small {
-  min-width: 28px;
-  min-height: 28px;
-  padding: 4px 8px;
-}
-.r-v2-game-btn--multi-status.r-v2-game-btn--default {
-  min-width: 40px;
-  min-height: 40px;
-  padding: 4px 10px;
-}
-.r-v2-game-btn--multi-status.r-v2-game-btn--large {
-  min-width: 44px;
-  min-height: 44px;
-  padding: 4px 12px;
-}
-.r-v2-game-btn--multi-status.r-v2-game-btn--x-large {
-  min-width: 52px;
-  min-height: 52px;
-  padding: 4px 14px;
-}
-/* Vertical: swap the padding axis so the pill grows tall, not wide. */
-.r-v2-game-btn--multi-status.r-v2-game-btn--orient-vertical.r-v2-game-btn--x-small {
-  padding: 6px 3px;
-}
-.r-v2-game-btn--multi-status.r-v2-game-btn--orient-vertical.r-v2-game-btn--small {
-  padding: 8px 4px;
-}
-.r-v2-game-btn--multi-status.r-v2-game-btn--orient-vertical.r-v2-game-btn--default {
-  padding: 10px 4px;
-}
-.r-v2-game-btn--multi-status.r-v2-game-btn--orient-vertical.r-v2-game-btn--large {
-  padding: 12px 4px;
-}
-.r-v2-game-btn--multi-status.r-v2-game-btn--orient-vertical.r-v2-game-btn--x-large {
-  padding: 14px 4px;
 }
 </style>

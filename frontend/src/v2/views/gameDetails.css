@@ -1,6 +1,60 @@
 .r-v2-det {
+  /* These aliases keep the large-screen treatment contained to Game Details.
+     Shared navigation consumes its own frame contract, while this page can
+     scale its head, content, and readable body measure together. */
+  --r-det-scale: var(--r-layout-detail-scale-default);
+  --r-det-frame-max-w: var(--r-page-max-w);
+  --r-det-frame-w: min(100%, var(--r-det-frame-max-w));
+  --r-det-body-max-w: calc(
+    var(--r-layout-detail-body-max-width) * var(--r-det-scale)
+  );
+  --r-det-body-font-size: calc(14.5px * var(--r-det-scale));
+  --r-det-cover-w: calc(var(--r-cover-w) * var(--r-det-scale));
+  --r-det-cover-h: calc(
+    var(--r-layout-detail-cover-height) * var(--r-det-scale)
+  );
+  --r-det-column-gap: calc(var(--r-space-12) * var(--r-det-scale));
+  --r-det-hero-logo-frame-w: calc(
+    var(--r-layout-detail-hero-logo-frame-width) * var(--r-det-scale)
+  );
+  --r-det-hero-logo-frame-h: calc(
+    var(--r-layout-detail-hero-logo-frame-height) * var(--r-det-scale)
+  );
+  --r-det-header-logo-frame-w: calc(
+    var(--r-layout-detail-header-logo-frame-width) * var(--r-det-scale)
+  );
+  --r-det-header-logo-frame-h: calc(
+    var(--r-layout-detail-header-logo-frame-height) * var(--r-det-scale)
+  );
+  --r-det-header-gap: calc(12px * var(--r-det-scale));
+  --r-det-header-pad-inline: calc(24px * var(--r-det-scale));
+  --r-det-header-pad-block-start: calc(24px * var(--r-det-scale));
+  --r-det-header-pad-block-end: calc(28px * var(--r-det-scale));
+  --r-det-header-title-size: calc(var(--r-font-size-4xl) * var(--r-det-scale));
+  --r-det-header-meta-size: calc(13.5px * var(--r-det-scale));
+  --r-det-tab-row-gap: calc(var(--r-space-3) * var(--r-det-scale));
+  --r-det-tab-row-margin: calc(var(--r-space-4) * var(--r-det-scale));
+  --r-det-tab-fade-w: calc(var(--r-space-8) * var(--r-det-scale));
+  --r-det-overview-shot-columns: 3;
   position: relative;
+  min-width: 0;
   min-height: calc(100vh - var(--r-nav-h));
+}
+
+html[data-bp~="wide-1"][data-bp~="tall"] .r-v2-det {
+  --r-det-scale: var(--r-layout-detail-scale-wide1);
+  --r-det-frame-max-w: calc(
+    var(--r-layout-detail-frame-base-max-width) * var(--r-det-scale)
+  );
+}
+
+html[data-bp~="wide-2"][data-bp~="tall"] .r-v2-det {
+  --r-det-scale: var(--r-layout-detail-scale-wide2);
+  /* Breakpoint tokens are cumulative. Reassign the frame at every tier so
+     wide-2 replaces wide-1's 2400px frame with its own 3400px frame. */
+  --r-det-frame-max-w: calc(
+    var(--r-layout-detail-frame-base-max-width) * var(--r-det-scale)
+  );
 }
 
 /* AppLayout reserves the fixed navigation height for every route. A loaded
@@ -20,24 +74,26 @@
   position: relative;
   z-index: 2;
   width: 100%;
+  min-width: 0;
 }
 
 .r-v2-det__lower-content {
-  width: min(100%, var(--r-page-max-w));
+  width: var(--r-det-frame-w);
   margin-inline: auto;
   padding-inline: var(--r-row-pad);
 }
 
 .r-v2-det__lower-content {
   display: grid;
-  grid-template-columns: var(--r-cover-w) minmax(0, 1fr);
-  column-gap: var(--r-space-12);
+  grid-template-columns: var(--r-det-cover-w) minmax(0, 1fr);
+  column-gap: var(--r-det-column-gap);
   min-width: 0;
 }
 
 .r-v2-det__hero-stage {
   position: relative;
   width: 100%;
+  min-width: 0;
 }
 .r-v2-det__lower {
   position: relative;
@@ -55,8 +111,8 @@
   margin-top: max(
     var(--r-space-3),
     calc(
-      var(--r-nav-h) + var(--r-space-6) + var(--r-layout-detail-cover-height) +
-        var(--r-space-3) -
+      var(--r-nav-h) + calc(var(--r-space-6) * var(--r-det-scale)) +
+        var(--r-det-cover-h) + var(--r-space-3) -
         (
           var(--r-layout-hero-stage-viewport-cap) +
             var(--r-layout-hero-stage-tab-offset)
@@ -68,10 +124,11 @@
   margin-top: max(
     var(--r-space-3),
     calc(
-      var(--r-nav-h) + var(--r-layout-detail-hero-logo-nav-gap) +
-        var(--r-layout-detail-hero-logo-frame-height) +
-        var(--r-layout-detail-hero-logo-cover-gap) +
-        var(--r-layout-detail-cover-height) + var(--r-space-3) -
+      var(--r-nav-h) +
+        calc(var(--r-layout-detail-hero-logo-nav-gap) * var(--r-det-scale)) +
+        var(--r-det-hero-logo-frame-h) +
+        calc(var(--r-layout-detail-hero-logo-cover-gap) * var(--r-det-scale)) +
+        var(--r-det-cover-h) + var(--r-space-3) -
         (
           var(--r-layout-hero-stage-viewport-cap) +
             var(--r-layout-hero-stage-tab-offset)
@@ -104,20 +161,59 @@
   font-size: 13px;
 }
 
-html[data-bp~="sm-and-down"] .r-v2-det {
+.r-v2-det__panel :deep(.overview-tab__description) {
+  max-width: var(--r-det-body-max-w);
+}
+
+.r-v2-det__panel :deep(.overview-tab__summary) {
+  font-size: var(--r-det-body-font-size);
+}
+
+html[data-bp~="detail-two-column"] .r-v2-det__lower-content {
+  grid-template-columns: var(--r-det-cover-w) minmax(0, 1fr);
+}
+
+html[data-bp~="detail-two-column"] .r-v2-det__lower-content > * {
+  min-width: 0;
+}
+
+html[data-bp~="detail-two-column"] .r-v2-det__right-column {
+  min-width: 0;
+}
+
+/* The 900px contract intentionally differs from Material's generic md split.
+   Keep this narrower two-column band bounded so intrinsic tab or metadata
+   content cannot widen the document. */
+html[data-bp~="detail-two-column"][data-bp~="md-and-down"] .r-v2-det {
+  --r-det-cover-w: calc(
+    var(--r-layout-detail-cover-width-tablet) * var(--r-det-scale)
+  );
+  --r-det-hero-logo-frame-w: calc(
+    var(--r-layout-detail-hero-logo-frame-width-tablet) * var(--r-det-scale)
+  );
+  --r-det-hero-logo-frame-h: calc(
+    var(--r-layout-detail-hero-logo-frame-height-tablet) * var(--r-det-scale)
+  );
+}
+
+html[data-bp~="wide-1"][data-bp~="tall"] .r-v2-det {
+  --r-det-overview-shot-columns: 4;
+}
+
+html[data-bp~="detail-stacked"] .r-v2-det {
   min-height: 0;
 }
-html[data-bp~="sm-and-down"] .r-v2-det__lower-content {
+html[data-bp~="detail-stacked"] .r-v2-det__lower-content {
   display: block;
   padding-inline: 0;
 }
-html[data-bp~="sm-and-down"] .r-v2-det__lower {
+html[data-bp~="detail-stacked"] .r-v2-det__lower {
   padding-top: 0;
 }
-html[data-bp~="sm-and-down"] .r-v2-det--with-hero .r-v2-det-support {
+html[data-bp~="detail-stacked"] .r-v2-det--with-hero .r-v2-det-support {
   margin-top: 0;
 }
-html[data-bp~="sm-and-down"] .r-v2-det__panel {
+html[data-bp~="detail-stacked"] .r-v2-det__panel {
   overflow: visible;
   padding: 0 var(--r-row-pad);
 }

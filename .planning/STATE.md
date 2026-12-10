@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
 status: active
-stopped_at: Quick task 261209-luy completed; awaiting human browser UAT for Phase 66 Hero follow-up evidence
-last_updated: "2026-12-09T00:00:00Z"
-last_activity: 2026-12-09
+stopped_at: Quick task 261210-js8 completed; awaiting ki-run recognition of the restored ScreenshotsTab regression identity
+last_updated: "2026-12-10T00:00:00Z"
+last_activity: 2026-12-10
 progress:
   total_phases: 59
   completed_phases: 49
@@ -1023,7 +1023,7 @@ Plan: 8 of 8
 Status: Phase 59 implementation complete; Gate 08 correction is ready for the
 authoritative full regression. Provider remediation remains deferred to a new
 job.
-Last activity: 2026-12-05
+Last activity: 2026-12-10 - Completed quick task 261210-f3s: fix the cumulative wide-2 Game Details content frame
 
 Phase40 belongs to ki-run job 261103-4b37. It retains the existing media implementation commits, corrects the exact Storybook language ledger, records the PC-component manual endpoint as owned-resource mutation authority, and refreshes stale DLC navigation source expectations. Targeted technical checks passed: catalog, focused behavior tests, 1,760 frontend tests through the prescribed targeted command, typecheck, temporary-output production build, Storybook build and 369 Storybook interactions. The final isolated MariaDB selection passed 350 tests with 0 failures, 0 errors, and 1 expected permission skip after the runner began copying and read-only mounting the canonical committed PC fixture. The deterministic gate's reproducing MariaDB CI shard 5 then passed 728 tests with 0 failures, errors, or skips after Config persistence rollback restored the original singleton state on serialization/replacement failures. Wave 8 decomposed component-only response, ORM, and database-mutation boundaries: its isolated MariaDB selection passed 20 tests with zero failures/errors/skips, and the prescribed backend targeted check passed 373 tests with one expected skip. Independent review correction Wave 9 moved main-game artwork and soundtrack upload to the documented media composites, filters local tracks by supported audio extension, adds the DLC gallery empty-state contract and repairs visible translations across all 18 locales. Wave 10 replaces the duplicate background Storybook fixture with distinct bright/dark art, adds fallback-only and interactively verified art-to-fallback states, and supplies the localized carousel close label for main-game artwork and DLC media. Its 29 focused tests, typecheck, scoped Trunk, Storybook build, and the 127-test frontend quick selection passed. The normal `frontend/dist` remains an unrelated non-writable generated directory, so the production build used `/tmp/za-261103-4b37-vite-build`; no generated project output was changed. Human UAT still needs `/rom/24?tab=media`, `/rom/24/dlc/20?tab=media`, and the Storybook media/background groups.
 
@@ -1577,6 +1577,16 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261210-f3s | Fix the cumulative wide-2 Game Details content frame | 2026-12-10 | this commit | [Wide-2 detail frame correction](./quick/261210-f3s-fix-the-cumulative-wide-2-game-details-c/) |
+| 261210-gfg | Repair validated Game Details UAT layout regressions | 2026-12-10 | this commit | [Game Details UAT regression repair](./quick/261210-gfg-fix-validated-game-details-uat-regressio/) |
+| 261210-gxw | Repair the confirmed 1024px Hero header pseudo-element overflow | 2026-12-10 | this commit | [Hero header overflow repair](./quick/261210-gxw-repair-the-confirmed-1024px-hero-header-/) |
+| 261210-h3e | Repair the confirmed 900px Hero header blend overflow | 2026-12-10 | this commit | [Responsive Hero header blend repair](./quick/261210-h3e-repair-the-confirmed-900px-hero-header-b/) |
+| 261210-ic5 | Add post-UAT logic tests and required Storybook stories | 2026-12-10 | this commit | [Post-UAT Game Details coverage](./quick/261210-ic5-add-post-uat-logic-tests-and-required-st/) |
+| 261210-jq3 | Update the accepted ScreenshotsTab responsive layout test contract | 2026-12-10 | this commit | [ScreenshotsTab contract correction](./quick/261210-jq3-update-the-accepted-screenshotstab-respo/) |
+| 261210-js8 | Restore the expected ScreenshotsTab regression test identity | 2026-12-10 | this commit | [ScreenshotsTab identity restoration](./quick/261210-js8-restore-the-expected-screenshotstab-regr/) |
+| 261210-evq | Extract GameActionBtn and ZATabNav scale contracts to restore component size limits | 2026-12-10 | this commit | [Component size-limit extraction](./quick/261210-evq-extract-gameactionbtn-and-zatabnav-addit/) |
+| 261210-ct0 | Explicitly bind job 261210-cd9d in the Phase 67 GSD context | 2026-12-10 | this commit | [Quality gate round-three context binding](./quick/261210-ct0-quality-gate-round-3-explicitly-bind-job/) |
+| 261210-scale-game-details-controls | Complete central scale propagation for Game Details control chrome | 2026-12-10 | this commit | [Game Details control scale](./quick/261210-scale-game-details-controls/) |
 | 261209-luy | Extract Game Details support-clearance lifecycle | 2026-12-09 | 6a9f1e371 | [Game Details support projection extraction](./quick/261209-luy-extract-game-details-support-projection/) |
 | 261209-kek | Anchor the active game logo and cover in the left detail column | 2026-12-09 | 630952dbf | [Game logo and cover column](./quick/261209-kek-live-uat-spiel-logo-und-cover-spalte-im/) |
 | 261209-k0s | Overlay Game Details Hero artwork behind route-local navigation controls | 2026-12-09 | 732522fab | [Game Details Hero navigation overlay](./quick/261209-k0s-live-uat-spielseite-hero-hinter-transpar/) |

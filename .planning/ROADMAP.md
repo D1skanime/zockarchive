@@ -1705,3 +1705,21 @@ Plans:
 **Wave 2:** 66-02, 66-03
 **Wave 3:** 66-04
 **Wave 4:** 66-05
+
+### Phase 67: ZA: Spielkopf auf Tablet und Mobil, Reiterzeile und Navigation bei Breitbild
+
+**Goal:** Make the v2 Game Details head match the approved responsive design across desktop, tablet, and mobile, including non-clipping tabs/neighbour navigation and the shared wide-screen navigation frame.
+**Requirements**: CONTEXT-67
+**Depends on:** Phase 66
+**Plans:** 5/5 plans complete, human UAT pending
+
+Plans:
+- [x] `67-01-PLAN.md` - Central responsive vocabulary and semantic detail-frame tokens
+- [x] `67-02-PLAN.md` - Shared centered AppNav frame for every v2 route
+- [x] `67-03-PLAN.md` - Reachable tab rail and breakpoint-mounted neighbour controls
+- [x] `67-04-PLAN.md` - Local Game Details scale, responsive head, and focused wide Hero
+- [x] `67-05-PLAN.md` - Fixed logo/cover frames, architecture documentation, and UAT handoff
+
+**Wave 1:** 67-01
+**Wave 2:** 67-02, 67-03, 67-04
+**Wave 3:** 67-05

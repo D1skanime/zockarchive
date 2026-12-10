@@ -181,7 +181,10 @@ function canToggle(shot: ScreenshotItem): boolean {
 
 .r-v2-det-shots--overview {
   /* Keep overview screenshots prominent: three columns on desktop. */
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(
+    var(--r-det-overview-shot-columns, 3),
+    minmax(0, 1fr)
+  );
 }
 
 html[data-bp~="sm-and-down"] .r-v2-det-shots--overview {

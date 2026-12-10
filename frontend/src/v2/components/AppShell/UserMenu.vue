@@ -135,13 +135,16 @@ async function onLogout() {
         data-user-menu-trigger
         :aria-label="`Account menu for ${user?.username ?? 'Guest'}`"
       >
-        <ZAAvatar :image="avatarSrc" size="30" />
+        <ZAAvatar
+          :image="avatarSrc"
+          size="calc(30px * var(--r-nav-scale, 1))"
+        />
         <span class="r-v2-user__name">
           {{ user?.username ?? "Guest" }}
         </span>
         <ZAIcon
           icon="mdi-chevron-down"
-          size="16"
+          size="calc(16px * var(--r-nav-scale, 1))"
           class="r-v2-user__chevron r-chevron-toggle"
         />
       </ZABtn>
@@ -311,7 +314,8 @@ async function onLogout() {
   background: var(--r-color-surface) !important;
   border: 1px solid var(--r-color-border-strong) !important;
   border-radius: var(--r-radius-pill) !important;
-  padding: 3px 12px 3px 3px !important;
+  padding: calc(3px * var(--r-nav-scale, 1)) calc(12px * var(--r-nav-scale, 1))
+    calc(3px * var(--r-nav-scale, 1)) calc(3px * var(--r-nav-scale, 1)) !important;
   color: var(--r-color-fg) !important;
   height: auto !important;
   min-width: 0 !important;
@@ -328,7 +332,7 @@ async function onLogout() {
 }
 
 .r-v2-user__name {
-  font-size: 13px;
+  font-size: calc(13px * var(--r-nav-scale, 1));
   font-weight: var(--r-font-weight-medium);
 }
 

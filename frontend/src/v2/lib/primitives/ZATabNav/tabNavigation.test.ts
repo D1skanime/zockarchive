@@ -37,4 +37,30 @@ describe("tabNavigationTarget", () => {
       tabNavigationTarget("ArrowRight", "missing", items, "horizontal"),
     ).toBe(null);
   });
+
+  it("keeps every entry in a long horizontal tab rail reachable", () => {
+    const longRail = [
+      "overview",
+      "downloads",
+      "media",
+      "files",
+      "achievements",
+      "saves",
+      "manual",
+      "metadata",
+    ].map((id) => ({ id, label: id }));
+
+    expect(
+      tabNavigationTarget("ArrowRight", "overview", longRail, "horizontal"),
+    ).toBe("downloads");
+    expect(
+      tabNavigationTarget("ArrowRight", "metadata", longRail, "horizontal"),
+    ).toBe("overview");
+    expect(tabNavigationTarget("End", "overview", longRail, "horizontal")).toBe(
+      "metadata",
+    );
+    expect(
+      tabNavigationTarget("Home", "metadata", longRail, "horizontal"),
+    ).toBe("overview");
+  });
 });

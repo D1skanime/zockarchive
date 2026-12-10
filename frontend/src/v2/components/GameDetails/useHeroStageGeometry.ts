@@ -30,6 +30,8 @@ function hasRenderableDimensions(
 /**
  * Keeps the artwork stage dormant until the browser has measured a renderable
  * source. A failed or dimensionless asset must not reserve the detail view.
+ * Page CSS may constrain the renderable stage to its content frame, but logo
+ * geometry deliberately never participates in this media-only calculation.
  */
 export function useHeroStageGeometry(
   intrinsic: Ref<HeroIntrinsicDimensions | null>,

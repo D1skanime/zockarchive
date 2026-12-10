@@ -20,6 +20,7 @@ defineOptions({ inheritAttrs: false });
 const props = defineProps<{
   romId: number;
   platformId: number;
+  presentation?: "text" | "icon" | "stacked";
 }>();
 
 const { t } = useI18n();
@@ -111,30 +112,42 @@ function go(position: number | null) {
 </script>
 
 <template>
-  <div v-if="visible" class="prev-next-nav">
+  <div
+    v-if="visible"
+    class="prev-next-nav"
+    :class="`prev-next-nav--${presentation ?? 'text'}`"
+  >
     <ZABtn
       variant="outlined"
-      size="small"
-      prepend-icon="mdi-chevron-left"
+      :size="presentation === 'stacked' ? 'default' : 'small'"
+      :icon="presentation === 'icon' ? 'mdi-chevron-left' : undefined"
+      :prepend-icon="presentation === 'icon' ? undefined : 'mdi-chevron-left'"
       :disabled="prevPosition === null"
       :aria-label="t('rom.previous-game')"
       :tooltip="prevTooltip"
       tooltip-location="top"
+      class="prev-next-nav__button"
       @click="go(prevPosition)"
     >
-      {{ t("rom.previous-game") }}
+      <template v-if="presentation !== 'icon'">
+        {{ t("rom.previous-game") }}
+      </template>
     </ZABtn>
     <ZABtn
       variant="outlined"
-      size="small"
-      append-icon="mdi-chevron-right"
+      :size="presentation === 'stacked' ? 'default' : 'small'"
+      :icon="presentation === 'icon' ? 'mdi-chevron-right' : undefined"
+      :append-icon="presentation === 'icon' ? undefined : 'mdi-chevron-right'"
       :disabled="nextPosition === null"
       :aria-label="t('rom.next-game')"
       :tooltip="nextTooltip"
       tooltip-location="top"
+      class="prev-next-nav__button"
       @click="go(nextPosition)"
     >
-      {{ t("rom.next-game") }}
+      <template v-if="presentation !== 'icon'">
+        {{ t("rom.next-game") }}
+      </template>
     </ZABtn>
   </div>
 </template>
@@ -143,7 +156,29 @@ function go(position: number | null) {
 .prev-next-nav {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: calc(var(--r-space-2) * var(--r-prev-next-scale, 1));
   flex-shrink: 0;
+}
+.prev-next-nav--stacked {
+  inline-size: 100%;
+}
+.prev-next-nav--stacked .prev-next-nav__button {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  min-block-size: calc(var(--r-touch-target) * var(--r-prev-next-scale, 1));
+}
+.prev-next-nav :deep(.r-btn--small) {
+  height: calc(32px * var(--r-prev-next-scale, 1));
+  padding-inline: calc(12px * var(--r-prev-next-scale, 1));
+  font-size: calc(13px * var(--r-prev-next-scale, 1));
+}
+.prev-next-nav :deep(.r-btn--small.r-btn--icon) {
+  width: calc(32px * var(--r-prev-next-scale, 1));
+  padding-inline: 0;
+}
+.prev-next-nav--stacked :deep(.r-btn--default) {
+  height: calc(40px * var(--r-prev-next-scale, 1));
+  padding-inline: calc(16px * var(--r-prev-next-scale, 1));
+  font-size: calc(14px * var(--r-prev-next-scale, 1));
 }
 </style>

@@ -73,7 +73,7 @@ const emit = defineEmits<{ "logo-error": [] }>();
           :slug="rom.platform_slug"
           :fs-slug="rom.platform_fs_slug"
           :alt="platformLabel"
-          :size="16"
+          size="calc(16px * var(--r-det-scale, 1))"
         />
         {{ platformLabel }}
       </router-link>
@@ -89,7 +89,11 @@ const emit = defineEmits<{ "logo-error": [] }>();
         :aria-label="t('rom.verified-rom')"
         tabindex="0"
       >
-        <ZAIcon icon="mdi-check-decagram" :size="18" color="success" />
+        <ZAIcon
+          icon="mdi-check-decagram"
+          size="calc(18px * var(--r-det-scale, 1))"
+          color="success"
+        />
         <ZATooltip
           :text="t('rom.verified-rom-hint')"
           location="top"
@@ -141,10 +145,12 @@ const emit = defineEmits<{ "logo-error": [] }>();
   z-index: 1;
   isolation: isolate;
   width: min(100%, 54rem);
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 24px 24px 28px;
+  gap: var(--r-det-header-gap, 12px);
+  padding: var(--r-det-header-pad-block-start, 24px)
+    var(--r-det-header-pad-inline, 24px) var(--r-det-header-pad-block-end, 28px);
   background: transparent;
 }
 /* The contrast field intentionally extends beyond the header's layout box and
@@ -168,13 +174,13 @@ const emit = defineEmits<{ "logo-error": [] }>();
 .r-v2-det-header__title-row {
   display: flex;
   align-items: flex-start;
-  gap: 16px;
+  gap: calc(16px * var(--r-det-scale, 1));
 }
 
 .r-v2-det-header__title {
   flex: 1;
   min-width: 0;
-  font-size: var(--r-font-size-4xl);
+  font-size: var(--r-det-header-title-size, var(--r-font-size-4xl));
   font-weight: var(--r-font-weight-extrabold);
   line-height: 1.1;
   letter-spacing: -0.02em;
@@ -186,8 +192,8 @@ const emit = defineEmits<{ "logo-error": [] }>();
   display: flex;
   align-items: flex-end;
   justify-content: flex-start;
-  inline-size: var(--r-layout-detail-header-logo-frame-width);
-  block-size: var(--r-layout-detail-header-logo-frame-height);
+  inline-size: var(--r-det-header-logo-frame-w);
+  block-size: var(--r-det-header-logo-frame-h);
 }
 .r-v2-det-header__logo {
   display: block;
@@ -204,8 +210,8 @@ const emit = defineEmits<{ "logo-error": [] }>();
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px;
-  font-size: 13.5px;
+  gap: calc(10px * var(--r-det-scale, 1));
+  font-size: var(--r-det-header-meta-size, 13.5px);
   color: var(--r-color-fg-secondary);
 }
 .r-v2-det-header__sep {
@@ -214,7 +220,7 @@ const emit = defineEmits<{ "logo-error": [] }>();
 .r-v2-det-header__platform {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: calc(6px * var(--r-det-scale, 1));
   color: inherit;
   text-decoration: none;
   cursor: pointer;
@@ -241,7 +247,7 @@ const emit = defineEmits<{ "logo-error": [] }>();
 .r-v2-det-header__versions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: calc(8px * var(--r-det-scale, 1));
   flex-wrap: wrap;
 }
 /* The capped desktop stage reserves room for the tab row. Compacting only the
@@ -250,8 +256,22 @@ html[data-bp~="md-and-up"] .r-v2-det-header--with-hero {
   gap: var(--r-space-1);
   padding-top: var(--r-space-1);
 }
+html[data-bp~="detail-two-column"][data-bp~="md-and-down"]
+  .r-v2-det-header--with-hero {
+  max-width: 100%;
+  padding-inline: var(--r-space-4);
+}
+/* The tablet header's contrast field can still blend into the left cover
+   column, while its right edge follows the responsive page gutter. */
+html[data-bp~="detail-two-column"][data-bp~="md-and-down"]
+  .r-v2-det-header--with-hero::before {
+  right: calc(-1 * var(--r-row-pad));
+}
 html[data-bp~="md-and-up"] .r-v2-det-header--with-hero :deep(.game-actions) {
   margin-block: 0;
+}
+.r-v2-det-header :deep(.game-actions) {
+  --r-game-action-scale: var(--r-det-scale, 1);
 }
 html[data-bp~="xs"] .r-v2-det-header__title {
   font-size: 20px;
@@ -259,30 +279,38 @@ html[data-bp~="xs"] .r-v2-det-header__title {
 
 /* Mobile: the cover sits centred above this header, so centre the title and
    its meta / tag rows to match instead of the desktop left-align. */
-html[data-bp~="sm-and-down"] .r-v2-det-header {
+html[data-bp~="detail-stacked"] .r-v2-det-header {
   align-items: center;
   text-align: center;
   width: 100%;
   padding: 16px 14px;
   background: transparent;
 }
-html[data-bp~="sm-and-down"] .r-v2-det-header__title-row {
+html[data-bp~="detail-stacked"] .r-v2-det-header__title-row {
   flex-direction: column;
   align-items: center;
   align-self: stretch;
   gap: 10px;
 }
-html[data-bp~="sm-and-down"] .r-v2-det-header__logo-frame {
-  inline-size: min(100%, var(--r-layout-detail-header-logo-frame-width));
-  block-size: var(--r-layout-detail-hero-logo-mobile-frame-height);
+html[data-bp~="detail-stacked"] .r-v2-det-header__logo-frame {
+  inline-size: min(
+    100%,
+    calc(
+      var(--r-layout-detail-hero-logo-mobile-frame-max-width) *
+        var(--r-det-scale)
+    )
+  );
+  block-size: calc(
+    var(--r-layout-detail-hero-logo-mobile-frame-height) * var(--r-det-scale)
+  );
   justify-content: center;
 }
-html[data-bp~="sm-and-down"] .r-v2-det-header__logo {
+html[data-bp~="detail-stacked"] .r-v2-det-header__logo {
   object-position: center bottom;
 }
-html[data-bp~="sm-and-down"] .r-v2-det-header__meta,
-html[data-bp~="sm-and-down"] .r-v2-det-header__tags,
-html[data-bp~="sm-and-down"] .r-v2-det-header__versions {
+html[data-bp~="detail-stacked"] .r-v2-det-header__meta,
+html[data-bp~="detail-stacked"] .r-v2-det-header__tags,
+html[data-bp~="detail-stacked"] .r-v2-det-header__versions {
   justify-content: center;
 }
 </style>

@@ -46,3 +46,19 @@ export const KompakteReiter: Story = {
   name: "Kompakte Reiterauswahl",
   render: renderTabRow(items.slice(0, 3)),
 };
+
+export const UeberlaufendeReiter: Story = {
+  name: "Erreichbare Reiter bei engem Rahmen",
+  decorators: [
+    () => ({
+      template: '<div style="width:360px; padding:16px"><story /></div>',
+    }),
+  ],
+  render: renderTabRow([
+    ...items,
+    { id: "achievements", label: "Erfolge" },
+    { id: "saves", label: "Spielstände" },
+    { id: "manual", label: "Handbuch" },
+    { id: "metadata", label: "Metadaten" },
+  ]),
+};

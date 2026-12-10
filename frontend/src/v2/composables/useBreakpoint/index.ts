@@ -31,6 +31,12 @@ const mdAndDown = useMediaQuery("(max-width: 1279.98px)");
 const lgAndUp = useMediaQuery("(min-width: 1280px)");
 const lgAndDown = useMediaQuery("(max-width: 1919.98px)");
 const xlAndUp = useMediaQuery("(min-width: 1920px)");
+const detailStacked = useMediaQuery("(max-width: 899.98px)");
+const detailTwoColumn = useMediaQuery("(min-width: 900px)");
+const detailNeighbourText = useMediaQuery("(min-width: 1600px)");
+const wide1 = useMediaQuery("(min-width: 2400px)");
+const wide2 = useMediaQuery("(min-width: 3400px)");
+const tall = useMediaQuery("(min-height: 1300px)");
 
 export function useBreakpoint(): {
   xs: Ref<boolean>;
@@ -41,6 +47,12 @@ export function useBreakpoint(): {
   lgAndUp: Ref<boolean>;
   lgAndDown: Ref<boolean>;
   xlAndUp: Ref<boolean>;
+  detailStacked: Ref<boolean>;
+  detailTwoColumn: Ref<boolean>;
+  detailNeighbourText: Ref<boolean>;
+  wide1: Ref<boolean>;
+  wide2: Ref<boolean>;
+  tall: Ref<boolean>;
 } {
   return {
     xs,
@@ -51,6 +63,12 @@ export function useBreakpoint(): {
     lgAndUp,
     lgAndDown,
     xlAndUp,
+    detailStacked,
+    detailTwoColumn,
+    detailNeighbourText,
+    wide1,
+    wide2,
+    tall,
   };
 }
 
@@ -69,6 +87,12 @@ const TOKENS: ReadonlyArray<readonly [Ref<boolean>, string]> = [
   [lgAndUp, "lg-and-up"],
   [lgAndDown, "lg-and-down"],
   [xlAndUp, "xl-and-up"],
+  [detailStacked, "detail-stacked"],
+  [detailTwoColumn, "detail-two-column"],
+  [detailNeighbourText, "detail-neighbour-text"],
+  [wide1, "wide-1"],
+  [wide2, "wide-2"],
+  [tall, "tall"],
 ];
 
 let installed = false;

@@ -61,6 +61,24 @@ export const Subtabs: Story = {
   },
 };
 
+export const ScaledDetailTabs: Story = {
+  name: "Skalierte Spieldetails-Reiter",
+  args: {
+    modelValue: "overview",
+    items: [
+      { id: "overview", label: "Übersicht" },
+      { id: "downloads", label: "Downloads" },
+      { id: "media", label: "Medien" },
+      { id: "metadata", label: "Metadaten" },
+    ],
+  },
+  decorators: [
+    () => ({
+      template: '<div style="--r-tab-nav-scale: 1.7"><story /></div>',
+    }),
+  ],
+};
+
 // Vertical pill variant — stacked menu items with optional leading
 // icon. Used by SaveDataTab for the left-rail subtab nav.
 export const VerticalPill: Story = {

@@ -132,6 +132,11 @@
   --r-bottom-nav-max-w: 480px;
   --r-touch-target: 44px;
   --r-page-max-w: 1920px;
+  --r-layout-detail-scale-default: 1;
+  --r-layout-detail-scale-wide1: 1.2;
+  --r-layout-detail-scale-wide2: 1.7;
+  --r-layout-detail-frame-base-max-width: 2000px;
+  --r-layout-detail-body-max-width: 900px;
   --r-card-art-w: 158px;
   --r-card-art-h: 213px;
   --r-card-art-w-xs: 48px;
@@ -154,8 +159,13 @@
   --r-hero-h-xl: 259px;
   --r-cover-w: 270px;
   --r-layout-detail-cover-height: 405px;
+  --r-layout-detail-cover-width-tablet: 220px;
+  --r-layout-detail-cover-width-stacked-tablet: 240px;
+  --r-layout-detail-cover-width-stacked-mobile: 195px;
   --r-layout-detail-hero-logo-frame-width: 270px;
   --r-layout-detail-hero-logo-frame-height: 110px;
+  --r-layout-detail-hero-logo-frame-width-tablet: 220px;
+  --r-layout-detail-hero-logo-frame-height-tablet: 90px;
   --r-layout-detail-hero-logo-nav-gap: 16px;
   --r-layout-detail-hero-logo-cover-gap: 14px;
   --r-layout-detail-hero-logo-mobile-frame-max-width: 320px;

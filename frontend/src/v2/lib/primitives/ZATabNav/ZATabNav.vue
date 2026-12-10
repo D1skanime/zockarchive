@@ -214,6 +214,8 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+@import "./tabNavScale.css";
+
 .r-tab-nav {
   display: flex;
   gap: 0;
@@ -259,7 +261,7 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: calc(8px * var(--r-tab-nav-scale, 1));
   font-family: inherit;
   font-weight: var(--r-font-weight-medium);
   color: var(--r-color-fg-muted);
@@ -330,27 +332,6 @@ html[data-input="pad"] .r-tab-nav__btn:focus-visible::before {
 .r-tab-nav--underlined .r-tab-nav__btn--active {
   color: var(--r-color-fg);
 }
-.r-tab-nav--underlined.r-tab-nav--x-small .r-tab-nav__btn {
-  padding: 4px 8px;
-  font-size: 11px;
-}
-.r-tab-nav--underlined.r-tab-nav--small .r-tab-nav__btn {
-  padding: 6px 12px;
-  font-size: 12px;
-}
-.r-tab-nav--underlined.r-tab-nav--default .r-tab-nav__btn {
-  padding: 8px 18px;
-  font-size: 13px;
-}
-.r-tab-nav--underlined.r-tab-nav--large .r-tab-nav__btn {
-  padding: 10px 24px;
-  font-size: var(--r-font-size-lg);
-}
-.r-tab-nav--underlined.r-tab-nav--x-large .r-tab-nav__btn {
-  padding: 12px 28px;
-  font-size: var(--r-font-size-xl);
-}
-
 /* Sliding underline — sits on the bottom border line, slides between
    buttons on modelValue change (parallels ZASliderBtnGroup's indicator). */
 .r-tab-nav__indicator {
