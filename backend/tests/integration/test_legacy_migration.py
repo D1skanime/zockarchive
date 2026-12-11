@@ -865,7 +865,8 @@ def test_productive_consumer_cas_inventory_uses_the_shared_open_boundary():
     scan = Path("handler/scan_mapping_execution.py").read_text()
     rom_filesystem = Path("handler/filesystem/roms_handler.py").read_text()
     streaming = Path("endpoints/streaming.py").read_text()
-    roms = Path("endpoints/roms/__init__.py").read_text()
+    rom_content = Path("endpoints/roms/content.py").read_text()
+    rom_lookup = Path("endpoints/roms/lookup.py").read_text()
     files = Path("endpoints/roms/files.py").read_text()
 
     assert "mark_first_use" in read_context
@@ -873,11 +874,12 @@ def test_productive_consumer_cas_inventory_uses_the_shared_open_boundary():
     assert 'first_use_operation="scan"' in scan
     assert "context.open(StorageOperation.HASH" in rom_filesystem
     assert "context.open(StorageOperation.STREAM" in streaming
-    assert 'first_use_operation="play"' in roms
+    assert 'first_use_operation="play"' in rom_content
     assert 'first_use_operation: str = "download"' in files
     assert "first_use_operation=first_use_operation" in files
-    assert "for rom, file, download_name in items" in roms
-    assert "context.open(" in roms
+    assert "for rom in rom_objects" in rom_lookup
+    assert "for file in sorted(rom.files" in rom_lookup
+    assert "preflight_mapped_downloads(items)" in rom_lookup
 
 
 @pytest.mark.parametrize("read_only", [False, True])

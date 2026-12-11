@@ -125,7 +125,7 @@ class TestVerifiedPostgresPredicate:
     @pytest.fixture
     def postgres_handler(self, monkeypatch: pytest.MonkeyPatch) -> DBRomsHandler:
         monkeypatch.setattr(
-            "handler.database.roms_handler.ROMM_DB_DRIVER", "postgresql"
+            "handler.database.roms_query_search.ROMM_DB_DRIVER", "postgresql"
         )
         return db_rom_handler
 

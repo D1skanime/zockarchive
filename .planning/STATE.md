@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
 status: active
-stopped_at: Post-UAT legacy learning-link reason tests completed; waiting for supervisor regression
-last_updated: "2026-12-11T19:45:00Z"
+stopped_at: Full-regression ROM-refactor contracts reconciled; waiting for supervisor continuation
+last_updated: "2026-12-11T20:15:00Z"
 last_activity: 2026-12-11
 progress:
   total_phases: 59
@@ -17,6 +17,16 @@ progress:
 # Project State
 
 ## Accumulated Context
+
+### Quick task 261211 full-regression ROM-refactor contracts (2026-12-11)
+
+The full regression reported historical runtime errors plus stale structural
+tests after the ROM facade decomposition. The runtime fixes were already present
+and 22 exact nodes passed. Source contracts now inspect the responsible focused
+modules while retaining storage authorization, mapping preflight and PostgreSQL
+predicate guarantees. A targeted 27-node run and the remaining migration node
+passed. Three media-inventory 20-second timeout findings were left unchanged as
+required by the job policy. No production code or UAT resources changed.
 
 ### Quick task 261211 post-UAT legacy learning-link reason tests (2026-12-11)
 

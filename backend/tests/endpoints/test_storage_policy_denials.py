@@ -16,6 +16,7 @@ from fastapi import HTTPException
 from endpoints import firmware as firmware_endpoints
 from endpoints import heartbeat as heartbeat_endpoints
 from endpoints import roms as rom_endpoints
+from endpoints.roms import mutations as rom_mutations
 from endpoints.storage_policy import authorize_api_storage_operation
 from handler.filesystem import legacy_external_storage, storage_composition
 from handler.filesystem.storage_policy import OwnedStorageKind, StorageOperation
@@ -50,7 +51,12 @@ TASK_1_ROUTE_MATRIX = (
     ("roms/upload.py", "start_chunked_upload", "UPLOAD", "legacy_external_storage"),
     ("roms/upload.py", "complete_chunked_upload", "UPLOAD", "legacy_external_storage"),
     ("roms/files.py", "delete_rom_file", "DELETE", "legacy_external_storage"),
-    ("roms/__init__.py", "convert_rom_to_folder", "EXTRACT", "legacy_external_storage"),
+    (
+        "roms/user_mutations.py",
+        "convert_rom_to_folder",
+        "EXTRACT",
+        "legacy_external_storage",
+    ),
     (
         "roms/manual.py",
         "add_rom_manual_file",
@@ -743,14 +749,14 @@ async def test_update_rom_changed_fs_name_denies_before_partial_mutation(
     rom = _rom_update_fixture()
     effects: list[str] = []
     _install_update_rom_tripwires(monkeypatch, rom, effects)
-    real_authorize = rom_endpoints.authorize_api_storage_operation
+    real_authorize = rom_mutations.authorize_api_storage_operation
 
     def record_authorization(operation, storage):
         effects.append("authorize:" + operation.value)
         return real_authorize(operation, storage)
 
     monkeypatch.setattr(
-        rom_endpoints,
+        rom_mutations,
         "authorize_api_storage_operation",
         record_authorization,
     )
@@ -805,14 +811,14 @@ async def test_update_rom_changed_fs_name_denied_before_unmatch_effects(
     rom = _rom_update_fixture()
     effects: list[str] = []
     _install_update_rom_tripwires(monkeypatch, rom, effects)
-    real_authorize = rom_endpoints.authorize_api_storage_operation
+    real_authorize = rom_mutations.authorize_api_storage_operation
 
     def record_authorization(operation, storage):
         effects.append("authorize:" + operation.value)
         return real_authorize(operation, storage)
 
     monkeypatch.setattr(
-        rom_endpoints,
+        rom_mutations,
         "authorize_api_storage_operation",
         record_authorization,
     )
@@ -860,7 +866,7 @@ async def test_update_rom_changed_fs_name_denied_before_provider_screenshot_effe
     rom = _rom_update_fixture()
     effects: list[str] = []
     _install_update_rom_tripwires(monkeypatch, rom, effects)
-    real_authorize = rom_endpoints.authorize_api_storage_operation
+    real_authorize = rom_mutations.authorize_api_storage_operation
 
     def record_authorization(operation, storage):
         effects.append("authorize:" + operation.value)
@@ -878,7 +884,7 @@ async def test_update_rom_changed_fs_name_denied_before_provider_screenshot_effe
         return ["screenshot.png"]
 
     monkeypatch.setattr(
-        rom_endpoints,
+        rom_mutations,
         "authorize_api_storage_operation",
         record_authorization,
     )
@@ -945,7 +951,7 @@ async def test_update_rom_same_fs_name_keeps_metadata_and_owned_resources(
     monkeypatch.setattr(rom_endpoints, "refresh_affected_smart_collections", Mock())
     monkeypatch.setattr(rom_endpoints, "assert_rom_visible", Mock())
     monkeypatch.setattr(
-        rom_endpoints,
+        rom_mutations,
         "authorize_api_storage_operation",
         authorize,
     )

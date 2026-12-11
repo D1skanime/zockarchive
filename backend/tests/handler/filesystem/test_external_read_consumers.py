@@ -97,7 +97,6 @@ def test_enumeration_and_scan_modules_declare_exact_capabilities() -> None:
         ("backend/handler/filesystem/roms_handler.py", "READ"),
         ("backend/endpoints/streaming.py", "STREAM"),
         ("backend/endpoints/roms/files.py", "DOWNLOAD"),
-        ("backend/endpoints/roms/__init__.py", "DOWNLOAD"),
     ],
 )
 def test_rom_consumers_declare_exact_capabilities(
@@ -111,6 +110,15 @@ def test_rom_consumers_declare_exact_capabilities(
     }
     assert operation in attributes
     assert "MappingReadContext" in source
+
+
+def test_rom_download_routes_delegate_to_the_capability_preflight() -> None:
+    repo = Path(__file__).parents[4]
+    content_source = (repo / "backend/endpoints/roms/content.py").read_text()
+    lookup_source = (repo / "backend/endpoints/roms/lookup.py").read_text()
+
+    assert "preflight_mapped_download" in content_source
+    assert "preflight_mapped_downloads" in lookup_source
 
 
 def test_external_downloads_do_not_construct_path_responses() -> None:
