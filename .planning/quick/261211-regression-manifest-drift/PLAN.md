@@ -1,7 +1,7 @@
 ---
 id: 261211-regression-manifest-drift
 type: quick
-status: blocked
+status: complete
 ---
 
 # ki-run: stabile Pytest-Manifest-Fortsetzung
@@ -29,9 +29,7 @@ UAT-Ressourcen und keine vollständige Regression.
 
 ## Blockade
 
-Der Quellbaum von `/home/d1sk/ki-run` ist nun beschreibbar: die Reproduktion,
-der Fix und die gezielten Harness-Tests sind ausgeführt. Der geforderte
-separate Commit bleibt jedoch blockiert, weil das Git-Metadatenverzeichnis
-`/home/d1sk/ki-run/.git` weiterhin schreibgeschützt ist und Git deshalb keine
-`index.lock` anlegen kann. Fremde Änderungen in diesem Checkout wurden nicht
-berührt.
+Erledigt mit dem getrennten ki-run-Commit `8e14adc`. Das wiederhergestellte
+Manifest verwendet ausdrücklich das SQL-Profil und prüft die ursprünglichen
+Shard-Slices; neue Dateien und Node-IDs bleiben offene Deltas. Fremde
+Änderungen in diesem Checkout wurden nicht berührt.
