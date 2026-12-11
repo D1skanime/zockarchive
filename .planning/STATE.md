@@ -18,6 +18,15 @@ progress:
 
 ## Accumulated Context
 
+### Quick task 261211 cookie-name contract gate repair (2026-12-11)
+
+The configurable UAT cookie names were valid runtime compatibility additions,
+but the fresh-clone retained-name contract deliberately requires every new
+`ROMM_*` line in `backend/config/__init__.py` to be classified. Adding the two
+literal lines to that contract resolves both the naming and downstream
+host-contract gate without changing implementation or weakening a check. No
+tests or test suites were started locally.
+
 ### Quick task 261211 learning UAT runtime consistency (2026-12-11)
 
 The isolated learning UAT false-500 was a missing private filter-cache helper
