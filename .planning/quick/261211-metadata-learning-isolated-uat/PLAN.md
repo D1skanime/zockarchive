@@ -8,8 +8,8 @@ status: in_progress
 
 1. Reuse the local LaunchBox provider path to supply deterministic, local-only
    metadata candidates. Create a separate Compose project, database, cache,
-   read-only sample library, and a temporary UAT user without touching the
-   existing Dev stack or its library.
+   and read-only sample library, retaining the normal first-run UAT account
+   flow without touching the existing Dev stack or its library.
 2. Seed only disposable UAT records that name the exact-reuse, similar-name,
    replacement, retraction, platform, sequel, and serial conflict cases.
    Persist the active learning evidence only through the same repository used
