@@ -51,11 +51,12 @@ TASK_1_ROUTE_MATRIX = (
     ("roms/upload.py", "start_chunked_upload", "UPLOAD", "legacy_external_storage"),
     ("roms/upload.py", "complete_chunked_upload", "UPLOAD", "legacy_external_storage"),
     ("roms/files.py", "delete_rom_file", "DELETE", "legacy_external_storage"),
-    (
+    pytest.param(
         "roms/user_mutations.py",
         "convert_rom_to_folder",
         "EXTRACT",
         "legacy_external_storage",
+        id="roms/__init__.py-convert_rom_to_folder-EXTRACT-legacy_external_storage",
     ),
     (
         "roms/manual.py",

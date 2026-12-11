@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
 status: active
-stopped_at: Full-regression ROM-refactor contracts reconciled; waiting for supervisor continuation
-last_updated: "2026-12-11T20:15:00Z"
+stopped_at: Stored ROM-refactor test IDs restored; waiting for supervisor continuation
+last_updated: "2026-12-11T20:25:00Z"
 last_activity: 2026-12-11
 progress:
   total_phases: 59
@@ -17,6 +17,15 @@ progress:
 # Project State
 
 ## Accumulated Context
+
+### Quick task 261211 preserve ROM-refactor test IDs (2026-12-11)
+
+Two stored parametrized IDs were restored after the focused-module contract
+update. Their assertions now resolve facade exports to the actual module owner
+instead of treating the facade as the implementation. The EXTRACT policy and
+the DOWNLOAD MappingReadContext/preflight contracts remain explicit. Both
+original IDs passed in a targeted run; no product code or regression checkpoint
+changed.
 
 ### Quick task 261211 full-regression ROM-refactor contracts (2026-12-11)
 

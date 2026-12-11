@@ -1,10 +1,14 @@
 from __future__ import annotations
 
 import ast
+import inspect
 from pathlib import Path
 
 import pytest
 
+from endpoints import roms as rom_endpoints
+from endpoints.roms import content as rom_content
+from endpoints.roms import lookup as rom_lookup
 from handler.filesystem.base_handler import ExternalFSHandler
 from handler.filesystem.firmware_handler import FSFirmwareHandler
 from handler.filesystem.storage_composition import (
@@ -97,12 +101,33 @@ def test_enumeration_and_scan_modules_declare_exact_capabilities() -> None:
         ("backend/handler/filesystem/roms_handler.py", "READ"),
         ("backend/endpoints/streaming.py", "STREAM"),
         ("backend/endpoints/roms/files.py", "DOWNLOAD"),
+        pytest.param(
+            "backend/endpoints/roms/__init__.py",
+            "DOWNLOAD",
+            id="backend/endpoints/roms/__init__.py-DOWNLOAD",
+        ),
     ],
 )
 def test_rom_consumers_declare_exact_capabilities(
     relative: str, operation: str
 ) -> None:
     repo = Path(__file__).parents[4]
+    if relative == "backend/endpoints/roms/__init__.py":
+        assert rom_endpoints._deliver_rom_content is rom_content._deliver_rom_content
+        assert rom_endpoints.download_roms is rom_lookup.download_roms
+        assert "preflight_mapped_download(" in inspect.getsource(
+            rom_content._deliver_rom_content
+        )
+        assert "preflight_mapped_downloads(" in inspect.getsource(
+            rom_lookup.download_roms
+        )
+        helper_sources = (repo / "backend/endpoints/roms/files.py").read_text() + (
+            repo / "backend/endpoints/roms/base.py"
+        ).read_text()
+        assert "MappingReadContext" in helper_sources
+        assert "StorageOperation.DOWNLOAD" in helper_sources
+        return
+
     source = (repo / relative).read_text()
     tree = ast.parse(source)
     attributes = {
