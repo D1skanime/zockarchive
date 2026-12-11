@@ -17,6 +17,7 @@ from .features import (
     MatchFeatures,
     extract_features,
     has_dominating_candidate_evidence,
+    has_meaningful_context_overlap,
     normalized_context,
 )
 from .ranker import LocalLearningRanker
@@ -232,7 +233,11 @@ class ScanDecisionResolver:
         elif leader.independent_evidence_count < 2:
             reasons = ("insufficient_independent_evidence",)
         elif any(reason.startswith("insufficient_") for reason in leader.reasons):
-            reasons = ("insufficient_ranker_evidence",)
+            reasons = tuple(
+                reason
+                for reason in leader.reasons
+                if reason.startswith("insufficient_")
+            )
         elif dominated:
             reasons = ("dominated_by_alternative",)
         elif separation < self._MIN_RANK_SEPARATION:
@@ -280,6 +285,11 @@ class ScanDecisionResolver:
                     source.original_source_context, candidate.selected_title
                 )
                 outcome = ranker.score(features, len(independent_contexts))
+                reasons = outcome.reasons
+                if not has_meaningful_context_overlap(
+                    source.original_source_context, candidate.source_context
+                ):
+                    reasons = (*reasons, "insufficient_source_context_overlap")
                 scored.append(
                     RankedCandidateEvidence(
                         target=target,
@@ -288,7 +298,7 @@ class ScanDecisionResolver:
                         rank=outcome.score,
                         independent_evidence_count=len(independent_contexts),
                         features=features,
-                        reasons=outcome.reasons,
+                        reasons=reasons,
                     )
                 )
             entries.append(max(scored, key=lambda entry: entry.rank))

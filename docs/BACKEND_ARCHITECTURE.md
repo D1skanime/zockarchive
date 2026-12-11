@@ -539,6 +539,12 @@ feature profile from at least two distinct observations. The scan resolver
 still requires two independent contexts for the proposed provider target, a
 real ranked alternative, separation, and agreement on protected signals; it
 does not turn repeated confirmation of one context into an automatic match.
+Candidate lookup excludes archive syntax and standalone ordinals, and a
+positive suggestion additionally needs multiple identity-bearing terms shared
+with a retained original confirmation context. An explicit base-game marker in
+the original context cannot be learned as an expansion target. These guards
+leave uncertain or out-of-context names open instead of replacing their search
+term with a learned provider title.
 On a learner-version change it rebuilds only the derived projection and model
 state from retained active confirmations, never inventing or mutating labels.
 DLC matching is limited to related IGDB expansions or validated Steam DLC.

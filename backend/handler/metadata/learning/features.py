@@ -14,6 +14,48 @@ TOKEN_PATTERN = re.compile(r"[a-z0-9]+")
 SERIAL_PATTERN = re.compile(r"\b(?:[a-z]{2,8}[\s_-]?\d{3,8}|\d{3,8}[a-z]{2,8})\b")
 ROMAN = {"i": 1, "ii": 2, "iii": 3, "iv": 4, "v": 5, "vi": 6, "vii": 7}
 EDITION_WORDS = frozenset({"edition", "definitive", "goty", "deluxe", "remaster"})
+BASE_GAME_MARKERS = frozenset({"basegame"})
+CONTEXT_STOP_WORDS = frozenset(
+    {
+        "7z",
+        "archive",
+        "backup",
+        "bin",
+        "case",
+        "chd",
+        "complete",
+        "control",
+        "cue",
+        "disc",
+        "disk",
+        "download",
+        "dvd",
+        "final",
+        "full",
+        "game",
+        "games",
+        "img",
+        "install",
+        "installer",
+        "iso",
+        "new",
+        "patch",
+        "rar",
+        "release",
+        "retail",
+        "rom",
+        "roms",
+        "setup",
+        "test",
+        "testing",
+        "training",
+        "unseen",
+        "update",
+        "version",
+        "wording",
+        "zip",
+    }
+)
 REGION_WORDS = frozenset({"usa", "europe", "japan", "world", "pal", "ntsc"})
 LANGUAGE_WORDS = frozenset({"en", "de", "fr", "es", "it", "ja", "english", "german"})
 Signal = TypeVar("Signal", bound=Hashable)
@@ -59,6 +101,28 @@ def _tokens(value: str) -> set[str]:
     return set(TOKEN_PATTERN.findall(value.lower()))
 
 
+def context_anchor_tokens(value: str) -> set[str]:
+    """Return identity-bearing terms, excluding archive syntax and ordinals."""
+    return {
+        token
+        for token in _tokens(value)
+        if len(token) >= 3
+        and not token.isdigit()
+        and token not in ROMAN
+        and token not in CONTEXT_STOP_WORDS
+    }
+
+
+def has_meaningful_context_overlap(
+    source: str, confirmed_source: str, *, minimum: int = 2
+) -> bool:
+    """Require multiple identity-bearing anchors before reusing learned evidence."""
+    return (
+        len(context_anchor_tokens(source) & context_anchor_tokens(confirmed_source))
+        >= minimum
+    )
+
+
 def _numbers(tokens: set[str]) -> set[int]:
     return {
         int(token) if token.isdigit() else ROMAN[token]
@@ -70,6 +134,19 @@ def _numbers(tokens: set[str]) -> set[int]:
 def _agreement(source: set[Signal], candidate: set[Signal]) -> bool:
     """An absent signal is compatible, an explicit conflict is not."""
     return not source or not candidate or source == candidate
+
+
+def _is_explicit_base_game(tokens: set[str]) -> bool:
+    return bool(BASE_GAME_MARKERS & tokens or {"base", "game"} <= tokens)
+
+
+def _edition_agreement(source_tokens: set[str], candidate_tokens: set[str]) -> bool:
+    """Keep an explicit base-game filename from becoming an expansion match."""
+    if _is_explicit_base_game(source_tokens) and not _is_explicit_base_game(
+        candidate_tokens
+    ):
+        return False
+    return _agreement(source_tokens & EDITION_WORDS, candidate_tokens & EDITION_WORDS)
 
 
 def _serial_agreement(source: set[str], candidate: set[str]) -> bool:
@@ -98,9 +175,7 @@ def extract_features(source: str, candidate: str) -> MatchFeatures:
         ).ratio(),
         token_overlap=overlap,
         sequel_agrees=_agreement(source_numbers, candidate_numbers),
-        edition_agrees=_agreement(
-            source_tokens & EDITION_WORDS, candidate_tokens & EDITION_WORDS
-        ),
+        edition_agrees=_edition_agreement(source_tokens, candidate_tokens),
         serial_agrees=_serial_agreement(_serials(source), _serials(candidate)),
         region_agrees=_agreement(
             source_tokens & REGION_WORDS, candidate_tokens & REGION_WORDS

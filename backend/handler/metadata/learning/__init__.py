@@ -3,8 +3,10 @@
 from .candidates import MAX_CANDIDATES, LearningCandidate, LearningCandidateProjection
 from .features import (
     MatchFeatures,
+    context_anchor_tokens,
     extract_features,
     has_dominating_candidate_evidence,
+    has_meaningful_context_overlap,
     normalized_context,
     original_source_context,
 )
@@ -35,8 +37,10 @@ __all__ = [
     "ScanDecisionResolver",
     "ScanSourceEvidence",
     "TrainingExample",
+    "context_anchor_tokens",
     "extract_features",
     "has_dominating_candidate_evidence",
+    "has_meaningful_context_overlap",
     "normalized_context",
     "original_source_context",
 ]

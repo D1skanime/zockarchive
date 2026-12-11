@@ -62,12 +62,8 @@ def _learned_exact_id(
 def _learned_suggestion_title(
     decision: ScanDecision | None, provider: str
 ) -> str | None:
-    """Use a ranker's provider-backed title only in that provider's normal lookup."""
-    if decision is None or decision.level is not ScanDecisionLevel.SUGGESTION:
-        return None
-    for candidate in decision.ranked_candidates:
-        if candidate.target.provider == provider and candidate.selected_title:
-            return candidate.selected_title
+    """Keep learned suggestions out of automatic provider lookup and assignment."""
+    del decision, provider
     return None
 
 

@@ -11,11 +11,10 @@ from models.metadata_learning import (
     MetadataLearningEvent,
 )
 
-from .features import MatchFeatures, normalized_context
+from .features import MatchFeatures, context_anchor_tokens
 
 MAX_CANDIDATES = 24
 TOKEN_LENGTH = 80
-ROMAN_NUMBERS = {"i": "1", "ii": "2", "iii": "3", "iv": "4", "v": "5", "vi": "6"}
 
 
 @dataclass(frozen=True)
@@ -129,13 +128,7 @@ class LearningCandidateProjection:
 
     @staticmethod
     def _tokens(value: str) -> tuple[str, ...]:
-        """Index canonical source and target tokens for bounded later comparison."""
+        """Index only identity-bearing source and target terms for comparison."""
         return tuple(
-            sorted(
-                {
-                    ROMAN_NUMBERS.get(token, token)[:TOKEN_LENGTH]
-                    for token in normalized_context(value).split()
-                    if token
-                }
-            )
+            sorted({token[:TOKEN_LENGTH] for token in context_anchor_tokens(value)})
         )

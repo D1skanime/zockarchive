@@ -40,7 +40,7 @@ class LocalLearningRanker:
     existing provider candidate set and are never calibrated probabilities.
     """
 
-    version = "local-profile-v3"
+    version = "local-profile-v4"
     _iterations = 160
     _learning_rate = 0.18
     _regularization = 0.35

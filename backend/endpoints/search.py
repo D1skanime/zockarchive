@@ -276,31 +276,56 @@ async def search_rom(
     # This is a local presentation ranking only. Provider fetching and existing
     # manual associations are complete before we attach conservative evidence.
     from handler.metadata.learning import (
+        MAX_CANDIDATES,
         LearningOutcome,
         LocalLearningRanker,
         MetadataLearningRepository,
         extract_features,
         has_dominating_candidate_evidence,
+        has_meaningful_context_overlap,
     )
 
     try:
         learning = MetadataLearningRepository()
+        learning.ensure_current_state()
         state = learning.model_state()
         ranker = LocalLearningRanker(
             state.coefficients if state else None,
             trained=bool(state and state.trained_at),
         )
-        evidence_count = state.active_event_count if state else 0
         exact = learning.exact_link(
             platform_id=rom.platform_id, source_context=learning_source_context
         )
+        learned_candidates = learning.candidates(
+            platform_id=rom.platform_id,
+            source_context=learning_source_context,
+            limit=MAX_CANDIDATES,
+        )
     except Exception:
         # A migration/rebuild fault must leave the existing provider search intact.
-        ranker, evidence_count, exact = LocalLearningRanker(), 0, None
+        ranker, exact, learned_candidates = LocalLearningRanker(), None, ()
     evaluated_candidates = []
     for candidate in matched_roms:
         features = extract_features(learning_source_context, candidate["name"])
-        outcome = ranker.score(features, evidence_count=evidence_count)
+        matching_evidence = tuple(
+            evidence
+            for evidence in learned_candidates
+            if str(candidate.get(f"{evidence.provider}_id")) == evidence.provider_id
+        )
+        independent_evidence_count = len(
+            {evidence.source_context for evidence in matching_evidence}
+        )
+        has_context_overlap = any(
+            has_meaningful_context_overlap(
+                learning_source_context, evidence.source_context
+            )
+            for evidence in matching_evidence
+        )
+        outcome = ranker.score(features, evidence_count=independent_evidence_count)
+        if outcome.level == "suggestion" and not has_context_overlap:
+            outcome = LearningOutcome(
+                "open", outcome.score, ("insufficient_source_context_overlap",)
+            )
         is_exact = exact is not None and (
             str(candidate.get(f"{exact.provider}_id")) == exact.provider_id
         )
