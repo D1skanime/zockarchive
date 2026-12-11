@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from hashlib import sha256
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from decorators.database import begin_session
@@ -36,6 +36,28 @@ class LearningEvidence:
     actor_id: int | None = None
     replaced_provider: str | None = None
     replaced_id: str | None = None
+
+
+@dataclass(frozen=True)
+class ActiveLearningLink:
+    """A revocable link together with the ROM that established its evidence."""
+
+    id: int
+    event_id: int
+    platform_id: int
+    source_rom_id: int
+    source_context: str
+    provider: str
+    provider_id: str
+    explanation: str
+
+
+@dataclass(frozen=True)
+class ActiveLearningLinksPage:
+    """A bounded page of active links and its visibility-safe total."""
+
+    items: list[ActiveLearningLink]
+    total: int
 
 
 class MetadataLearningRepository:
@@ -287,16 +309,86 @@ class MetadataLearningRepository:
 
     @begin_session
     def active_links(
-        self, session: Session = None  # type: ignore
-    ) -> list[MetadataLearningLink]:
-        """Return active exact links for the operator's compact review list."""
-        return list(
-            session.scalars(
-                select(MetadataLearningLink)
-                .where(MetadataLearningLink.is_active.is_(True))
-                .order_by(MetadataLearningLink.id.desc())
-                .limit(100)
+        self,
+        *,
+        offset: int = 0,
+        limit: int = 50,
+        hidden_platform_ids: frozenset[int] = frozenset(),
+        hidden_rom_ids: frozenset[int] = frozenset(),
+        is_admin: bool = False,
+        session: Session = None,  # type: ignore
+    ) -> ActiveLearningLinksPage:
+        """Return a visibility-filtered, bounded operator review page.
+
+        Links retain only an event reference, so this join restores the source
+        ROM identity needed for the same per-ROM visibility contract used by
+        ROM mutations. Events without a source ROM fail closed.
+        """
+        statement = (
+            select(MetadataLearningLink, MetadataLearningEvent.rom_id)
+            .join(
+                MetadataLearningEvent,
+                MetadataLearningEvent.id == MetadataLearningLink.event_id,
             )
+            .where(
+                MetadataLearningLink.is_active.is_(True),
+                MetadataLearningEvent.rom_id.is_not(None),
+            )
+        )
+        if not is_admin:
+            if hidden_platform_ids:
+                statement = statement.where(
+                    MetadataLearningLink.platform_id.not_in(hidden_platform_ids)
+                )
+            if hidden_rom_ids:
+                statement = statement.where(
+                    MetadataLearningEvent.rom_id.not_in(hidden_rom_ids)
+                )
+        total = session.scalar(select(func.count()).select_from(statement.subquery()))
+        rows = session.execute(
+            statement.order_by(MetadataLearningLink.id.desc())
+            .offset(offset)
+            .limit(limit)
+        )
+        return ActiveLearningLinksPage(
+            items=[
+                self._active_link(link, source_rom_id) for link, source_rom_id in rows
+            ],
+            total=total or 0,
+        )
+
+    @begin_session
+    def active_link(
+        self, link_id: int, session: Session = None  # type: ignore
+    ) -> ActiveLearningLink | None:
+        """Load one active link with its source ROM identity for authorization."""
+        row = session.execute(
+            select(MetadataLearningLink, MetadataLearningEvent.rom_id)
+            .join(
+                MetadataLearningEvent,
+                MetadataLearningEvent.id == MetadataLearningLink.event_id,
+            )
+            .where(
+                MetadataLearningLink.id == link_id,
+                MetadataLearningLink.is_active.is_(True),
+                MetadataLearningEvent.rom_id.is_not(None),
+            )
+        ).one_or_none()
+        return self._active_link(*row) if row is not None else None
+
+    @staticmethod
+    def _active_link(
+        link: MetadataLearningLink, source_rom_id: int
+    ) -> ActiveLearningLink:
+        return ActiveLearningLink(
+            id=link.id,
+            event_id=link.event_id,
+            platform_id=link.platform_id,
+            source_rom_id=source_rom_id,
+            source_context=link.source_context,
+            provider=link.provider,
+            provider_id=link.provider_id,
+            explanation=link.explanation,
         )
 
     @begin_session

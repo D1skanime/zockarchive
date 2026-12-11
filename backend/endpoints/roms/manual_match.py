@@ -7,6 +7,7 @@ from handler.database import db_rom_handler
 from handler.metadata import meta_playmatch_handler
 from handler.metadata import rom_media as rm
 from handler.metadata.manual_description_refresh import refresh_manual_descriptions
+from logger.logger import log
 from models.rom import Rom
 from utils.background_tasks import fire_and_forget
 from utils.database import safe_int
@@ -134,12 +135,16 @@ async def finalize_manual_match(
     # A provider-media failure deliberately returns a conflict to the caller.
     # The metadata update may remain available for repair, but it was not a
     # successful explicit confirmation and must never become learning evidence.
-    if media_error is None and meta_playmatch_handler.is_manual_match(
-        form_data.model_fields_set
-    ):
-        _record_learning_confirmation(
-            rom, form_data, provided_fields, previous_assignments or {}
-        )
+    if meta_playmatch_handler.is_manual_match(form_data.model_fields_set):
+        if media_error is None:
+            try:
+                _record_learning_confirmation(
+                    rom, form_data, provided_fields, previous_assignments or {}
+                )
+            except Exception:  # noqa: BLE001 - learning must not reject a saved match
+                log.exception(
+                    "Manual metadata learning confirmation could not be persisted"
+                )
         fire_and_forget(meta_playmatch_handler.submit_manual_match_suggestion(rom))
 
     return rom, media_error

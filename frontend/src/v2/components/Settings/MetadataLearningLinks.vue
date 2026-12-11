@@ -13,17 +13,30 @@ interface LearnedLink {
   explanation: string;
 }
 
+interface LearnedLinksPage {
+  items: LearnedLink[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+const PAGE_SIZE = 50;
 const { t } = useI18n();
 const links = ref<LearnedLink[]>([]);
 const busy = ref(false);
+const offset = ref(0);
+const total = ref(0);
 
-async function loadLinks() {
+async function loadLinks(nextOffset = offset.value) {
   busy.value = true;
   try {
-    const { data } = await configApi.get<LearnedLink[]>(
+    const { data } = await configApi.get<LearnedLinksPage>(
       "/metadata-learning/links",
+      { params: { limit: PAGE_SIZE, offset: nextOffset } },
     );
-    links.value = data;
+    links.value = data.items;
+    total.value = data.total;
+    offset.value = data.offset;
   } finally {
     busy.value = false;
   }
@@ -31,7 +44,11 @@ async function loadLinks() {
 
 async function revoke(link: LearnedLink) {
   await configApi.delete(`/metadata-learning/links/${link.id}`);
-  links.value = links.value.filter(({ id }) => id !== link.id);
+  const priorOffset =
+    links.value.length === 1
+      ? Math.max(0, offset.value - PAGE_SIZE)
+      : offset.value;
+  await loadLinks(priorOffset);
 }
 
 onMounted(() => void loadLinks());
@@ -60,6 +77,32 @@ onMounted(() => void loadLinks());
           {{ t("common.delete") }}
         </ZABtn>
       </article>
+      <div
+        v-if="total > PAGE_SIZE"
+        class="d-flex align-center justify-space-between ga-3 pt-3"
+      >
+        <ZABtn
+          variant="text"
+          size="small"
+          :disabled="busy || offset === 0"
+          prepend-icon="mdi-chevron-left"
+          @click="loadLinks(Math.max(0, offset - PAGE_SIZE))"
+        >
+          {{ t("common.previous-page") }}
+        </ZABtn>
+        <span>
+          {{ t("common.page") }} {{ Math.floor(offset / PAGE_SIZE) + 1 }}
+        </span>
+        <ZABtn
+          variant="text"
+          size="small"
+          :disabled="busy || offset + links.length >= total"
+          append-icon="mdi-chevron-right"
+          @click="loadLinks(offset + PAGE_SIZE)"
+        >
+          {{ t("common.next-page") }}
+        </ZABtn>
+      </div>
     </div>
   </SettingsSection>
 </template>

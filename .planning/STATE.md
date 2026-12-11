@@ -1741,6 +1741,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261211-learning-access-pagination-resilience | Repair learning-link access control, pagination, and persistence resilience | 2026-12-11 | this commit | [Learning access pagination resilience](./quick/261211-learning-access-pagination-resilience/) |
 | 261211-regression-contract-compatibility | Repair accepted learning locale, mutation-inventory, and ROM facade regression contracts | 2026-12-11 | this commit | [Regression contract compatibility](./quick/261211-regression-contract-compatibility/) |
 | 261211-learning-lifecycle-post-uat-tests | Add accepted manual-learning lifecycle tests | 2026-12-11 | this commit | [Manual-learning post-UAT tests](./quick/261211-learning-lifecycle-post-uat-tests/) |
 | 261211-learning-unmatch-duplicate-events | Retract duplicate manual-learning confirmations on unmatch | 2026-12-11 | this commit | [Duplicate manual-learning unmatch repair](./quick/261211-learning-unmatch-duplicate-events/) |
