@@ -1,10 +1,12 @@
 """Direct contracts for manual-match effects after metadata persistence."""
 
+from datetime import datetime, timezone
 from types import SimpleNamespace
 from typing import cast
 from unittest.mock import AsyncMock, Mock
 
 from endpoints.roms import manual_match
+from handler.metadata.learning.features import extract_features
 from handler.metadata.rom_media import ProviderMediaOperationError
 from models.rom import Rom
 
@@ -201,3 +203,43 @@ async def test_learning_persistence_failure_does_not_fail_saved_manual_match(
     assert returned is persisted
     assert error is None
     submit.assert_called_once_with(persisted)
+
+
+def test_confirmation_records_original_context_and_replaced_target_as_negative(
+    monkeypatch,
+) -> None:
+    source = "Arcadia Quest (USA) [NES] ZX-4100.zip"
+    persisted = _rom(
+        platform_id=7,
+        fs_name=source,
+        fs_name_no_tags="Arcadia Quest",
+        name="Arcadia Quest Target",
+        updated_at=datetime(2026, 12, 11, tzinfo=timezone.utc),
+    )
+    form_data = SimpleNamespace(launchbox_id="9104")
+    repository = Mock()
+    monkeypatch.setattr(
+        "handler.metadata.learning.MetadataLearningRepository", lambda: repository
+    )
+
+    manual_match._record_learning_confirmation(
+        cast(Rom, persisted),
+        form_data,
+        {"launchbox_id"},
+        {"launchbox": ("9103", "Arcadia Quest Previous")},
+    )
+
+    evidence = repository.record_confirmation.call_args.args[0]
+    assert evidence.platform_id == 7
+    assert evidence.source_name == source
+    assert evidence.source_context == source
+    assert (evidence.target_provider, evidence.target_id) == ("launchbox", "9104")
+    assert (evidence.replaced_provider, evidence.replaced_id) == ("launchbox", "9103")
+    assert (
+        evidence.features["chosen_features"]
+        == extract_features(source, "Arcadia Quest Target").as_dict()
+    )
+    assert (
+        evidence.features["replaced_features"]
+        == extract_features(source, "Arcadia Quest Previous").as_dict()
+    )

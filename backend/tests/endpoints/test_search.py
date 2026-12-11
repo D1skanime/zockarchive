@@ -6,6 +6,7 @@ import pytest
 from endpoints import search
 from handler.database import db_rom_handler
 from handler.metadata.learning.links import ActiveLearningLink
+from handler.metadata.learning.ranker import LocalLearningRanker
 
 
 @pytest.mark.parametrize("locale", ["de-DE", "fr-FR", "en"])
@@ -208,3 +209,65 @@ def test_search_uses_original_context_for_exact_learning_reuse(
         platform_id=rom.platform_id,
         source_context="Arcadia Quest II (USA) [NES].zip",
     )
+
+
+def test_search_keeps_dominated_similar_candidate_open_after_learning(
+    client, access_token, rom, monkeypatch
+):
+    rom = db_rom_handler.update_rom(
+        rom.id,
+        {"fs_name": "Arcadia Quest.rom"},
+    )
+    assert rom is not None
+    for name in ("igdb", "moby", "ss", "flashpoint", "steam", "sgdb"):
+        handler = getattr(search, f"meta_{name}_handler")
+        monkeypatch.setattr(
+            type(handler), "get_matched_roms_by_name", AsyncMock(return_value=[])
+        )
+    monkeypatch.setattr(
+        type(search.meta_launchbox_handler),
+        "get_matched_roms_by_name",
+        AsyncMock(
+            return_value=[
+                {"launchbox_id": 9102, "name": "Arcadia Quest"},
+                {"launchbox_id": 9106, "name": "Arcadia Quest II"},
+            ]
+        ),
+    )
+    monkeypatch.setattr(
+        type(search.meta_launchbox_handler), "is_cloud_enabled", lambda _self: True
+    )
+    monkeypatch.setattr(
+        type(search.meta_libretro_handler),
+        "get_rom",
+        AsyncMock(return_value={"libretro_id": None}),
+    )
+    learning = SimpleNamespace(
+        model_state=Mock(
+            return_value=SimpleNamespace(
+                coefficients=LocalLearningRanker().weights,
+                trained_at=object(),
+                active_event_count=2,
+            )
+        ),
+        exact_link=Mock(return_value=None),
+    )
+    monkeypatch.setattr(
+        "handler.metadata.learning.MetadataLearningRepository", lambda: learning
+    )
+
+    response = client.get(
+        "/api/search/roms",
+        headers={"Authorization": f"Bearer {access_token}"},
+        params={"rom_id": rom.id, "search_term": "edited provider query"},
+    )
+
+    assert response.status_code == 200, response.text
+    results = {result["launchbox_id"]: result for result in response.json()}
+    assert results[9102]["learning_level"] == "suggestion"
+    assert results[9102]["learning_reasons"] == [
+        "learned_from_correction",
+        "similar_confirmed_spelling",
+    ]
+    assert results[9106]["learning_level"] == "open"
+    assert results[9106]["learning_reasons"] == []

@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
 status: active
-stopped_at: Targeted Gate 25 ROM-refactor regression repair completed; waiting for supervisor continuation
-last_updated: "2026-12-11T18:25:00Z"
+stopped_at: Post-UAT manual-learning direct tests completed; waiting for supervisor regression
+last_updated: "2026-12-11T18:40:00Z"
 last_activity: 2026-12-11
 progress:
   total_phases: 59
@@ -17,6 +17,17 @@ progress:
 # Project State
 
 ## Accumulated Context
+
+### Quick task 261211 post-UAT manual-learning tests (2026-12-11)
+
+Following human acceptance, direct backend contracts now cover the complete
+manual-learning handoff rather than browser clicks: A-to-B replacement captures
+the original source context plus explicit negative prior-target evidence;
+explicit unmatch retracts only after all metadata IDs are cleared; and the
+stable two-candidate search exposes a learned suggestion only for the
+non-dominated candidate. The three targeted test files pass 16 isolated cases.
+No product code, UAT stack, scanner behavior, browser automation or full
+regression was changed or run.
 
 ### Quick task 261211 ROM refactor regression repair (2026-12-11)
 
