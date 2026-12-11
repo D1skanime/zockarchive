@@ -1663,6 +1663,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261211-review-learning-lifecycle-fixes | Restore review-found ROM lifecycle and exact-learning behavior | 2026-12-11 | this commit | [Learning lifecycle review repair](./quick/261211-review-learning-lifecycle-fixes/) |
 | 261211-line-limit-rom-endpoint-settings | Split the legacy ROM endpoint below the 450-line limit | 2026-12-11 | this commit | [ROM endpoint line-limit repair](./quick/261211-line-limit-rom-endpoint-settings/) |
 | 261211-files-tab-panel-height | Restore intrinsic Files tab panel height | 2026-12-11 | a29ebef7e | [Files tab panel-height repair](./quick/261211-files-tab-panel-height/) |
 | 261210-nsa | Explicitly bind job 261210-1714 in the Phase 68 GSD context | 2026-12-10 | this commit | [Phase 68 context binding](./quick/261210-nsa-bind-phase-68-context-explicitly-to-ki-r/) |

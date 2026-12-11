@@ -4,6 +4,7 @@ from .roms_shared import *
 
 
 class RomCoreMixin:
+    @staticmethod
     def _get_locked_owned_media_rom(
         session: Session, rom_id: int, expected_updated_at: datetime | None = None
     ) -> Rom | None:

@@ -293,7 +293,7 @@ async def search_rom(
         features = extract_features(search_term, candidate["name"])
         outcome = ranker.score(features, evidence_count=evidence_count)
         is_exact = exact is not None and (
-            candidate.get(f"{exact.provider}_id") == exact.provider_id
+            str(candidate.get(f"{exact.provider}_id")) == exact.provider_id
         )
         candidate["learning_level"] = "exact" if is_exact else outcome.level
         candidate["learning_score"] = outcome.score
