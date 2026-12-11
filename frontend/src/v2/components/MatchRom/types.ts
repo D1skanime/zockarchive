@@ -57,6 +57,8 @@ export function learningReasonKey(reason: string): string | null {
     learned_from_correction: "rom.learning-reason-learned-from-correction",
     matching_platform: "rom.learning-reason-matching-platform",
     no_confirmed_examples: "rom.learning-reason-no-confirmed-examples",
+    insufficient_confirmed_examples:
+      "rom.learning-reason-insufficient-confirmed-examples",
     similar_confirmed_spelling:
       "rom.learning-reason-similar-confirmed-spelling",
   };

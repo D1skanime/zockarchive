@@ -60,7 +60,9 @@ def _record_learning_confirmation(
     )
 
     provider, target_id = selected
-    source = rom.fs_name_no_tags or rom.fs_name
+    # Retain the source filename, including its protected edition, region and
+    # serial signals.  A provider title is never the source of a learning label.
+    source = rom.fs_name or rom.fs_name_no_tags
     replaced = previous_assignments.get(provider)
     replaced_id, replaced_name = replaced if replaced else (None, None)
     is_replacement = replaced_id is not None and replaced_id != str(target_id)

@@ -532,6 +532,17 @@ DLC matching is limited to related IGDB expansions or validated Steam DLC.
 manual_description.py stores locale-keyed descriptions and resolves exact locale,
 English and provider fallbacks.
 
+Manual metadata-learning evidence is deliberately separate from provider lookup:
+only a completed, explicit provider-ID mutation records a platform-scoped source
+filename and selected provider identity. Manual search may use an operator-edited
+query to find candidates, but exact reuse, feature ranking and sequel/edition/
+serial/region/language conflict checks always use the original ROM filename.
+The local ranker is fail-open and labels an untrained or one-class evidence set
+as insufficient evidence, not as ambiguity. Active links can be retracted and
+the derived model is rebuilt from remaining explicit evidence. Scan and
+identification consumption of this knowledge is intentionally a separately
+planned lifecycle; it must not infer labels from automatic scan results.
+
 Manual IGDB matching retains its complete cover, screenshot and artwork source inventory in `igdb_metadata.provider_media`. The explicit parent-media refresh chooses that retained provider inventory before legacy URL fields. For older manual matches that retain only a known IGDB id, it restores this inventory from that same provider record before reconciling screenshots and artwork. Provider-media suppressions remain durable and are checked before every candidate is republished.
 
 Provider-owned media is serialized through `RomOwnedMediaSchema` with its concrete

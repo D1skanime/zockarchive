@@ -259,6 +259,7 @@
   "learning-reason-conflicting-platform": "Противоречива платформа",
   "learning-reason-conflicting-sequel": "Противоречиво продължение",
   "learning-reason-conflicting-serial": "Противоречив сериен номер",
+  "learning-reason-insufficient-confirmed-examples": "Все още няма достатъчно потвърдени примери",
   "learning-reason-learned-from-correction": "Научено от ваша корекция",
   "learning-reason-matching-platform": "Съвпадаща платформа",
   "learning-reason-no-confirmed-examples": "Все още няма потвърдени примери",

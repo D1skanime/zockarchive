@@ -267,6 +267,26 @@ class LaunchboxHandler(MetadataHandler):
                 "run the LaunchBox metadata update task to populate it."
             )
 
+        local_matches = await self._local.get_matched_roms(search_term, platform_slug)
+        if local_matches:
+            platform_name = get_platform(platform_slug).get("name")
+            return [
+                build_rom(
+                    local=local,
+                    remote=None,
+                    launchbox_id=safe_int(local.get("DatabaseID")),
+                    media_req=local_media_req(
+                        platform_name=platform_name,
+                        fs_name=search_term,
+                        local=local,
+                        remote=None,
+                        remote_images=[],
+                        remote_enabled=False,
+                    ),
+                )
+                for local in local_matches
+            ]
+
         rom = await self.get_rom(search_term, platform_slug, keep_tags=True)
         return [rom]
 

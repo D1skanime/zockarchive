@@ -259,6 +259,7 @@
   "learning-reason-conflicting-platform": "冲突的平台",
   "learning-reason-conflicting-sequel": "冲突的续作",
   "learning-reason-conflicting-serial": "冲突的序列号",
+  "learning-reason-insufficient-confirmed-examples": "已确认示例还不够",
   "learning-reason-learned-from-correction": "从你的更正中学习",
   "learning-reason-matching-platform": "匹配的平台",
   "learning-reason-no-confirmed-examples": "尚无已确认示例",

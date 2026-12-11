@@ -1,3 +1,4 @@
+import re
 from pathlib import Path, PureWindowsPath
 
 from defusedxml import ElementTree as ET
@@ -19,15 +20,28 @@ class LocalSource:
         self._mtime: dict[str, int] = {}
 
     async def get_rom(self, fs_name: str, platform_slug: str) -> dict[str, str] | None:
+        matches = await self.get_matched_roms(fs_name, platform_slug)
+        return matches[0] if matches else None
+
+    async def get_matched_roms(
+        self, search_term: str, platform_slug: str
+    ) -> list[dict[str, str]]:
+        """Return bounded local-title candidates for the normal manual search.
+
+        A scan still calls :meth:`get_rom` and receives the best exact local
+        entry.  The manual-match dialog, however, needs the comparable nearby
+        entries so an operator can see why a learned ranking does or does not
+        prefer one candidate.
+        """
         if not LAUNCHBOX_PLATFORMS_DIR.exists():
-            return None
+            return []
 
         platform_name = get_platform(platform_slug).get("name")
         xml_path = (
             LAUNCHBOX_PLATFORMS_DIR / f"{platform_name}.xml" if platform_name else None
         )
         if not xml_path or not xml_path.exists():
-            return None
+            return []
 
         current_mtime = xml_path.stat().st_mtime_ns
         if (
@@ -64,7 +78,7 @@ class LocalSource:
                 log.warning(f"Failed to parse local LaunchBox XML {xml_path}: {e}")
                 self._cache[platform_slug] = {}
                 self._mtime[platform_slug] = current_mtime
-                return None
+                return []
 
             self._cache[platform_slug] = indexed_val
             self._mtime[platform_slug] = current_mtime
@@ -72,24 +86,40 @@ class LocalSource:
         indexed_val = self._cache[platform_slug]
 
         if not indexed_val:
-            return None
+            return []
 
-        fs_key = fs_name.strip().lower()
+        fs_key = search_term.strip().lower()
         if not fs_key:
-            return None
+            return []
+
+        matches: list[dict[str, str]] = []
+
+        def add(entry: dict[str, str] | None) -> None:
+            if entry is not None and entry not in matches:
+                matches.append(entry)
 
         direct = indexed_val.get(fs_key)
-        if direct is not None:
-            return direct
+        add(direct)
 
         try:
-            stem = Path(fs_name).stem.strip().lower()
+            stem = Path(search_term).stem.strip().lower()
         except Exception:
             stem = ""
 
         if stem:
-            by_title = indexed_val.get(f"title:{stem}")
-            if by_title is not None:
-                return by_title
+            add(indexed_val.get(f"title:{stem}"))
 
-        return indexed_val.get(f"title:{fs_key}")
+        add(indexed_val.get(f"title:{fs_key}"))
+
+        query_tokens = " ".join(re.findall(r"[a-z0-9]+", stem or fs_key))
+        if query_tokens:
+            unique_entries = {id(entry): entry for entry in indexed_val.values()}
+            for entry in unique_entries.values():
+                title = (entry.get("Title") or "").strip().lower()
+                title_tokens = " ".join(re.findall(r"[a-z0-9]+", title))
+                if title_tokens.startswith(query_tokens):
+                    add(entry)
+                if len(matches) >= 25:
+                    break
+
+        return matches

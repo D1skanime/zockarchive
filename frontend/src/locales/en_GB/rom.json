@@ -259,6 +259,7 @@
   "learning-reason-conflicting-platform": "Conflicting platform",
   "learning-reason-conflicting-sequel": "Conflicting sequel",
   "learning-reason-conflicting-serial": "Conflicting serial number",
+  "learning-reason-insufficient-confirmed-examples": "Not enough confirmed examples yet",
   "learning-reason-learned-from-correction": "Learned from your correction",
   "learning-reason-matching-platform": "Matching platform",
   "learning-reason-no-confirmed-examples": "No confirmed examples yet",

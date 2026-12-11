@@ -1736,13 +1736,25 @@ Plans:
 
 ### Phase 69: ZA: Lernende Spielzuordnung aus manuellen Korrekturen
 
-**Goal:** Complete the reviewed learning lifecycle and its compact settings UI after the required endpoint and database decomposition.
-**Requirements**: learned corrections, A-to-B evidence, retraction, transparent settings links
+**Goal:** Complete the reviewed manual learning lifecycle and its compact settings UI after the required endpoint and database decomposition.
+**Requirements**: learned corrections, A-to-B evidence, retraction, transparent settings links, original source-context protection
 **Depends on:** Phase 71
 **Plans:** Existing implementation plus final integration
 
 Plans:
-- [ ] TBD (run /gsd-plan-phase 69 to break down)
+- [ ] Manual-learning UAT closeout: original source context, evidence explanation, stable multi-candidate fixture
+
+### Phase 72: ZA: Lernwissen sicher in Schnellscan und Identifikation anwenden
+
+**Goal:** Consume proven manual-learning knowledge during scan/identification without learning from automatic results or overriding manual IDs.
+**Requirements**: platform-scoped exact reuse, conservative unseen-variant suggestions/open outcomes, protected serial/sequel/edition/region context, bounded candidates for large libraries, isolated scan UAT
+**Depends on:** Phase 69
+**Plans:** Backlog — not started
+
+The human explicitly deferred this scanner integration on 2026-12-11. Its plan
+must cover provider limits/media quotas, no mass reassignment, deterministic
+isolated scan evidence, and the 100,000-entry bounded-index design before any
+implementation starts.
 
 ### Phase 70: ZA: ROM-Endpunkt fachlich zerlegen für Lern-Lifecycle
 

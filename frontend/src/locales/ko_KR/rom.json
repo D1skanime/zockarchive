@@ -259,6 +259,7 @@
   "learning-reason-conflicting-platform": "충돌하는 플랫폼",
   "learning-reason-conflicting-sequel": "충돌하는 후속작",
   "learning-reason-conflicting-serial": "충돌하는 일련 번호",
+  "learning-reason-insufficient-confirmed-examples": "확인된 예가 아직 충분하지 않습니다",
   "learning-reason-learned-from-correction": "수정에서 학습됨",
   "learning-reason-matching-platform": "일치하는 플랫폼",
   "learning-reason-no-confirmed-examples": "확인된 예가 아직 없습니다",

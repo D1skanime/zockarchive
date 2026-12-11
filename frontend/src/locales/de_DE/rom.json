@@ -259,6 +259,7 @@
   "learning-reason-conflicting-platform": "Widersprüchliche Plattform",
   "learning-reason-conflicting-sequel": "Widersprüchlicher Teil",
   "learning-reason-conflicting-serial": "Widersprüchliche Seriennummer",
+  "learning-reason-insufficient-confirmed-examples": "Noch nicht genug bestätigte Beispiele",
   "learning-reason-learned-from-correction": "Aus deiner Korrektur gelernt",
   "learning-reason-matching-platform": "Passende Plattform",
   "learning-reason-no-confirmed-examples": "Noch keine bestätigten Beispiele",

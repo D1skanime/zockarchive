@@ -259,6 +259,7 @@
   "learning-reason-conflicting-platform": "Çakışan platform",
   "learning-reason-conflicting-sequel": "Çakışan devam oyunu",
   "learning-reason-conflicting-serial": "Çakışan seri numarası",
+  "learning-reason-insufficient-confirmed-examples": "Henüz yeterli onaylanmış örnek yok",
   "learning-reason-learned-from-correction": "Düzeltmenizden öğrenildi",
   "learning-reason-matching-platform": "Eşleşen platform",
   "learning-reason-no-confirmed-examples": "Henüz onaylanmış örnek yok",

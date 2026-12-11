@@ -259,6 +259,7 @@
   "learning-reason-conflicting-platform": "矛盾するプラットフォーム",
   "learning-reason-conflicting-sequel": "矛盾する続編",
   "learning-reason-conflicting-serial": "矛盾するシリアル番号",
+  "learning-reason-insufficient-confirmed-examples": "確認済みの例がまだ十分ではありません",
   "learning-reason-learned-from-correction": "あなたの修正から学習",
   "learning-reason-matching-platform": "一致するプラットフォーム",
   "learning-reason-no-confirmed-examples": "確認済みの例はまだありません",

@@ -259,6 +259,7 @@
   "learning-reason-conflicting-platform": "Piattaforma in conflitto",
   "learning-reason-conflicting-sequel": "Seguito in conflitto",
   "learning-reason-conflicting-serial": "Numero di serie in conflitto",
+  "learning-reason-insufficient-confirmed-examples": "Non ci sono ancora abbastanza esempi confermati",
   "learning-reason-learned-from-correction": "Appreso dalla tua correzione",
   "learning-reason-matching-platform": "Piattaforma corrispondente",
   "learning-reason-no-confirmed-examples": "Nessun esempio confermato finora",

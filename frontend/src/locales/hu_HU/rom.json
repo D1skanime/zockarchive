@@ -259,6 +259,7 @@
   "learning-reason-conflicting-platform": "Ellentmondó platform",
   "learning-reason-conflicting-sequel": "Ellentmondó folytatás",
   "learning-reason-conflicting-serial": "Ellentmondó sorozatszám",
+  "learning-reason-insufficient-confirmed-examples": "Még nincs elég megerősített példa",
   "learning-reason-learned-from-correction": "Az Ön javításából tanulva",
   "learning-reason-matching-platform": "Egyező platform",
   "learning-reason-no-confirmed-examples": "Még nincsenek megerősített példák",

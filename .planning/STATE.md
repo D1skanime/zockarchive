@@ -27,6 +27,17 @@ literal lines to that contract resolves both the naming and downstream
 host-contract gate without changing implementation or weakening a check. No
 tests or test suites were started locally.
 
+### Quick task 261211 manual learning UAT closeout (2026-12-11)
+
+The human narrowed job 261210-1714's current delivery to manual learning. The
+scanner/identification consumer is explicitly deferred to Roadmap Phase 72 and
+is not represented as delivered by Phase 69. Manual candidate evaluation now
+uses the original filename context rather than an edited provider search query;
+one-class evidence is explained as insufficient rather than as several similar
+confirmations. The normal local LaunchBox search returns bounded comparable
+local candidates without an UAT-only product-code path. The scanner consumer is
+explicitly deferred; this quick task does not claim an isolated scan result.
+
 ### Quick task 261211 learning UAT runtime consistency (2026-12-11)
 
 The isolated learning UAT false-500 was a missing private filter-cache helper
@@ -1693,6 +1704,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261211-manual-learning-uat-closeout | Close the manual metadata-learning UAT scope | 2026-12-11 | this commit | [Manual learning UAT closeout](./quick/261211-manual-learning-uat-closeout/) |
 | 261211-isolated-uat-provider-config | Complete the isolated learning UAT provider configuration | 2026-12-11 | this commit | [Isolated UAT provider configuration](./quick/261211-isolated-uat-provider-config/) |
 | 261211-metadata-learning-isolated-uat | Provision isolated metadata-learning UAT | 2026-12-11 | this commit | [Isolated metadata-learning UAT](./quick/261211-metadata-learning-isolated-uat/) |
 | 261211-uat-backend-startup-learning-guards | Restore dev backend startup and close learning guard findings | 2026-12-11 | this commit | [UAT backend and learning guards](./quick/261211-uat-backend-startup-learning-guards/) |

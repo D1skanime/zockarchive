@@ -121,7 +121,7 @@ class LocalLearningRanker:
         if evidence_count == 0:
             return LearningOutcome("open", score, ("no_confirmed_examples",))
         if not self.trained or evidence_count < 2:
-            return LearningOutcome("open", score, ("ambiguous",))
+            return LearningOutcome("open", score, ("insufficient_confirmed_examples",))
         return LearningOutcome(
             "suggestion",
             score,

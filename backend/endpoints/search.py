@@ -94,6 +94,11 @@ async def search_rom(
     search_term = search_term or rom.fs_name_no_tags
     if not search_term:
         return []
+    # The edited query only asks providers for candidates.  Learning must stay
+    # tied to the immutable source context that the operator actually matched,
+    # otherwise a spelling entered into this dialog could bypass sequel, serial,
+    # edition, region, or language safeguards captured from the ROM filename.
+    learning_source_context = rom.fs_name or rom.fs_name_no_tags
 
     log.info(
         f"{emoji.EMOJI_MAGNIFYING_GLASS_TILTED_RIGHT} Searching metadata providers..."
@@ -284,13 +289,20 @@ async def search_rom(
         )
         evidence_count = state.active_event_count if state else 0
         exact = learning.exact_link(
-            platform_id=rom.platform_id, source_context=search_term
+            platform_id=rom.platform_id, source_context=learning_source_context
         )
+        # Links recorded before the protected full-filename context was
+        # introduced remain usable, but all new confirmations use the original
+        # filename above.  This compatibility read cannot create new evidence.
+        if exact is None and rom.fs_name_no_tags != learning_source_context:
+            exact = learning.exact_link(
+                platform_id=rom.platform_id, source_context=rom.fs_name_no_tags
+            )
     except Exception:
         # A migration/rebuild fault must leave the existing provider search intact.
         ranker, evidence_count, exact = LocalLearningRanker(), 0, None
     for candidate in matched_roms:
-        features = extract_features(search_term, candidate["name"])
+        features = extract_features(learning_source_context, candidate["name"])
         outcome = ranker.score(features, evidence_count=evidence_count)
         is_exact = exact is not None and (
             str(candidate.get(f"{exact.provider}_id")) == exact.provider_id
