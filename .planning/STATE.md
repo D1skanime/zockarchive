@@ -18,6 +18,18 @@ progress:
 
 ## Accumulated Context
 
+### Quick task 261211 learning UAT runtime consistency (2026-12-11)
+
+The isolated learning UAT false-500 was a missing private filter-cache helper
+import after the ROM extraction. The helper imports are explicit and the
+isolated cache-invalidating path now runs. Provider-media conflict responses no
+longer create learning evidence. The retained UAT stack at port 3314 now uses
+its own configurable session/CSRF cookie names and its NES/SNES fixture rows
+carry IGDB platform IDs 18/19. The stale active ROM1 evidence from the failed
+pre-fix UAT request was retracted in the isolated database, leaving the actual
+Dev data untouched. Human browser UAT remains open; no external-provider call,
+new test, or test suite was run.
+
 ### Quick task 261211 ROM refactor runtime imports (2026-12-11)
 
 The content and grouped-ROM-list UAT failures were caused by two private

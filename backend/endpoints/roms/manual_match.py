@@ -128,7 +128,12 @@ async def finalize_manual_match(
             if refreshed_rom is not None:
                 rom = refreshed_rom
 
-    if meta_playmatch_handler.is_manual_match(form_data.model_fields_set):
+    # A provider-media failure deliberately returns a conflict to the caller.
+    # The metadata update may remain available for repair, but it was not a
+    # successful explicit confirmation and must never become learning evidence.
+    if media_error is None and meta_playmatch_handler.is_manual_match(
+        form_data.model_fields_set
+    ):
         _record_learning_confirmation(
             rom, form_data, provided_fields, previous_assignments or {}
         )

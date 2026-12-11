@@ -29,6 +29,7 @@ from config import (
     OIDC_ENABLED,
     ROMM_AUTH_SECRET_KEY,
     ROMM_CORS_ALLOWED_ORIGINS,
+    ROMM_CSRF_COOKIE_NAME,
     ROMM_SESSION_SECURE_COOKIE,
     SENTRY_DSN,
 )
@@ -170,7 +171,7 @@ if not IS_PYTEST_RUN and not DISABLE_CSRF_PROTECTION:
     # CSRF protection (except endpoints listed in exempt_urls)
     app.add_middleware(
         CSRFMiddleware,
-        cookie_name="romm_csrftoken",
+        cookie_name=ROMM_CSRF_COOKIE_NAME,
         secret=ROMM_AUTH_SECRET_KEY,
         cookie_secure=ROMM_SESSION_SECURE_COOKIE,
         exempt_urls=[

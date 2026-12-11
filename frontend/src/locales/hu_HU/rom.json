@@ -261,6 +261,7 @@
   "learning-reason-conflicting-serial": "Ellentmondó sorozatszám",
   "learning-reason-learned-from-correction": "Az Ön javításából tanulva",
   "learning-reason-matching-platform": "Egyező platform",
+  "learning-reason-no-confirmed-examples": "Még nincsenek megerősített példák",
   "learning-reason-similar-confirmed-spelling": "Megerősített hasonló írásmód",
   "load-save-or-state": "Mentés vagy állás betöltése",
   "loading-metadata": "Metaadatok betöltése…",

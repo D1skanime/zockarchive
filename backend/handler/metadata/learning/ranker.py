@@ -118,6 +118,8 @@ class LocalLearningRanker:
             conflicts.append("conflicting_platform")
         if conflicts:
             return LearningOutcome("open", score, tuple(conflicts))
+        if evidence_count == 0:
+            return LearningOutcome("open", score, ("no_confirmed_examples",))
         if not self.trained or evidence_count < 2:
             return LearningOutcome("open", score, ("ambiguous",))
         return LearningOutcome(

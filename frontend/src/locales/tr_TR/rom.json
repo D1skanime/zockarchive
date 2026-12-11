@@ -261,6 +261,7 @@
   "learning-reason-conflicting-serial": "Çakışan seri numarası",
   "learning-reason-learned-from-correction": "Düzeltmenizden öğrenildi",
   "learning-reason-matching-platform": "Eşleşen platform",
+  "learning-reason-no-confirmed-examples": "Henüz onaylanmış örnek yok",
   "learning-reason-similar-confirmed-spelling": "Onaylanmış benzer yazım",
   "load-save-or-state": "Kayıt veya durum kaydı yükle",
   "loading-metadata": "Meta veri yükleniyor…",

@@ -261,6 +261,7 @@
   "learning-reason-conflicting-serial": "Conflicting serial number",
   "learning-reason-learned-from-correction": "Learned from your correction",
   "learning-reason-matching-platform": "Matching platform",
+  "learning-reason-no-confirmed-examples": "No confirmed examples yet",
   "learning-reason-similar-confirmed-spelling": "Confirmed similar spelling",
   "load-save-or-state": "Load save or state",
   "loading-metadata": "Loading metadata…",

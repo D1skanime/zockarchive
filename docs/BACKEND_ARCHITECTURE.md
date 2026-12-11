@@ -385,7 +385,7 @@ two ROMs with an identical source context cannot revoke each other's learning.
 
 **Validation:** Pydantic schemas, auth scopes, bounded paths, typed provider data and database constraints.
 
-**Authentication:** backend/handler/auth/hybrid_auth.py supports session, basic, bearer/client-token and OIDC, composed with CSRF/session middleware in backend/main.py.
+**Authentication:** backend/handler/auth/hybrid_auth.py supports session, basic, bearer/client-token and OIDC, composed with CSRF/session middleware in backend/main.py. `ROMM_SESSION_COOKIE_NAME` and `ROMM_CSRF_COOKIE_NAME` retain their standard names by default and can be set together for an isolated local stack sharing a browser host with another ZockArchive instance.
 
 **Localization:** frontend/src/locales/ loads locale/namespace JSON via frontend/src/locales/index.ts; en_US is source, while provider/manual metadata localization is resolved in v2 composables.
 

@@ -261,6 +261,7 @@
   "learning-reason-conflicting-serial": "Numéro de série contradictoire",
   "learning-reason-learned-from-correction": "Appris de votre correction",
   "learning-reason-matching-platform": "Plateforme correspondante",
+  "learning-reason-no-confirmed-examples": "Aucun exemple confirmé pour l’instant",
   "learning-reason-similar-confirmed-spelling": "Orthographe similaire confirmée",
   "load-save-or-state": "Charger une sauvegarde ou un état",
   "loading-metadata": "Chargement des métadonnées…",

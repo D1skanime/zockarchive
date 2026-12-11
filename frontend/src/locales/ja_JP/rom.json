@@ -261,6 +261,7 @@
   "learning-reason-conflicting-serial": "矛盾するシリアル番号",
   "learning-reason-learned-from-correction": "あなたの修正から学習",
   "learning-reason-matching-platform": "一致するプラットフォーム",
+  "learning-reason-no-confirmed-examples": "確認済みの例はまだありません",
   "learning-reason-similar-confirmed-spelling": "確認済みの類似表記",
   "load-save-or-state": "セーブまたはステートセーブを読み込む",
   "loading-metadata": "メタデータを読み込み中…",

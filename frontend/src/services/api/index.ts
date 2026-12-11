@@ -3,6 +3,7 @@ import { default as Cookies } from "js-cookie";
 import { debounce } from "lodash";
 import router from "@/plugins/router";
 import { ROUTES, isAuthExemptRoute } from "@/plugins/router";
+import { CSRF_COOKIE_NAME } from "./csrf";
 
 const api = axios.create({
   // This will keep the url query params on refresh
@@ -45,7 +46,7 @@ api.interceptors.request.use((config) => {
   networkQuiesced.cancel();
 
   // Set CSRF header for all requests
-  config.headers["x-csrftoken"] = Cookies.get("romm_csrftoken");
+  config.headers["x-csrftoken"] = Cookies.get(CSRF_COOKIE_NAME);
   return config;
 });
 
@@ -127,7 +128,9 @@ api.interceptors.response.use(
     // the stale session and send the user to the login page.
     if (error.response?.status === 401) {
       // Clear cookies and redirect to login page
-      Cookies.remove("romm_session");
+      Cookies.remove(
+        import.meta.env.VITE_SESSION_COOKIE_NAME || "romm_session",
+      );
 
       // Refetch CSRF cookie
       await refetchCSRFToken().catch(() => {});
@@ -165,7 +168,7 @@ api.interceptors.response.use(
 export default api;
 
 export async function refetchCSRFToken() {
-  Cookies.remove("romm_csrftoken");
+  Cookies.remove(CSRF_COOKIE_NAME);
 
   return await api.get("/heartbeat");
 }

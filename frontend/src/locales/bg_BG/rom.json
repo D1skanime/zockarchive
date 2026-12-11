@@ -261,6 +261,7 @@
   "learning-reason-conflicting-serial": "Противоречив сериен номер",
   "learning-reason-learned-from-correction": "Научено от ваша корекция",
   "learning-reason-matching-platform": "Съвпадаща платформа",
+  "learning-reason-no-confirmed-examples": "Все още няма потвърдени примери",
   "learning-reason-similar-confirmed-spelling": "Потвърден сходен правопис",
   "load-save-or-state": "Зареди запис или бърз запис",
   "loading-metadata": "Зареждане на метаданни…",

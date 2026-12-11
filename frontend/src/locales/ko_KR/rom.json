@@ -261,6 +261,7 @@
   "learning-reason-conflicting-serial": "충돌하는 일련 번호",
   "learning-reason-learned-from-correction": "수정에서 학습됨",
   "learning-reason-matching-platform": "일치하는 플랫폼",
+  "learning-reason-no-confirmed-examples": "확인된 예가 아직 없습니다",
   "learning-reason-similar-confirmed-spelling": "확인된 유사 표기",
   "load-save-or-state": "세이브 또는 상태 불러오기",
   "loading-metadata": "메타데이터 불러오는 중…",

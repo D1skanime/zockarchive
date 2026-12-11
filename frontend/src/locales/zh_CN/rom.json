@@ -261,6 +261,7 @@
   "learning-reason-conflicting-serial": "冲突的序列号",
   "learning-reason-learned-from-correction": "从你的更正中学习",
   "learning-reason-matching-platform": "匹配的平台",
+  "learning-reason-no-confirmed-examples": "尚无已确认示例",
   "learning-reason-similar-confirmed-spelling": "已确认的相似拼写",
   "load-save-or-state": "加载存档或状态",
   "loading-metadata": "正在加载元数据…",

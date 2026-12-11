@@ -261,6 +261,7 @@
   "learning-reason-conflicting-serial": "Konfliktní sériové číslo",
   "learning-reason-learned-from-correction": "Naučeno z vaší opravy",
   "learning-reason-matching-platform": "Odpovídající platforma",
+  "learning-reason-no-confirmed-examples": "Zatím žádné potvrzené příklady",
   "learning-reason-similar-confirmed-spelling": "Potvrzený podobný pravopis",
   "load-save-or-state": "Načíst uloženou pozici nebo stav",
   "loading-metadata": "Načítání metadat…",
