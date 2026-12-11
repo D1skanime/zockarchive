@@ -4,7 +4,7 @@ milestone: v1.2
 milestone_name: milestone
 status: active
 stopped_at: Post-UAT manual-learning direct tests completed; waiting for supervisor regression
-last_updated: "2026-12-11T19:00:00Z"
+last_updated: "2026-12-11T19:20:00Z"
 last_activity: 2026-12-11
 progress:
   total_phases: 59
@@ -17,6 +17,15 @@ progress:
 # Project State
 
 ## Accumulated Context
+
+### Quick task 261211 legacy learning-link reasons (2026-12-11)
+
+Existing materialized links from before the reason-code contract are now
+normalized at the API boundary for the one documented German legacy value.
+Their stored data, permissions, pagination and revocation behavior remain
+unchanged. The settings client localizes only known reason codes and displays
+unknown values as text. Frontend typecheck and production build passed; the
+human must recheck the preserved English-language UAT path.
 
 ### Quick task 261211 localized learning-link reason (2026-12-11)
 

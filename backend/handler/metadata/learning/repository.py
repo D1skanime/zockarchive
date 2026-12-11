@@ -25,6 +25,14 @@ from .links import (
 from .ranker import LocalLearningRanker, TrainingExample
 
 LEARNED_FROM_CORRECTION = "learned_from_correction"
+LEGACY_LEARNING_LINK_REASONS = {
+    "aus deiner bestätigten Korrektur gelernt": LEARNED_FROM_CORRECTION,
+}
+
+
+def learning_link_reason(value: str) -> str:
+    """Expose stable codes for materialized links created before reason codes."""
+    return LEGACY_LEARNING_LINK_REASONS.get(value, value)
 
 
 @dataclass(frozen=True)

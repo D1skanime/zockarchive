@@ -52,6 +52,11 @@ async function revoke(link: LearnedLink) {
   await loadLinks(priorOffset);
 }
 
+function localizedReason(reason: string) {
+  const key = learningReasonKey(reason);
+  return key ? t(key) : reason;
+}
+
 onMounted(() => void loadLinks());
 </script>
 
@@ -72,7 +77,7 @@ onMounted(() => void loadLinks());
         <div>
           <strong>{{ link.source_context }}</strong>
           <span>{{ link.provider }}: {{ link.provider_id }}</span>
-          <small>{{ t(learningReasonKey(link.reason) ?? link.reason) }}</small>
+          <small>{{ localizedReason(link.reason) }}</small>
         </div>
         <ZABtn variant="text" size="small" @click="revoke(link)">
           {{ t("common.delete") }}

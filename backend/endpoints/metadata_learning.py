@@ -9,6 +9,7 @@ from decorators.auth import protected_route
 from handler.auth.constants import Scope
 from handler.auth.dependencies import get_permissions
 from handler.metadata.learning import MetadataLearningRepository
+from handler.metadata.learning.repository import learning_link_reason
 from utils.router import APIRouter
 
 router = APIRouter(prefix="/metadata-learning", tags=["metadata-learning"])
@@ -52,7 +53,7 @@ def list_links(
             source_context=link.source_context,
             provider=link.provider,
             provider_id=link.provider_id,
-            reason=link.explanation,
+            reason=learning_link_reason(link.explanation),
         )
         for link in page.items
         if permissions.can_see_rom(link.source_rom_id, link.platform_id)
