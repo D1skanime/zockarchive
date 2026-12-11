@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
 status: active
-stopped_at: Isolated UAT setup CSRF contract repaired; waiting for human UAT at port 3314
-last_updated: "2026-12-11T15:00:00Z"
+stopped_at: Targeted Gate 25 ROM-refactor regression repair completed; waiting for supervisor continuation
+last_updated: "2026-12-11T18:25:00Z"
 last_activity: 2026-12-11
 progress:
   total_phases: 59
@@ -17,6 +17,19 @@ progress:
 # Project State
 
 ## Accumulated Context
+
+### Quick task 261211 ROM refactor regression repair (2026-12-11)
+
+Gate 25 exposed real private-import losses after the ROM decomposition. Focused
+modules now import their private cache, mapping, ZIP and scan helpers
+explicitly, and the legacy database facade re-exports its required cache
+compatibility names. The LaunchBox local-video update resolves its provider
+media policy at the provider module, so the media copy remains awaited. Source
+contracts now inspect the responsible focused module rather than the old route
+facade, while retaining the same owned-media, download-preflight and storage
+boundary assertions. All 31 previously red backend nodes and the two failed
+collections pass in isolated targeted runs. No full regression, scanner work,
+or UAT resource change occurred; remaining shards remain supervisor-owned.
 
 ### Quick task 261211 isolated UAT setup and authentication loop (2026-12-11)
 
