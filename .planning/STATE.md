@@ -147,6 +147,17 @@ confirmations. The normal local LaunchBox search returns bounded comparable
 local candidates without an UAT-only product-code path. The scanner consumer is
 explicitly deferred; this quick task does not claim an isolated scan result.
 
+### Phase 72 scanner learning integration (2026-12-11)
+
+Phase 72 consumes only explicit manual-learning evidence through a versioned,
+platform-local candidate projection. The quick scanner resolves that evidence
+before its existing provider fallback, validates provider-qualified exact
+results, and treats unseen variants only as guarded hints. Retraction rebuilds
+the derived projection without changing foreign ROM contexts. Isolated scale
+evidence covers 100,000 synthetic entries. Technical gates are green and the
+retained fixture UAT is available at `http://127.0.0.1:3314`; human UAT and
+post-acceptance tests remain open.
+
 ### Quick task 261211 learning UAT runtime consistency (2026-12-11)
 
 The isolated learning UAT false-500 was a missing private filter-cache helper
