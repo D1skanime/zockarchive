@@ -538,9 +538,13 @@ filename and selected provider identity. Manual search may use an operator-edite
 query to find candidates, but exact reuse, feature ranking and sequel/edition/
 serial/region/language conflict checks always use the original ROM filename.
 Confirmation, lookup and explicit unmatch share that same canonical original
-context, so an unmatch retracts only the matching ROM event, exact link and its
-rebuilt model contribution. The ranker evaluates only the provider's bounded
-candidate set. A generic learned score cannot promote a lexically dominated,
+context, so an unmatch retracts only the matching ROM events, exact link and
+their
+rebuilt model contribution. Repeated confirmation of the same ROM, context and
+provider target is idempotent evidence, while unmatch and Settings revocation
+retract every older active duplicate in that same bounded scope before a single
+rebuild. The ranker evaluates only the provider's bounded candidate set. A
+generic learned score cannot promote a lexically dominated,
 otherwise-compatible alternative: the stronger candidate may be suggested while
 the dominated alternative stays open without a false learning explanation.
 The local ranker is fail-open and labels an untrained or one-class evidence set

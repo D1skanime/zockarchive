@@ -54,7 +54,7 @@ def revoke_link(request: Request, link_id: int) -> None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Link not found"
         )
-    repository.retract(
+    repository.retract_link(
         idempotency_key=f"operator-retract:{link.event_id}:{request.user.id}",
         event_id=link.event_id,
         actor_id=request.user.id,

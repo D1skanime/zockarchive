@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from hashlib import sha256
 from typing import Any
 
 from sqlalchemy import select
@@ -59,6 +60,21 @@ class MetadataLearningRepository:
         if existing is not None:
             return existing
         context = normalized_context(evidence.source_context)
+        duplicate = session.scalar(
+            select(MetadataLearningEvent)
+            .where(
+                MetadataLearningEvent.kind == MetadataLearningEventKind.CONFIRM,
+                MetadataLearningEvent.platform_id == evidence.platform_id,
+                MetadataLearningEvent.rom_id == evidence.rom_id,
+                MetadataLearningEvent.source_context == context,
+                MetadataLearningEvent.target_provider == evidence.target_provider,
+                MetadataLearningEvent.target_id == evidence.target_id,
+                MetadataLearningEvent.is_active.is_(True),
+            )
+            .order_by(MetadataLearningEvent.id.desc())
+        )
+        if duplicate is not None:
+            return duplicate
         prior_events = session.scalars(
             select(MetadataLearningEvent).where(
                 MetadataLearningEvent.kind == MetadataLearningEventKind.CONFIRM,
@@ -147,26 +163,110 @@ class MetadataLearningRepository:
         idempotency_key: str,
         session: Session = None,  # type: ignore
     ) -> None:
-        """Retract a known source-context rule after an explicit unmatch."""
-        original = session.scalar(
-            select(MetadataLearningEvent)
-            .where(
-                MetadataLearningEvent.platform_id == platform_id,
-                MetadataLearningEvent.rom_id == rom_id,
-                MetadataLearningEvent.source_context
-                == normalized_context(source_context),
-                MetadataLearningEvent.kind == MetadataLearningEventKind.CONFIRM,
-                MetadataLearningEvent.is_active.is_(True),
+        """Retract every active confirmation for an explicit ROM unmatch."""
+        originals = list(
+            session.scalars(
+                select(MetadataLearningEvent)
+                .where(
+                    MetadataLearningEvent.platform_id == platform_id,
+                    MetadataLearningEvent.rom_id == rom_id,
+                    MetadataLearningEvent.source_context
+                    == normalized_context(source_context),
+                    MetadataLearningEvent.kind == MetadataLearningEventKind.CONFIRM,
+                    MetadataLearningEvent.is_active.is_(True),
+                )
+                .order_by(MetadataLearningEvent.id.desc())
             )
-            .order_by(MetadataLearningEvent.id.desc())
         )
-        if original is not None:
-            self.retract(
-                idempotency_key=idempotency_key,
-                event_id=original.id,
-                actor_id=None,
-                session=session,
+        self._retract_confirmations(
+            originals=originals,
+            idempotency_key=idempotency_key,
+            actor_id=None,
+            session=session,
+        )
+
+    @begin_session
+    def retract_link(
+        self,
+        *,
+        event_id: int,
+        idempotency_key: str,
+        actor_id: int | None,
+        session: Session = None,  # type: ignore
+    ) -> None:
+        """Revoke every duplicate confirmation that carries one visible link."""
+        original = session.get(MetadataLearningEvent, event_id)
+        if original is None or original.kind != MetadataLearningEventKind.CONFIRM:
+            return
+        if original.rom_id is None:
+            originals = [original] if original.is_active else []
+        else:
+            originals = list(
+                session.scalars(
+                    select(MetadataLearningEvent)
+                    .where(
+                        MetadataLearningEvent.platform_id == original.platform_id,
+                        MetadataLearningEvent.rom_id == original.rom_id,
+                        MetadataLearningEvent.source_context == original.source_context,
+                        MetadataLearningEvent.target_provider
+                        == original.target_provider,
+                        MetadataLearningEvent.target_id == original.target_id,
+                        MetadataLearningEvent.kind == MetadataLearningEventKind.CONFIRM,
+                        MetadataLearningEvent.is_active.is_(True),
+                    )
+                    .order_by(MetadataLearningEvent.id.desc())
+                )
             )
+        self._retract_confirmations(
+            originals=originals,
+            idempotency_key=idempotency_key,
+            actor_id=actor_id,
+            session=session,
+        )
+
+    def _retract_confirmations(
+        self,
+        *,
+        originals: list[MetadataLearningEvent],
+        idempotency_key: str,
+        actor_id: int | None,
+        session: Session,
+    ) -> None:
+        """Deactivate a bounded evidence group and rebuild it exactly once."""
+        did_retract = False
+        for original in originals:
+            event_key = sha256(f"{idempotency_key}:{original.id}".encode()).hexdigest()
+            existing = session.scalar(
+                select(MetadataLearningEvent).where(
+                    MetadataLearningEvent.idempotency_key == event_key
+                )
+            )
+            if existing is not None:
+                continue
+            original.is_active = False
+            session.add(
+                MetadataLearningEvent(
+                    idempotency_key=event_key,
+                    kind=MetadataLearningEventKind.RETRACT,
+                    platform_id=original.platform_id,
+                    rom_id=original.rom_id,
+                    source_name=original.source_name,
+                    source_context=original.source_context,
+                    target_provider=original.target_provider,
+                    target_id=original.target_id,
+                    replaced_provider=original.replaced_provider,
+                    replaced_id=original.replaced_id,
+                    candidates=original.candidates,
+                    features=original.features,
+                    actor_id=actor_id,
+                    model_version=LocalLearningRanker.version,
+                    retracted_event_id=original.id,
+                )
+            )
+            did_retract = True
+        if did_retract:
+            session.flush()
+            self._rebuild(session)
 
     @begin_session
     def exact_link(
