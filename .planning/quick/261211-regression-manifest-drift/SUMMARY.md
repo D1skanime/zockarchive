@@ -4,10 +4,23 @@ type: quick
 status: blocked
 ---
 
-# Blockierter Harness-Fix
+# Harness-Fix, Commit blockiert
 
 Die Analyse bestätigt die Dateilistendrift zwischen unterbrochenen
-Pytest-Shards. Der erforderliche Code und seine gezielten Tests gehören in das
-separate Repository `/home/d1sk/ki-run`. Diese Ausführungsumgebung verweigert
-dort Schreibzugriffe; es wurden weder ZA-Produktcode, Checkpoints noch
-UAT-Ressourcen verändert.
+Pytest-Shards. Im separaten Repository `/home/d1sk/ki-run` wurden ausschließlich
+der Harness und seine direkten Tests geändert:
+
+- Das anfängliche Pytest-Dateimanifest bleibt über Unterbrechungen stabil;
+  hinzugekommene Dateien werden als offene Deltas behandelt.
+- Neue Node-IDs werden als offene Deltas geplant; verschwundene bereits
+  belegte Node-IDs blockieren die Wiederverwendung.
+- Fehlende Shards verwenden das gespeicherte Manifest statt einer neu
+  modulo-verschobenen Dateiliste. Prozessquittungen bleiben Voraussetzung für
+  wiederverwendete Nachweise.
+
+`uv run python -m unittest tests.test_regression_tests tests.test_targeted_tests`
+liefert 35 grüne Harness-Tests. ZA-Produktcode, Job-Checkpoints und die
+UAT-Ressourcen wurden nicht geändert.
+
+Der separate Commit ist noch nicht möglich: `/home/d1sk/ki-run/.git` erlaubt
+keine `index.lock`.

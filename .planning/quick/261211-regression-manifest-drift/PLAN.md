@@ -29,9 +29,9 @@ UAT-Ressourcen und keine vollständige Regression.
 
 ## Blockade
 
-Die Ausführungsumgebung erlaubt nur Schreibzugriff auf den ZA-Checkout und den
-Jobbereich. Der ausdrücklich beauftragte Fix benötigt neue Harness-Tests und
-eine kleine Änderung im separaten Repository `/home/d1sk/ki-run`; ein
-Schreibversuch wird von der Sandbox vor dem Patchen abgewiesen. Bis ein
-Schreibzugriff auf genau dieses Repository bereitsteht, bleibt die
-Reproduktion/Fix/der getrennte Commit unausführbar.
+Der Quellbaum von `/home/d1sk/ki-run` ist nun beschreibbar: die Reproduktion,
+der Fix und die gezielten Harness-Tests sind ausgeführt. Der geforderte
+separate Commit bleibt jedoch blockiert, weil das Git-Metadatenverzeichnis
+`/home/d1sk/ki-run/.git` weiterhin schreibgeschützt ist und Git deshalb keine
+`index.lock` anlegen kann. Fremde Änderungen in diesem Checkout wurden nicht
+berührt.
