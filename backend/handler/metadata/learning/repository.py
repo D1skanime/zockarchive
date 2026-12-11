@@ -334,6 +334,19 @@ class MetadataLearningRepository:
         return session.get(MetadataLearningModelState, self._scope_key)
 
     @begin_session
+    def ensure_current_state(
+        self,
+        session: Session = None,  # type: ignore
+    ) -> MetadataLearningModelState:
+        """Rebuild only derived state when the local learner version changes."""
+        state = session.get(MetadataLearningModelState, self._scope_key)
+        if state is None or state.model_version != LocalLearningRanker.version:
+            self._rebuild(session)
+            state = session.get(MetadataLearningModelState, self._scope_key)
+        assert state is not None
+        return state
+
+    @begin_session
     def candidates(
         self,
         *,

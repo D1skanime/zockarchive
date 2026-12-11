@@ -533,6 +533,14 @@ SteamGridDB and LaunchBox. pc_steam_enrichment.py applies guarded Steam data.
 LaunchBox resolves confirmed local `DatabaseID` values from its read-only XML
 catalog before attempting a remote cache lookup, so an explicit local match can
 survive a later filename spelling variation without inventing a title match.
+Metadata learning keeps explicit replacement evidence as logistic ranking data.
+When only manual confirmations exist, it instead derives a local positive
+feature profile from at least two distinct observations. The scan resolver
+still requires two independent contexts for the proposed provider target, a
+real ranked alternative, separation, and agreement on protected signals; it
+does not turn repeated confirmation of one context into an automatic match.
+On a learner-version change it rebuilds only the derived projection and model
+state from retained active confirmations, never inventing or mutating labels.
 DLC matching is limited to related IGDB expansions or validated Steam DLC.
 manual_description.py stores locale-keyed descriptions and resolves exact locale,
 English and provider fallbacks.

@@ -32,14 +32,15 @@ FEATURE_NAMES = (
 
 
 class LocalLearningRanker:
-    """Regularized logistic model, conservative without evidence.
+    """Local evidence ranker, conservative without independent confirmations.
 
-    Coefficients are fitted locally with deterministic batch gradient descent.
-    The score only orders an existing provider candidate set and is never
-    described as a calibrated probability.
+    Explicit replacements use deterministic logistic fitting. Confirmations of
+    previously unknown ROMs can instead form an empirical positive profile,
+    provided their feature vectors are genuinely distinct. Scores only order an
+    existing provider candidate set and are never calibrated probabilities.
     """
 
-    version = "local-logit-v2"
+    version = "local-profile-v3"
     _iterations = 160
     _learning_rate = 0.18
     _regularization = 0.35
@@ -56,13 +57,19 @@ class LocalLearningRanker:
 
     @classmethod
     def fit(cls, examples: Iterable[TrainingExample]) -> "LocalLearningRanker":
-        """Fit only supplied positive and explicit revoked labels.
+        """Fit only supplied confirmations and explicit replacement evidence.
 
         Callers must not manufacture negatives from unselected candidates. A
-        single class does not establish a ranking relation and remains neutral.
+        positive-only profile learns the observed feature relation, not a
+        synthetic rejection. One repeated feature vector remains neutral.
         """
         rows = list(examples)
-        if len(rows) < 2 or len({row.label for row in rows}) < 2:
+        if len(rows) < 2:
+            return cls()
+        labels = {row.label for row in rows}
+        if labels == {True}:
+            return cls._fit_positive_profile(rows)
+        if len(labels) < 2:
             return cls()
         weights = cls._neutral_weights()
         count = float(len(rows))
@@ -80,6 +87,27 @@ class LocalLearningRanker:
                 gradients[name] += cls._regularization * weights[name]
             for name in weights:
                 weights[name] -= cls._learning_rate * gradients[name] / count
+        return cls(weights, trained=True)
+
+    @classmethod
+    def _fit_positive_profile(
+        cls, rows: list[TrainingExample]
+    ) -> "LocalLearningRanker":
+        """Build a one-class feature profile from independently observed matches."""
+        vectors = [cls._vector(row.features) for row in rows]
+        distinct_vectors = {
+            tuple(vector[name] for name in FEATURE_NAMES) for vector in vectors
+        }
+        if len(vectors) < 2 or len(distinct_vectors) < 2:
+            return cls()
+        count = float(len(vectors))
+        weights = {"bias": 0.0}
+        weights.update(
+            {
+                name: sum(vector[name] for vector in vectors) / count
+                for name in FEATURE_NAMES
+            }
+        )
         return cls(weights, trained=True)
 
     @staticmethod
@@ -125,5 +153,5 @@ class LocalLearningRanker:
         return LearningOutcome(
             "suggestion",
             score,
-            ("learned_from_correction", "similar_confirmed_spelling"),
+            ("independent_confirmed_contexts", "positive_evidence_profile"),
         )

@@ -52,7 +52,7 @@ class LearningCandidateProjection:
                     token=token,
                 )
                 for token in LearningCandidateProjection._tokens(
-                    candidate.selected_title
+                    f"{candidate.source_context} {candidate.selected_title}"
                 )
             )
 
@@ -129,7 +129,7 @@ class LearningCandidateProjection:
 
     @staticmethod
     def _tokens(value: str) -> tuple[str, ...]:
-        """Keep ordinal tokens comparable while retaining title text for ranking."""
+        """Index canonical source and target tokens for bounded later comparison."""
         return tuple(
             sorted(
                 {

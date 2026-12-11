@@ -119,6 +119,7 @@ class ScanDecisionResolver:
         if not source.normalized_lookup_key:
             return self._open(source, reasons=("missing_source_context",))
         try:
+            repository.ensure_current_state()
             before = repository.model_state()
             if before is None or before.derived_state_version is None:
                 return self._open(source, reasons=("missing_learning_state",))
