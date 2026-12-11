@@ -3,6 +3,7 @@ import { ZABtn } from "@v2/lib";
 import { onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { configApi } from "@/services/api/config";
+import { learningReasonKey } from "@/v2/components/MatchRom/types";
 import SettingsSection from "@/v2/components/Settings/SettingsSection.vue";
 
 interface LearnedLink {
@@ -10,7 +11,7 @@ interface LearnedLink {
   source_context: string;
   provider: string;
   provider_id: string;
-  explanation: string;
+  reason: string;
 }
 
 interface LearnedLinksPage {
@@ -71,7 +72,7 @@ onMounted(() => void loadLinks());
         <div>
           <strong>{{ link.source_context }}</strong>
           <span>{{ link.provider }}: {{ link.provider_id }}</span>
-          <small>{{ link.explanation }}</small>
+          <small>{{ t(learningReasonKey(link.reason) ?? link.reason) }}</small>
         </div>
         <ZABtn variant="text" size="small" @click="revoke(link)">
           {{ t("common.delete") }}

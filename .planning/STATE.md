@@ -4,7 +4,7 @@ milestone: v1.2
 milestone_name: milestone
 status: active
 stopped_at: Post-UAT manual-learning direct tests completed; waiting for supervisor regression
-last_updated: "2026-12-11T18:40:00Z"
+last_updated: "2026-12-11T19:00:00Z"
 last_activity: 2026-12-11
 progress:
   total_phases: 59
@@ -17,6 +17,16 @@ progress:
 # Project State
 
 ## Accumulated Context
+
+### Quick task 261211 localized learning-link reason (2026-12-11)
+
+The materialized learning-link explanation is now the stable
+`learned_from_correction` code, and the visibility-safe review API exposes it
+as `reason`. The Metadata Sources review uses the established match-dialog
+reason mapper and locale key, so the active locale renders the text instead of
+a persisted German sentence. Frontend typecheck and production build passed;
+the build emitted only pre-existing CSS `deep` and chunk-size warnings. No
+tests or browser automation ran before renewed human UAT.
 
 ### Quick task 261211 post-UAT manual-learning tests (2026-12-11)
 

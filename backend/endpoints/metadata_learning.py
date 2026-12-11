@@ -20,7 +20,7 @@ class LearningLinkResponse(BaseModel):
     source_context: str
     provider: str
     provider_id: str
-    explanation: str
+    reason: str
 
 
 class LearningLinksPageResponse(BaseModel):
@@ -52,7 +52,7 @@ def list_links(
             source_context=link.source_context,
             provider=link.provider,
             provider_id=link.provider_id,
-            explanation=link.explanation,
+            reason=link.explanation,
         )
         for link in page.items
         if permissions.can_see_rom(link.source_rom_id, link.platform_id)

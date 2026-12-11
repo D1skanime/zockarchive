@@ -24,6 +24,8 @@ from .links import (
 )
 from .ranker import LocalLearningRanker, TrainingExample
 
+LEARNED_FROM_CORRECTION = "learned_from_correction"
+
 
 @dataclass(frozen=True)
 class LearningEvidence:
@@ -348,7 +350,7 @@ class MetadataLearningRepository:
                     provider=event.target_provider,
                     provider_id=event.target_id,
                     event_id=event.id,
-                    explanation="aus deiner bestätigten Korrektur gelernt",
+                    explanation=LEARNED_FROM_CORRECTION,
                 )
             )
         examples = self._training_examples(active_events)
