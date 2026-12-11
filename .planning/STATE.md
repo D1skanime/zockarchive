@@ -18,6 +18,13 @@ progress:
 
 ## Accumulated Context
 
+### Quick task 261211-thx explicit Phase 72 job binding (2026-12-11)
+
+The Phase 72 binding JSON was already committed, but its Context did not
+explicitly identify job `261211-d13c`. The Context now names the job and the
+canonical `.planning/ki-run/261211-d13c.json` to phase-directory binding. No
+product code, tests, configuration, or runtime resource changed.
+
 ### Quick task 261211 preserve ROM-refactor test IDs (2026-12-11)
 
 Two stored parametrized IDs were restored after the focused-module contract

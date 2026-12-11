@@ -3,6 +3,9 @@
 **Gathered:** 2026-12-11
 **Status:** Ready for planning
 **Mode:** Autonomous, requirements supplied by the human
+**ki-run job:** `261211-d13c`
+**Phase binding:** `.planning/ki-run/261211-d13c.json` binds this job to
+`.planning/phases/72-za-lernwissen-sicher-in-schnellscan-und-identifikation-anwen`.
 
 <domain>
 ## Phase Boundary
