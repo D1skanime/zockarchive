@@ -10,10 +10,22 @@ from handler.database import db_rom_handler
 from handler.filesystem import get_fs_rom_handler
 from handler.filesystem.roms_handler import FSRom
 from handler.metadata.base_handler import UniversalPlatformSlug as UPS
+from handler.metadata.learning import (
+    MetadataLearningRepository,
+    ScanDecision,
+    ScanDecisionLevel,
+    ScanDecisionResolver,
+    ScanSourceEvidence,
+    original_source_context,
+)
 from handler.metadata.ps3_title_id import PS3TitleIdEvidence, resolve_ps3_title_id
 from handler.scan_types import ScanType
+from logger.logger import log
 from models.platform import Platform
 from models.rom import Rom, RomFile
+
+LOGGER_MODULE_NAME = {"module_name": "scan"}
+_SCAN_DECISION_RESOLVER = ScanDecisionResolver()
 
 
 @dataclass(frozen=True)
@@ -23,7 +35,42 @@ class PreparedScanMetadataContext:
     rom_attrs: dict[str, Any]
     get_match_files: Callable[[], list[RomFile]]
     ps3_title_id: PS3TitleIdEvidence
+    learning_decision: ScanDecision
     quick: Any
+
+
+def _resolve_learning_decision(
+    *, platform: Platform, fs_name: str, fs_name_no_tags: str
+) -> ScanDecision:
+    """Read manual learning evidence once without making scan progress depend on it."""
+    source = ScanSourceEvidence.from_source_context(
+        platform_id=platform.id,
+        source_context=original_source_context(fs_name, fs_name_no_tags),
+    )
+    try:
+        decision = _SCAN_DECISION_RESOLVER.resolve(
+            repository=MetadataLearningRepository(), source=source
+        )
+    except Exception:  # noqa: BLE001 - learning must not interrupt a scan
+        decision = ScanDecision(
+            level=ScanDecisionLevel.OPEN,
+            source=source,
+            target=None,
+            model_version=None,
+            index_version=None,
+            bounded_candidate_count=0,
+            ranked_candidates=(),
+            rank_separation=None,
+            reasons=("learning_state_unavailable",),
+        )
+    log.debug(
+        "scan learning decision level=%s candidates=%d reasons=%s",
+        decision.level,
+        decision.bounded_candidate_count,
+        ",".join(decision.reasons),
+        extra=LOGGER_MODULE_NAME,
+    )
+    return decision
 
 
 async def prepare_scan_metadata_context(
@@ -115,6 +162,11 @@ async def prepare_scan_metadata_context(
         return fs_rom["files"] or db_rom_handler.rom_files_for_rom_id(rom.id)
 
     ps3_title_id = PS3TitleIdEvidence(serial=None, conflict=False)
+    learning_decision = _resolve_learning_decision(
+        platform=platform,
+        fs_name=fs_rom["fs_name"],
+        fs_name_no_tags=rom.fs_name_no_tags,
+    )
     if platform.slug == UPS.PS3 and fs_rom["nested"]:
         sfo_payload = await get_fs_rom_handler().read_ps3_param_sfo(
             rom_fs_path=rom.fs_path,
@@ -132,5 +184,6 @@ async def prepare_scan_metadata_context(
         rom_attrs=rom_attrs,
         get_match_files=get_match_files,
         ps3_title_id=ps3_title_id,
+        learning_decision=learning_decision,
         quick=quick,
     )
