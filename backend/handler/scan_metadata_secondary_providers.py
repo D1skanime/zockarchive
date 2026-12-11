@@ -199,7 +199,9 @@ async def secondary_provider_fetches(
                     result=learned_rom,
                 ):
                     return learned_rom
-                return LaunchboxRom(launchbox_id=None)
+                # Local LaunchBox XML has no by-ID path. A learned remote-ID
+                # miss must therefore retain the ordinary name lookup, which
+                # can still resolve the same game from the local source.
             if (
                 scan_type == ScanType.UPDATE
                 and rom.launchbox_id

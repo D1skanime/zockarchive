@@ -25,6 +25,13 @@ explicitly identify job `261211-d13c`. The Context now names the job and the
 canonical `.planning/ki-run/261211-d13c.json` to phase-directory binding. No
 product code, tests, configuration, or runtime resource changed.
 
+### Quick task 261211-tr7 LaunchBox local learned-ID fallback (2026-12-11)
+
+A failed learned LaunchBox exact-ID lookup previously skipped the normal local
+XML filename lookup. The fallback now reaches the established `get_rom` path,
+while a provider-validated learned remote ID still returns directly. Scoped
+compile and Trunk checks passed; no tests or provider calls ran.
+
 ### Quick task 261211 preserve ROM-refactor test IDs (2026-12-11)
 
 Two stored parametrized IDs were restored after the focused-module contract
