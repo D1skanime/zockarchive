@@ -72,6 +72,11 @@ def _agreement(source: set[Signal], candidate: set[Signal]) -> bool:
     return not source or not candidate or source == candidate
 
 
+def _serial_agreement(source: set[str], candidate: set[str]) -> bool:
+    """Require a candidate to retain an explicit source product identifier."""
+    return source == candidate if source or candidate else True
+
+
 def _serials(value: str) -> set[str]:
     return {
         serial.replace(" ", "").replace("_", "").replace("-", "")
@@ -96,7 +101,7 @@ def extract_features(source: str, candidate: str) -> MatchFeatures:
         edition_agrees=_agreement(
             source_tokens & EDITION_WORDS, candidate_tokens & EDITION_WORDS
         ),
-        serial_agrees=_agreement(_serials(source), _serials(candidate)),
+        serial_agrees=_serial_agreement(_serials(source), _serials(candidate)),
         region_agrees=_agreement(
             source_tokens & REGION_WORDS, candidate_tokens & REGION_WORDS
         ),

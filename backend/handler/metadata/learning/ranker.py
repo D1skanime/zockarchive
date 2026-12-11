@@ -113,9 +113,9 @@ class LocalLearningRanker:
         if not features.serial_agrees:
             conflicts.append("conflicting_serial")
         if not features.region_agrees:
-            conflicts.append("conflicting_platform")
+            conflicts.append("conflicting_region")
         if not features.language_agrees:
-            conflicts.append("conflicting_platform")
+            conflicts.append("conflicting_language")
         if conflicts:
             return LearningOutcome("open", score, tuple(conflicts))
         if evidence_count == 0:

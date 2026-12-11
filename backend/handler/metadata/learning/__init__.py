@@ -10,6 +10,14 @@ from .features import (
 )
 from .ranker import LearningOutcome, LocalLearningRanker, TrainingExample
 from .repository import LearningEvidence, MetadataLearningRepository
+from .scan_decision import (
+    ProviderQualifiedTarget,
+    RankedCandidateEvidence,
+    ScanDecision,
+    ScanDecisionLevel,
+    ScanDecisionResolver,
+    ScanSourceEvidence,
+)
 
 __all__ = [
     "LearningEvidence",
@@ -20,6 +28,12 @@ __all__ = [
     "MatchFeatures",
     "MAX_CANDIDATES",
     "MetadataLearningRepository",
+    "ProviderQualifiedTarget",
+    "RankedCandidateEvidence",
+    "ScanDecision",
+    "ScanDecisionLevel",
+    "ScanDecisionResolver",
+    "ScanSourceEvidence",
     "TrainingExample",
     "extract_features",
     "has_dominating_candidate_evidence",
