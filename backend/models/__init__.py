@@ -1,6 +1,8 @@
 from typing import TYPE_CHECKING
 
 from .metadata_learning import (
+    MetadataLearningCandidate,
+    MetadataLearningCandidateToken,
     MetadataLearningEvent,
     MetadataLearningLink,
     MetadataLearningModelState,
@@ -27,6 +29,8 @@ def __getattr__(name: str):
 __all__ = [
     "PcAutomationQueue",
     "MetadataLearningEvent",
+    "MetadataLearningCandidate",
+    "MetadataLearningCandidateToken",
     "MetadataLearningLink",
     "MetadataLearningModelState",
     "ScanCollectionFolder",

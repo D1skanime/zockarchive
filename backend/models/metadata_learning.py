@@ -86,4 +86,65 @@ class MetadataLearningModelState(BaseModel):
     model_version: Mapped[str] = mapped_column(String(64), nullable=False)
     coefficients: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
     active_event_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    derived_state_version: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0
+    )
     trained_at: Mapped[datetime | None] = mapped_column(nullable=True)
+
+
+class MetadataLearningCandidate(BaseModel):
+    """Active provider-qualified evidence used for bounded scan retrieval."""
+
+    __tablename__ = "metadata_learning_candidates"
+    __table_args__ = (
+        Index(
+            "idx_metadata_learning_candidate_target",
+            "platform_id",
+            "provider",
+            "provider_id",
+        ),
+        Index("idx_metadata_learning_candidate_event", "event_id", unique=True),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    event_id: Mapped[int] = mapped_column(
+        ForeignKey("metadata_learning_events.id", ondelete="CASCADE"), nullable=False
+    )
+    platform_id: Mapped[int] = mapped_column(
+        ForeignKey("platforms.id", ondelete="CASCADE"), nullable=False
+    )
+    source_context: Mapped[str] = mapped_column(String(700), nullable=False)
+    provider: Mapped[str] = mapped_column(String(64), nullable=False)
+    provider_id: Mapped[str] = mapped_column(String(255), nullable=False)
+    selected_title: Mapped[str] = mapped_column(String(700), nullable=False)
+    selected_features: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
+
+
+class MetadataLearningCandidateToken(BaseModel):
+    """Inverted normalized token entry for a platform-local candidate row."""
+
+    __tablename__ = "metadata_learning_candidate_tokens"
+    __table_args__ = (
+        Index(
+            "uq_metadata_learning_candidate_token",
+            "candidate_id",
+            "token",
+            unique=True,
+        ),
+        Index(
+            "idx_metadata_learning_candidate_token_lookup",
+            "platform_id",
+            "token",
+            "candidate_id",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    candidate_id: Mapped[int] = mapped_column(
+        ForeignKey("metadata_learning_candidates.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    platform_id: Mapped[int] = mapped_column(
+        ForeignKey("platforms.id", ondelete="CASCADE"), nullable=False
+    )
+    token: Mapped[str] = mapped_column(String(80), nullable=False)

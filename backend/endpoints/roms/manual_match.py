@@ -83,6 +83,7 @@ def _record_learning_confirmation(
             candidates={},
             features={
                 "chosen_features": extract_features(source, rom.name).as_dict(),
+                "selected_title": (rom.name or source)[:700],
                 **(
                     {
                         "replaced_features": extract_features(
