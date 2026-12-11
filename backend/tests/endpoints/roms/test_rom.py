@@ -11,6 +11,7 @@ from fastapi import status
 from fastapi.testclient import TestClient
 
 import endpoints.roms as roms_endpoint
+import endpoints.roms.base as roms_base
 from config.config_manager import MetadataMediaType
 from endpoints.responses.rom import SimpleRomSchema
 from handler.database import db_collection_handler, db_rom_handler
@@ -111,7 +112,7 @@ def mapped_rom_storage(
     for path in owned.values():
         path.mkdir()
     monkeypatch.setattr(
-        roms_endpoint,
+        roms_base,
         "storage_composition",
         build_storage_composition(StorageCompositionConfig(root_path, owned)),
     )
