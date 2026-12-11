@@ -1736,10 +1736,30 @@ Plans:
 
 ### Phase 69: ZA: Lernende Spielzuordnung aus manuellen Korrekturen
 
-**Goal:** [To be planned]
-**Requirements**: TBD
-**Depends on:** Phase 68
-**Plans:** 0 plans
+**Goal:** Complete the reviewed learning lifecycle and its compact settings UI after the required endpoint and database decomposition.
+**Requirements**: learned corrections, A-to-B evidence, retraction, transparent settings links
+**Depends on:** Phase 71
+**Plans:** Existing implementation plus final integration
 
 Plans:
 - [ ] TBD (run /gsd-plan-phase 69 to break down)
+
+### Phase 70: ZA: ROM-Endpunkt fachlich zerlegen für Lern-Lifecycle
+
+**Goal:** [To be planned]
+**Requirements**: TBD
+**Depends on:** Phase 68
+**Plans:** 1 plan
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 70 to break down)
+
+### Phase 71: ZA: ROM-Datenbank-Handler fachlich zerlegen für Lern-Lifecycle
+
+**Goal:** [To be planned]
+**Requirements**: TBD
+**Depends on:** Phase 70
+**Plans:** 1 plan
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 71 to break down)
