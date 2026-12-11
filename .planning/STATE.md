@@ -4,8 +4,8 @@ milestone: v1.2
 milestone_name: milestone
 status: active
 stopped_at: Phase 68 approved; isolated frontend groups have valid process provenance, historical full exits remain unobservable
-last_updated: "2026-12-10T00:00:00Z"
-last_activity: 2026-12-10
+last_updated: "2026-12-11T00:00:00Z"
+last_activity: 2026-12-11
 progress:
   total_phases: 59
   completed_phases: 49
@@ -1663,6 +1663,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261211-metadata-learning-isolated-uat | Provision isolated metadata-learning UAT | 2026-12-11 | this commit | [Isolated metadata-learning UAT](./quick/261211-metadata-learning-isolated-uat/) |
 | 261211-uat-backend-startup-learning-guards | Restore dev backend startup and close learning guard findings | 2026-12-11 | this commit | [UAT backend and learning guards](./quick/261211-uat-backend-startup-learning-guards/) |
 | 261211-review-learning-lifecycle-fixes | Restore review-found ROM lifecycle and exact-learning behavior | 2026-12-11 | this commit | [Learning lifecycle review repair](./quick/261211-review-learning-lifecycle-fixes/) |
 | 261211-line-limit-rom-endpoint-settings | Split the legacy ROM endpoint below the 450-line limit | 2026-12-11 | this commit | [ROM endpoint line-limit repair](./quick/261211-line-limit-rom-endpoint-settings/) |
