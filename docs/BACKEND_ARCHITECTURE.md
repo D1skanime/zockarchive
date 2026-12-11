@@ -352,8 +352,10 @@ frontend/src/v2/components/GameDetails/PcComponents.vue.
 
 ### Business logic in endpoints
 
-**Metadata-learning review:** Active learned links are filtered by the caller's
-visible platforms for both listing and revocation. An explicit metadata
+**Metadata-learning review:** The transactional repository owns learning
+evidence and rebuilds; its focused link-query projection owns the paginated,
+visibility-filtered review read model. Active learned links are filtered by the
+caller's visible platforms for both listing and revocation. An explicit metadata
 unmatch retracts evidence by platform, source context and originating ROM, so
 two ROMs with an identical source context cannot revoke each other's learning.
 

@@ -2370,3 +2370,12 @@ Metadata Sources learned-link review/revoke surface. The local ranker now sees
 genuine A-to-B negative labels rather than inferred unselected candidates.
 Scoped Trunk, frontend typecheck and production build passed; no tests or
 browser automation ran before Live-UAT.
+
+## Quick Task 261211-learning-link-query-extraction (2026-12-11)
+
+The active learned-link review projection is now isolated in a focused query
+module. The transactional learning repository preserves its public methods and
+delegates only the bounded, visibility-filtered read projection, reducing it
+from 461 to 388 lines under the repository-wide 450-line limit. Scoped Trunk
+format and checks passed; no tests were added or run for this pre-UAT
+line-limit-only refactor.
