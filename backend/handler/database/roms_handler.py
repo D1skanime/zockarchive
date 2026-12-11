@@ -8,6 +8,7 @@ from .roms_query_indexes import RomQueryIndexesMixin
 from .roms_query_results import RomQueryResultsMixin
 from .roms_query_search import RomQuerySearchMixin
 from .roms_shared import (
+    ROM_FILTERS_CACHE_VERSION_KEY,
     DBBaseHandler,
     ParentCoverMutationMixin,
     PcComponentMediaMutationMixin,
@@ -23,6 +24,10 @@ from .roms_shared import (
     SteamOwnedMediaInventoryItem,
     SyncedRomComponents,
     SyncedRomFiles,
+    _filter_values_cache_keys_key,
+    _filter_values_cache_version,
+    _filter_values_redis_key,
+    _store_versioned_cache,
     normalize_catalog_logical_path,
 )
 
@@ -32,6 +37,11 @@ __all__ = [
     "SyncedRomComponents",
     "SyncedRomFiles",
     "SteamOwnedMediaInventoryItem",
+    "ROM_FILTERS_CACHE_VERSION_KEY",
+    "_filter_values_cache_keys_key",
+    "_filter_values_cache_version",
+    "_filter_values_redis_key",
+    "_store_versioned_cache",
     "normalize_catalog_logical_path",
 ]
 

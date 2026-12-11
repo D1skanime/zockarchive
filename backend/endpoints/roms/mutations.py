@@ -1,5 +1,9 @@
 # mypy: disable-error-code="name-defined"
 # ruff: noqa: F403, F405
+from handler.metadata.launchbox_handler.media import (
+    get_preferred_media_types as get_launchbox_preferred_media_types,
+)
+
 from .base import *
 from .provider_metadata import apply_raw_metadata, fetch_provider_metadata
 from .shared import *
@@ -350,7 +354,7 @@ async def update_rom(
         cleaned_data["launchbox_id"]
         and int(cleaned_data["launchbox_id"]) != rom.launchbox_id
     ):
-        preferred_media_types = get_preferred_media_types()
+        preferred_media_types = get_launchbox_preferred_media_types()
 
         for media_type in preferred_media_types:
             # Remove old media files if the launchbox_id is changing

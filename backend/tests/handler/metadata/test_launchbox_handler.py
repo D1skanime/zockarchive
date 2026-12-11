@@ -1214,6 +1214,7 @@ class TestLaunchboxHandlerGetRom:
         h._local = MagicMock(spec=LocalSource)
         h._remote = MagicMock(spec=RemoteSource)
         h._local.get_rom = AsyncMock(return_value=None)  # type: ignore[method-assign]
+        h._local.get_matched_roms = AsyncMock(return_value=[])  # type: ignore[method-assign]
         h._remote.get_rom = AsyncMock(return_value=None)  # type: ignore[method-assign]
         h._remote.get_by_id = AsyncMock(return_value=None)  # type: ignore[method-assign]
         h._remote.get_mame_entry = AsyncMock(return_value=None)  # type: ignore[method-assign]
@@ -1485,6 +1486,7 @@ class TestLaunchboxHandlerSearch:
         h._local = MagicMock(spec=LocalSource)
         h._remote = MagicMock(spec=RemoteSource)
         h._local.get_rom = AsyncMock(return_value=None)  # type: ignore[method-assign]
+        h._local.get_matched_roms = AsyncMock(return_value=[])  # type: ignore[method-assign]
         h._remote.get_rom = AsyncMock(return_value=None)  # type: ignore[method-assign]
         h._remote.get_by_id = AsyncMock(return_value=None)  # type: ignore[method-assign]
         h._remote.get_mame_entry = AsyncMock(return_value=None)  # type: ignore[method-assign]

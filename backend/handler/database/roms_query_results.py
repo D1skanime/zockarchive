@@ -1,6 +1,7 @@
 # mypy: disable-error-code="name-defined, attr-defined, var-annotated"
 # ruff: noqa: F403, F405
 from .roms_shared import *
+from .roms_shared import _filter_values_cache_version, _store_versioned_cache
 
 
 class RomQueryResultsMixin:

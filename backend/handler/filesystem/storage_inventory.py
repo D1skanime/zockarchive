@@ -564,7 +564,7 @@ _ADDITIONAL_SEAMS = (
     ),
     (
         "zip",
-        "endpoints.roms",
+        "endpoints.roms.base",
         "_resolve_capability_cached_zip",
         _EXTERNAL,
         _OWNED,

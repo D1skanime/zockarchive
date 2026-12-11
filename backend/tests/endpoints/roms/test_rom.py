@@ -2396,14 +2396,16 @@ class TestUnmatchMetadata:
 
 
 def test_phase5_multifile_download_rejects_failed_final_part_before_body():
-    source = Path("endpoints/roms/__init__.py").read_text()
+    content_source = Path("endpoints/roms/content.py").read_text()
+    bulk_source = Path("endpoints/roms/lookup.py").read_text()
     assert (
-        "preflight_mapped_download" in source
+        "preflight_mapped_downloads" in content_source
+        and "preflight_mapped_downloads" in bulk_source
     ), "Phase 5 RED: multi-file download can begin before complete preflight"
 
 
 def test_phase5_mapping_replacement_aborts_without_reopen():
-    source = Path("endpoints/roms/__init__.py").read_text()
+    source = Path("endpoints/roms/base.py").read_text()
     assert (
         "expected_mapping_revision" in source
     ), "Phase 5 RED: delivery handoff lacks final mapping revision validation"

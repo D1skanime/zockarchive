@@ -1,7 +1,8 @@
 # mypy: disable-error-code="name-defined"
 # ruff: noqa: F403, F405
 from .base import *
-from .files import _range_bounds
+from .base import _close_zip_sources, _resolve_capability_cached_zip
+from .files import _mapped_chunks, _mapped_http_error, _range_bounds
 from .shared import *
 
 
