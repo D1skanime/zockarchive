@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
 status: active
-stopped_at: Manual-learning UAT retained through supervisor cleanup; waiting for human UAT at port 3314
-last_updated: "2026-12-11T14:25:00Z"
+stopped_at: Isolated UAT setup CSRF contract repaired; waiting for human UAT at port 3314
+last_updated: "2026-12-11T15:00:00Z"
 last_activity: 2026-12-11
 progress:
   total_phases: 59
@@ -17,6 +17,18 @@ progress:
 # Project State
 
 ## Accumulated Context
+
+### Quick task 261211 isolated UAT setup and authentication loop (2026-12-11)
+
+The isolated UAT backend used its deliberately distinct CSRF cookie name but
+Vite still read the default name. Setup account submission therefore received a
+CSRF 403 before the user endpoint could create anything. Runtime inspection
+confirmed zero users and zero admins in the isolated database, so no existing
+account was reset or altered. The UAT Compose runtime now supplies the matching
+CSRF name to Vite while retaining all auth protection and unique cookie names.
+After an app-only recreation, served Vite configuration, frontend and heartbeat
+were reachable. The human must complete the ordinary first-account setup in
+this fresh UAT baseline; Live-UAT remains pending and Phase 72 remains deferred.
 
 ### Quick task 261211 retain isolated manual-learning UAT (2026-12-11)
 
@@ -1729,6 +1741,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261211-uat-setup-auth-loop | Repair isolated UAT setup and authentication loop | 2026-12-11 | this commit | [Isolated UAT setup/auth repair](./quick/261211-uat-setup-auth-loop/) |
 | 261211-retain-isolated-learning-uat | Retain isolated manual-learning UAT through supervisor cleanup | 2026-12-11 | this commit | [Retained isolated manual-learning UAT](./quick/261211-retain-isolated-learning-uat/) |
 | 261211-manual-learning-uat-closeout | Close the manual metadata-learning UAT scope | 2026-12-11 | this commit | [Manual learning UAT closeout](./quick/261211-manual-learning-uat-closeout/) |
 | 261211-isolated-uat-provider-config | Complete the isolated learning UAT provider configuration | 2026-12-11 | this commit | [Isolated UAT provider configuration](./quick/261211-isolated-uat-provider-config/) |
