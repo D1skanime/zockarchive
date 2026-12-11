@@ -1,6 +1,7 @@
 # mypy: disable-error-code="name-defined, attr-defined, var-annotated"
 # ruff: noqa: F403, F405
 from .roms_shared import *
+from .roms_shared import _create_metadata_id_case
 
 
 class RomQueryFiltersMixin:

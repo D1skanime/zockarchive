@@ -18,6 +18,15 @@ progress:
 
 ## Accumulated Context
 
+### Quick task 261211 ROM refactor runtime imports (2026-12-11)
+
+The content and grouped-ROM-list UAT failures were caused by two private
+helpers no longer being included by wildcard imports after the focused ROM
+module extraction. Explicit imports now keep `_range_bounds` owned by the
+content-file boundary and `_create_metadata_id_case` owned by the shared query
+module. A read-only Dev runtime probe constructed both corrected paths; no
+library, media, scan, provider, migration, or authentication state changed.
+
 ### Quick task 261210-qio UAT checkout cleanup (2026-12-10)
 
 Root-Live-UAT approved the Phase 68 Hero correction and Beta 28. The failed
