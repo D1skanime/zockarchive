@@ -14,8 +14,8 @@
 import { ZABtn, ZATag } from "@v2/lib";
 import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
+import { configApi } from "@/services/api/config";
 import SettingsSection from "@/v2/components/Settings/SettingsSection.vue";
-import configApi from "@/v2/data/adapters/legacy/services/api/config";
 import storeConfig from "@/v2/data/adapters/legacy/stores/config";
 import storeHeartbeat from "@/v2/data/adapters/legacy/stores/heartbeat";
 

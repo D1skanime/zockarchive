@@ -769,15 +769,12 @@ MediaMixin` in `roms_components_provider_media.py` (provider import and
   scan-time dedup reconciliation), `RomComponentNoteMutationMixin` in
   `roms_components_notes.py` (component notes).
 
-`_get_locked_owned_media_rom`, `_get_locked_local_background_audio_rom` and
-`_get_pc_dlc_component` stay defined directly on `DBRomsHandler` itself
-rather than in any mixin, because a class's own method always wins
-Python's MRO lookup over any mixin; the mixins that call them declare
-matching `raise NotImplementedError` stubs purely so their own methods
-type-check `self`. The remaining catalog-query/filter responsibility (ROM
-listing, search, sorting and the filter-values cache) is a documented
-follow-on extraction (see
-`.planning/phases/54-za-uat-expanded-large-production-module-decomposition/`).
+The public facade also composes focused catalog responsibilities from
+`roms_core.py`, `roms_query_*.py`, `roms_mutations.py`, `roms_files_*.py` and
+`roms_shared.py`. Those modules retain one SQLAlchemy/session contract while
+separating lookup, filtering, mutation, file lifecycle and cache concerns.
+The explicit metadata-unmatch retraction stays with ROM mutations so it shares
+the assignment transaction that invalidates learned metadata context.
 
 Owned Hero media may carry `focus_x` and `focus_y` as one optional complete pair
 of percentage coordinates. The values belong to the owned Hero row rather than
