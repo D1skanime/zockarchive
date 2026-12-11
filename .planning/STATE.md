@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
 status: active
-stopped_at: Phase 68 approved; isolated frontend groups have valid process provenance, historical full exits remain unobservable
-last_updated: "2026-12-11T00:00:00Z"
+stopped_at: Manual-learning UAT rebuilt and retained; waiting for human UAT at port 3314
+last_updated: "2026-12-11T14:10:00Z"
 last_activity: 2026-12-11
 progress:
   total_phases: 59
@@ -17,6 +17,19 @@ progress:
 # Project State
 
 ## Accumulated Context
+
+### Quick task 261211 rebuilt isolated manual-learning UAT (2026-12-11)
+
+The prior UAT did not survive because the recorded cleanup removed an
+unregistered Compose project, its named volumes and temporary directory; no
+UAT resource was listed in the supported keep file. A fresh, synthetic-only
+UAT is now retained at `http://127.0.0.1:3314` with isolated MariaDB, Valkey,
+network, volumes, library and media state. Its distinct session/CSRF cookie
+names remain in place, authorised provider settings exist only in its runtime
+configuration, and no secret is recorded here. The normal local LaunchBox path
+has deterministic two-candidate fixtures for both the similar and A-to-B
+manual-learning cases. Human UAT, including normal first-account setup,
+remains pending; Phase 72 scanner consumption is still deliberately deferred.
 
 ### Quick task 261211 cookie-name contract gate repair (2026-12-11)
 

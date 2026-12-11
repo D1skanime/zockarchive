@@ -1742,7 +1742,9 @@ Plans:
 **Plans:** Existing implementation plus final integration
 
 Plans:
-- [ ] Manual-learning UAT closeout: original source context, evidence explanation, stable multi-candidate fixture
+- [ ] Human UAT: fresh retained synthetic environment on port 3314; original
+  source context, evidence explanation and stable multi-candidate fixture are
+  implemented, but human acceptance remains open
 
 ### Phase 72: ZA: Lernwissen sicher in Schnellscan und Identifikation anwenden
 
