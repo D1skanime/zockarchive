@@ -1672,6 +1672,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261211-isolated-uat-provider-config | Complete the isolated learning UAT provider configuration | 2026-12-11 | this commit | [Isolated UAT provider configuration](./quick/261211-isolated-uat-provider-config/) |
 | 261211-metadata-learning-isolated-uat | Provision isolated metadata-learning UAT | 2026-12-11 | this commit | [Isolated metadata-learning UAT](./quick/261211-metadata-learning-isolated-uat/) |
 | 261211-uat-backend-startup-learning-guards | Restore dev backend startup and close learning guard findings | 2026-12-11 | this commit | [UAT backend and learning guards](./quick/261211-uat-backend-startup-learning-guards/) |
 | 261211-review-learning-lifecycle-fixes | Restore review-found ROM lifecycle and exact-learning behavior | 2026-12-11 | this commit | [Learning lifecycle review repair](./quick/261211-review-learning-lifecycle-fixes/) |
