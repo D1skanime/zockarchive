@@ -1741,6 +1741,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261211-learning-unmatch-candidate-conservatism | Repair manual-learning unmatch context and candidate conservatism | 2026-12-11 | this commit | [Manual-learning unmatch and candidate repair](./quick/261211-learning-unmatch-candidate-conservatism/) |
 | 261211-uat-setup-auth-loop | Repair isolated UAT setup and authentication loop | 2026-12-11 | this commit | [Isolated UAT setup/auth repair](./quick/261211-uat-setup-auth-loop/) |
 | 261211-retain-isolated-learning-uat | Retain isolated manual-learning UAT through supervisor cleanup | 2026-12-11 | this commit | [Retained isolated manual-learning UAT](./quick/261211-retain-isolated-learning-uat/) |
 | 261211-manual-learning-uat-closeout | Close the manual metadata-learning UAT scope | 2026-12-11 | this commit | [Manual learning UAT closeout](./quick/261211-manual-learning-uat-closeout/) |

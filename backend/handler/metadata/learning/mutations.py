@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from models.rom import Rom
 
+from .features import original_source_context
 from .repository import MetadataLearningRepository
 
 _METADATA_IDENTIFIER_FIELDS = (
@@ -31,7 +32,7 @@ def retract_explicit_unmatch(rom: Rom, data: dict[str, Any], session: Session) -
         field in data and data[field] is None for field in _METADATA_IDENTIFIER_FIELDS
     ):
         return
-    source_context = rom.fs_name_no_tags or rom.fs_name
+    source_context = original_source_context(rom.fs_name, rom.fs_name_no_tags)
     MetadataLearningRepository().retract_context(
         platform_id=rom.platform_id,
         rom_id=rom.id,

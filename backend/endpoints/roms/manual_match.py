@@ -57,12 +57,13 @@ def _record_learning_confirmation(
         LearningEvidence,
         MetadataLearningRepository,
         extract_features,
+        original_source_context,
     )
 
     provider, target_id = selected
     # Retain the source filename, including its protected edition, region and
     # serial signals.  A provider title is never the source of a learning label.
-    source = rom.fs_name or rom.fs_name_no_tags
+    source = original_source_context(rom.fs_name, rom.fs_name_no_tags)
     replaced = previous_assignments.get(provider)
     replaced_id, replaced_name = replaced if replaced else (None, None)
     is_replacement = replaced_id is not None and replaced_id != str(target_id)

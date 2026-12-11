@@ -537,6 +537,12 @@ only a completed, explicit provider-ID mutation records a platform-scoped source
 filename and selected provider identity. Manual search may use an operator-edited
 query to find candidates, but exact reuse, feature ranking and sequel/edition/
 serial/region/language conflict checks always use the original ROM filename.
+Confirmation, lookup and explicit unmatch share that same canonical original
+context, so an unmatch retracts only the matching ROM event, exact link and its
+rebuilt model contribution. The ranker evaluates only the provider's bounded
+candidate set. A generic learned score cannot promote a lexically dominated,
+otherwise-compatible alternative: the stronger candidate may be suggested while
+the dominated alternative stays open without a false learning explanation.
 The local ranker is fail-open and labels an untrained or one-class evidence set
 as insufficient evidence, not as ambiguity. Active links can be retracted and
 the derived model is rebuilt from remaining explicit evidence. Scan and

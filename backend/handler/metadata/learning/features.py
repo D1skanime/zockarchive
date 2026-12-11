@@ -50,6 +50,11 @@ def normalized_context(value: str) -> str:
     return " ".join(TOKEN_PATTERN.findall(value.lower()))[:700]
 
 
+def original_source_context(fs_name: str | None, fs_name_no_tags: str | None) -> str:
+    """Keep one canonical original filename across learning lifecycle paths."""
+    return fs_name or fs_name_no_tags or ""
+
+
 def _tokens(value: str) -> set[str]:
     return set(TOKEN_PATTERN.findall(value.lower()))
 
@@ -99,3 +104,35 @@ def extract_features(source: str, candidate: str) -> MatchFeatures:
             source_tokens & LANGUAGE_WORDS, candidate_tokens & LANGUAGE_WORDS
         ),
     )
+
+
+def has_dominating_candidate_evidence(
+    features: MatchFeatures, alternatives: list[MatchFeatures]
+) -> bool:
+    """Reject a learned suggestion when a compatible candidate explains more.
+
+    The local model learns broad feature contributions, not a provider-ID truth
+    for every candidate. A candidate with no stronger lexical evidence may be
+    proposed; a strictly dominated compatible alternative remains open.
+    """
+    for other in alternatives:
+        if other is features or not all(
+            (
+                other.sequel_agrees,
+                other.edition_agrees,
+                other.serial_agrees,
+                other.region_agrees,
+                other.language_agrees,
+            )
+        ):
+            continue
+        if (
+            other.title_similarity >= features.title_similarity
+            and other.token_overlap >= features.token_overlap
+            and (
+                other.title_similarity > features.title_similarity
+                or other.token_overlap > features.token_overlap
+            )
+        ):
+            return True
+    return False
