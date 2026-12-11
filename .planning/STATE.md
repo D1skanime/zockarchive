@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
 status: active
-stopped_at: Manual-learning UAT rebuilt and retained; waiting for human UAT at port 3314
-last_updated: "2026-12-11T14:10:00Z"
+stopped_at: Manual-learning UAT retained through supervisor cleanup; waiting for human UAT at port 3314
+last_updated: "2026-12-11T14:25:00Z"
 last_activity: 2026-12-11
 progress:
   total_phases: 59
@@ -17,6 +17,18 @@ progress:
 # Project State
 
 ## Accumulated Context
+
+### Quick task 261211 retain isolated manual-learning UAT (2026-12-11)
+
+The former UAT loss was traced to a path mismatch, not to the UAT stack: the
+global `/tmp/ki-uat-keep.txt` is ignored by the supervisor, which reads only
+the explicit job-local `tmp/ki-uat-keep.txt`. The fresh synthetic UAT is now
+stored under that same job-local temporary directory and the effective keep
+file retains both its Compose project and fixture path. A supervisor-equivalent
+cleanup dry-run retained all UAT containers, volumes and the fixture directory.
+The frontend and API are reachable at `http://127.0.0.1:3314`. This is a fresh
+baseline requiring a new normal test account; human UAT remains pending and
+Phase 72 scanner consumption remains deferred.
 
 ### Quick task 261211 rebuilt isolated manual-learning UAT (2026-12-11)
 
@@ -1717,6 +1729,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261211-retain-isolated-learning-uat | Retain isolated manual-learning UAT through supervisor cleanup | 2026-12-11 | this commit | [Retained isolated manual-learning UAT](./quick/261211-retain-isolated-learning-uat/) |
 | 261211-manual-learning-uat-closeout | Close the manual metadata-learning UAT scope | 2026-12-11 | this commit | [Manual learning UAT closeout](./quick/261211-manual-learning-uat-closeout/) |
 | 261211-isolated-uat-provider-config | Complete the isolated learning UAT provider configuration | 2026-12-11 | this commit | [Isolated UAT provider configuration](./quick/261211-isolated-uat-provider-config/) |
 | 261211-metadata-learning-isolated-uat | Provision isolated metadata-learning UAT | 2026-12-11 | this commit | [Isolated metadata-learning UAT](./quick/261211-metadata-learning-isolated-uat/) |
