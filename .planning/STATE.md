@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
 status: active
-stopped_at: Post-UAT manual-learning direct tests completed; waiting for supervisor regression
-last_updated: "2026-12-11T19:20:00Z"
+stopped_at: Post-UAT legacy learning-link reason tests completed; waiting for supervisor regression
+last_updated: "2026-12-11T19:45:00Z"
 last_activity: 2026-12-11
 progress:
   total_phases: 59
@@ -17,6 +17,16 @@ progress:
 # Project State
 
 ## Accumulated Context
+
+### Quick task 261211 post-UAT legacy learning-link reason tests (2026-12-11)
+
+After human acceptance, direct contracts now verify the legacy German learning
+reason is normalized at the API boundary without mutating persisted evidence,
+while unknown values remain visible. The pure frontend reason mapper recognizes
+the stable correction code and rejects unknown values for raw display. The
+targeted backend endpoint file passed 5 cases and the frontend mapper file
+passed 14 cases. No product code, browser automation, UAT resource, or full
+regression changed.
 
 ### Quick task 261211 legacy learning-link reasons (2026-12-11)
 

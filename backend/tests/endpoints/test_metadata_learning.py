@@ -9,6 +9,7 @@ from fastapi import HTTPException, status
 
 from endpoints import metadata_learning
 from handler.metadata.learning.links import ActiveLearningLink, ActiveLearningLinksPage
+from handler.metadata.learning.repository import learning_link_reason
 
 
 def _link(link_id: int, source_rom_id: int) -> ActiveLearningLink:
@@ -59,6 +60,38 @@ def test_list_links_excludes_hidden_source_roms_after_bounded_query(monkeypatch)
         hidden_rom_ids=permissions.hidden_rom_ids,
         is_admin=False,
     )
+
+
+def test_list_links_normalizes_known_legacy_reason_without_mutating_evidence(
+    monkeypatch,
+):
+    link = _link(5, 45)
+    repository = Mock(
+        active_links=Mock(return_value=ActiveLearningLinksPage([link], total=1))
+    )
+    permissions = SimpleNamespace(
+        hidden_platform_ids=frozenset(),
+        hidden_rom_ids=frozenset(),
+        is_admin=True,
+        can_see_rom=lambda *_args: True,
+    )
+    monkeypatch.setattr(
+        metadata_learning, "MetadataLearningRepository", lambda: repository
+    )
+    monkeypatch.setattr(
+        metadata_learning, "get_permissions", lambda _request: permissions
+    )
+
+    response = _raw(metadata_learning.list_links)(SimpleNamespace(), limit=50, offset=0)
+
+    assert response.items[0].reason == "learned_from_correction"
+    assert link.explanation == "aus deiner bestätigten Korrektur gelernt"
+
+
+def test_learning_link_reason_preserves_unknown_stored_value():
+    value = "operator supplied explanation"
+
+    assert learning_link_reason(value) == value
 
 
 def test_revoke_link_denies_hidden_source_without_rebuilding(monkeypatch):
