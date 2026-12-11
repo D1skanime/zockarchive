@@ -3,6 +3,7 @@
 # mypy: disable-error-code="name-defined"
 # ruff: noqa: F403, F405
 from .base import *
+from .shared import CustomLimitOffsetPage
 
 
 def build_rom_page(

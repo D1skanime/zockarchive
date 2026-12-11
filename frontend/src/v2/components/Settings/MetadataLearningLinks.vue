@@ -39,12 +39,12 @@ onMounted(() => void loadLinks());
 
 <template>
   <SettingsSection
-    :title="t('rom.learning-level-exact')"
+    :title="t('rom.learning-reason-learned-from-correction')"
     icon="mdi-school-outline"
   >
     <div class="r-v2-learning-links">
       <p v-if="!busy && links.length === 0">
-        {{ t("rom.learning-level-open") }}
+        {{ t("common.no-results") }}
       </p>
       <article
         v-for="link in links"

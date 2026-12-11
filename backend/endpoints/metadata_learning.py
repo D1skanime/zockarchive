@@ -5,6 +5,7 @@ from pydantic import BaseModel
 
 from decorators.auth import protected_route
 from handler.auth.constants import Scope
+from handler.auth.dependencies import get_permissions
 from handler.metadata.learning import MetadataLearningRepository
 from utils.router import APIRouter
 
@@ -23,6 +24,7 @@ class LearningLinkResponse(BaseModel):
 @protected_route(router.get, "/links", [Scope.ROMS_READ])
 def list_links(request: Request) -> list[LearningLinkResponse]:
     """List current manually-confirmed links without exposing event snapshots."""
+    permissions = get_permissions(request)
     return [
         LearningLinkResponse(
             id=link.id,
@@ -33,6 +35,7 @@ def list_links(request: Request) -> list[LearningLinkResponse]:
             explanation=link.explanation,
         )
         for link in MetadataLearningRepository().active_links()
+        if permissions.can_see_platform(link.platform_id)
     ]
 
 
@@ -44,6 +47,10 @@ def revoke_link(request: Request, link_id: int) -> None:
         (link for link in repository.active_links() if link.id == link_id), None
     )
     if link is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Link not found"
+        )
+    if not get_permissions(request).can_see_platform(link.platform_id):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Link not found"
         )

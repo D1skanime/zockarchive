@@ -142,6 +142,7 @@ class MetadataLearningRepository:
         self,
         *,
         platform_id: int,
+        rom_id: int,
         source_context: str,
         idempotency_key: str,
         session: Session = None,  # type: ignore
@@ -151,6 +152,7 @@ class MetadataLearningRepository:
             select(MetadataLearningEvent)
             .where(
                 MetadataLearningEvent.platform_id == platform_id,
+                MetadataLearningEvent.rom_id == rom_id,
                 MetadataLearningEvent.source_context
                 == normalized_context(source_context),
                 MetadataLearningEvent.kind == MetadataLearningEventKind.CONFIRM,

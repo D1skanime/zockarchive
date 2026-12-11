@@ -34,6 +34,7 @@ def retract_explicit_unmatch(rom: Rom, data: dict[str, Any], session: Session) -
     source_context = rom.fs_name_no_tags or rom.fs_name
     MetadataLearningRepository().retract_context(
         platform_id=rom.platform_id,
+        rom_id=rom.id,
         source_context=source_context,
         idempotency_key=sha256(
             f"unmatch:{rom.id}:{rom.updated_at.isoformat()}".encode()

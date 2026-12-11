@@ -352,6 +352,11 @@ frontend/src/v2/components/GameDetails/PcComponents.vue.
 
 ### Business logic in endpoints
 
+**Metadata-learning review:** Active learned links are filtered by the caller's
+visible platforms for both listing and revocation. An explicit metadata
+unmatch retracts evidence by platform, source context and originating ROM, so
+two ROMs with an identical source context cannot revoke each other's learning.
+
 **What happens:** Routes query/mutate catalog state or implement provider/filesystem decisions inline.
 **Why it's wrong:** Shared transaction, storage-policy, concurrency and response rules are bypassed.
 **Do this instead:** Add a focused handler under backend/handler/database/, metadata/ or filesystem/.
