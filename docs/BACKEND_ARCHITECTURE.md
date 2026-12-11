@@ -530,6 +530,9 @@ selectable folder and individual files. RomComponentMetadata, local media, owned
 media, placements and notes preserve component-specific catalog data.
 pc_match_handler.py collects review candidates from IGDB, Steam, MobyGames,
 SteamGridDB and LaunchBox. pc_steam_enrichment.py applies guarded Steam data.
+LaunchBox resolves confirmed local `DatabaseID` values from its read-only XML
+catalog before attempting a remote cache lookup, so an explicit local match can
+survive a later filename spelling variation without inventing a title match.
 DLC matching is limited to related IGDB expansions or validated Steam DLC.
 manual_description.py stores locale-keyed descriptions and resolves exact locale,
 English and provider fallbacks.

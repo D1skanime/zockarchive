@@ -23,6 +23,18 @@ class LocalSource:
         matches = await self.get_matched_roms(fs_name, platform_slug)
         return matches[0] if matches else None
 
+    async def get_rom_by_id(
+        self, database_id: int, platform_slug: str
+    ) -> dict[str, str] | None:
+        """Resolve a local LaunchBox database ID without relying on cloud metadata."""
+        # An empty query refreshes the XML-backed cache without admitting a title
+        # match. Confirmed local IDs must survive filenames with spelling errors.
+        await self.get_matched_roms("", platform_slug)
+        for entry in self._cache.get(platform_slug, {}).values():
+            if entry.get("DatabaseID") == str(database_id):
+                return entry
+        return None
+
     async def get_matched_roms(
         self, search_term: str, platform_slug: str
     ) -> list[dict[str, str]]:
