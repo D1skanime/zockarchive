@@ -21,12 +21,16 @@ from .roms_shared import (
     RomMediaPlacementMixin,
     RomMediaSteamMixin,
     SteamOwnedMediaInventoryItem,
+    SyncedRomComponents,
+    SyncedRomFiles,
     normalize_catalog_logical_path,
 )
 
 __all__ = [
     "DBRomsHandler",
     "ReconciledSteamOwnedMediaInventory",
+    "SyncedRomComponents",
+    "SyncedRomFiles",
     "SteamOwnedMediaInventoryItem",
     "normalize_catalog_logical_path",
 ]
