@@ -11,7 +11,7 @@ from handler.metadata.learning.features import (
     normalized_context,
     original_source_context,
 )
-from handler.metadata.learning.ranker import LocalLearningRanker
+from handler.metadata.learning.ranker import LocalLearningRanker, TrainingExample
 from handler.metadata.learning.repository import (
     LearningEvidence,
     MetadataLearningRepository,
@@ -231,3 +231,46 @@ def test_original_context_keeps_sequel_and_serial_conflicts_open():
     assert not conflicting.serial_agrees
     assert outcome.level == "open"
     assert {"conflicting_sequel", "conflicting_serial"} <= set(outcome.reasons)
+
+
+def test_active_links_are_bounded_and_exclude_hidden_source_roms(rom):
+    repository = MetadataLearningRepository()
+    first = repository.record_confirmation(_evidence(rom, "visible-link"))
+    other_rom = _other_rom(rom)
+    other_rom.fs_name = "other_learning_rom.rom"
+    other_rom.fs_name_no_tags = "other learning rom"
+    second = repository.record_confirmation(_evidence(other_rom, "hidden-link"))
+
+    page = repository.active_links(limit=1, offset=0)
+    visible_page = repository.active_links(
+        limit=50,
+        offset=0,
+        hidden_rom_ids=frozenset({other_rom.id}),
+    )
+
+    assert page.total == 2
+    assert len(page.items) == 1
+    assert visible_page.total == 1
+    assert [(link.event_id, link.source_rom_id) for link in visible_page.items] == [
+        (first.id, rom.id)
+    ]
+    assert second.id != first.id
+
+
+def test_explicit_opposing_labels_rank_an_unseen_similar_spelling():
+    source = "Arcadia Quest (USA) [NES]"
+    confirmed = extract_features(source, "Arcadia Quest")
+    rejected = extract_features(source, "Arcadia Quest II")
+    unseen_similar = extract_features(source, "Arcadia-Quest USA")
+
+    ranker = LocalLearningRanker.fit(
+        [
+            TrainingExample(confirmed, True),
+            TrainingExample(rejected, False),
+        ]
+    )
+    outcome = ranker.score(unseen_similar, evidence_count=2)
+
+    assert ranker.trained
+    assert outcome.level == "suggestion"
+    assert ranker.raw_score(unseen_similar) > ranker.raw_score(rejected)

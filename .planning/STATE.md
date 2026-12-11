@@ -2379,3 +2379,12 @@ delegates only the bounded, visibility-filtered read projection, reducing it
 from 461 to 388 lines under the repository-wide 450-line limit. Scoped Trunk
 format and checks passed; no tests were added or run for this pre-UAT
 line-limit-only refactor.
+
+## Quick Task 261211-manual-learning-acceptance-tests (2026-12-11)
+
+After explicit Live-UAT acceptance, direct contracts now cover the completed
+manual-learning lifecycle: bounded visible-link review and revocation,
+best-effort learning persistence after a saved manual match, original ROM
+context during provider search, and conservative local generalization from
+explicit opposing labels. The isolated targeted Phase-34 run passed 22 tests;
+no product source changed and full regression remains with ki-run.

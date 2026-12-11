@@ -160,3 +160,44 @@ async def test_non_eligible_provider_values_skip_description_refresh_but_queue_s
     assert error is None
     refresh.assert_not_awaited()
     submit.assert_called_once_with(persisted)
+
+
+async def test_learning_persistence_failure_does_not_fail_saved_manual_match(
+    monkeypatch,
+) -> None:
+    persisted = _rom()
+    form_data = SimpleNamespace(launchbox_id=9101, model_fields_set={"launchbox_id"})
+    submit = AsyncMock()
+
+    def queue(coroutine: object) -> None:
+        coroutine.close()  # type: ignore[attr-defined]
+
+    monkeypatch.setattr(
+        manual_match.rm, "publish_igdb", AsyncMock(return_value=persisted)
+    )
+    monkeypatch.setattr(
+        manual_match.meta_playmatch_handler, "is_manual_match", lambda _: True
+    )
+    monkeypatch.setattr(
+        manual_match.meta_playmatch_handler,
+        "submit_manual_match_suggestion",
+        submit,
+    )
+    monkeypatch.setattr(manual_match, "fire_and_forget", queue)
+    monkeypatch.setattr(
+        manual_match,
+        "_record_learning_confirmation",
+        Mock(side_effect=RuntimeError("learning storage unavailable")),
+    )
+
+    returned, error = await manual_match.finalize_manual_match(
+        cast(Rom, persisted),
+        None,
+        {"launchbox_id"},
+        form_data,
+        "de",
+    )
+
+    assert returned is persisted
+    assert error is None
+    submit.assert_called_once_with(persisted)

@@ -1,9 +1,11 @@
-from unittest.mock import AsyncMock
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, Mock
 
 import pytest
 
 from endpoints import search
 from handler.database import db_rom_handler
+from handler.metadata.learning.links import ActiveLearningLink
 
 
 @pytest.mark.parametrize("locale", ["de-DE", "fr-FR", "en"])
@@ -140,3 +142,69 @@ def test_steam_id_search_returns_localized_provider_preview(
     )
     assert fetch.await_args is not None
     assert fetch.await_args.kwargs["metadata_locale"] == "fr"
+
+
+def test_search_uses_original_context_for_exact_learning_reuse(
+    client, access_token, rom, monkeypatch
+):
+    rom.fs_name = "Arcadia Quest II (USA) [NES].zip"
+    rom.fs_name_no_tags = "Arcadia Quest II"
+    rom = db_rom_handler.update_rom(
+        rom.id,
+        {"fs_name": "Arcadia Quest II (USA) [NES].zip"},
+    )
+    assert rom is not None
+    launchbox_search = AsyncMock(
+        return_value=[{"launchbox_id": 9101, "name": "Arcadia Quest II"}]
+    )
+    for name in ("igdb", "moby", "ss", "flashpoint", "steam", "sgdb"):
+        handler = getattr(search, f"meta_{name}_handler")
+        monkeypatch.setattr(
+            type(handler), "get_matched_roms_by_name", AsyncMock(return_value=[])
+        )
+    monkeypatch.setattr(
+        type(search.meta_launchbox_handler),
+        "get_matched_roms_by_name",
+        launchbox_search,
+    )
+    monkeypatch.setattr(
+        type(search.meta_launchbox_handler), "is_cloud_enabled", lambda _self: True
+    )
+    monkeypatch.setattr(
+        type(search.meta_libretro_handler),
+        "get_rom",
+        AsyncMock(return_value={"libretro_id": None}),
+    )
+    exact = ActiveLearningLink(
+        id=1,
+        event_id=2,
+        platform_id=rom.platform_id,
+        source_rom_id=rom.id,
+        source_context="arcadia quest ii usa nes zip",
+        provider="launchbox",
+        provider_id="9101",
+        explanation="aus deiner bestätigten Korrektur gelernt",
+    )
+    learning = SimpleNamespace(
+        model_state=lambda: None,
+        exact_link=Mock(return_value=exact),
+    )
+    monkeypatch.setattr(
+        "handler.metadata.learning.MetadataLearningRepository", lambda: learning
+    )
+
+    response = client.get(
+        "/api/search/roms",
+        headers={"Authorization": f"Bearer {access_token}"},
+        params={"rom_id": rom.id, "search_term": "edited provider query"},
+    )
+
+    assert response.status_code == 200, response.text
+    assert response.json()[0]["learning_level"] == "exact"
+    launchbox_search.assert_awaited_once_with(
+        "edited provider query", rom.platform.slug
+    )
+    learning.exact_link.assert_called_once_with(
+        platform_id=rom.platform_id,
+        source_context="Arcadia Quest II (USA) [NES].zip",
+    )
