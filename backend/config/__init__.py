@@ -241,6 +241,10 @@ ROMM_CORS_ALLOWED_ORIGINS: Final[list[str]] = [
 ROMM_SESSION_SECURE_COOKIE: Final[bool] = safe_str_to_bool(
     _get_env("ROMM_SESSION_SECURE_COOKIE")
 )
+ROMM_SESSION_COOKIE_NAME: Final[str] = _get_env(
+    "ROMM_SESSION_COOKIE_NAME", "romm_session"
+)
+ROMM_CSRF_COOKIE_NAME: Final[str] = _get_env("ROMM_CSRF_COOKIE_NAME", "romm_csrftoken")
 
 DISABLE_SETUP_WIZARD: Final[bool] = safe_str_to_bool(_get_env("DISABLE_SETUP_WIZARD"))
 INVITE_TOKEN_EXPIRY_SECONDS: Final[int] = safe_int(

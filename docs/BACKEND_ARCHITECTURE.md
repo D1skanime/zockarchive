@@ -352,6 +352,13 @@ frontend/src/v2/components/GameDetails/PcComponents.vue.
 
 ### Business logic in endpoints
 
+**Metadata-learning review:** The transactional repository owns learning
+evidence and rebuilds; its focused link-query projection owns the paginated,
+visibility-filtered review read model. Active learned links are filtered by the
+caller's visible platforms for both listing and revocation. An explicit metadata
+unmatch retracts evidence by platform, source context and originating ROM, so
+two ROMs with an identical source context cannot revoke each other's learning.
+
 **What happens:** Routes query/mutate catalog state or implement provider/filesystem decisions inline.
 **Why it's wrong:** Shared transaction, storage-policy, concurrency and response rules are bypassed.
 **Do this instead:** Add a focused handler under backend/handler/database/, metadata/ or filesystem/.
@@ -380,7 +387,7 @@ frontend/src/v2/components/GameDetails/PcComponents.vue.
 
 **Validation:** Pydantic schemas, auth scopes, bounded paths, typed provider data and database constraints.
 
-**Authentication:** backend/handler/auth/hybrid_auth.py supports session, basic, bearer/client-token and OIDC, composed with CSRF/session middleware in backend/main.py.
+**Authentication:** backend/handler/auth/hybrid_auth.py supports session, basic, bearer/client-token and OIDC, composed with CSRF/session middleware in backend/main.py. `ROMM_SESSION_COOKIE_NAME` and `ROMM_CSRF_COOKIE_NAME` retain their standard names by default and can be set together for an isolated local stack sharing a browser host with another ZockArchive instance.
 
 **Localization:** frontend/src/locales/ loads locale/namespace JSON via frontend/src/locales/index.ts; en_US is source, while provider/manual metadata localization is resolved in v2 composables.
 
@@ -392,7 +399,7 @@ Architecture analysis: 2026-10-15.
 
 ### API and download surfaces
 
-The REST routers are included under /api in backend/main.py. Current central areas are /auth and /users, /platforms, /roms, /collections, /search, /music, /saves, /states, /screenshots, /firmware, /devices, /sync, /storage, /tasks, /config, /heartbeat, /stats, /logs, /streaming, /export and /feeds. `GET /platforms` remains the historical visible catalog, while `GET /platforms/scannable` projects only visible database rows with an active PlatformStorageMapping or a canonical fs_slug in the current filesystem inventory. The scanner projection never uses ROM count or a platform name as authority, so valid empty mapped or physical platforms remain eligible and stale missing/unmapped catalog rows do not. PC-specific routes are implemented in backend/endpoints/roms/pc_metadata.py, pc_component_resources.py and pc_automation.py. Download manifests are created by POST /api/roms/{rom_id}/download-manifests; member reads are under /api/download-manifests/{manifest_id}/files/{public_id}; selected folder attachments are under /api/download-manifests/{manifest_id}/attachment; transfer sessions are under /api/download-transfer-sessions. Chunked ROM upload is in backend/endpoints/roms/upload.py.
+The REST routers are included under /api in backend/main.py. Current central areas are /auth and /users, /platforms, /roms, /collections, /search, /music, /saves, /states, /screenshots, /firmware, /devices, /sync, /storage, /tasks, /config, /metadata-learning, /heartbeat, /stats, /logs, /streaming, /export and /feeds. The `endpoints/roms` package keeps its compatibility router in `__init__.py`; focused listing, lookup, content, mutation and provider-metadata modules own those route responsibilities while sharing the router base. `GET /platforms` remains the historical visible catalog, while `GET /platforms/scannable` projects only visible database rows with an active PlatformStorageMapping or a canonical fs_slug in the current filesystem inventory. The scanner projection never uses ROM count or a platform name as authority, so valid empty mapped or physical platforms remain eligible and stale missing/unmapped catalog rows do not. PC-specific routes are implemented in backend/endpoints/roms/pc_metadata.py, pc_component_resources.py and pc_automation.py. Download manifests are created by POST /api/roms/{rom_id}/download-manifests; member reads are under /api/download-manifests/{manifest_id}/files/{public_id}; selected folder attachments are under /api/download-manifests/{manifest_id}/attachment; transfer sessions are under /api/download-transfer-sessions. Chunked ROM upload is in backend/endpoints/roms/upload.py. Metadata-learning links are derived only from successful manual choices. An A-to-B correction stores the replaced target as an explicit negative feature example, while a full metadata unmatch retracts the matching source-context event in the same database mutation. `GET /api/metadata-learning/links` returns a bounded, offset-paginated active-link page for ROM readers and filters each source context through the same ROM-level visibility rule as ROM mutations. `DELETE /api/metadata-learning/links/{id}` applies that same source-ROM authorization before retracting one link and rebuilding derived links and local ranker state transactionally. Learning persistence follows a completed manual metadata update as a logged best-effort side effect, so an unavailable learning table cannot report an already persisted manual choice as failed.
 
 ### Resumable manifest ZIP integrity
 
@@ -526,6 +533,27 @@ SteamGridDB and LaunchBox. pc_steam_enrichment.py applies guarded Steam data.
 DLC matching is limited to related IGDB expansions or validated Steam DLC.
 manual_description.py stores locale-keyed descriptions and resolves exact locale,
 English and provider fallbacks.
+
+Manual metadata-learning evidence is deliberately separate from provider lookup:
+only a completed, explicit provider-ID mutation records a platform-scoped source
+filename and selected provider identity. Manual search may use an operator-edited
+query to find candidates, but exact reuse, feature ranking and sequel/edition/
+serial/region/language conflict checks always use the original ROM filename.
+Confirmation, lookup and explicit unmatch share that same canonical original
+context, so an unmatch retracts only the matching ROM events, exact link and
+their
+rebuilt model contribution. Repeated confirmation of the same ROM, context and
+provider target is idempotent evidence, while unmatch and Settings revocation
+retract every older active duplicate in that same bounded scope before a single
+rebuild. The ranker evaluates only the provider's bounded candidate set. A
+generic learned score cannot promote a lexically dominated,
+otherwise-compatible alternative: the stronger candidate may be suggested while
+the dominated alternative stays open without a false learning explanation.
+The local ranker is fail-open and labels an untrained or one-class evidence set
+as insufficient evidence, not as ambiguity. Active links can be retracted and
+the derived model is rebuilt from remaining explicit evidence. Scan and
+identification consumption of this knowledge is intentionally a separately
+planned lifecycle; it must not infer labels from automatic scan results.
 
 Manual IGDB matching retains its complete cover, screenshot and artwork source inventory in `igdb_metadata.provider_media`. The explicit parent-media refresh chooses that retained provider inventory before legacy URL fields. For older manual matches that retain only a known IGDB id, it restores this inventory from that same provider record before reconciling screenshots and artwork. Provider-media suppressions remain durable and are checked before every candidate is republished.
 
@@ -769,15 +797,12 @@ MediaMixin` in `roms_components_provider_media.py` (provider import and
   scan-time dedup reconciliation), `RomComponentNoteMutationMixin` in
   `roms_components_notes.py` (component notes).
 
-`_get_locked_owned_media_rom`, `_get_locked_local_background_audio_rom` and
-`_get_pc_dlc_component` stay defined directly on `DBRomsHandler` itself
-rather than in any mixin, because a class's own method always wins
-Python's MRO lookup over any mixin; the mixins that call them declare
-matching `raise NotImplementedError` stubs purely so their own methods
-type-check `self`. The remaining catalog-query/filter responsibility (ROM
-listing, search, sorting and the filter-values cache) is a documented
-follow-on extraction (see
-`.planning/phases/54-za-uat-expanded-large-production-module-decomposition/`).
+The public facade also composes focused catalog responsibilities from
+`roms_core.py`, `roms_query_*.py`, `roms_mutations.py`, `roms_files_*.py` and
+`roms_shared.py`. Those modules retain one SQLAlchemy/session contract while
+separating lookup, filtering, mutation, file lifecycle and cache concerns.
+The explicit metadata-unmatch retraction stays with ROM mutations so it shares
+the assignment transaction that invalidates learned metadata context.
 
 Owned Hero media may carry `focus_x` and `focus_y` as one optional complete pair
 of percentage coordinates. The values belong to the owned Hero row rather than

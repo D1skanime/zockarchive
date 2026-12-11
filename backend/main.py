@@ -29,6 +29,7 @@ from config import (
     OIDC_ENABLED,
     ROMM_AUTH_SECRET_KEY,
     ROMM_CORS_ALLOWED_ORIGINS,
+    ROMM_CSRF_COOKIE_NAME,
     ROMM_SESSION_SECURE_COOKIE,
     SENTRY_DSN,
 )
@@ -46,6 +47,7 @@ from endpoints.feeds import router as feeds_router
 from endpoints.firmware import router as firmware_router
 from endpoints.heartbeat import router as heartbeat_router
 from endpoints.logs import router as logs_router
+from endpoints.metadata_learning import router as metadata_learning_router
 from endpoints.music import router as music_router
 from endpoints.music_playlists import router as music_playlists_router
 from endpoints.netplay import router as netplay_router
@@ -169,7 +171,7 @@ if not IS_PYTEST_RUN and not DISABLE_CSRF_PROTECTION:
     # CSRF protection (except endpoints listed in exempt_urls)
     app.add_middleware(
         CSRFMiddleware,
-        cookie_name="romm_csrftoken",
+        cookie_name=ROMM_CSRF_COOKIE_NAME,
         secret=ROMM_AUTH_SECRET_KEY,
         cookie_secure=ROMM_SESSION_SECURE_COOKIE,
         exempt_urls=[
@@ -224,6 +226,7 @@ app.include_router(tasks_router, prefix="/api")
 app.include_router(scan_operations_router, prefix="/api")
 app.include_router(feeds_router, prefix="/api")
 app.include_router(configs_router, prefix="/api")
+app.include_router(metadata_learning_router, prefix="/api")
 app.include_router(stats_router, prefix="/api")
 app.include_router(logs_router, prefix="/api")
 app.include_router(screenshots_router, prefix="/api")

@@ -224,6 +224,9 @@ retain|backend/config/__init__.py|ROMM_CORS_ALLOWED_ORIGINS: Final[list[str]] = 
 retain|backend/config/__init__.py|    for o in (_get_env("ROMM_CORS_ALLOWED_ORIGINS", "*")).split(",")
 retain|backend/config/__init__.py|ROMM_SESSION_SECURE_COOKIE: Final[bool] = safe_str_to_bool(
 retain|backend/config/__init__.py|    _get_env("ROMM_SESSION_SECURE_COOKIE")
+retain|backend/config/__init__.py|ROMM_SESSION_COOKIE_NAME: Final[str] = _get_env(
+retain|backend/config/__init__.py|    "ROMM_SESSION_COOKIE_NAME", "romm_session"
+retain|backend/config/__init__.py|ROMM_CSRF_COOKIE_NAME: Final[str] = _get_env("ROMM_CSRF_COOKIE_NAME", "romm_csrftoken")
 retain|backend/config/__init__.py|SYNC_BASE_PATH: Final[str] = f"{ROMM_BASE_PATH}/sync"
 retain|backend/pytest.ini|   ROMM_AUTH_SECRET_KEY=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 retain|backend/romm_test/setup.sql|CREATE DATABASE IF NOT EXISTS pgdp_test;

@@ -1936,8 +1936,16 @@ describe("final active v2 semantic mutation closure", () => {
       resolve(repositoryRoot, "backend/endpoints/roms/patch.py"),
       "utf8",
     );
-    const romRoutes = readFileSync(
+    const romFacade = readFileSync(
       resolve(repositoryRoot, "backend/endpoints/roms/__init__.py"),
+      "utf8",
+    );
+    const romRouter = readFileSync(
+      resolve(repositoryRoot, "backend/endpoints/roms/base.py"),
+      "utf8",
+    );
+    const romMutations = readFileSync(
+      resolve(repositoryRoot, "backend/endpoints/roms/mutations.py"),
       "utf8",
     );
     expect(patchRoute).toContain('"/{id}/patch"');
@@ -1945,8 +1953,9 @@ describe("final active v2 semantic mutation closure", () => {
       "StorageOperation.READ, legacy_external_storage",
     );
     expect(patchRoute).toContain("OwnedStorageKind.TEMP");
-    expect(romRoutes).toContain("router.include_router(patch_router)");
-    expect(romRoutes).toContain('router.put,\n    "/{id}"');
+    expect(romFacade).toContain("from .base import *");
+    expect(romRouter).toContain("router.include_router(patch_router)");
+    expect(romMutations).toContain('router.put,\n    "/{id}"');
   });
 
   it("keeps generic-client stats, token, and log consumers source-neutral", () => {

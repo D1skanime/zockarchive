@@ -11,6 +11,7 @@ from fastapi import status
 from fastapi.testclient import TestClient
 
 import endpoints.roms as roms_endpoint
+import endpoints.roms.base as roms_base
 from config.config_manager import MetadataMediaType
 from endpoints.responses.rom import SimpleRomSchema
 from handler.database import db_collection_handler, db_rom_handler
@@ -111,7 +112,7 @@ def mapped_rom_storage(
     for path in owned.values():
         path.mkdir()
     monkeypatch.setattr(
-        roms_endpoint,
+        roms_base,
         "storage_composition",
         build_storage_composition(StorageCompositionConfig(root_path, owned)),
     )
@@ -2396,14 +2397,16 @@ class TestUnmatchMetadata:
 
 
 def test_phase5_multifile_download_rejects_failed_final_part_before_body():
-    source = Path("endpoints/roms/__init__.py").read_text()
+    content_source = Path("endpoints/roms/content.py").read_text()
+    bulk_source = Path("endpoints/roms/lookup.py").read_text()
     assert (
-        "preflight_mapped_download" in source
+        "preflight_mapped_downloads" in content_source
+        and "preflight_mapped_downloads" in bulk_source
     ), "Phase 5 RED: multi-file download can begin before complete preflight"
 
 
 def test_phase5_mapping_replacement_aborts_without_reopen():
-    source = Path("endpoints/roms/__init__.py").read_text()
+    source = Path("endpoints/roms/base.py").read_text()
     assert (
         "expected_mapping_revision" in source
     ), "Phase 5 RED: delivery handoff lacks final mapping revision validation"

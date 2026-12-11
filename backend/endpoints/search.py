@@ -21,6 +21,7 @@ from handler.metadata import (
 from handler.metadata.flashpoint_handler import FlashpointRom
 from handler.metadata.igdb_contracts import IGDBRom
 from handler.metadata.launchbox_handler.types import LaunchboxRom
+from handler.metadata.learning.features import original_source_context
 from handler.metadata.libretro_handler import LibretroRom
 from handler.metadata.moby_handler import MobyGamesRom
 from handler.metadata.ss_handler import SSRom
@@ -94,6 +95,11 @@ async def search_rom(
     search_term = search_term or rom.fs_name_no_tags
     if not search_term:
         return []
+    # The edited query only asks providers for candidates.  Learning must stay
+    # tied to the immutable source context that the operator actually matched,
+    # otherwise a spelling entered into this dialog could bypass sequel, serial,
+    # edition, region, or language safeguards captured from the ROM filename.
+    learning_source_context = original_source_context(rom.fs_name, rom.fs_name_no_tags)
 
     log.info(
         f"{emoji.EMOJI_MAGNIFYING_GLASS_TILTED_RIGHT} Searching metadata providers..."
@@ -266,6 +272,65 @@ async def search_rom(
             }
 
     matched_roms: list = list(merged_dict.values())
+
+    # This is a local presentation ranking only. Provider fetching and existing
+    # manual associations are complete before we attach conservative evidence.
+    from handler.metadata.learning import (
+        LearningOutcome,
+        LocalLearningRanker,
+        MetadataLearningRepository,
+        extract_features,
+        has_dominating_candidate_evidence,
+    )
+
+    try:
+        learning = MetadataLearningRepository()
+        state = learning.model_state()
+        ranker = LocalLearningRanker(
+            state.coefficients if state else None,
+            trained=bool(state and state.trained_at),
+        )
+        evidence_count = state.active_event_count if state else 0
+        exact = learning.exact_link(
+            platform_id=rom.platform_id, source_context=learning_source_context
+        )
+    except Exception:
+        # A migration/rebuild fault must leave the existing provider search intact.
+        ranker, evidence_count, exact = LocalLearningRanker(), 0, None
+    evaluated_candidates = []
+    for candidate in matched_roms:
+        features = extract_features(learning_source_context, candidate["name"])
+        outcome = ranker.score(features, evidence_count=evidence_count)
+        is_exact = exact is not None and (
+            str(candidate.get(f"{exact.provider}_id")) == exact.provider_id
+        )
+        evaluated_candidates.append((candidate, features, outcome, is_exact))
+    all_features = [features for _, features, _, _ in evaluated_candidates]
+    for candidate, features, outcome, is_exact in evaluated_candidates:
+        if (
+            not is_exact
+            and outcome.level == "suggestion"
+            and has_dominating_candidate_evidence(features, all_features)
+        ):
+            # A generic learned coefficient must not bless every compatible
+            # candidate. Keep alternatives open when another provider result
+            # has strictly stronger lexical support in the same bounded set.
+            outcome = LearningOutcome("open", outcome.score, ())
+        candidate["learning_level"] = "exact" if is_exact else outcome.level
+        candidate["learning_score"] = outcome.score
+        candidate["learning_reasons"] = (
+            ["learned_from_correction", "matching_platform"]
+            if is_exact
+            else list(outcome.reasons)
+        )
+    learning_priority = {"exact": 2, "suggestion": 1, "open": 0}
+    matched_roms.sort(
+        key=lambda candidate: (
+            learning_priority.get(candidate["learning_level"], 0),
+            candidate["learning_score"] or 0,
+        ),
+        reverse=True,
+    )
 
     log.info("Results:")
     for m_rom in matched_roms:

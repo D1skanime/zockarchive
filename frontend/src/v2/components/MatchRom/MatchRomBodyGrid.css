@@ -167,6 +167,18 @@
   overflow-y: auto;
   scrollbar-width: thin;
 }
+.match-grid__learning {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.match-grid__learning-reasons {
+  display: flex;
+  flex: 1 1 180px;
+  flex-wrap: wrap;
+  gap: 4px;
+}
 .match-grid__provider-link {
   align-self: flex-start;
   color: var(--r-color-brand-primary);

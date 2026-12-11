@@ -3,9 +3,22 @@ import {
   firstAvailableCover,
   getMatchSources,
   getPcCandidateCover,
+  learningReasonKey,
   steamGridDbGameUrl,
   type MatchSearchRom,
 } from "./types";
+
+describe("Learning reason codes", () => {
+  it("maps the normalized correction reason to the localized message key", () => {
+    expect(learningReasonKey("learned_from_correction")).toBe(
+      "rom.learning-reason-learned-from-correction",
+    );
+  });
+
+  it("leaves unknown stored reasons available for the caller to display", () => {
+    expect(learningReasonKey("operator supplied explanation")).toBeNull();
+  });
+});
 
 describe("PC metadata match provider media", () => {
   it("builds a provider-native SteamGridDB game link only for a real ID", () => {

@@ -5,7 +5,13 @@
 // lifts it, blurs the rest of the grid and overlays a focused panel
 // over the body with a cover-source picker and confirm action. Click
 // the backdrop or press Esc to close.
-import { ZABtn, ZAEmptyState, ZAIcon, ZAProgressCircular } from "@v2/lib";
+import {
+  ZABtn,
+  ZAChip,
+  ZAEmptyState,
+  ZAIcon,
+  ZAProgressCircular,
+} from "@v2/lib";
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import GameCard from "@/v2/components/GameCard/GameCard.vue";
@@ -13,6 +19,8 @@ import {
   type ConfirmPayload,
   firstAvailableCover,
   getMatchSources,
+  learningLevelKey,
+  learningReasonKeys,
   matchKey,
   steamGridDbGameUrl,
   type MatchSearchRom,
@@ -78,6 +86,10 @@ function confirm() {
     matchedRom: activeMatch.value,
     cover: selectedSource.value,
   });
+}
+
+function learningReasons(r: MatchSearchRom): string[] {
+  return learningReasonKeys(r);
 }
 
 // When the focus overlay is open it registers on the shared escape
@@ -181,6 +193,24 @@ watch(
           <p v-if="activeMatch.summary" class="match-grid__summary">
             {{ activeMatch.summary }}
           </p>
+          <div v-if="activeMatch.learning_level" class="match-grid__learning">
+            <ZAChip size="small" color="primary">
+              {{ t(learningLevelKey(activeMatch.learning_level)) }}
+            </ZAChip>
+            <div
+              v-if="learningReasons(activeMatch).length"
+              class="match-grid__learning-reasons"
+            >
+              <ZAChip
+                v-for="reason in learningReasons(activeMatch)"
+                :key="reason"
+                size="x-small"
+                variant="translucent"
+              >
+                {{ t(reason) }}
+              </ZAChip>
+            </div>
+          </div>
           <a
             v-if="steamGridDbGameUrl(activeMatch)"
             class="match-grid__provider-link"

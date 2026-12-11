@@ -2,17 +2,10 @@
   display: flex;
   align-items: stretch;
   gap: 24px;
-  /* Anchor the FilesTab to `.r-v2-det__panel`'s visible viewport
-     via absolute positioning rather than `height: 100%`. The panel
-     has `overflow-y: auto`, which is a scroll container — percentage
-     heights against such a parent flake (resolve to min-content when
-     the descendant grid's intrinsic height grows under many files),
-     and the file list ends up pushing the panel's outer scrollbar.
-     Absolute + `inset: 0` pins us exactly to the visible viewport,
-     and the grid below clips its overflow internally. */
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
+  /* Files must participate in the panel's intrinsic height. Absolute
+     positioning made the panel collapse to its 1px safety minimum, leaving
+     correctly loaded rows below an overflow clip. */
+  min-height: 0;
 }
 
 .r-v2-files__sidebar {

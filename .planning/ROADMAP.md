@@ -1733,3 +1733,47 @@ Plans:
 
 Plans:
 - [x] `68-01-PLAN.md` - Bind the side fade to the intrinsic visible Hero frame while retaining the qualified wide composition frame.
+
+### Phase 69: ZA: Lernende Spielzuordnung aus manuellen Korrekturen
+
+**Goal:** Complete the reviewed manual learning lifecycle and its compact settings UI after the required endpoint and database decomposition.
+**Requirements**: learned corrections, A-to-B evidence, retraction, transparent settings links, original source-context protection
+**Depends on:** Phase 71
+**Plans:** Existing implementation plus final integration
+
+Plans:
+- [ ] Human UAT: fresh retained synthetic environment on port 3314; original
+  source context, evidence explanation and stable multi-candidate fixture are
+  implemented, but human acceptance remains open
+
+### Phase 72: ZA: Lernwissen sicher in Schnellscan und Identifikation anwenden
+
+**Goal:** Consume proven manual-learning knowledge during scan/identification without learning from automatic results or overriding manual IDs.
+**Requirements**: platform-scoped exact reuse, conservative unseen-variant suggestions/open outcomes, protected serial/sequel/edition/region context, bounded candidates for large libraries, isolated scan UAT
+**Depends on:** Phase 69
+**Plans:** Backlog — not started
+
+The human explicitly deferred this scanner integration on 2026-12-11. Its plan
+must cover provider limits/media quotas, no mass reassignment, deterministic
+isolated scan evidence, and the 100,000-entry bounded-index design before any
+implementation starts.
+
+### Phase 70: ZA: ROM-Endpunkt fachlich zerlegen für Lern-Lifecycle
+
+**Goal:** [To be planned]
+**Requirements**: TBD
+**Depends on:** Phase 68
+**Plans:** 1 plan
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 70 to break down)
+
+### Phase 71: ZA: ROM-Datenbank-Handler fachlich zerlegen für Lern-Lifecycle
+
+**Goal:** [To be planned]
+**Requirements**: TBD
+**Depends on:** Phase 70
+**Plans:** 1 plan
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 71 to break down)

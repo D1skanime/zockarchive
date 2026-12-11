@@ -1,5 +1,6 @@
 import Cookies from "js-cookie";
 import api from "@/services/api";
+import { CSRF_COOKIE_NAME } from "@/services/api/csrf";
 
 interface PlaySessionEntry {
   rom_id: number;
@@ -34,7 +35,7 @@ function ingestPlaySessionsKeepalive({
     credentials: "same-origin",
     headers: {
       "Content-Type": "application/json",
-      "x-csrftoken": Cookies.get("romm_csrftoken") ?? "",
+      "x-csrftoken": Cookies.get(CSRF_COOKIE_NAME) ?? "",
     },
     body: JSON.stringify({ device_id: deviceId, sessions }),
   }).catch((err) => console.error("Failed to submit play session:", err));

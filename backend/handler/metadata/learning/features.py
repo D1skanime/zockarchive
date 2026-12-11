@@ -1,0 +1,138 @@
+"""Stable, explainable metadata-match features.
+
+The learner retains all source text. Normalisation is used only to compare a
+bounded candidate set, so identifiers, sequel numbers and editions cannot be
+silently discarded before a decision is made.
+"""
+
+import re
+from dataclasses import asdict, dataclass
+from difflib import SequenceMatcher
+from typing import Any, Hashable, TypeVar
+
+TOKEN_PATTERN = re.compile(r"[a-z0-9]+")
+SERIAL_PATTERN = re.compile(r"\b(?:[a-z]{2,8}[\s_-]?\d{3,8}|\d{3,8}[a-z]{2,8})\b")
+ROMAN = {"i": 1, "ii": 2, "iii": 3, "iv": 4, "v": 5, "vi": 6, "vii": 7}
+EDITION_WORDS = frozenset({"edition", "definitive", "goty", "deluxe", "remaster"})
+REGION_WORDS = frozenset({"usa", "europe", "japan", "world", "pal", "ntsc"})
+LANGUAGE_WORDS = frozenset({"en", "de", "fr", "es", "it", "ja", "english", "german"})
+Signal = TypeVar("Signal", bound=Hashable)
+
+
+@dataclass(frozen=True)
+class MatchFeatures:
+    title_similarity: float
+    token_overlap: float
+    sequel_agrees: bool
+    edition_agrees: bool
+    serial_agrees: bool
+    region_agrees: bool
+    language_agrees: bool
+
+    def as_dict(self) -> dict[str, float | bool]:
+        return asdict(self)
+
+    @classmethod
+    def from_dict(cls, value: dict[str, Any]) -> "MatchFeatures":
+        return cls(
+            title_similarity=float(value.get("title_similarity", 0.0)),
+            token_overlap=float(value.get("token_overlap", 0.0)),
+            sequel_agrees=bool(value.get("sequel_agrees", False)),
+            edition_agrees=bool(value.get("edition_agrees", False)),
+            serial_agrees=bool(value.get("serial_agrees", False)),
+            region_agrees=bool(value.get("region_agrees", False)),
+            language_agrees=bool(value.get("language_agrees", False)),
+        )
+
+
+def normalized_context(value: str) -> str:
+    """Return a bounded lookup key without treating it as the source of truth."""
+    return " ".join(TOKEN_PATTERN.findall(value.lower()))[:700]
+
+
+def original_source_context(fs_name: str | None, fs_name_no_tags: str | None) -> str:
+    """Keep one canonical original filename across learning lifecycle paths."""
+    return fs_name or fs_name_no_tags or ""
+
+
+def _tokens(value: str) -> set[str]:
+    return set(TOKEN_PATTERN.findall(value.lower()))
+
+
+def _numbers(tokens: set[str]) -> set[int]:
+    return {
+        int(token) if token.isdigit() else ROMAN[token]
+        for token in tokens
+        if token.isdigit() or token in ROMAN
+    }
+
+
+def _agreement(source: set[Signal], candidate: set[Signal]) -> bool:
+    """An absent signal is compatible, an explicit conflict is not."""
+    return not source or not candidate or source == candidate
+
+
+def _serials(value: str) -> set[str]:
+    return {
+        serial.replace(" ", "").replace("_", "").replace("-", "")
+        for serial in SERIAL_PATTERN.findall(value.lower())
+    }
+
+
+def extract_features(source: str, candidate: str) -> MatchFeatures:
+    """Keep ordinal and edition contradictions visible instead of stripping them."""
+    source_tokens, candidate_tokens = _tokens(source), _tokens(candidate)
+    union = source_tokens | candidate_tokens
+    overlap = len(source_tokens & candidate_tokens) / len(union) if union else 0.0
+    source_numbers, candidate_numbers = _numbers(source_tokens), _numbers(
+        candidate_tokens
+    )
+    return MatchFeatures(
+        title_similarity=SequenceMatcher(
+            None, source.lower(), candidate.lower()
+        ).ratio(),
+        token_overlap=overlap,
+        sequel_agrees=_agreement(source_numbers, candidate_numbers),
+        edition_agrees=_agreement(
+            source_tokens & EDITION_WORDS, candidate_tokens & EDITION_WORDS
+        ),
+        serial_agrees=_agreement(_serials(source), _serials(candidate)),
+        region_agrees=_agreement(
+            source_tokens & REGION_WORDS, candidate_tokens & REGION_WORDS
+        ),
+        language_agrees=_agreement(
+            source_tokens & LANGUAGE_WORDS, candidate_tokens & LANGUAGE_WORDS
+        ),
+    )
+
+
+def has_dominating_candidate_evidence(
+    features: MatchFeatures, alternatives: list[MatchFeatures]
+) -> bool:
+    """Reject a learned suggestion when a compatible candidate explains more.
+
+    The local model learns broad feature contributions, not a provider-ID truth
+    for every candidate. A candidate with no stronger lexical evidence may be
+    proposed; a strictly dominated compatible alternative remains open.
+    """
+    for other in alternatives:
+        if other is features or not all(
+            (
+                other.sequel_agrees,
+                other.edition_agrees,
+                other.serial_agrees,
+                other.region_agrees,
+                other.language_agrees,
+            )
+        ):
+            continue
+        if (
+            other.title_similarity >= features.title_similarity
+            and other.token_overlap >= features.token_overlap
+            and (
+                other.title_similarity > features.title_similarity
+                or other.token_overlap > features.token_overlap
+            )
+        ):
+            return True
+    return False

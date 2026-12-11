@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
 status: active
-stopped_at: Phase 68 approved; isolated frontend groups have valid process provenance, historical full exits remain unobservable
-last_updated: "2026-12-10T00:00:00Z"
-last_activity: 2026-12-10
+stopped_at: Stored ROM-refactor test IDs restored; waiting for supervisor continuation
+last_updated: "2026-12-11T20:25:00Z"
+last_activity: 2026-12-11
 progress:
   total_phases: 59
   completed_phases: 49
@@ -17,6 +17,156 @@ progress:
 # Project State
 
 ## Accumulated Context
+
+### Quick task 261211 preserve ROM-refactor test IDs (2026-12-11)
+
+Two stored parametrized IDs were restored after the focused-module contract
+update. Their assertions now resolve facade exports to the actual module owner
+instead of treating the facade as the implementation. The EXTRACT policy and
+the DOWNLOAD MappingReadContext/preflight contracts remain explicit. Both
+original IDs passed in a targeted run; no product code or regression checkpoint
+changed.
+
+### Quick task 261211 full-regression ROM-refactor contracts (2026-12-11)
+
+The full regression reported historical runtime errors plus stale structural
+tests after the ROM facade decomposition. The runtime fixes were already present
+and 22 exact nodes passed. Source contracts now inspect the responsible focused
+modules while retaining storage authorization, mapping preflight and PostgreSQL
+predicate guarantees. A targeted 27-node run and the remaining migration node
+passed. Three media-inventory 20-second timeout findings were left unchanged as
+required by the job policy. No production code or UAT resources changed.
+
+### Quick task 261211 post-UAT legacy learning-link reason tests (2026-12-11)
+
+After human acceptance, direct contracts now verify the legacy German learning
+reason is normalized at the API boundary without mutating persisted evidence,
+while unknown values remain visible. The pure frontend reason mapper recognizes
+the stable correction code and rejects unknown values for raw display. The
+targeted backend endpoint file passed 5 cases and the frontend mapper file
+passed 14 cases. No product code, browser automation, UAT resource, or full
+regression changed.
+
+### Quick task 261211 legacy learning-link reasons (2026-12-11)
+
+Existing materialized links from before the reason-code contract are now
+normalized at the API boundary for the one documented German legacy value.
+Their stored data, permissions, pagination and revocation behavior remain
+unchanged. The settings client localizes only known reason codes and displays
+unknown values as text. Frontend typecheck and production build passed; the
+human must recheck the preserved English-language UAT path.
+
+### Quick task 261211 localized learning-link reason (2026-12-11)
+
+The materialized learning-link explanation is now the stable
+`learned_from_correction` code, and the visibility-safe review API exposes it
+as `reason`. The Metadata Sources review uses the established match-dialog
+reason mapper and locale key, so the active locale renders the text instead of
+a persisted German sentence. Frontend typecheck and production build passed;
+the build emitted only pre-existing CSS `deep` and chunk-size warnings. No
+tests or browser automation ran before renewed human UAT.
+
+### Quick task 261211 post-UAT manual-learning tests (2026-12-11)
+
+Following human acceptance, direct backend contracts now cover the complete
+manual-learning handoff rather than browser clicks: A-to-B replacement captures
+the original source context plus explicit negative prior-target evidence;
+explicit unmatch retracts only after all metadata IDs are cleared; and the
+stable two-candidate search exposes a learned suggestion only for the
+non-dominated candidate. The three targeted test files pass 16 isolated cases.
+No product code, UAT stack, scanner behavior, browser automation or full
+regression was changed or run.
+
+### Quick task 261211 ROM refactor regression repair (2026-12-11)
+
+Gate 25 exposed real private-import losses after the ROM decomposition. Focused
+modules now import their private cache, mapping, ZIP and scan helpers
+explicitly, and the legacy database facade re-exports its required cache
+compatibility names. The LaunchBox local-video update resolves its provider
+media policy at the provider module, so the media copy remains awaited. Source
+contracts now inspect the responsible focused module rather than the old route
+facade, while retaining the same owned-media, download-preflight and storage
+boundary assertions. All 31 previously red backend nodes and the two failed
+collections pass in isolated targeted runs. No full regression, scanner work,
+or UAT resource change occurred; remaining shards remain supervisor-owned.
+
+### Quick task 261211 isolated UAT setup and authentication loop (2026-12-11)
+
+The isolated UAT backend used its deliberately distinct CSRF cookie name but
+Vite still read the default name. Setup account submission therefore received a
+CSRF 403 before the user endpoint could create anything. Runtime inspection
+confirmed zero users and zero admins in the isolated database, so no existing
+account was reset or altered. The UAT Compose runtime now supplies the matching
+CSRF name to Vite while retaining all auth protection and unique cookie names.
+After an app-only recreation, served Vite configuration, frontend and heartbeat
+were reachable. The human must complete the ordinary first-account setup in
+this fresh UAT baseline; Live-UAT remains pending and Phase 72 remains deferred.
+
+### Quick task 261211 retain isolated manual-learning UAT (2026-12-11)
+
+The former UAT loss was traced to a path mismatch, not to the UAT stack: the
+global `/tmp/ki-uat-keep.txt` is ignored by the supervisor, which reads only
+the explicit job-local `tmp/ki-uat-keep.txt`. The fresh synthetic UAT is now
+stored under that same job-local temporary directory and the effective keep
+file retains both its Compose project and fixture path. A supervisor-equivalent
+cleanup dry-run retained all UAT containers, volumes and the fixture directory.
+The frontend and API are reachable at `http://127.0.0.1:3314`. This is a fresh
+baseline requiring a new normal test account; human UAT remains pending and
+Phase 72 scanner consumption remains deferred.
+
+### Quick task 261211 rebuilt isolated manual-learning UAT (2026-12-11)
+
+The prior UAT did not survive because the recorded cleanup removed an
+unregistered Compose project, its named volumes and temporary directory; no
+UAT resource was listed in the supported keep file. A fresh, synthetic-only
+UAT is now retained at `http://127.0.0.1:3314` with isolated MariaDB, Valkey,
+network, volumes, library and media state. Its distinct session/CSRF cookie
+names remain in place, authorised provider settings exist only in its runtime
+configuration, and no secret is recorded here. The normal local LaunchBox path
+has deterministic two-candidate fixtures for both the similar and A-to-B
+manual-learning cases. Human UAT, including normal first-account setup,
+remains pending; Phase 72 scanner consumption is still deliberately deferred.
+
+### Quick task 261211 cookie-name contract gate repair (2026-12-11)
+
+The configurable UAT cookie names were valid runtime compatibility additions,
+but the fresh-clone retained-name contract deliberately requires every new
+`ROMM_*` line in `backend/config/__init__.py` to be classified. Adding the two
+literal lines to that contract resolves both the naming and downstream
+host-contract gate without changing implementation or weakening a check. No
+tests or test suites were started locally.
+
+### Quick task 261211 manual learning UAT closeout (2026-12-11)
+
+The human narrowed job 261210-1714's current delivery to manual learning. The
+scanner/identification consumer is explicitly deferred to Roadmap Phase 72 and
+is not represented as delivered by Phase 69. Manual candidate evaluation now
+uses the original filename context rather than an edited provider search query;
+one-class evidence is explained as insufficient rather than as several similar
+confirmations. The normal local LaunchBox search returns bounded comparable
+local candidates without an UAT-only product-code path. The scanner consumer is
+explicitly deferred; this quick task does not claim an isolated scan result.
+
+### Quick task 261211 learning UAT runtime consistency (2026-12-11)
+
+The isolated learning UAT false-500 was a missing private filter-cache helper
+import after the ROM extraction. The helper imports are explicit and the
+isolated cache-invalidating path now runs. Provider-media conflict responses no
+longer create learning evidence. The retained UAT stack at port 3314 now uses
+its own configurable session/CSRF cookie names and its NES/SNES fixture rows
+carry IGDB platform IDs 18/19. The stale active ROM1 evidence from the failed
+pre-fix UAT request was retracted in the isolated database, leaving the actual
+Dev data untouched. Human browser UAT remains open; no external-provider call,
+new test, or test suite was run.
+
+### Quick task 261211 ROM refactor runtime imports (2026-12-11)
+
+The content and grouped-ROM-list UAT failures were caused by two private
+helpers no longer being included by wildcard imports after the focused ROM
+module extraction. Explicit imports now keep `_range_bounds` owned by the
+content-file boundary and `_create_metadata_id_case` owned by the shared query
+module. A read-only Dev runtime probe constructed both corrected paths; no
+library, media, scan, provider, migration, or authentication state changed.
 
 ### Quick task 261210-qio UAT checkout cleanup (2026-12-10)
 
@@ -138,6 +288,12 @@ or push action was performed for this handoff.
 
 ### Roadmap Evolution
 
+- Phase 69 assigned to the resumed learning-system job 261210-1714 after
+  Phase 68 became the completed Hero transition phase on main.
+
+- Phase 68 added: learn platform-scoped game assignment evidence from explicit
+  manual corrections, provide conservative similar-case suggestions, and make
+  that knowledge inspectable and revocable (job 261210-1714).
 - Phase 68 added: restore soft Hero side transitions for contained artwork on
   height-qualified wide frames (job 261210-790b). The phase is intentionally
   separate from Phase 67 and the learning-system job 261210-1714.
@@ -1657,6 +1813,21 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261211-learning-access-pagination-resilience | Repair learning-link access control, pagination, and persistence resilience | 2026-12-11 | this commit | [Learning access pagination resilience](./quick/261211-learning-access-pagination-resilience/) |
+| 261211-regression-contract-compatibility | Repair accepted learning locale, mutation-inventory, and ROM facade regression contracts | 2026-12-11 | this commit | [Regression contract compatibility](./quick/261211-regression-contract-compatibility/) |
+| 261211-learning-lifecycle-post-uat-tests | Add accepted manual-learning lifecycle tests | 2026-12-11 | this commit | [Manual-learning post-UAT tests](./quick/261211-learning-lifecycle-post-uat-tests/) |
+| 261211-learning-unmatch-duplicate-events | Retract duplicate manual-learning confirmations on unmatch | 2026-12-11 | this commit | [Duplicate manual-learning unmatch repair](./quick/261211-learning-unmatch-duplicate-events/) |
+| 261211-learning-unmatch-candidate-conservatism | Repair manual-learning unmatch context and candidate conservatism | 2026-12-11 | this commit | [Manual-learning unmatch and candidate repair](./quick/261211-learning-unmatch-candidate-conservatism/) |
+| 261211-uat-setup-auth-loop | Repair isolated UAT setup and authentication loop | 2026-12-11 | this commit | [Isolated UAT setup/auth repair](./quick/261211-uat-setup-auth-loop/) |
+| 261211-retain-isolated-learning-uat | Retain isolated manual-learning UAT through supervisor cleanup | 2026-12-11 | this commit | [Retained isolated manual-learning UAT](./quick/261211-retain-isolated-learning-uat/) |
+| 261211-manual-learning-uat-closeout | Close the manual metadata-learning UAT scope | 2026-12-11 | this commit | [Manual learning UAT closeout](./quick/261211-manual-learning-uat-closeout/) |
+| 261211-isolated-uat-provider-config | Complete the isolated learning UAT provider configuration | 2026-12-11 | this commit | [Isolated UAT provider configuration](./quick/261211-isolated-uat-provider-config/) |
+| 261211-metadata-learning-isolated-uat | Provision isolated metadata-learning UAT | 2026-12-11 | this commit | [Isolated metadata-learning UAT](./quick/261211-metadata-learning-isolated-uat/) |
+| 261211-uat-backend-startup-learning-guards | Restore dev backend startup and close learning guard findings | 2026-12-11 | this commit | [UAT backend and learning guards](./quick/261211-uat-backend-startup-learning-guards/) |
+| 261211-review-learning-lifecycle-fixes | Restore review-found ROM lifecycle and exact-learning behavior | 2026-12-11 | this commit | [Learning lifecycle review repair](./quick/261211-review-learning-lifecycle-fixes/) |
+| 261211-line-limit-rom-endpoint-settings | Split the legacy ROM endpoint below the 450-line limit | 2026-12-11 | this commit | [ROM endpoint line-limit repair](./quick/261211-line-limit-rom-endpoint-settings/) |
+| 261211-files-tab-panel-height | Restore intrinsic Files tab panel height | 2026-12-11 | a29ebef7e | [Files tab panel-height repair](./quick/261211-files-tab-panel-height/) |
+| 261210-nsa | Explicitly bind job 261210-1714 in the Phase 68 GSD context | 2026-12-10 | this commit | [Phase 68 context binding](./quick/261210-nsa-bind-phase-68-context-explicitly-to-ki-r/) |
 | 261210-vog | Measure isolated frontend Vitest groups with process evidence | 2026-12-10 | this commit | [Isolated frontend process evidence](./quick/261210-vog-measure-isolated-frontend-vitest-file-gr/) |
 | 261210-vfr | Diagnose stored frontend regression evidence | 2026-12-10 | this commit | [Frontend regression diagnosis](./quick/261210-vfr-diagnose-the-stored-frontend-regression-/) |
 | 261210-qsj | Add post-UAT direct Hero geometry regression coverage | 2026-12-10 | this commit | [Post-UAT Hero coverage](./quick/261210-qsj-add-post-uat-direct-logic-regression-cov/) |
@@ -2252,3 +2423,40 @@ inventory explicitly treats persisted Hero focus as an allowed database write.
 The three listed Vitest files passed 59 tests, along with typecheck, targeted
 Trunk and whitespace verification. No product source, browser automation,
 runtime data, media, Docker, provider, merge, push or release action occurred.
+
+## Quick Task 261210-o1k-extract-phase-68-learning-retraction-fro (2026-12-10)
+
+The Phase-68 learning-retraction block was removed from the already oversized
+legacy ROM endpoint, returning that file to its pre-Phase-68 contents and
+clearing this branch's touch of the line-limit violation. Successful manual
+provider-ID confirmation remains in the focused `manual_match` helper. The
+repository retraction operation remains available but needs a later focused
+lifecycle integration rather than an extension of the legacy endpoint. Scoped
+Trunk passed; no tests were added or run before Live-UAT.
+
+## Quick Task 261210-o8v-fix-review-findings-for-phase-68-learnin (2026-12-10)
+
+The Phase-68 review findings are addressed through explicit pre-mutation
+assignment snapshots, transactionally retraced unmatch evidence and a compact
+Metadata Sources learned-link review/revoke surface. The local ranker now sees
+genuine A-to-B negative labels rather than inferred unselected candidates.
+Scoped Trunk, frontend typecheck and production build passed; no tests or
+browser automation ran before Live-UAT.
+
+## Quick Task 261211-learning-link-query-extraction (2026-12-11)
+
+The active learned-link review projection is now isolated in a focused query
+module. The transactional learning repository preserves its public methods and
+delegates only the bounded, visibility-filtered read projection, reducing it
+from 461 to 388 lines under the repository-wide 450-line limit. Scoped Trunk
+format and checks passed; no tests were added or run for this pre-UAT
+line-limit-only refactor.
+
+## Quick Task 261211-manual-learning-acceptance-tests (2026-12-11)
+
+After explicit Live-UAT acceptance, direct contracts now cover the completed
+manual-learning lifecycle: bounded visible-link review and revocation,
+best-effort learning persistence after a saved manual match, original ROM
+context during provider search, and conservative local generalization from
+explicit opposing labels. The isolated targeted Phase-34 run passed 22 tests;
+no product source changed and full regression remains with ki-run.

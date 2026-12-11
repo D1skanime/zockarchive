@@ -2,11 +2,13 @@ import enum
 from datetime import timedelta
 from typing import Final
 
+from config import ROMM_SESSION_COOKIE_NAME
+
 ALGORITHM: Final = "HS256"
 DEFAULT_OAUTH_TOKEN_EXPIRY: Final = timedelta(minutes=15)
 # Name of the session cookie set by RedisSessionMiddleware (see main.py). Shared
 # so the socket log-stream handshake reads the same cookie the middleware writes.
-SESSION_COOKIE_NAME: Final = "romm_session"
+SESSION_COOKIE_NAME: Final = ROMM_SESSION_COOKIE_NAME
 
 
 class Scope(enum.StrEnum):
