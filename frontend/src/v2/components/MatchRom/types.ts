@@ -54,9 +54,14 @@ export function learningReasonKey(reason: string): string | null {
     conflicting_platform: "rom.learning-reason-conflicting-platform",
     conflicting_sequel: "rom.learning-reason-conflicting-sequel",
     conflicting_serial: "rom.learning-reason-conflicting-serial",
+    independent_confirmed_contexts:
+      "rom.learning-reason-independent-confirmed-contexts",
+    insufficient_source_context_overlap:
+      "rom.learning-reason-insufficient-source-context-overlap",
     learned_from_correction: "rom.learning-reason-learned-from-correction",
     matching_platform: "rom.learning-reason-matching-platform",
     no_confirmed_examples: "rom.learning-reason-no-confirmed-examples",
+    positive_evidence_profile: "rom.learning-reason-positive-evidence-profile",
     insufficient_confirmed_examples:
       "rom.learning-reason-insufficient-confirmed-examples",
     similar_confirmed_spelling:
@@ -66,9 +71,9 @@ export function learningReasonKey(reason: string): string | null {
 }
 
 export function learningReasonKeys(candidate: MatchSearchRom): string[] {
-  return (candidate.learning_reasons ?? [])
-    .map(learningReasonKey)
-    .filter((key): key is string => key !== null);
+  return [
+    ...new Set((candidate.learning_reasons ?? []).map(learningReasonKey)),
+  ].filter((key): key is string => key !== null);
 }
 
 export type PcMatchProvider =

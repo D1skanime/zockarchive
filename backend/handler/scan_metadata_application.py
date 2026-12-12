@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Mapping
 
 from config.config_manager import MetadataMediaType
 from handler.filesystem import fs_resource_handler, get_fs_rom_handler
 from handler.filesystem.scan_media_publication import preserve_current_scan_media
+from handler.metadata.learning import ScanDecision, ScanDecisionLevel
 from handler.scan_metadata_discovery import get_priority_ordered_metadata_sources
 from handler.scan_metadata_fields import _apply_metadata_handler_fields
 from handler.scan_types import MetadataSource, ScanType
@@ -16,6 +17,31 @@ from models.rom import Rom
 from utils import emoji
 
 LOGGER_MODULE_NAME = {"module_name": "scan"}
+
+
+def learned_provider_result_is_valid(
+    decision: ScanDecision | None,
+    *,
+    platform_id: int,
+    provider: str,
+    identifier_field: str,
+    result: Mapping[str, object],
+) -> bool:
+    """Accept a learned exact lookup only when its provider identity survives lookup.
+
+    The learner is a platform-scoped hint source, not a metadata authority. A
+    provider response must still identify the same provider-qualified target
+    before the existing application path may consume it.
+    """
+    if decision is None or decision.level is not ScanDecisionLevel.EXACT:
+        return False
+    target = decision.target
+    return bool(
+        target
+        and decision.source.platform_id == platform_id
+        and target.provider == provider
+        and str(result.get(identifier_field)) == target.provider_id
+    )
 
 
 def apply_provider_metadata(context: Any, resolved: tuple[Any, ...], _runtime: Any):

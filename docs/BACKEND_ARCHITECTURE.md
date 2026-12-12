@@ -530,6 +530,23 @@ selectable folder and individual files. RomComponentMetadata, local media, owned
 media, placements and notes preserve component-specific catalog data.
 pc_match_handler.py collects review candidates from IGDB, Steam, MobyGames,
 SteamGridDB and LaunchBox. pc_steam_enrichment.py applies guarded Steam data.
+LaunchBox resolves confirmed local `DatabaseID` values from its read-only XML
+catalog before attempting a remote cache lookup, so an explicit local match can
+survive a later filename spelling variation without inventing a title match.
+Metadata learning keeps explicit replacement evidence as logistic ranking data.
+When only manual confirmations exist, it instead derives a local positive
+feature profile from at least two distinct observations. The scan resolver
+still requires two independent contexts for the proposed provider target, a
+real ranked alternative, separation, and agreement on protected signals; it
+does not turn repeated confirmation of one context into an automatic match.
+Candidate lookup excludes archive syntax and standalone ordinals, and a
+positive suggestion additionally needs multiple identity-bearing terms shared
+with a retained original confirmation context. An explicit base-game marker in
+the original context cannot be learned as an expansion target. These guards
+leave uncertain or out-of-context names open instead of replacing their search
+term with a learned provider title.
+On a learner-version change it rebuilds only the derived projection and model
+state from retained active confirmations, never inventing or mutating labels.
 DLC matching is limited to related IGDB expansions or validated Steam DLC.
 manual_description.py stores locale-keyed descriptions and resolves exact locale,
 English and provider fallbacks.
@@ -537,23 +554,42 @@ English and provider fallbacks.
 Manual metadata-learning evidence is deliberately separate from provider lookup:
 only a completed, explicit provider-ID mutation records a platform-scoped source
 filename and selected provider identity. Manual search may use an operator-edited
-query to find candidates, but exact reuse, feature ranking and sequel/edition/
-serial/region/language conflict checks always use the original ROM filename.
-Confirmation, lookup and explicit unmatch share that same canonical original
-context, so an unmatch retracts only the matching ROM events, exact link and
-their
-rebuilt model contribution. Repeated confirmation of the same ROM, context and
-provider target is idempotent evidence, while unmatch and Settings revocation
-retract every older active duplicate in that same bounded scope before a single
-rebuild. The ranker evaluates only the provider's bounded candidate set. A
-generic learned score cannot promote a lexically dominated,
-otherwise-compatible alternative: the stronger candidate may be suggested while
-the dominated alternative stays open without a false learning explanation.
-The local ranker is fail-open and labels an untrained or one-class evidence set
-as insufficient evidence, not as ambiguity. Active links can be retracted and
-the derived model is rebuilt from remaining explicit evidence. Scan and
-identification consumption of this knowledge is intentionally a separately
-planned lifecycle; it must not infer labels from automatic scan results.
+query to find candidates, but confirmation, quick scan, identification and
+explicit unmatch use the same canonical original ROM filename. The edited query
+is provider assistance only, never training input. A-to-B correction may retain
+the consciously replaced target as explicit negative evidence, while automatic
+matches and IDs of unknown origin never become labels.
+
+`MetadataLearningRepository` rebuilds the active exact-link and
+provider-qualified scan-candidate projections in the confirmation or retraction
+transaction. Retraction is idempotent and removes all active evidence for that
+ROM context, then advances the derived-state version. The scanner reads that
+versioned, platform-local projection through `ScanDecisionResolver` before its
+normal provider fallback. The resolver first checks an exact context link, then
+retrieves at most `MAX_CANDIDATES` token-indexed candidates and caches only a
+decision tied to the derived-state version. A changing or unavailable state, a
+full candidate page, an untrained model, insufficient independent contexts or a
+close/dominating alternative fails open. This prevents scan work from blocking
+on a rebuild or comparing one filename to the full library.
+
+An `exact` decision remains only a provider-qualified target that the existing
+provider path must resolve and validate. A `suggestion` is a rank-ordered manual
+review hint, not an assignment or a calibrated probability. It is displayed with
+its localized evidence in manual matching and never replaces the scanner's
+original provider-search text. `open` makes no learning claim. Sequel, edition,
+serial/product code, region, language and contradictory provider identity remain
+hard guards. Repeated confirmation of the same ROM, context and provider target
+is not independent evidence. No scan result adds, replaces or retracts learning
+evidence, and no existing library is bulk-reclassified.
+
+Learning never owns media. Only the validated provider application path may
+publish provider-qualified media, with its existing suppression, duplicate and
+per-role ten-item capacity checks. A learning suggestion cannot fetch foreign
+media, retry deleted or suppressed images, or start a completed game's media
+sweep. `backend/tools/phase72_learning_measurement.py` supplies a disposable
+100,000-record synthetic check of the bounded index and rank boundary. Its
+observations are not a production quality or latency claim; browser UAT remains
+the acceptance boundary for an isolated fixture scan.
 
 Manual IGDB matching retains its complete cover, screenshot and artwork source inventory in `igdb_metadata.provider_media`. The explicit parent-media refresh chooses that retained provider inventory before legacy URL fields. For older manual matches that retain only a known IGDB id, it restores this inventory from that same provider record before reconciling screenshots and artwork. Provider-media suppressions remain durable and are checked before every candidate is republished.
 

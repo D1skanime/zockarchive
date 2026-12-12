@@ -206,6 +206,28 @@ class LaunchboxHandler(MetadataHandler):
         if not self.is_enabled():
             return LaunchboxRom(launchbox_id=None)
 
+        local = (
+            await self._local.get_rom_by_id(database_id, platform_slug)
+            if platform_slug
+            else None
+        )
+        if local is not None:
+            assert platform_slug is not None
+            platform_name = get_platform(platform_slug).get("name")
+            return build_rom(
+                local=local,
+                remote=None,
+                launchbox_id=database_id,
+                media_req=local_media_req(
+                    platform_name=platform_name,
+                    fs_name=fs_name or "",
+                    local=local,
+                    remote=None,
+                    remote_images=[],
+                    remote_enabled=False,
+                ),
+            )
+
         if not remote_enabled:
             return LaunchboxRom(launchbox_id=None)
 
@@ -213,8 +235,8 @@ class LaunchboxHandler(MetadataHandler):
         if not remote:
             return LaunchboxRom(launchbox_id=None)
 
-        # Merge local-only fields when a local LaunchBox install has the same game
-        local: dict[str, str] | None = None
+        # Merge local-only fields when a local LaunchBox install has the same game.
+        local = None
         if fs_name and platform_slug:
             candidate = await self._local.get_rom(fs_name, platform_slug)
             if (

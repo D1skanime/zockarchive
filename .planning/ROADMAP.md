@@ -1751,7 +1751,11 @@ Plans:
 **Goal:** Consume proven manual-learning knowledge during scan/identification without learning from automatic results or overriding manual IDs.
 **Requirements**: platform-scoped exact reuse, conservative unseen-variant suggestions/open outcomes, protected serial/sequel/edition/region context, bounded candidates for large libraries, isolated scan UAT
 **Depends on:** Phase 69
-**Plans:** Backlog — not started
+**Plans:** 5 plans executed — pre-UAT ready
+
+- [ ] Human UAT: retained isolated scanner-learning environment on port 3314;
+  technical gates and synthetic scale evidence pass, but human acceptance and
+  post-acceptance tests remain open.
 
 The human explicitly deferred this scanner integration on 2026-12-11. Its plan
 must cover provider limits/media quotas, no mass reassignment, deterministic

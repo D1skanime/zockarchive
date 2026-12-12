@@ -18,6 +18,20 @@ progress:
 
 ## Accumulated Context
 
+### Quick task 261211-thx explicit Phase 72 job binding (2026-12-11)
+
+The Phase 72 binding JSON was already committed, but its Context did not
+explicitly identify job `261211-d13c`. The Context now names the job and the
+canonical `.planning/ki-run/261211-d13c.json` to phase-directory binding. No
+product code, tests, configuration, or runtime resource changed.
+
+### Quick task 261211-tr7 LaunchBox local learned-ID fallback (2026-12-11)
+
+A failed learned LaunchBox exact-ID lookup previously skipped the normal local
+XML filename lookup. The fallback now reaches the established `get_rom` path,
+while a provider-validated learned remote ID still returns directly. Scoped
+compile and Trunk checks passed; no tests or provider calls ran.
+
 ### Quick task 261211 preserve ROM-refactor test IDs (2026-12-11)
 
 Two stored parametrized IDs were restored after the focused-module contract
@@ -146,6 +160,17 @@ one-class evidence is explained as insufficient rather than as several similar
 confirmations. The normal local LaunchBox search returns bounded comparable
 local candidates without an UAT-only product-code path. The scanner consumer is
 explicitly deferred; this quick task does not claim an isolated scan result.
+
+### Phase 72 scanner learning integration (2026-12-11)
+
+Phase 72 consumes only explicit manual-learning evidence through a versioned,
+platform-local candidate projection. The quick scanner resolves that evidence
+before its existing provider fallback, validates provider-qualified exact
+results, and treats unseen variants only as guarded hints. Retraction rebuilds
+the derived projection without changing foreign ROM contexts. Isolated scale
+evidence covers 100,000 synthetic entries. Technical gates are green and the
+retained fixture UAT is available at `http://127.0.0.1:3314`; human UAT and
+post-acceptance tests remain open.
 
 ### Quick task 261211 learning UAT runtime consistency (2026-12-11)
 
@@ -1259,7 +1284,7 @@ Plan: 8 of 8
 Status: Phase 59 implementation complete; Gate 08 correction is ready for the
 authoritative full regression. Provider remediation remains deferred to a new
 job.
-Last activity: 2026-12-10 - Completed quick task 261210-f3s: fix the cumulative wide-2 Game Details content frame
+Last activity: 2026-12-12 - Completed quick task 261212-2z6: repair Phase 72 regression contracts
 
 Phase40 belongs to ki-run job 261103-4b37. It retains the existing media implementation commits, corrects the exact Storybook language ledger, records the PC-component manual endpoint as owned-resource mutation authority, and refreshes stale DLC navigation source expectations. Targeted technical checks passed: catalog, focused behavior tests, 1,760 frontend tests through the prescribed targeted command, typecheck, temporary-output production build, Storybook build and 369 Storybook interactions. The final isolated MariaDB selection passed 350 tests with 0 failures, 0 errors, and 1 expected permission skip after the runner began copying and read-only mounting the canonical committed PC fixture. The deterministic gate's reproducing MariaDB CI shard 5 then passed 728 tests with 0 failures, errors, or skips after Config persistence rollback restored the original singleton state on serialization/replacement failures. Wave 8 decomposed component-only response, ORM, and database-mutation boundaries: its isolated MariaDB selection passed 20 tests with zero failures/errors/skips, and the prescribed backend targeted check passed 373 tests with one expected skip. Independent review correction Wave 9 moved main-game artwork and soundtrack upload to the documented media composites, filters local tracks by supported audio extension, adds the DLC gallery empty-state contract and repairs visible translations across all 18 locales. Wave 10 replaces the duplicate background Storybook fixture with distinct bright/dark art, adds fallback-only and interactively verified art-to-fallback states, and supplies the localized carousel close label for main-game artwork and DLC media. Its 29 focused tests, typecheck, scoped Trunk, Storybook build, and the 127-test frontend quick selection passed. The normal `frontend/dist` remains an unrelated non-writable generated directory, so the production build used `/tmp/za-261103-4b37-vite-build`; no generated project output was changed. Human UAT still needs `/rom/24?tab=media`, `/rom/24/dlc/20?tab=media`, and the Storybook media/background groups.
 
@@ -1813,6 +1838,11 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261212-2z6 | Repair focused Phase 72 regression contracts | 2026-12-12 | this commit | [Phase 72 regression contract repair](./quick/261212-2z6-korrigiere-die-gezielten-regressionstest/) |
+| 261211-wsg | Secure positive metadata-learning generalization against unrelated and edition matches | 2026-12-11 | this commit | [Conservative positive-learning guard repair](./quick/261211-wsg-sichere-positive-metadaten-lerngeneralis/) |
+| 261211-wb7 | Enable conservative generalization from confirmed positive learning contexts | 2026-12-11 | this commit | [Positive-context generalization](./quick/261211-wb7-erm-gliche-konservative-generalisierung-/) |
+| 261211-vpg | Isolate the Phase 72 LaunchBox UAT from external search providers | 2026-12-11 | this commit | [Local LaunchBox provider isolation](./quick/261211-vpg-isoliere-die-phase-72-launchbox-uat-von-/) |
+| 261211-vj7 | Prepare the Phase 72 local LaunchBox learning UAT fixture | 2026-12-11 | this commit | [Phase 72 local LaunchBox UAT fixture](./quick/261211-vj7-phase-72-uat-fixture-f-r-lokale-launchbo/) |
 | 261211-learning-access-pagination-resilience | Repair learning-link access control, pagination, and persistence resilience | 2026-12-11 | this commit | [Learning access pagination resilience](./quick/261211-learning-access-pagination-resilience/) |
 | 261211-regression-contract-compatibility | Repair accepted learning locale, mutation-inventory, and ROM facade regression contracts | 2026-12-11 | this commit | [Regression contract compatibility](./quick/261211-regression-contract-compatibility/) |
 | 261211-learning-lifecycle-post-uat-tests | Add accepted manual-learning lifecycle tests | 2026-12-11 | this commit | [Manual-learning post-UAT tests](./quick/261211-learning-lifecycle-post-uat-tests/) |
@@ -2460,3 +2490,33 @@ best-effort learning persistence after a saved manual match, original ROM
 context during provider search, and conservative local generalization from
 explicit opposing labels. The isolated targeted Phase-34 run passed 22 tests;
 no product source changed and full regression remains with ki-run.
+
+## Quick Task 261212-0zk (2026-12-12)
+
+After accepted Phase 72 live UAT, the learning contract and focused MatchRom
+Storybook states document exact automatic reuse, manual-only generalization,
+localized evidence, insufficient evidence, and withdrawal. Typecheck and the
+Storybook build passed. The Storybook catalog remains blocked by a pre-existing
+unrelated ZATabNav visible-text inventory finding. The exact isolated UAT
+Compose project, its labelled resources, and its verified job-temporary fixture
+directory were removed; the root-level live-UAT proof remains retained. Remote
+read-only release inspection ends at v0.1.0-beta.28. No merge, push, release,
+or deployment occurred.
+
+## Quick Task 261212-19p (2026-12-12)
+
+The ZATabNav Storybook visible-text ledger now records the existing scaled
+detail story and shifted source locations. The original ZATabNav catalog error
+is resolved without weakening the guard or changing product behavior. The full
+catalog subsequently exposes a separate pre-existing ZACarousel ledger finding,
+which remains outside this focused fix. The ZATabNav guard, typecheck, scoped
+Trunk and whitespace checks pass. No tests or test server ran; the accepted
+live-UAT and teardown evidence remain unchanged.
+
+The explicitly authorized continuation read all remaining visible-text findings
+before writing. It reconciled the ledger for the current extracted Storybook
+copy across the affected modules and removed four duplicate decisions. The
+MatchRom learning story moved only from invalid `Metadaten` taxonomy to the
+existing `Im Einsatz` group. The complete Storybook catalog, frontend typecheck,
+scoped Trunk and whitespace verification now pass. No test server or product
+runtime was rebuilt or changed.

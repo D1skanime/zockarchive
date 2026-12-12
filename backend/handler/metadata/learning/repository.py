@@ -16,6 +16,7 @@ from models.metadata_learning import (
     MetadataLearningModelState,
 )
 
+from .candidates import LearningCandidate, LearningCandidateProjection
 from .features import MatchFeatures, normalized_context
 from .links import (
     ActiveLearningLink,
@@ -332,6 +333,36 @@ class MetadataLearningRepository:
     ) -> MetadataLearningModelState | None:
         return session.get(MetadataLearningModelState, self._scope_key)
 
+    @begin_session
+    def ensure_current_state(
+        self,
+        session: Session = None,  # type: ignore
+    ) -> MetadataLearningModelState:
+        """Rebuild only derived state when the local learner version changes."""
+        state = session.get(MetadataLearningModelState, self._scope_key)
+        if state is None or state.model_version != LocalLearningRanker.version:
+            self._rebuild(session)
+            state = session.get(MetadataLearningModelState, self._scope_key)
+        assert state is not None
+        return state
+
+    @begin_session
+    def candidates(
+        self,
+        *,
+        platform_id: int,
+        source_context: str,
+        limit: int,
+        session: Session = None,  # type: ignore
+    ) -> tuple[LearningCandidate, ...]:
+        """Read a bounded projection page without scheduling a rebuild."""
+        return LearningCandidateProjection.query(
+            session,
+            platform_id=platform_id,
+            source_context=source_context,
+            limit=limit,
+        )
+
     def _rebuild(self, session: Session) -> None:
         """Rebuild materialized links and coefficients from active confirmations."""
         active_events = list(
@@ -345,6 +376,7 @@ class MetadataLearningRepository:
             )
         )
         session.query(MetadataLearningLink).delete(synchronize_session=False)
+        LearningCandidateProjection.rebuild(session, active_events)
         active_links: dict[tuple[int, str], MetadataLearningEvent] = {}
         for event in active_events:
             active_links[(event.platform_id, event.source_context)] = event
@@ -370,6 +402,7 @@ class MetadataLearningRepository:
         state.model_version = ranker.version
         state.coefficients = ranker.weights
         state.active_event_count = len(active_events)
+        state.derived_state_version = (state.derived_state_version or 0) + 1
         state.trained_at = datetime.now(timezone.utc) if ranker.trained else None
         session.flush()
 

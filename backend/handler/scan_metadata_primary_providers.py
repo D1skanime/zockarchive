@@ -19,9 +19,11 @@ from handler.metadata.hasheous_handler import HasheousRom
 from handler.metadata.hltb_handler import HLTB_PLATFORM_LIST, HLTBRom
 from handler.metadata.igdb_contracts import IGDBRom
 from handler.metadata.igdb_handler import IGDB_PLATFORM_LIST
+from handler.metadata.learning import ScanDecision, ScanDecisionLevel
 from handler.metadata.libretro_handler import LIBRETRO_PLATFORM_LIST, LibretroRom
 from handler.metadata.moby_handler import MOBYGAMES_PLATFORM_LIST, MobyGamesRom
 from handler.metadata.playmatch_handler import PlaymatchRomMatch
+from handler.scan_metadata_application import learned_provider_result_is_valid
 from handler.scan_metadata_discovery import (
     _is_steam_only_windows_igdb_recovery,
     _windows_igdb_lookup_name,
@@ -37,6 +39,34 @@ from utils.scan_provider_observation import mark_provider_invoked
 LOGGER_MODULE_NAME = {"module_name": "scan"}
 
 
+def _learned_exact_id(
+    decision: ScanDecision | None, provider: str, current_id: object
+) -> int | None:
+    """Return a usable learned ID without replacing a current assignment."""
+    if decision is None:
+        return None
+    target = decision.target
+    if (
+        decision.level is not ScanDecisionLevel.EXACT
+        or target is None
+        or target.provider != provider
+        or current_id is not None
+    ):
+        return None
+    try:
+        return int(target.provider_id)
+    except (TypeError, ValueError):
+        return None
+
+
+def _learned_suggestion_title(
+    decision: ScanDecision | None, provider: str
+) -> str | None:
+    """Keep learned suggestions out of automatic provider lookup and assignment."""
+    del decision, provider
+    return None
+
+
 async def primary_provider_fetches(
     context: Any,
     playmatch_rom: Any,
@@ -49,6 +79,7 @@ async def primary_provider_fetches(
     rom_attrs = context.rom_attrs
     scan_type = context.scan_type
     newly_added = context.newly_added
+    learning_decision = getattr(context, "learning_decision", None)
 
     async def fetch_igdb_rom(
         playmatch_rom: PlaymatchRomMatch, hasheous_rom: HasheousRom
@@ -74,6 +105,18 @@ async def primary_provider_fetches(
                 )
             )
         ):
+            learned_id = _learned_exact_id(learning_decision, "igdb", rom.igdb_id)
+            if learned_id is not None:
+                learned_rom = await meta_igdb_handler.get_rom_by_id(rom, learned_id)
+                if learned_provider_result_is_valid(
+                    learning_decision,
+                    platform_id=platform.id,
+                    provider="igdb",
+                    identifier_field="igdb_id",
+                    result=learned_rom,
+                ):
+                    return learned_rom
+                return IGDBRom(igdb_id=None)
             # Use Hasheous match to get the IGDB ID
             mark_provider_invoked(meta_igdb_handler.is_enabled())
             h_igdb_id = hasheous_rom.get("igdb_id")
@@ -103,7 +146,10 @@ async def primary_provider_fetches(
                 return await meta_igdb_handler.get_rom_by_id(rom, rom.igdb_id)
             else:
                 # If no matches found, use the file name to get the IGDB ID
-                lookup_name = rom_attrs["fs_name"]
+                lookup_name = (
+                    _learned_suggestion_title(learning_decision, "igdb")
+                    or rom_attrs["fs_name"]
+                )
                 if platform.slug == UPS.WIN:
                     lookup_name = _windows_igdb_lookup_name(lookup_name)
                 return await meta_igdb_handler.get_rom(
@@ -213,6 +259,18 @@ async def primary_provider_fetches(
             )
         ):
             mark_provider_invoked(meta_moby_handler.is_enabled())
+            learned_id = _learned_exact_id(learning_decision, "moby", rom.moby_id)
+            if learned_id is not None:
+                learned_rom = await meta_moby_handler.get_rom_by_id(learned_id)
+                if learned_provider_result_is_valid(
+                    learning_decision,
+                    platform_id=platform.id,
+                    provider="moby",
+                    identifier_field="moby_id",
+                    result=learned_rom,
+                ):
+                    return learned_rom
+                return MobyGamesRom(moby_id=None)
             if scan_type == ScanType.UPDATE and rom.moby_id:
                 return await meta_moby_handler.get_rom_by_id(rom.moby_id)
 
@@ -225,7 +283,9 @@ async def primary_provider_fetches(
                 return await meta_moby_handler.get_rom_by_id(playmatch_rom["moby_id"])
 
             return await meta_moby_handler.get_rom(
-                rom_attrs["fs_name"], platform_moby_id=platform.moby_id
+                _learned_suggestion_title(learning_decision, "moby")
+                or rom_attrs["fs_name"],
+                platform_moby_id=platform.moby_id,
             )
 
         return MobyGamesRom(moby_id=None)

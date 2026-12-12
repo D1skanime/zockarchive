@@ -2,56 +2,56 @@
   {
     "category": "story-name",
     "file": "src/v2/components/GameDetails/RelatedGamesGrid.stories.ts",
-    "location": "Zeile 39",
+    "location": "Zeile 52",
     "text": "Story-Spiel",
     "status": "german"
   },
   {
     "category": "story-data",
     "file": "src/v2/components/GameDetails/RelatedGamesGrid.stories.ts",
-    "location": "Zeile 105",
+    "location": "Zeile 206",
     "text": "Im Einsatz/Spieldetails/Ähnliche Spiele",
     "status": "german"
   },
   {
     "category": "story-name",
     "file": "src/v2/components/GameDetails/RelatedGamesGrid.stories.ts",
-    "location": "Zeile 130",
+    "location": "Zeile 231",
     "text": "An: gemischte Empfehlungen",
     "status": "german"
   },
   {
     "category": "story-name",
     "file": "src/v2/components/GameDetails/RelatedGamesGrid.stories.ts",
-    "location": "Zeile 135",
+    "location": "Zeile 236",
     "text": "Aus: nur Bibliothekstreffer",
     "status": "german"
   },
   {
     "category": "story-name",
     "file": "src/v2/components/GameDetails/RelatedGamesGrid.stories.ts",
-    "location": "Zeile 140",
+    "location": "Zeile 241",
     "text": "Aus: Treffer nach Position sieben",
     "status": "german"
   },
   {
     "category": "story-name",
     "file": "src/v2/components/GameDetails/RelatedGamesGrid.stories.ts",
-    "location": "Zeile 145",
+    "location": "Zeile 246",
     "text": "Aus: Auflösung läuft",
     "status": "german"
   },
   {
     "category": "story-name",
     "file": "src/v2/components/GameDetails/RelatedGamesGrid.stories.ts",
-    "location": "Zeile 153",
+    "location": "Zeile 256",
     "text": "Aus: keine Bibliothekstreffer",
     "status": "german"
   },
   {
     "category": "story-name",
     "file": "src/v2/components/GameDetails/RelatedGamesGrid.stories.ts",
-    "location": "Zeile 158",
+    "location": "Zeile 261",
     "text": "Aus: Lookup-Fehler",
     "status": "german"
   },
@@ -2641,7 +2641,14 @@
   {
     "category": "story-name",
     "file": "src/v2/lib/primitives/ZATabNav/ZATabNav.stories.ts",
-    "location": "Zeile 114",
+    "location": "Zeile 65",
+    "text": "Skalierte Spieldetails-Reiter",
+    "status": "german"
+  },
+  {
+    "category": "story-name",
+    "file": "src/v2/lib/primitives/ZATabNav/ZATabNav.stories.ts",
+    "location": "Zeile 132",
     "text": "Tastaturnavigation (Interaktionstest)",
     "status": "german"
   },
@@ -2783,91 +2790,119 @@
   {
     "category": "story-data",
     "file": "src/v2/lib/primitives/ZATabNav/ZATabNav.stories.ts",
-    "location": "Zeile 74",
-    "text": "Spielstände",
-    "status": "german"
-  },
-  {
-    "category": "story-data",
-    "file": "src/v2/lib/primitives/ZATabNav/ZATabNav.stories.ts",
-    "location": "Zeile 80",
-    "text": "Zustände",
-    "status": "german"
-  },
-  {
-    "category": "story-data",
-    "file": "src/v2/lib/primitives/ZATabNav/ZATabNav.stories.ts",
-    "location": "Zeile 102",
+    "location": "Zeile 69",
     "text": "Übersicht",
     "status": "german"
   },
   {
     "category": "story-data",
     "file": "src/v2/lib/primitives/ZATabNav/ZATabNav.stories.ts",
-    "location": "Zeile 103",
-    "text": "Erfolge",
+    "location": "Zeile 70",
+    "text": "Downloads",
     "status": "german"
   },
   {
     "category": "story-data",
     "file": "src/v2/lib/primitives/ZATabNav/ZATabNav.stories.ts",
-    "location": "Zeile 104",
-    "text": "Metadaten",
-    "status": "german"
-  },
-  {
-    "category": "story-data",
-    "file": "src/v2/lib/primitives/ZATabNav/ZATabNav.stories.ts",
-    "location": "Zeile 118",
-    "text": "Übersicht",
-    "status": "german"
-  },
-  {
-    "category": "story-data",
-    "file": "src/v2/lib/primitives/ZATabNav/ZATabNav.stories.ts",
-    "location": "Zeile 119",
+    "location": "Zeile 71",
     "text": "Medien",
     "status": "german"
   },
   {
     "category": "story-data",
     "file": "src/v2/lib/primitives/ZATabNav/ZATabNav.stories.ts",
+    "location": "Zeile 72",
+    "text": "Metadaten",
+    "status": "german"
+  },
+  {
+    "category": "story-data",
+    "file": "src/v2/lib/primitives/ZATabNav/ZATabNav.stories.ts",
+    "location": "Zeile 92",
+    "text": "Spielstände",
+    "status": "german"
+  },
+  {
+    "category": "story-data",
+    "file": "src/v2/lib/primitives/ZATabNav/ZATabNav.stories.ts",
+    "location": "Zeile 98",
+    "text": "Zustände",
+    "status": "german"
+  },
+  {
+    "category": "story-data",
+    "file": "src/v2/lib/primitives/ZATabNav/ZATabNav.stories.ts",
     "location": "Zeile 120",
+    "text": "Übersicht",
+    "status": "german"
+  },
+  {
+    "category": "story-data",
+    "file": "src/v2/lib/primitives/ZATabNav/ZATabNav.stories.ts",
+    "location": "Zeile 121",
+    "text": "Erfolge",
+    "status": "german"
+  },
+  {
+    "category": "story-data",
+    "file": "src/v2/lib/primitives/ZATabNav/ZATabNav.stories.ts",
+    "location": "Zeile 122",
+    "text": "Metadaten",
+    "status": "german"
+  },
+  {
+    "category": "story-data",
+    "file": "src/v2/lib/primitives/ZATabNav/ZATabNav.stories.ts",
+    "location": "Zeile 136",
+    "text": "Übersicht",
+    "status": "german"
+  },
+  {
+    "category": "story-data",
+    "file": "src/v2/lib/primitives/ZATabNav/ZATabNav.stories.ts",
+    "location": "Zeile 137",
+    "text": "Medien",
+    "status": "german"
+  },
+  {
+    "category": "story-data",
+    "file": "src/v2/lib/primitives/ZATabNav/ZATabNav.stories.ts",
+    "location": "Zeile 138",
     "text": "Notizen",
     "status": "german"
   },
   {
     "category": "story-data",
     "file": "src/v2/lib/primitives/ZATabNav/ZATabNav.stories.ts",
-    "location": "Zeile 157",
+    "location": "Zeile 175",
     "text": "Weitere Details",
     "status": "german"
   },
   {
     "category": "story-data",
     "file": "src/v2/lib/primitives/ZATabNav/ZATabNav.stories.ts",
-    "location": "Zeile 160",
+    "location": "Zeile 178",
     "text": "Metadaten-IDs",
     "status": "german"
   },
   {
     "category": "story-data",
     "file": "src/v2/lib/primitives/ZATabNav/ZATabNav.stories.ts",
-    "location": "Zeile 161",
+    "location": "Zeile 179",
     "text": "IGDB",
     "status": "german"
   },
   {
     "category": "story-data",
     "file": "src/v2/lib/primitives/ZATabNav/ZATabNav.stories.ts",
-    "location": "Zeile 164",
+    "location": "Zeile 182",
     "text": "MobyGames",
     "status": "german"
   },
   {
     "category": "story-data",
     "file": "src/v2/lib/primitives/ZATabNav/ZATabNav.stories.ts",
-    "location": "Zeile 169",
+    "location": "Zeile 187",
     "text": "ScreenScraper",
     "status": "german"
   },
@@ -8178,70 +8213,70 @@
   {
     "category": "story-name",
     "file": "src/v2/lib/overlays/ZACarousel/ZACarousel.stories.ts",
-    "location": "Zeile 56",
+    "location": "Zeile 58",
     "text": "Inline",
     "status": "german"
   },
   {
     "category": "story-name",
     "file": "src/v2/lib/overlays/ZACarousel/ZACarousel.stories.ts",
-    "location": "Zeile 95",
+    "location": "Zeile 97",
     "text": "Weiter",
     "status": "german"
   },
   {
     "category": "story-name",
     "file": "src/v2/lib/overlays/ZACarousel/ZACarousel.stories.ts",
-    "location": "Zeile 102",
+    "location": "Zeile 104",
     "text": "Zurück",
     "status": "german"
   },
   {
     "category": "story-name",
     "file": "src/v2/lib/overlays/ZACarousel/ZACarousel.stories.ts",
-    "location": "Zeile 109",
+    "location": "Zeile 111",
     "text": "Zurück",
     "status": "german"
   },
   {
     "category": "story-name",
     "file": "src/v2/lib/overlays/ZACarousel/ZACarousel.stories.ts",
-    "location": "Zeile 125",
+    "location": "Zeile 127",
     "text": "Inline, hell",
     "status": "german"
   },
   {
     "category": "story-name",
     "file": "src/v2/lib/overlays/ZACarousel/ZACarousel.stories.ts",
-    "location": "Zeile 156",
+    "location": "Zeile 158",
     "text": "Vollbild",
     "status": "german"
   },
   {
     "category": "story-name",
     "file": "src/v2/lib/overlays/ZACarousel/ZACarousel.stories.ts",
-    "location": "Zeile 193",
+    "location": "Zeile 195",
     "text": "Ohne Schleife",
     "status": "german"
   },
   {
     "category": "story-name",
     "file": "src/v2/lib/overlays/ZACarousel/ZACarousel.stories.ts",
-    "location": "Zeile 221",
+    "location": "Zeile 223",
     "text": "Ein Element",
     "status": "german"
   },
   {
     "category": "template-text",
     "file": "src/v2/lib/overlays/ZACarousel/ZACarousel.stories.ts",
-    "location": "Zeile 173",
+    "location": "Zeile 175",
     "text": "Leuchtkasten öffnen",
     "status": "german"
   },
   {
     "category": "template-attribute",
     "file": "src/v2/lib/overlays/ZACarousel/ZACarousel.stories.ts",
-    "location": "Zeile 239",
+    "location": "Zeile 241",
     "text": "Einzelne Folie",
     "status": "german"
   },
@@ -10018,13 +10053,6 @@
   {
     "category": "story-name",
     "file": "src/v2/lib/forms/ZASelect/ZASelect.stories.ts",
-    "location": "Zeile 225",
-    "text": "Mehrfachauswahl (Chips)",
-    "status": "german"
-  },
-  {
-    "category": "story-name",
-    "file": "src/v2/lib/forms/ZASelect/ZASelect.stories.ts",
     "location": "Zeile 237",
     "text": "Mehrfachauswahl (ohne Chips)",
     "status": "german"
@@ -10381,6 +10409,13 @@
   {
     "category": "template-attribute",
     "file": "src/v2/lib/forms/ZASelect/ZASelect.stories.ts",
+    "location": "Zeile 229",
+    "text": "Plattformen",
+    "status": "german"
+  },
+  {
+    "category": "template-attribute",
+    "file": "src/v2/lib/forms/ZASelect/ZASelect.stories.ts",
     "location": "Zeile 330",
     "text": "Plattformen",
     "status": "german"
@@ -10403,13 +10438,6 @@
     "category": "template-attribute",
     "file": "src/v2/lib/forms/ZASelect/ZASelect.stories.ts",
     "location": "Zeile 333",
-    "text": "Plattformen",
-    "status": "german"
-  },
-  {
-    "category": "template-attribute",
-    "file": "src/v2/lib/forms/ZASelect/ZASelect.stories.ts",
-    "location": "Zeile 334",
     "text": "Plattformen",
     "status": "german"
   },
@@ -10452,7 +10480,7 @@
   {
     "category": "template-attribute",
     "file": "src/v2/lib/forms/ZASelect/ZASelect.stories.ts",
-    "location": "Zeile 363",
+    "location": "Zeile 334",
     "text": "Plattformen",
     "status": "german"
   },
@@ -12871,56 +12899,56 @@
   {
     "category": "play-step",
     "file": "src/v2/lib/overlays/ZACarousel/ZACarousel.stories.ts",
-    "location": "Zeile 89",
+    "location": "Zeile 91",
     "text": "Zähler zeigt zu Beginn 1 / N",
     "status": "german"
   },
   {
     "category": "play-step",
     "file": "src/v2/lib/overlays/ZACarousel/ZACarousel.stories.ts",
-    "location": "Zeile 94",
+    "location": "Zeile 96",
     "text": "Klick auf Weiter erhöht den Index",
     "status": "german"
   },
   {
     "category": "play-step",
     "file": "src/v2/lib/overlays/ZACarousel/ZACarousel.stories.ts",
-    "location": "Zeile 101",
+    "location": "Zeile 103",
     "text": "Klick auf Zurück verringert den Index",
     "status": "german"
   },
   {
     "category": "play-step",
     "file": "src/v2/lib/overlays/ZACarousel/ZACarousel.stories.ts",
-    "location": "Zeile 108",
+    "location": "Zeile 110",
     "text": "Zurück springt zum letzten Element",
     "status": "german"
   },
   {
     "category": "play-step",
     "file": "src/v2/lib/overlays/ZACarousel/ZACarousel.stories.ts",
-    "location": "Zeile 115",
+    "location": "Zeile 117",
     "text": "Klick auf eine Vorschau springt zu diesem Index",
     "status": "german"
   },
   {
     "category": "play-step",
     "file": "src/v2/lib/primitives/ZATabNav/ZATabNav.stories.ts",
-    "location": "Zeile 127",
+    "location": "Zeile 145",
     "text": "Tabulator fokussiert die Tabs in DOM-Reihenfolge",
     "status": "german"
   },
   {
     "category": "play-step",
     "file": "src/v2/lib/primitives/ZATabNav/ZATabNav.stories.ts",
-    "location": "Zeile 134",
+    "location": "Zeile 152",
     "text": "Eingabetaste aktiviert den fokussierten Tab",
     "status": "german"
   },
   {
     "category": "play-step",
     "file": "src/v2/lib/primitives/ZATabNav/ZATabNav.stories.ts",
-    "location": "Zeile 141",
+    "location": "Zeile 159",
     "text": "Leertaste aktiviert den nächsten Tab",
     "status": "german"
   },
@@ -12983,7 +13011,7 @@
   {
     "category": "template-attribute-dynamic",
     "file": "src/v2/lib/overlays/ZACarousel/ZACarousel.stories.ts",
-    "location": "Zeile 77",
+    "location": "Zeile 79",
     "text": "Dynamischer alt-Attributwert: 'Folie ' + (index + 1)",
     "status": "german",
     "reason": "Die Story erzeugt ausschließlich die deutsche Alternativbeschreibung Folie mit einer laufenden Nummer."
@@ -12991,7 +13019,7 @@
   {
     "category": "template-attribute-dynamic",
     "file": "src/v2/lib/overlays/ZACarousel/ZACarousel.stories.ts",
-    "location": "Zeile 144",
+    "location": "Zeile 146",
     "text": "Dynamischer alt-Attributwert: 'Folie ' + (index + 1)",
     "status": "german",
     "reason": "Die Story erzeugt ausschließlich die deutsche Alternativbeschreibung Folie mit einer laufenden Nummer."
@@ -12999,7 +13027,7 @@
   {
     "category": "template-attribute-dynamic",
     "file": "src/v2/lib/overlays/ZACarousel/ZACarousel.stories.ts",
-    "location": "Zeile 181",
+    "location": "Zeile 183",
     "text": "Dynamischer alt-Attributwert: 'Folie ' + (index + 1)",
     "status": "german",
     "reason": "Die Story erzeugt ausschließlich die deutsche Alternativbeschreibung Folie mit einer laufenden Nummer."
@@ -13007,7 +13035,7 @@
   {
     "category": "template-attribute-dynamic",
     "file": "src/v2/lib/overlays/ZACarousel/ZACarousel.stories.ts",
-    "location": "Zeile 212",
+    "location": "Zeile 214",
     "text": "Dynamischer alt-Attributwert: 'Folie ' + (index + 1)",
     "status": "german",
     "reason": "Die Story erzeugt ausschließlich die deutsche Alternativbeschreibung Folie mit einer laufenden Nummer."
@@ -13321,140 +13349,126 @@
   {
     "category": "story-name",
     "file": "src/v2/components/GameDetails/MediaManagement.stories.ts",
-    "location": "Zeile 17",
+    "location": "Zeile 19",
     "text": "Cyberpunk 2077",
     "status": "german"
   },
   {
     "category": "story-data",
     "file": "src/v2/components/GameDetails/MediaManagement.stories.ts",
-    "location": "Zeile 32",
+    "location": "Zeile 93",
     "text": "Im Einsatz/Zusammengesetzt/Medienverwaltung",
     "status": "german"
   },
   {
     "category": "story-name",
     "file": "src/v2/components/GameDetails/MediaManagement.stories.ts",
-    "location": "Zeile 43",
+    "location": "Zeile 104",
     "text": "Medienkarte mit Aktionen",
     "status": "german"
   },
   {
     "category": "story-name",
     "file": "src/v2/components/GameDetails/MediaManagement.stories.ts",
-    "location": "Zeile 83",
+    "location": "Zeile 144",
     "text": "Upload-Zustände",
     "status": "german"
   },
   {
     "category": "story-name",
     "file": "src/v2/components/GameDetails/MediaManagement.stories.ts",
-    "location": "Zeile 106",
+    "location": "Zeile 167",
     "text": "Hauptspiel-Medienseite",
     "status": "german"
   },
   {
     "category": "story-name",
     "file": "src/v2/components/GameDetails/MediaManagement.stories.ts",
-    "location": "Zeile 123",
+    "location": "Zeile 185",
     "text": "DLC-Medienseite",
     "status": "german"
   },
   {
     "category": "docs-description",
     "file": "src/v2/components/GameDetails/MediaManagement.stories.ts",
-    "location": "Zeile 46",
+    "location": "Zeile 107",
     "text": "Die zusammengesetzte Karte dokumentiert die verwendeten Symbole: Dashboard für Übersicht, Bild für Hintergrund und Papierkorb für Löschen. Die Daten und Ereignisse sind synthetisch.",
     "status": "german"
   },
   {
     "category": "docs-description",
     "file": "src/v2/components/GameDetails/MediaManagement.stories.ts",
-    "location": "Zeile 86",
+    "location": "Zeile 147",
     "text": "Die gemeinsame Uploadleiste zeigt normale, laufende, fehlerhafte und deaktivierte Zustände. Dateityp, Mehrfachauswahl und der Dropbereich bleiben beim jeweiligen Medienbesitzer konfigurierbar.",
-    "status": "german"
-  },
-  {
-    "category": "docs-description",
-    "file": "src/v2/components/GameDetails/MediaManagement.stories.ts",
-    "location": "Zeile 109",
-    "text": "Die produktive Hauptspiel-Medienseite mit synthetischen Daten. Die produktive Navigation und ihre Panels werden direkt gerendert; die Story löst keine Medienmutation aus.",
-    "status": "german"
-  },
-  {
-    "category": "docs-description",
-    "file": "src/v2/components/GameDetails/MediaManagement.stories.ts",
-    "location": "Zeile 126",
-    "text": "Die produktive DLC-Medienseite mit synthetischer Komponente und einer harmlosen Aktualisierungsfunktion. Sie zeigt die echte Seitenleisten-Navigation für Screenshots, Artwork und Soundtrack, ohne Uploads oder Löschungen auszulösen.",
     "status": "german"
   },
   {
     "category": "play-step",
     "file": "src/v2/components/GameDetails/MediaManagement.stories.ts",
-    "location": "Zeile 70",
+    "location": "Zeile 131",
     "text": "Aktionssymbole besitzen verständliche Beschriftungen",
     "status": "german"
   },
   {
     "category": "template-attribute",
     "file": "src/v2/components/GameDetails/MediaManagement.stories.ts",
-    "location": "Zeile 57",
+    "location": "Zeile 118",
     "text": "Beschädigte Vorschau demonstrieren",
     "status": "german"
   },
   {
     "category": "template-attribute",
     "file": "src/v2/components/GameDetails/MediaManagement.stories.ts",
-    "location": "Zeile 60",
+    "location": "Zeile 121",
     "text": "Zur Übersicht hinzufügen",
     "status": "german"
   },
   {
     "category": "template-attribute",
     "file": "src/v2/components/GameDetails/MediaManagement.stories.ts",
-    "location": "Zeile 61",
+    "location": "Zeile 122",
     "text": "Als Hintergrund festlegen",
     "status": "german"
   },
   {
     "category": "template-attribute",
     "file": "src/v2/components/GameDetails/MediaManagement.stories.ts",
-    "location": "Zeile 62",
+    "location": "Zeile 123",
     "text": "Bild löschen",
     "status": "german"
   },
   {
     "category": "template-text",
     "file": "src/v2/components/GameDetails/MediaManagement.stories.ts",
-    "location": "Zeile 58",
+    "location": "Zeile 119",
     "text": "extrem-langer-dateiname-der-die-medienkarte-auf-schmalen-breiten-prueft.webp",
     "status": "german"
   },
   {
     "category": "template-attribute",
     "file": "src/v2/components/GameDetails/MediaManagement.stories.ts",
-    "location": "Zeile 96",
+    "location": "Zeile 157",
     "text": "Artwork hochladen",
     "status": "german"
   },
   {
     "category": "template-attribute",
     "file": "src/v2/components/GameDetails/MediaManagement.stories.ts",
-    "location": "Zeile 97",
+    "location": "Zeile 158",
     "text": "Screenshot hochladen",
     "status": "german"
   },
   {
     "category": "template-attribute",
     "file": "src/v2/components/GameDetails/MediaManagement.stories.ts",
-    "location": "Zeile 98",
+    "location": "Zeile 159",
     "text": "Soundtrack hochladen",
     "status": "german"
   },
   {
     "category": "template-attribute",
     "file": "src/v2/components/GameDetails/MediaManagement.stories.ts",
-    "location": "Zeile 99",
+    "location": "Zeile 160",
     "text": "Handbuch hochladen",
     "status": "german"
   },
@@ -13468,7 +13482,7 @@
   {
     "category": "template-attribute",
     "file": "src/v2/lib/forms/ZASelect/ZASelect.stories.ts",
-    "location": "Zeile 229",
+    "location": "Zeile 363",
     "text": "Plattformen",
     "status": "german"
   },
@@ -13517,42 +13531,42 @@
   {
     "category": "story-data",
     "file": "src/v2/components/Scan/ScanSelectors.stories.ts",
-    "location": "Zeile 161",
+    "location": "Zeile 162",
     "text": "Im Einsatz/Scan/Auswahlfelder",
     "status": "german"
   },
   {
     "category": "story-name",
     "file": "src/v2/components/Scan/ScanSelectors.stories.ts",
-    "location": "Zeile 171",
+    "location": "Zeile 172",
     "text": "Auswahlfelder · benannte Auswahlzeilen",
     "status": "german"
   },
   {
     "category": "story-name",
     "file": "src/v2/components/Scan/ScanSelectors.stories.ts",
-    "location": "Zeile 184",
+    "location": "Zeile 185",
     "text": "Auswahlfelder · kompakte Breite",
     "status": "german"
   },
   {
     "category": "docs-description",
     "file": "src/v2/components/Scan/ScanSelectors.stories.ts",
-    "location": "Zeile 175",
+    "location": "Zeile 176",
     "text": "Die Feldfläche öffnet jeweils das vorhandene Menü. Entfernen wirkt nur auf die zugehörige benannte Zeile und öffnet das Menü nicht. Fokus und Tastatur verwenden denselben Aktivator wie Pointer und Touch.",
     "status": "german"
   },
   {
     "category": "docs-description",
     "file": "src/v2/components/Scan/ScanSelectors.stories.ts",
-    "location": "Zeile 188",
+    "location": "Zeile 189",
     "text": "Die gleiche Zusammensetzung in einer schmalen Breite. Alle gewählten Namen bleiben als getrennte Zeilen lesbar.",
     "status": "german"
   },
   {
     "category": "story-data",
     "file": "src/v2/components/Scan/ScanSelectors.stories.ts",
-    "location": "Zeile 89",
+    "location": "Zeile 90",
     "text": "ps3",
     "status": "proper-name",
     "reason": "Platform filesystem identifier rendered through the selected platform fixture."
@@ -13560,7 +13574,7 @@
   {
     "category": "story-data",
     "file": "src/v2/components/Scan/ScanSelectors.stories.ts",
-    "location": "Zeile 89",
+    "location": "Zeile 90",
     "text": "switch",
     "status": "proper-name",
     "reason": "Platform filesystem identifier rendered through the selected platform fixture."
@@ -13568,7 +13582,7 @@
   {
     "category": "story-data",
     "file": "src/v2/components/Scan/ScanSelectors.stories.ts",
-    "location": "Zeile 89",
+    "location": "Zeile 90",
     "text": "windows",
     "status": "proper-name",
     "reason": "Platform filesystem identifier rendered through the selected platform fixture."
@@ -13576,7 +13590,7 @@
   {
     "category": "story-data",
     "file": "src/v2/components/Scan/ScanSelectors.stories.ts",
-    "location": "Zeile 89",
+    "location": "Zeile 90",
     "text": "snes",
     "status": "proper-name",
     "reason": "Platform filesystem identifier rendered through the selected platform fixture."
@@ -13584,7 +13598,7 @@
   {
     "category": "story-data",
     "file": "src/v2/components/Scan/ScanSelectors.stories.ts",
-    "location": "Zeile 89",
+    "location": "Zeile 90",
     "text": "gba",
     "status": "proper-name",
     "reason": "Platform filesystem identifier rendered through the selected platform fixture."
@@ -13592,43 +13606,374 @@
   {
     "category": "template-attribute",
     "file": "src/v2/components/Scan/ScanSelectors.stories.ts",
-    "location": "Zeile 101",
+    "location": "Zeile 102",
     "text": "Plattformen",
     "status": "german"
   },
   {
     "category": "template-attribute",
     "file": "src/v2/components/Scan/ScanSelectors.stories.ts",
-    "location": "Zeile 114",
+    "location": "Zeile 115",
     "text": "Metadatenanbieter",
     "status": "german"
   },
   {
     "category": "template-attribute",
     "file": "src/v2/components/Scan/ScanSelectors.stories.ts",
-    "location": "Zeile 139",
+    "location": "Zeile 140",
     "text": "Scan-Typ",
     "status": "german"
   },
   {
     "category": "template-interpolation",
     "file": "src/v2/components/Scan/ScanSelectors.stories.ts",
-    "location": "Zeile 132",
+    "location": "Zeile 133",
     "text": "{{ item.raw.name }}",
     "status": "german"
   },
   {
     "category": "template-interpolation",
     "file": "src/v2/components/Scan/ScanSelectors.stories.ts",
-    "location": "Zeile 149",
+    "location": "Zeile 150",
     "text": "{{ item.title }}",
     "status": "german"
   },
   {
     "category": "template-interpolation",
     "file": "src/v2/components/Scan/ScanSelectors.stories.ts",
-    "location": "Zeile 150",
+    "location": "Zeile 151",
     "text": "{{ item.raw.subtitle }}",
+    "status": "german"
+  },
+  {
+    "category": "story-data",
+    "file": "src/v2/lib/overlays/ZACarousel/ZACarousel.stories.ts",
+    "location": "Zeile 49",
+    "text": "Bildschirmfoto",
+    "status": "german"
+  },
+  {
+    "category": "story-name",
+    "file": "src/v2/components/MatchRom/MatchRomLearning.stories.ts",
+    "location": "Zeile 13",
+    "text": "Diablo III: Reaper of Souls",
+    "status": "proper-name",
+    "reason": "Game title rendered by the synthetic Storybook fixture."
+  },
+  {
+    "category": "story-name",
+    "file": "src/v2/components/MatchRom/MatchRomLearning.stories.ts",
+    "location": "Zeile 65",
+    "text": "Gelernter Vorschlag mit lokalisierter Evidenz",
+    "status": "german"
+  },
+  {
+    "category": "story-name",
+    "file": "src/v2/components/MatchRom/MatchRomLearning.stories.ts",
+    "location": "Zeile 85",
+    "text": "Bestätigung erforderlich bei zu wenig Beispielen",
+    "status": "german"
+  },
+  {
+    "category": "story-name",
+    "file": "src/v2/components/MatchRom/MatchRomLearning.stories.ts",
+    "location": "Zeile 105",
+    "text": "Nach Widerruf bleibt die Zuordnung offen",
+    "status": "german"
+  },
+  {
+    "category": "docs-description",
+    "file": "src/v2/components/MatchRom/MatchRomLearning.stories.ts",
+    "location": "Zeile 75",
+    "text": "Nach Auswahl des Treffers zeigen die lokalisierten Chips die unabhängigen Bestätigungskontexte und das positive Evidenzprofil.",
+    "status": "german"
+  },
+  {
+    "category": "docs-description",
+    "file": "src/v2/components/MatchRom/MatchRomLearning.stories.ts",
+    "location": "Zeile 95",
+    "text": "Die Zuordnung bleibt offen und verlangt eine Bestätigung, wenn die unabhängigen Beispiele nicht ausreichen.",
+    "status": "german"
+  },
+  {
+    "category": "docs-description",
+    "file": "src/v2/components/MatchRom/MatchRomLearning.stories.ts",
+    "location": "Zeile 115",
+    "text": "Der offene Zustand nach einem Widerruf zeigt, dass die entzogene Bestätigung nicht als Lernbeleg erhalten bleibt.",
+    "status": "german"
+  },
+  {
+    "category": "story-name",
+    "file": "src/v2/components/GameDetails/GameDetailSupportColumn.stories.ts",
+    "location": "Zeile 10",
+    "text": "Diablo IV",
+    "status": "proper-name",
+    "reason": "Game title rendered by the synthetic Storybook fixture."
+  },
+  {
+    "category": "story-name",
+    "file": "src/v2/components/GameDetails/GameDetailSupportColumn.stories.ts",
+    "location": "Zeile 27",
+    "text": "Synthetisches verwandtes Spiel",
+    "status": "german"
+  },
+  {
+    "category": "story-data",
+    "file": "src/v2/components/GameDetails/GameDetailSupportColumn.stories.ts",
+    "location": "Zeile 36",
+    "text": "Im Einsatz/Spieldetails/Unterstützungsspalte",
+    "status": "german"
+  },
+  {
+    "category": "story-name",
+    "file": "src/v2/components/GameDetails/GameDetailSupportColumn.stories.ts",
+    "location": "Zeile 69",
+    "text": "Metriken, Spielzeit und verwandte Spiele",
+    "status": "german"
+  },
+  {
+    "category": "story-name",
+    "file": "src/v2/components/GameDetails/GameDetailSupportColumn.stories.ts",
+    "location": "Zeile 74",
+    "text": "Ohne Spielzeit und verwandte Spiele",
+    "status": "german"
+  },
+  {
+    "category": "story-data",
+    "file": "src/v2/components/GameDetails/GameDetailTabRow.stories.ts",
+    "location": "Zeile 8",
+    "text": "Übersicht",
+    "status": "german"
+  },
+  {
+    "category": "story-data",
+    "file": "src/v2/components/GameDetails/GameDetailTabRow.stories.ts",
+    "location": "Zeile 9",
+    "text": "Game Download",
+    "status": "german"
+  },
+  {
+    "category": "story-data",
+    "file": "src/v2/components/GameDetails/GameDetailTabRow.stories.ts",
+    "location": "Zeile 10",
+    "text": "Media",
+    "status": "german"
+  },
+  {
+    "category": "story-data",
+    "file": "src/v2/components/GameDetails/GameDetailTabRow.stories.ts",
+    "location": "Zeile 11",
+    "text": "Dateien",
+    "status": "german"
+  },
+  {
+    "category": "story-data",
+    "file": "src/v2/components/GameDetails/GameDetailTabRow.stories.ts",
+    "location": "Zeile 15",
+    "text": "Im Einsatz/Spieldetails/Reiterzeile",
+    "status": "german"
+  },
+  {
+    "category": "story-name",
+    "file": "src/v2/components/GameDetails/GameDetailTabRow.stories.ts",
+    "location": "Zeile 41",
+    "text": "Reiter und Nachbarn in der rechten Inhalts-Spalte",
+    "status": "german"
+  },
+  {
+    "category": "story-name",
+    "file": "src/v2/components/GameDetails/GameDetailTabRow.stories.ts",
+    "location": "Zeile 46",
+    "text": "Kompakte Reiterauswahl",
+    "status": "german"
+  },
+  {
+    "category": "story-name",
+    "file": "src/v2/components/GameDetails/GameDetailTabRow.stories.ts",
+    "location": "Zeile 51",
+    "text": "Erreichbare Reiter bei engem Rahmen",
+    "status": "german"
+  },
+  {
+    "category": "story-data",
+    "file": "src/v2/components/GameDetails/GameDetailTabRow.stories.ts",
+    "location": "Zeile 59",
+    "text": "Erfolge",
+    "status": "german"
+  },
+  {
+    "category": "story-data",
+    "file": "src/v2/components/GameDetails/GameDetailTabRow.stories.ts",
+    "location": "Zeile 60",
+    "text": "Spielstände",
+    "status": "german"
+  },
+  {
+    "category": "story-data",
+    "file": "src/v2/components/GameDetails/GameDetailTabRow.stories.ts",
+    "location": "Zeile 61",
+    "text": "Handbuch",
+    "status": "german"
+  },
+  {
+    "category": "story-data",
+    "file": "src/v2/components/GameDetails/GameDetailTabRow.stories.ts",
+    "location": "Zeile 62",
+    "text": "Metadaten",
+    "status": "german"
+  },
+  {
+    "category": "story-data",
+    "file": "src/v2/components/GameDetails/HeroFocusPreview.stories.ts",
+    "location": "Zeile 27",
+    "text": "Im Einsatz/Spieldetails/Heldenbild-Fokus",
+    "status": "german"
+  },
+  {
+    "category": "story-name",
+    "file": "src/v2/components/GameDetails/HeroFocusPreview.stories.ts",
+    "location": "Zeile 61",
+    "text": "Gespeicherter Fokus mit sichtbarer Markierung",
+    "status": "german"
+  },
+  {
+    "category": "story-name",
+    "file": "src/v2/components/GameDetails/HeroFocusPreview.stories.ts",
+    "location": "Zeile 66",
+    "text": "Enthält ein Bild mit inaktiver Fokusachse",
+    "status": "german"
+  },
+  {
+    "category": "story-name",
+    "file": "src/v2/components/GameDetails/HeroFocusPreview.stories.ts",
+    "location": "Zeile 71",
+    "text": "Während Speichern gesperrt",
+    "status": "german"
+  },
+  {
+    "category": "story-name",
+    "file": "src/v2/components/GameDetails/HeroFocusPreview.stories.ts",
+    "location": "Zeile 76",
+    "text": "WebM-Heldenbild",
+    "status": "german"
+  },
+  {
+    "category": "story-name",
+    "file": "src/v2/components/GameDetails/HeroFocusPreview.stories.ts",
+    "location": "Zeile 81",
+    "text": "Ohne Bearbeitungsrecht ausgeblendet",
+    "status": "german"
+  },
+  {
+    "category": "story-name",
+    "file": "src/v2/components/GameDetails/MediaManagement.stories.ts",
+    "location": "Zeile 203",
+    "text": "Aktives Titellogo, dunkel",
+    "status": "german"
+  },
+  {
+    "category": "story-name",
+    "file": "src/v2/components/GameDetails/MediaManagement.stories.ts",
+    "location": "Zeile 224",
+    "text": "Texttitel-Fallback, hell",
+    "status": "german"
+  },
+  {
+    "category": "story-name",
+    "file": "src/v2/components/GameDetails/MediaManagement.stories.ts",
+    "location": "Zeile 251",
+    "text": "Logo-Kandidaten ohne Platzierungen",
+    "status": "german"
+  },
+  {
+    "category": "story-name",
+    "file": "src/v2/components/GameDetails/MediaManagement.stories.ts",
+    "location": "Zeile 272",
+    "text": "Artwork-Kandidaten mit Platzierungen",
+    "status": "german"
+  },
+  {
+    "category": "docs-description",
+    "file": "src/v2/components/GameDetails/MediaManagement.stories.ts",
+    "location": "Zeile 170",
+    "text": "Die produktive Hauptspiel-Medienseite zeigt das Cover-Register mit ursprünglicher Quelle und Upload-Kandidat sowie die aktiven Platzierungsregister. Die Story löst keine Medienmutation aus.",
+    "status": "german"
+  },
+  {
+    "category": "docs-description",
+    "file": "src/v2/components/GameDetails/MediaManagement.stories.ts",
+    "location": "Zeile 188",
+    "text": "Die produktive DLC-Medienseite mit sichtbarem Cover-Register, aktiven Bildflächen und einer harmlosen Aktualisierungsfunktion. Uploads oder Löschungen werden nicht ausgelöst.",
+    "status": "german"
+  },
+  {
+    "category": "docs-description",
+    "file": "src/v2/components/GameDetails/MediaManagement.stories.ts",
+    "location": "Zeile 206",
+    "text": "Zwei Logo-Kandidaten dokumentieren Upload- und SteamGridDB-Provenienz. Nur der aktivierte Kandidat ersetzt den großen Detailtitel.",
+    "status": "german"
+  },
+  {
+    "category": "docs-description",
+    "file": "src/v2/components/GameDetails/MediaManagement.stories.ts",
+    "location": "Zeile 227",
+    "text": "Ohne aktive Logo-URL bleibt auch ein langer Spielname als sichtbare und zugängliche H1 erhalten.",
+    "status": "german"
+  },
+  {
+    "category": "docs-description",
+    "file": "src/v2/components/GameDetails/MediaManagement.stories.ts",
+    "location": "Zeile 254",
+    "text": "Das neue Logos-Subtab trennt zwei Kandidaten nach Herkunft. Genau ein Kandidat ist als Titellogo aktiv; Hintergrund- und Übersichtsplatzierungen gehören nicht zu dieser Rolle.",
+    "status": "german"
+  },
+  {
+    "category": "docs-description",
+    "file": "src/v2/components/GameDetails/MediaManagement.stories.ts",
+    "location": "Zeile 275",
+    "text": "Das umgestellte Artwork-Subtab zeigt Provider-Artwork mit bestehender Übersichtsplatzierung. Die Karten verwenden die gemeinsamen Medienaktionen; die Story löst keine Mutation aus.",
+    "status": "german"
+  },
+  {
+    "category": "template-attribute",
+    "file": "src/v2/components/GameDetails/MediaManagement.stories.ts",
+    "location": "Zeile 217",
+    "text": "Cyberpunk 2077",
+    "status": "german"
+  },
+  {
+    "category": "template-attribute",
+    "file": "src/v2/components/GameDetails/MediaManagement.stories.ts",
+    "location": "Zeile 244",
+    "text": "The Exceptionally Long Game Title That Must Remain Readable Without A Logo",
+    "status": "german"
+  },
+  {
+    "category": "story-data",
+    "file": "src/v2/components/GameDetails/FilesTab/FilesTab.stories.ts",
+    "location": "Zeile 73",
+    "text": "Im Einsatz/Zusammengesetzt/Dateien eines Spiels",
+    "status": "german"
+  },
+  {
+    "category": "story-name",
+    "file": "src/v2/components/GameDetails/FilesTab/FilesTab.stories.ts",
+    "location": "Zeile 84",
+    "text": "Mehrdisc-Archive einzeln auswählen",
+    "status": "german"
+  },
+  {
+    "category": "story-name",
+    "file": "src/v2/components/GameDetails/FilesTab/FilesTab.stories.ts",
+    "location": "Zeile 89",
+    "text": "Einzeldatei ohne doppelte Zusammenfassung",
+    "status": "german"
+  },
+  {
+    "category": "story-data",
+    "file": "src/v2/components/MatchRom/MatchRomLearning.stories.ts",
+    "location": "Zeile 54",
+    "text": "Im Einsatz/Manuelle Zuordnung/Lernhinweise",
     "status": "german"
   }
 ]

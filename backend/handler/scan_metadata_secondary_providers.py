@@ -29,7 +29,12 @@ from handler.metadata.ss_handler import (
     note_rate_limited_rom,
 )
 from handler.metadata.steam_handler import STEAM_PLATFORMS
+from handler.scan_metadata_application import learned_provider_result_is_valid
 from handler.scan_metadata_discovery import _steam_scan_current
+from handler.scan_metadata_primary_providers import (
+    _learned_exact_id,
+    _learned_suggestion_title,
+)
 from handler.scan_types import MetadataSource, ScanType
 from logger.formatter import BLUE
 from logger.formatter import highlight as hl
@@ -57,6 +62,7 @@ async def secondary_provider_fetches(
     launchbox_remote_enabled = context.launchbox_remote_enabled
     ps3_title_id = context.ps3_title_id
     fs_rom = context.fs_rom
+    learning_decision = getattr(context, "learning_decision", None)
 
     async def fetch_ss_rom(playmatch_rom: PlaymatchRomMatch) -> SSRom:
         if (
@@ -78,6 +84,20 @@ async def secondary_provider_fetches(
             # its backoff) on the fallback lookups.
             mark_provider_invoked(meta_ss_handler.is_enabled())
             try:
+                learned_id = _learned_exact_id(learning_decision, "ss", rom.ss_id)
+                if learned_id is not None:
+                    learned_rom = await meta_ss_handler.get_rom_by_id(
+                        rom, learned_id, metadata_locale=metadata_locale
+                    )
+                    if learned_provider_result_is_valid(
+                        learning_decision,
+                        platform_id=platform.id,
+                        provider="ss",
+                        identifier_field="ss_id",
+                        result=learned_rom,
+                    ):
+                        return learned_rom
+                    return SSRom(ss_id=None)
                 # Use the ID to refetch metadata
                 if scan_type == ScanType.UPDATE and rom.ss_id:
                     return await meta_ss_handler.get_rom_by_id(
@@ -127,7 +147,8 @@ async def secondary_provider_fetches(
                 # Fallback to the filename
                 return await meta_ss_handler.get_rom(
                     rom,
-                    rom_attrs["fs_name"],
+                    _learned_suggestion_title(learning_decision, "ss")
+                    or rom_attrs["fs_name"],
                     platform_ss_id=platform.ss_id,
                     metadata_locale=metadata_locale,
                     ps3_title_id=ps3_title_id.serial,
@@ -160,6 +181,27 @@ async def secondary_provider_fetches(
             )
         ):
             mark_provider_invoked(meta_launchbox_handler.is_enabled())
+            learned_id = _learned_exact_id(
+                learning_decision, "launchbox", rom.launchbox_id
+            )
+            if learned_id is not None:
+                learned_rom = await meta_launchbox_handler.get_rom_by_id(
+                    learned_id,
+                    remote_enabled=launchbox_remote_enabled,
+                    fs_name=rom_attrs["fs_name"],
+                    platform_slug=platform_slug,
+                )
+                if learned_provider_result_is_valid(
+                    learning_decision,
+                    platform_id=platform.id,
+                    provider="launchbox",
+                    identifier_field="launchbox_id",
+                    result=learned_rom,
+                ):
+                    return learned_rom
+                # Local LaunchBox XML has no by-ID path. A learned remote-ID
+                # miss must therefore retain the ordinary name lookup, which
+                # can still resolve the same game from the local source.
             if (
                 scan_type == ScanType.UPDATE
                 and rom.launchbox_id
@@ -198,7 +240,8 @@ async def secondary_provider_fetches(
                 )
             else:
                 launchbox_rom = await meta_launchbox_handler.get_rom(
-                    rom_attrs["fs_name"],
+                    _learned_suggestion_title(learning_decision, "launchbox")
+                    or rom_attrs["fs_name"],
                     platform_slug,
                     remote_enabled=launchbox_remote_enabled,
                 )
