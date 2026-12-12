@@ -573,14 +573,14 @@ close/dominating alternative fails open. This prevents scan work from blocking
 on a rebuild or comparing one filename to the full library.
 
 An `exact` decision remains only a provider-qualified target that the existing
-provider path must resolve and validate. A `suggestion` is a rank-ordered hint,
-not an assignment or a calibrated probability, and may improve that path's
-search term while normal provider fallback retains control. `open` makes no
-learning claim. Sequel, edition, serial/product code, region, language and
-contradictory provider identity remain hard guards. Repeated confirmation of the
-same ROM, context and provider target is not independent evidence. No scan
-result adds, replaces or retracts learning evidence, and no existing library is
-bulk-reclassified.
+provider path must resolve and validate. A `suggestion` is a rank-ordered manual
+review hint, not an assignment or a calibrated probability. It is displayed with
+its localized evidence in manual matching and never replaces the scanner's
+original provider-search text. `open` makes no learning claim. Sequel, edition,
+serial/product code, region, language and contradictory provider identity remain
+hard guards. Repeated confirmation of the same ROM, context and provider target
+is not independent evidence. No scan result adds, replaces or retracts learning
+evidence, and no existing library is bulk-reclassified.
 
 Learning never owns media. Only the validated provider application path may
 publish provider-qualified media, with its existing suppression, duplicate and

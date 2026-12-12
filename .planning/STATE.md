@@ -2489,3 +2489,15 @@ best-effort learning persistence after a saved manual match, original ROM
 context during provider search, and conservative local generalization from
 explicit opposing labels. The isolated targeted Phase-34 run passed 22 tests;
 no product source changed and full regression remains with ki-run.
+
+## Quick Task 261212-0zk (2026-12-12)
+
+After accepted Phase 72 live UAT, the learning contract and focused MatchRom
+Storybook states document exact automatic reuse, manual-only generalization,
+localized evidence, insufficient evidence, and withdrawal. Typecheck and the
+Storybook build passed. The Storybook catalog remains blocked by a pre-existing
+unrelated ZATabNav visible-text inventory finding. The exact isolated UAT
+Compose project, its labelled resources, and its verified job-temporary fixture
+directory were removed; the root-level live-UAT proof remains retained. Remote
+read-only release inspection ends at v0.1.0-beta.28. No merge, push, release,
+or deployment occurred.

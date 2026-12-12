@@ -71,6 +71,15 @@ export const compositionInventory = {
   "components/Scan/ScanSelectors.stories.ts": {
     primitives: ["ZAAvatar", "ZASelect"],
   },
+  "components/MatchRom/MatchRomLearning.stories.ts": {
+    primitives: [
+      "ZABtn",
+      "ZAChip",
+      "ZAEmptyState",
+      "ZAIcon",
+      "ZAProgressCircular",
+    ],
+  },
   "lib/data/ZATable/ZATable.stories.ts": {
     primitives: ["ZABtn", "ZAIcon", "ZASkeletonBlock"],
   },
