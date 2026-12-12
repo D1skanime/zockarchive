@@ -5,6 +5,8 @@ import pytest
 
 from endpoints import search
 from handler.database import db_rom_handler
+from handler.metadata.learning.candidates import LearningCandidate
+from handler.metadata.learning.features import extract_features
 from handler.metadata.learning.links import ActiveLearningLink
 from handler.metadata.learning.ranker import LocalLearningRanker
 
@@ -187,8 +189,10 @@ def test_search_uses_original_context_for_exact_learning_reuse(
         explanation="aus deiner bestätigten Korrektur gelernt",
     )
     learning = SimpleNamespace(
+        ensure_current_state=Mock(),
         model_state=lambda: None,
         exact_link=Mock(return_value=exact),
+        candidates=Mock(return_value=()),
     )
     monkeypatch.setattr(
         "handler.metadata.learning.MetadataLearningRepository", lambda: learning
@@ -208,6 +212,11 @@ def test_search_uses_original_context_for_exact_learning_reuse(
     learning.exact_link.assert_called_once_with(
         platform_id=rom.platform_id,
         source_context="Arcadia Quest II (USA) [NES].zip",
+    )
+    learning.candidates.assert_called_once_with(
+        platform_id=rom.platform_id,
+        source_context="Arcadia Quest II (USA) [NES].zip",
+        limit=24,
     )
 
 
@@ -243,6 +252,7 @@ def test_search_keeps_dominated_similar_candidate_open_after_learning(
         AsyncMock(return_value={"libretro_id": None}),
     )
     learning = SimpleNamespace(
+        ensure_current_state=Mock(),
         model_state=Mock(
             return_value=SimpleNamespace(
                 coefficients=LocalLearningRanker().weights,
@@ -251,6 +261,23 @@ def test_search_keeps_dominated_similar_candidate_open_after_learning(
             )
         ),
         exact_link=Mock(return_value=None),
+        candidates=Mock(
+            return_value=tuple(
+                LearningCandidate(
+                    event_id=index,
+                    platform_id=rom.platform_id,
+                    source_context=source_context,
+                    provider="launchbox",
+                    provider_id="9102",
+                    selected_title="Arcadia Quest",
+                    selected_features=extract_features(source_context, "Arcadia Quest"),
+                )
+                for index, source_context in enumerate(
+                    ("Arcadia Quest (USA).zip", "Arcadia Quest retail-disc.zip"),
+                    start=1,
+                )
+            )
+        ),
     )
     monkeypatch.setattr(
         "handler.metadata.learning.MetadataLearningRepository", lambda: learning
@@ -266,8 +293,8 @@ def test_search_keeps_dominated_similar_candidate_open_after_learning(
     results = {result["launchbox_id"]: result for result in response.json()}
     assert results[9102]["learning_level"] == "suggestion"
     assert results[9102]["learning_reasons"] == [
-        "learned_from_correction",
-        "similar_confirmed_spelling",
+        "independent_confirmed_contexts",
+        "positive_evidence_profile",
     ]
     assert results[9106]["learning_level"] == "open"
-    assert results[9106]["learning_reasons"] == []
+    assert results[9106]["learning_reasons"] == ["no_confirmed_examples"]
