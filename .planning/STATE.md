@@ -2511,3 +2511,11 @@ catalog subsequently exposes a separate pre-existing ZACarousel ledger finding,
 which remains outside this focused fix. The ZATabNav guard, typecheck, scoped
 Trunk and whitespace checks pass. No tests or test server ran; the accepted
 live-UAT and teardown evidence remain unchanged.
+
+The explicitly authorized continuation read all remaining visible-text findings
+before writing. It reconciled the ledger for the current extracted Storybook
+copy across the affected modules and removed four duplicate decisions. The
+MatchRom learning story moved only from invalid `Metadaten` taxonomy to the
+existing `Im Einsatz` group. The complete Storybook catalog, frontend typecheck,
+scoped Trunk and whitespace verification now pass. No test server or product
+runtime was rebuilt or changed.

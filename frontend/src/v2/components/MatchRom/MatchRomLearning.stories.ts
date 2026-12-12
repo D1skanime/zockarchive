@@ -51,7 +51,7 @@ async function openCandidate({
 }
 
 const meta: Meta<typeof MatchRomBodyList> = {
-  title: "Metadaten/Manuelle Zuordnung/Lernhinweise",
+  title: "Im Einsatz/Manuelle Zuordnung/Lernhinweise",
   component: MatchRomBodyList,
   parameters: compositionParameters(
     "components/MatchRom/MatchRomLearning.stories.ts",
