@@ -4,6 +4,7 @@ import {
   getMatchSources,
   getPcCandidateCover,
   learningReasonKey,
+  learningReasonKeys,
   steamGridDbGameUrl,
   type MatchSearchRom,
 } from "./types";
@@ -17,6 +18,27 @@ describe("Learning reason codes", () => {
 
   it("leaves unknown stored reasons available for the caller to display", () => {
     expect(learningReasonKey("operator supplied explanation")).toBeNull();
+  });
+
+  it("maps the visible generalized-evidence reasons and filters unknown codes", () => {
+    const candidate = {
+      name: "Diablo III: Reaper of Souls",
+      platform_id: 1,
+      is_unidentified: false,
+      is_identified: true,
+      learning_reasons: [
+        "independent_confirmed_contexts",
+        "positive_evidence_profile",
+        "insufficient_confirmed_examples",
+        "operator supplied explanation",
+      ],
+    } satisfies MatchSearchRom;
+
+    expect(learningReasonKeys(candidate)).toEqual([
+      "rom.learning-reason-independent-confirmed-contexts",
+      "rom.learning-reason-positive-evidence-profile",
+      "rom.learning-reason-insufficient-confirmed-examples",
+    ]);
   });
 });
 

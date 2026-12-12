@@ -1,10 +1,14 @@
 """Accepted lifecycle contracts for local manual metadata learning."""
 
+from types import SimpleNamespace
+from typing import cast
+
 import pytest
 from sqlalchemy import select
 
 from handler.database import db_rom_handler
 from handler.database.base_handler import sync_session
+from handler.metadata.learning.candidates import LearningCandidate
 from handler.metadata.learning.features import (
     extract_features,
     has_dominating_candidate_evidence,
@@ -15,6 +19,16 @@ from handler.metadata.learning.ranker import LocalLearningRanker, TrainingExampl
 from handler.metadata.learning.repository import (
     LearningEvidence,
     MetadataLearningRepository,
+)
+from handler.metadata.learning.scan_decision import (
+    ScanDecisionLevel,
+    ScanDecisionResolver,
+    ScanSourceEvidence,
+)
+from handler.scan_metadata_application import learned_provider_result_is_valid
+from handler.scan_metadata_primary_providers import (
+    _learned_exact_id,
+    _learned_suggestion_title,
 )
 from models.metadata_learning import (
     MetadataLearningEvent,
@@ -274,3 +288,153 @@ def test_explicit_opposing_labels_rank_an_unseen_similar_spelling():
     assert ranker.trained
     assert outcome.level == "suggestion"
     assert ranker.raw_score(unseen_similar) > ranker.raw_score(rejected)
+
+
+class _DecisionRepository:
+    """Small read-only projection double for resolver contracts."""
+
+    def __init__(
+        self,
+        *,
+        candidates: tuple[LearningCandidate, ...],
+        coefficients: dict[str, float],
+        exact=None,
+    ) -> None:
+        self._candidates = candidates
+        self._exact = exact
+        self._state = SimpleNamespace(
+            coefficients=coefficients,
+            trained_at=object(),
+            model_version=LocalLearningRanker.version,
+            derived_state_version=1,
+        )
+
+    def ensure_current_state(self) -> None:
+        pass
+
+    def model_state(self):
+        return self._state
+
+    def exact_link(self, **_kwargs):
+        return self._exact
+
+    def candidates(self, **_kwargs) -> tuple[LearningCandidate, ...]:
+        return self._candidates
+
+
+def _candidate(
+    event_id: int, source_context: str, provider_id: str, selected_title: str
+) -> LearningCandidate:
+    return LearningCandidate(
+        event_id=event_id,
+        platform_id=7,
+        source_context=source_context,
+        provider="launchbox",
+        provider_id=provider_id,
+        selected_title=selected_title,
+        selected_features=extract_features(source_context, selected_title),
+    )
+
+
+def _positive_profile_repository() -> _DecisionRepository:
+    target_title = "Diablo III: Reaper of Souls"
+    target_sources = (
+        "Dibalo.3.ripper.of.soul.zip",
+        "Dibalo.3.ripper.of.soul.retail-disc.zip",
+    )
+    examples = [
+        TrainingExample(extract_features(source, target_title), True)
+        for source in target_sources
+    ]
+    ranker = LocalLearningRanker.fit(examples)
+    assert ranker.trained
+    return _DecisionRepository(
+        candidates=(
+            *(
+                _candidate(index, source, "720301", target_title)
+                for index, source in enumerate(target_sources, start=1)
+            ),
+            _candidate(
+                3,
+                "Dibalo.4.pc-retail-training.zip",
+                "720304",
+                "Diablo IV",
+            ),
+        ),
+        coefficients=ranker.weights,
+    )
+
+
+def _resolve_positive_profile(source_context: str):
+    return ScanDecisionResolver().resolve(
+        repository=cast(MetadataLearningRepository, _positive_profile_repository()),
+        source=ScanSourceEvidence.from_source_context(
+            platform_id=7, source_context=source_context
+        ),
+    )
+
+
+def test_positive_only_evidence_suggests_only_a_related_new_spelling():
+    decision = _resolve_positive_profile("Dibalo.3.ripper.of.soul.new-wording.zip")
+
+    assert decision.level is ScanDecisionLevel.SUGGESTION
+    assert (decision.target.provider, decision.target.provider_id) == (
+        "launchbox",
+        "720301",
+    )
+    assert decision.reasons == (
+        "independent_confirmed_contexts",
+        "rank_separated_candidate",
+    )
+
+
+@pytest.mark.parametrize(
+    ("source_context", "expected_reason"),
+    (
+        ("Dibalo.3.base-game.control.zip", "conflicting_edition"),
+        ("Unrelated.Space.Adventure.3.zip", "insufficient_source_context_overlap"),
+    ),
+)
+def test_positive_only_evidence_keeps_conflicting_or_unrelated_context_open(
+    source_context, expected_reason
+):
+    decision = _resolve_positive_profile(source_context)
+
+    assert decision.level is ScanDecisionLevel.OPEN
+    assert expected_reason in decision.reasons
+
+
+def test_exact_provider_reuse_requires_matching_provider_identity():
+    source = ScanSourceEvidence.from_source_context(
+        platform_id=7, source_context="Dibalo.3.ripper.of.soul.zip"
+    )
+    exact = SimpleNamespace(provider="launchbox", provider_id="720301")
+    decision = ScanDecisionResolver().resolve(
+        repository=cast(
+            MetadataLearningRepository,
+            _DecisionRepository(
+                candidates=(),
+                coefficients=LocalLearningRanker().weights,
+                exact=exact,
+            ),
+        ),
+        source=source,
+    )
+
+    assert _learned_exact_id(decision, "launchbox", current_id=None) == 720301
+    assert _learned_exact_id(decision, "launchbox", current_id=720301) is None
+    assert _learned_suggestion_title(decision, "launchbox") is None
+    assert learned_provider_result_is_valid(
+        decision,
+        platform_id=7,
+        provider="launchbox",
+        identifier_field="launchbox_id",
+        result={"launchbox_id": 720301},
+    )
+    assert not learned_provider_result_is_valid(
+        decision,
+        platform_id=7,
+        provider="launchbox",
+        identifier_field="launchbox_id",
+        result={"launchbox_id": 720304},
+    )
