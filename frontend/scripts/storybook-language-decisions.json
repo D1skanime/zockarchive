@@ -2641,7 +2641,14 @@
   {
     "category": "story-name",
     "file": "src/v2/lib/primitives/ZATabNav/ZATabNav.stories.ts",
-    "location": "Zeile 114",
+    "location": "Zeile 65",
+    "text": "Skalierte Spieldetails-Reiter",
+    "status": "german"
+  },
+  {
+    "category": "story-name",
+    "file": "src/v2/lib/primitives/ZATabNav/ZATabNav.stories.ts",
+    "location": "Zeile 132",
     "text": "Tastaturnavigation (Interaktionstest)",
     "status": "german"
   },
@@ -2783,91 +2790,119 @@
   {
     "category": "story-data",
     "file": "src/v2/lib/primitives/ZATabNav/ZATabNav.stories.ts",
-    "location": "Zeile 74",
-    "text": "Spielstände",
-    "status": "german"
-  },
-  {
-    "category": "story-data",
-    "file": "src/v2/lib/primitives/ZATabNav/ZATabNav.stories.ts",
-    "location": "Zeile 80",
-    "text": "Zustände",
-    "status": "german"
-  },
-  {
-    "category": "story-data",
-    "file": "src/v2/lib/primitives/ZATabNav/ZATabNav.stories.ts",
-    "location": "Zeile 102",
+    "location": "Zeile 69",
     "text": "Übersicht",
     "status": "german"
   },
   {
     "category": "story-data",
     "file": "src/v2/lib/primitives/ZATabNav/ZATabNav.stories.ts",
-    "location": "Zeile 103",
-    "text": "Erfolge",
+    "location": "Zeile 70",
+    "text": "Downloads",
     "status": "german"
   },
   {
     "category": "story-data",
     "file": "src/v2/lib/primitives/ZATabNav/ZATabNav.stories.ts",
-    "location": "Zeile 104",
-    "text": "Metadaten",
-    "status": "german"
-  },
-  {
-    "category": "story-data",
-    "file": "src/v2/lib/primitives/ZATabNav/ZATabNav.stories.ts",
-    "location": "Zeile 118",
-    "text": "Übersicht",
-    "status": "german"
-  },
-  {
-    "category": "story-data",
-    "file": "src/v2/lib/primitives/ZATabNav/ZATabNav.stories.ts",
-    "location": "Zeile 119",
+    "location": "Zeile 71",
     "text": "Medien",
     "status": "german"
   },
   {
     "category": "story-data",
     "file": "src/v2/lib/primitives/ZATabNav/ZATabNav.stories.ts",
+    "location": "Zeile 72",
+    "text": "Metadaten",
+    "status": "german"
+  },
+  {
+    "category": "story-data",
+    "file": "src/v2/lib/primitives/ZATabNav/ZATabNav.stories.ts",
+    "location": "Zeile 92",
+    "text": "Spielstände",
+    "status": "german"
+  },
+  {
+    "category": "story-data",
+    "file": "src/v2/lib/primitives/ZATabNav/ZATabNav.stories.ts",
+    "location": "Zeile 98",
+    "text": "Zustände",
+    "status": "german"
+  },
+  {
+    "category": "story-data",
+    "file": "src/v2/lib/primitives/ZATabNav/ZATabNav.stories.ts",
     "location": "Zeile 120",
+    "text": "Übersicht",
+    "status": "german"
+  },
+  {
+    "category": "story-data",
+    "file": "src/v2/lib/primitives/ZATabNav/ZATabNav.stories.ts",
+    "location": "Zeile 121",
+    "text": "Erfolge",
+    "status": "german"
+  },
+  {
+    "category": "story-data",
+    "file": "src/v2/lib/primitives/ZATabNav/ZATabNav.stories.ts",
+    "location": "Zeile 122",
+    "text": "Metadaten",
+    "status": "german"
+  },
+  {
+    "category": "story-data",
+    "file": "src/v2/lib/primitives/ZATabNav/ZATabNav.stories.ts",
+    "location": "Zeile 136",
+    "text": "Übersicht",
+    "status": "german"
+  },
+  {
+    "category": "story-data",
+    "file": "src/v2/lib/primitives/ZATabNav/ZATabNav.stories.ts",
+    "location": "Zeile 137",
+    "text": "Medien",
+    "status": "german"
+  },
+  {
+    "category": "story-data",
+    "file": "src/v2/lib/primitives/ZATabNav/ZATabNav.stories.ts",
+    "location": "Zeile 138",
     "text": "Notizen",
     "status": "german"
   },
   {
     "category": "story-data",
     "file": "src/v2/lib/primitives/ZATabNav/ZATabNav.stories.ts",
-    "location": "Zeile 157",
+    "location": "Zeile 175",
     "text": "Weitere Details",
     "status": "german"
   },
   {
     "category": "story-data",
     "file": "src/v2/lib/primitives/ZATabNav/ZATabNav.stories.ts",
-    "location": "Zeile 160",
+    "location": "Zeile 178",
     "text": "Metadaten-IDs",
     "status": "german"
   },
   {
     "category": "story-data",
     "file": "src/v2/lib/primitives/ZATabNav/ZATabNav.stories.ts",
-    "location": "Zeile 161",
+    "location": "Zeile 179",
     "text": "IGDB",
     "status": "german"
   },
   {
     "category": "story-data",
     "file": "src/v2/lib/primitives/ZATabNav/ZATabNav.stories.ts",
-    "location": "Zeile 164",
+    "location": "Zeile 182",
     "text": "MobyGames",
     "status": "german"
   },
   {
     "category": "story-data",
     "file": "src/v2/lib/primitives/ZATabNav/ZATabNav.stories.ts",
-    "location": "Zeile 169",
+    "location": "Zeile 187",
     "text": "ScreenScraper",
     "status": "german"
   },
@@ -12906,21 +12941,21 @@
   {
     "category": "play-step",
     "file": "src/v2/lib/primitives/ZATabNav/ZATabNav.stories.ts",
-    "location": "Zeile 127",
+    "location": "Zeile 145",
     "text": "Tabulator fokussiert die Tabs in DOM-Reihenfolge",
     "status": "german"
   },
   {
     "category": "play-step",
     "file": "src/v2/lib/primitives/ZATabNav/ZATabNav.stories.ts",
-    "location": "Zeile 134",
+    "location": "Zeile 152",
     "text": "Eingabetaste aktiviert den fokussierten Tab",
     "status": "german"
   },
   {
     "category": "play-step",
     "file": "src/v2/lib/primitives/ZATabNav/ZATabNav.stories.ts",
-    "location": "Zeile 141",
+    "location": "Zeile 159",
     "text": "Leertaste aktiviert den nächsten Tab",
     "status": "german"
   },

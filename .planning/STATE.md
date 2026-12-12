@@ -2501,3 +2501,13 @@ Compose project, its labelled resources, and its verified job-temporary fixture
 directory were removed; the root-level live-UAT proof remains retained. Remote
 read-only release inspection ends at v0.1.0-beta.28. No merge, push, release,
 or deployment occurred.
+
+## Quick Task 261212-19p (2026-12-12)
+
+The ZATabNav Storybook visible-text ledger now records the existing scaled
+detail story and shifted source locations. The original ZATabNav catalog error
+is resolved without weakening the guard or changing product behavior. The full
+catalog subsequently exposes a separate pre-existing ZACarousel ledger finding,
+which remains outside this focused fix. The ZATabNav guard, typecheck, scoped
+Trunk and whitespace checks pass. No tests or test server ran; the accepted
+live-UAT and teardown evidence remain unchanged.
