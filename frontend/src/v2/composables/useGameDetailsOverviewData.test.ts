@@ -75,4 +75,39 @@ describe("useGameDetailsOverviewData", () => {
       items: [],
     });
   });
+
+  it("keeps provider and personal collections on their distinct data paths", () => {
+    const data = overviewData({
+      id: 43,
+      metadatum: {
+        collections: ["Season Collection"],
+        franchises: [],
+        company_roles: [],
+        game_modes: ["Co-op"],
+        genre_options: [],
+        theme_options: [],
+      },
+      user_collections: [
+        {
+          id: 7,
+          name: "Meine ZA-Sammlung",
+        },
+      ],
+    } as unknown as DetailedRom);
+
+    const providerCollections = data.overviewSections.value.find(
+      (section) => section.filter === "collections",
+    );
+
+    expect(providerCollections).toMatchObject({
+      group: "game-information",
+      items: [{ label: "Season Collection" }],
+    });
+    expect(data.userCollections.value).toEqual([
+      expect.objectContaining({ id: 7, name: "Meine ZA-Sammlung" }),
+    ]);
+    expect(providerCollections?.items).not.toContainEqual(
+      expect.objectContaining({ label: "Meine ZA-Sammlung" }),
+    );
+  });
 });
