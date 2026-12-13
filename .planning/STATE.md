@@ -2615,3 +2615,11 @@ under game modes, while the personal ZA collection-tile row now uses the
 existing localized manage-collections label and an explicit separator.
 Typecheck, build, and whitespace validation pass. No test suite or browser
 automation ran before renewed Root Live-UAT.
+
+## Quick Task 261213-uvr (2026-12-13)
+
+After explicit Live-UAT approval, the direct overview-data composable contract
+now protects separate provider metadata and personal ZA collection paths.
+Provider collections remain chips in game information; personal collections
+remain independent collection-tile input. The targeted Vitest file passed all
+three tests. No product source or full suite changed.
