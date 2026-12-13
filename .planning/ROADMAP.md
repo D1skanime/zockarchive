@@ -1787,7 +1787,7 @@ Plans:
 **Goal:** Reorganize only the existing Game Details Overview metadata into the approved clear, responsive grouping without changing data, feature boundaries, or any other Detail surface.
 **Requirements**: CONTEXT-73
 **Depends on:** None (independent, scoped UI follow-up)
-**Plans:** 0 plans
+**Plans:** 1 plan
 
 **Success Criteria** (what must be TRUE):
 
@@ -1798,4 +1798,4 @@ Plans:
 5. The affected frontend architecture documentation, focused GSD evidence, typecheck, lint, and production build truthfully cover the delivered Overview-only change. No pre-UAT tests or browser automation are added or run.
 
 Plans:
-- [ ] TBD (run /gsd-plan-phase 73 to break down)
+- [ ] 73-01-PLAN.md — Recompose existing Overview metadata into approved responsive groups with accessible rating disclosure and static-only pre-UAT evidence.
