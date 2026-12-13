@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
 status: completed
-stopped_at: Phase 73 UI-SPEC approved
-last_updated: "2026-12-13T16:02:52.656Z"
+stopped_at: Completed 73-01-PLAN.md; Wave 2 remains pending
+last_updated: "2026-12-13T16:48:55.650Z"
 last_activity: "2026-12-12 - Completed quick task 261212-2z6: repair Phase 72 regression contracts"
 progress:
   total_phases: 73
   completed_phases: 61
-  total_plans: 466
-  completed_plans: 434
+  total_plans: 468
+  completed_plans: 435
   percent: 84
 ---
 
@@ -1519,6 +1519,7 @@ _Updated after each plan completion_
 | Phase 56 P06 | 1min | 1 tasks | 2 files |
 | Phase 56 P07 | 51min | 3 tasks | 9 files |
 | Phase 58 P04 | 7min | 1 tasks | 2 files |
+| Phase 73 P01 | 7min | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -1822,6 +1823,7 @@ Recent decisions affecting current work:
 - [Phase 56]: Phase 56 uses a 4 MiB SHA-256 block index as a logical download version, not a storage snapshot. — The mapped storage exposes no reopenable immutable generation.
 - [Phase 58]: Descriptor-only same-root source proof blocks hash reassociation for unproven mapped nested scans. — Content and metadata can conflate independent copies.
 - [Phase 58]: Historical 7068/7069 remains non-destructive without stored unique source identity. — Only a preexisting exact root-scoped descriptor fact authorizes a rebind.
+- [Phase 73]: GameDetails remains the only Overview metadata-selection boundary; InfoGrid selects stable typed section roles while retaining existing empty omission and search links. — No new metadata fetch, mutation, route, normalization, sort, merge, or deduplication path was introduced.
 
 ### Blockers/Concerns
 
@@ -2148,9 +2150,9 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-Last session: 2026-12-13T16:02:52.636Z
-Stopped at: Phase 73 UI-SPEC approved
-Resume file: .planning/phases/73-za-bersicht-metadaten-nach-freigegebenem-entwurf-klar-gruppi/73-UI-SPEC.md
+Last session: 2026-12-13T16:48:55.623Z
+Stopped at: Completed 73-01-PLAN.md; Wave 2 remains pending
+Resume file: None
 
 ## Quick Task 261105-mnt
 
