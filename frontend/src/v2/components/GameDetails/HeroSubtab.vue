@@ -99,6 +99,7 @@ const isEditingFocus = (mediaId: number) => editingFocusId.value === mediaId;
           :url="heroUrls[index]"
           :label="item.display_label"
           :mime-type="item.mime_type"
+          preview-fit="contain"
           @preview="
             previewIndex = index;
             previewOpen = true;
@@ -166,17 +167,22 @@ const isEditingFocus = (mediaId: number) => editingFocusId.value === mediaId;
     ><template #default="{ item, index }"
       ><video
         v-if="ownedHeroes[index]?.mime_type === 'video/webm'"
+        class="r-v2-heroes__carousel-image"
         :src="item"
         muted
         loop
         autoplay
         playsinline
         :aria-label="ownedHeroes[index]?.display_label" /><img
+        class="r-v2-heroes__carousel-image"
         v-else
         :src="item"
         :alt="ownedHeroes[index]?.display_label" /></template
     ><template #thumbnail="{ item, index }"
-      ><img :src="item" :alt="ownedHeroes[index]?.display_label" /></template
+      ><img
+        class="r-v2-heroes__carousel-image"
+        :src="item"
+        :alt="ownedHeroes[index]?.display_label" /></template
   ></ZACarousel>
 </template>
 
@@ -211,6 +217,12 @@ const isEditingFocus = (mediaId: number) => editingFocusId.value === mediaId;
 }
 .r-v2-heroes__grid > li {
   min-width: 0;
+}
+.r-v2-heroes__carousel-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 html[data-bp~="xs"] .r-v2-heroes__head {
   align-items: flex-start;
