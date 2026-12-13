@@ -9,7 +9,7 @@
 // chip with a shield icon so the rating stays semantically marked
 // even without artwork.
 import { ZABtn, ZAIcon, ZATooltip } from "@v2/lib";
-import { computed, reactive, ref } from "vue";
+import { computed, reactive, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import type { DetailedRom } from "@/v2/data/adapters/legacy/stores/roms";
 
@@ -110,6 +110,13 @@ const badges = computed<Badge[]>(() => {
 
 const primaryBadges = computed(() => badges.value.slice(0, 2));
 const supplementalBadges = computed(() => badges.value.slice(2));
+
+watch(
+  () => props.rom.id,
+  () => {
+    expanded.value = false;
+  },
+);
 </script>
 
 <template>

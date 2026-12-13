@@ -395,8 +395,8 @@ const youtubeEmbedUrl = computed(() =>
       class="overview-tab__metadata-group"
     >
       <h4 class="overview-tab__section-heading">
-        {{ t("rom.main-developer") }} {{ t("common.and") }}
-        {{ t("rom.collections") }}
+        {{ t("rom.companies") }}, {{ t("rom.franchises") }}
+        {{ t("common.and") }} {{ t("rom.collections") }}
       </h4>
       <InfoGrid
         :sections="sections"
