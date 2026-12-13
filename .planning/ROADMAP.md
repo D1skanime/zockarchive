@@ -1798,4 +1798,8 @@ Plans:
 5. The affected frontend architecture documentation, focused GSD evidence, typecheck, lint, and production build truthfully cover the delivered Overview-only change. No pre-UAT tests or browser automation are added or run.
 
 Plans:
-- [ ] 73-01-PLAN.md — Recompose existing Overview metadata into approved responsive groups with accessible rating disclosure and static-only pre-UAT evidence.
+- [ ] 73-01-PLAN.md — Compose the existing non-rating Overview metadata into the approved responsive groups.
+- [ ] 73-02-PLAN.md — Add accessible age-rating disclosure, all locale copy, architecture documentation, and the final static gate.
+
+**Wave 1:** 73-01
+**Wave 2:** 73-02

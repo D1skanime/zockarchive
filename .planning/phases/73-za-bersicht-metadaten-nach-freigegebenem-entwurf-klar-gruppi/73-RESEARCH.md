@@ -60,7 +60,7 @@ The only presentation behavior that crosses a focused child boundary is age-rati
 
 No packages, backend changes, generated types, tests, stories, browser automation, fixtures, containers, or external services are needed. The planned pre-UAT proof is limited to typecheck, repository lint/format validation, production build, and an intentional diff inspection. [VERIFIED: 73-CONTEXT.md]
 
-**Primary recommendation:** Make one focused implementation plan for the existing Overview feature components, locales, and architecture paragraph; do not create a primitive, composable, test, or data-layer task. [VERIFIED: codebase grep]
+**Primary recommendation:** Use two ordered focused implementation plans. Wave 1 composes the existing Overview data and groups in `GameDetails.vue`, `OverviewTab.vue`, and `InfoGrid.vue`. Wave 2 depends on that completed composition and adds the self-contained age-rating disclosure, all locale copy, architecture documentation, and final static gate. Do not create a primitive, composable, test, or data-layer task. [VERIFIED: codebase grep]
 
 ## Architectural Responsibility Map
 
@@ -162,7 +162,7 @@ const playerCount = computed<string | null>(() => {
 
 ### Pattern 4: Native disclosure for supplemental rating badges
 
-**What:** Keep visible ratings and hidden additional ratings in one source-ordered list. Render the additional list only after a localized existing-primitive button toggles a reactive boolean and exposes its state with `aria-expanded`; native button activation keeps mouse, touch, keyboard, and gamepad behavior. [CITED: .claude/skills/frontend-v2-input/SKILL.md]
+**What:** After the existing resolver has produced its final stable-deduplicated source-order `badges` array, render `badges.slice(0, 2)` as the visible primary set and use `badges.slice(2)` only as the mount-gated additional set. Render the additional list only after a localized existing-primitive button toggles a reactive boolean and exposes its state with `aria-expanded`; native button activation keeps mouse, touch, keyboard, and gamepad behavior. [CITED: .claude/skills/frontend-v2-input/SKILL.md]
 
 **When to use:** Only when the resolved list contains ratings outside the selected primary subset. Preserve `ZATooltip`, `alt`, and failed-image fallback for both subsets. [VERIFIED: 73-UI-SPEC.md] [VERIFIED: codebase grep]
 
@@ -215,7 +215,7 @@ const playerCount = computed<string | null>(() => {
 
 **What goes wrong:** The visual cap is applied before the resolver/deduplication or hidden nodes remain focusable. [VERIFIED: codebase grep]
 
-**How to avoid:** Partition the final resolved badge list in source order, mount-gate additional badges, and retain the same badge markup/fallback for both lists. [CITED: .claude/skills/frontend-v2-input/SKILL.md]
+**How to avoid:** Partition the final resolved badge list as `badges.slice(0, 2)` and `badges.slice(2)` in source order, mount-gate additional badges, and retain the same badge markup/fallback for both lists. [CITED: .claude/skills/frontend-v2-input/SKILL.md]
 
 ### Pitfall 3: Mobile repair conflicts with the v2 breakpoint system
 
@@ -240,14 +240,11 @@ const playerCount = computed<string | null>(() => {
 
 | # | Claim | Section | Risk if Wrong |
 |---|---|---|---|
-| A1 | The primary-rating subset can be defined locally from the existing resolved list without an API field. | Pattern 4, Open Questions | A wrong threshold or priority rule could hide an unexpected regional rating initially. [ASSUMED] |
+| A1 | The primary-rating subset is exactly the first two items of the final deduplicated source-order list, without an API field. | Pattern 4, Resolved Rating Disclosure Rule | Applied before final deduplication, it could hide or alter regional rating semantics. [VERIFIED: approved revision instruction] |
 
-## Open Questions
+## Resolved Rating Disclosure Rule
 
-1. **What precisely identifies the initially visible “primary” ratings?**
-   - What we know: the contract requires primary ratings visible and further regional ratings progressively disclosed, while current `AgeRatingBadges` renders one resolved list and `RomMetadataSchema` has no visible primary/priority property. [VERIFIED: 73-UI-SPEC.md] [VERIFIED: codebase grep] [VERIFIED: frontend/src/__generated__/models/RomMetadataSchema.ts]
-   - What's unclear: no approved count, category priority, or backend attribute specifies the partition. [VERIFIED: codebase grep]
-   - Recommendation: planner must record an explicit, presentation-only rule before coding, preferably a documented fixed source-order cap, and verify that every remaining resolved badge is available after expansion. This does not authorize an API change. [ASSUMED]
+**RESOLVED:** The visible primary set is exactly `badges.slice(0, 2)`, evaluated only after the existing final stable first-occurrence deduplication has produced `badges`. `badges.slice(2)` is supplemental and is mounted only after the localized disclosure action expands it. This is a presentation-only rule: it does not cap raw inputs, reorder categories, alter provider/manual resolution, or change the regional/category association. [VERIFIED: approved revision instruction] [VERIFIED: 73-PATTERNS.md]
 
 ## Environment Availability
 
@@ -279,11 +276,13 @@ The phase context explicitly forbids pre-UAT tests, stories, browser automation,
 | CONTEXT-73 | Existing Overview data remains typed after component/prop regrouping. | Static typecheck | `cd frontend && npm run typecheck` | ✅ existing command. [VERIFIED: frontend/package.json] |
 | CONTEXT-73 | Tokens, CSS, Vue, and locale edits meet repository formatting/lint checks. | Static lint/format | `trunk fmt && trunk check` | ✅ existing repository command. [VERIFIED: CLAUDE.md] |
 | CONTEXT-73 | Production bundle compiles the changed v2 surface. | Production build | `cd frontend && npm run build` | ✅ existing command. [VERIFIED: frontend/package.json] |
+| CONTEXT-73 | Every `rom.json` namespace has the new keys and matches the en_US source key set. | Locale parity | `python3 frontend/src/locales/check_i18n_locales.py` | ✅ existing command. [VERIFIED: .claude/skills/frontend-i18n/SKILL.md] |
+| CONTEXT-73 | Every modified locale namespace preserves lexical key order. | Locale key order | `python3 frontend/src/locales/check_i18n_sorted.py` | ✅ existing command. [VERIFIED: .claude/skills/frontend-i18n/SKILL.md] |
 | CONTEXT-73 | Scope stays Overview-only, no forbidden code/tests/services are introduced. | Intentional review | `git diff --check && git diff -- frontend/src/v2/views/GameDetails.vue frontend/src/v2/components/GameDetails frontend/src/locales docs/FRONTEND_ARCHITECTURE.md` | ✅ repository tooling. [VERIFIED: 73-CONTEXT.md] |
 
 ### Sampling Rate
 
-- **Per task commit:** Run the four permitted checks above after all planned changes, not browser or test commands. [VERIFIED: 73-CONTEXT.md]
+- **Per task commit:** Run the six permitted static checks above after all planned changes, not browser or test commands. The two locale scripts are static locale validators, not a test suite, and are allowed before UAT. [VERIFIED: .claude/skills/frontend-i18n/SKILL.md] [VERIFIED: approved revision instruction]
 - **Per wave merge:** Inspect the final scoped diff for scope-fence compliance and documentation accuracy. [VERIFIED: AGENTS.md]
 - **Phase gate:** Root performs the browser UAT on the job branch after this static gate. [VERIFIED: 73-CONTEXT.md]
 
@@ -334,7 +333,7 @@ None. Creating tests, Storybook stories, browser automation, fixtures, or test i
 
 - Standard stack: HIGH, existing project packages and local conventions only. [VERIFIED: frontend/package.json]
 - Architecture: HIGH, all affected ownership and data paths are present in the checked-in v2 code. [VERIFIED: codebase grep]
-- Pitfalls: HIGH, derived from locked UI contract and repository v2 rules; the primary-rating split remains explicitly open. [VERIFIED: 73-UI-SPEC.md]
+- Pitfalls: HIGH, derived from locked UI contract and repository v2 rules; the primary-rating split is resolved as the final-list `slice(0, 2)` presentation rule. [VERIFIED: 73-PATTERNS.md] [VERIFIED: approved revision instruction]
 
 **Research date:** 2026-12-13
 **Valid until:** 2027-01-12, unless the Phase 73 contract or focused components change. [ASSUMED]
