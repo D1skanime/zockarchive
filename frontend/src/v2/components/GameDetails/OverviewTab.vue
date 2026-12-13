@@ -3,8 +3,8 @@
 // its own tab. Top to bottom:
 //   1. Summary paragraph
 //   2. Last-played row (TODO: move into a SaveData tab once it lands)
-//   3. Quick facts — PlayerCountBadge + AgeRatingBadges (game-level
-//      characteristics, rendered as semantic badges rather than chips)
+//   3. Quick facts — player count and game modes (game-level
+//      characteristics, rendered as semantic values rather than chips)
 //   4. RomM Collections — the user's personal collections this ROM
 //      lives in, rendered as bookmark-icon chip RouterLinks
 //   5. Info grid (Genres / Companies / Franchises / Collections —
@@ -105,10 +105,7 @@ const hasAgeRatings = computed(
   () => (props.rom.metadatum?.age_ratings?.length ?? 0) > 0,
 );
 const hasQuickFacts = computed(
-  () =>
-    !!props.playerCount ||
-    hasAgeRatings.value ||
-    (props.gameModes?.length ?? 0) > 0,
+  () => !!props.playerCount || (props.gameModes?.length ?? 0) > 0,
 );
 const gameModes = computed(() => props.gameModes ?? []);
 
@@ -347,13 +344,6 @@ const youtubeEmbedUrl = computed(() =>
           <div class="overview-tab__field">{{ gameModes.join(", ") }}</div>
         </div>
 
-        <div v-if="hasAgeRatings" class="overview-tab__row">
-          <div class="overview-tab__label">{{ t("rom.age-rating") }}</div>
-          <div class="overview-tab__field">
-            <AgeRatingBadges :rom="rom" />
-          </div>
-        </div>
-
         <div
           v-if="userCollectionTiles.length"
           class="overview-tab__row overview-tab__row--tiles"
@@ -413,6 +403,13 @@ const youtubeEmbedUrl = computed(() =>
         :groups="['development-and-world']"
         :platform-id="rom.platform_id"
       />
+    </section>
+
+    <section v-if="hasAgeRatings" class="overview-tab__metadata-group">
+      <h4 class="overview-tab__section-heading">
+        {{ t("rom.age-ratings") }}
+      </h4>
+      <AgeRatingBadges :rom="rom" />
     </section>
 
     <!-- 4. Screenshots — scraped metadata images, read-only here. -->
