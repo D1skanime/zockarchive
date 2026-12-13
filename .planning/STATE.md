@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
-status: active
-stopped_at: Stored ROM-refactor test IDs restored; waiting for supervisor continuation
-last_updated: "2026-12-11T20:25:00Z"
-last_activity: 2026-12-11
+status: completed
+stopped_at: Phase 73 UI-SPEC approved
+last_updated: "2026-12-13T16:02:52.656Z"
+last_activity: "2026-12-12 - Completed quick task 261212-2z6: repair Phase 72 regression contracts"
 progress:
-  total_phases: 59
-  completed_phases: 49
-  total_plans: 411
-  completed_plans: 380
-  percent: 83
+  total_phases: 73
+  completed_phases: 61
+  total_plans: 466
+  completed_plans: 434
+  percent: 84
 ---
 
 # Project State
@@ -323,34 +323,43 @@ or push action was performed for this handoff.
 - Phase 68 added: learn platform-scoped game assignment evidence from explicit
   manual corrections, provide conservative similar-case suggestions, and make
   that knowledge inspectable and revocable (job 261210-1714).
+
 - Phase 68 added: restore soft Hero side transitions for contained artwork on
   height-qualified wide frames (job 261210-790b). The phase is intentionally
   separate from Phase 67 and the learning-system job 261210-1714.
+
 - Phase 66 added: Hero image focal-point persistence and Game Details header layout
   aligned with the approved responsive design (job 261209-ffff).
+
 - Phase 65 added: read-only analysis of crawler metadata misassignments,
   measured against the permanent development stack (job 261209-3003).
+
 - Phase 64 added: independently selectable SteamGridDB matching and
   role-correct LaunchBox Banner-to-Hero projection (job 261208-5742).
+
 - Phase 63 added: close release-candidate evidence, manual viewer behavior,
   and release operations documentation before version 1.0 review (job
   261207-6d07).
+
 - Phase 62 planned: ZA heroes, controlled provider-media import, and safe LaunchBox association (job 261207-60f7). Eight plans begin with an independent review gate, then establish Hero persistence and migration, backend-owned OpenAPI contracts, shared quota admission with authoritative outcomes, generated frontend transport bridges, v2 presentation, conservative LaunchBox/provider association, bounded manual assessment, documentation, static evidence, and UAT handoff. Tests, Stories, browser automation, external provider traffic, databases, deployments, merges, and pushes remain prohibited before human UAT.
 - Phase 61 added: ZA random provider-media quota, dedicated logo media tab,
   provider-artwork deletion, and PS3 ScreenScraper serial de-duplication
   (job 261206-b825).
+
 - Phase 61 implemented: provider media is role-wide admission-bounded before
   download, Logos has a dedicated v2 media subtab, permitted provider artwork
   uses the existing deletion lifecycle, and the existing PS3 serial guard was
   audited. Independent plan and code reviews plus typecheck, build, and scoped
   lint passed. Root browser UAT and explicitly authorized post-UAT tests remain
   open; the verifier records `human_needed` rather than claiming acceptance.
+
 - Phase 60 added: ZA provider media complete, role-correct, individual verification (job 261205-f3bf).
 - Phase 60 implemented: provider refresh and role contracts were audited against
   the current baseline; Libretro Named Titles now use the existing durable
   title-screen lifecycle with explicit empty/error/deactivated handling.
   Static validation and independent review passed. Human browser UAT remains
   required; post-UAT tests are intentionally deferred.
+
 - Phase 59 added: ZA artwork adoption and stale scanner-platform reconciliation (job 261204-05fc).
 - Phase 56 added: ZA resumable ZIP downloads without a full archive cache (job 261202-852c).
 - Phase 57 added: ZA PS3 Title-ID identification, scanner reconciliation, and shared download eligibility (job 261203-eb68).
@@ -2139,9 +2148,9 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-Last session: 2026-12-05T12:01:19.972Z
-Stopped at: Phase 59 abgeschlossen, Root Dev-UAT und vollständige Accept-Regression offen
-Resume file: .planning/phases/59-za-artwork-bernahme-und-veraltete-plattform-im-scanner/59-UAT.md
+Last session: 2026-12-13T16:02:52.636Z
+Stopped at: Phase 73 UI-SPEC approved
+Resume file: .planning/phases/73-za-bersicht-metadaten-nach-freigegebenem-entwurf-klar-gruppi/73-UI-SPEC.md
 
 ## Quick Task 261105-mnt
 
