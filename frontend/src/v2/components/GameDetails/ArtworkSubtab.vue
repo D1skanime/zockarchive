@@ -13,6 +13,7 @@ import MediaManagementAction from "@/v2/components/GameDetails/MediaManagementAc
 import MediaManagementCard from "@/v2/components/GameDetails/MediaManagementCard.vue";
 import MediaUploadControl from "@/v2/components/GameDetails/MediaUploadControl.vue";
 import { useArtworkMedia } from "@/v2/components/GameDetails/useArtworkMedia";
+import { useBreakpoint } from "@/v2/composables/useBreakpoint";
 import { useCan } from "@/v2/composables/useCan";
 import { useResponsiveColumns } from "@/v2/composables/useResponsiveColumns";
 import storeRoms, {
@@ -27,7 +28,12 @@ const canManage = useCan("rom.edit", scope);
 const canRefresh = useCan("rom.refresh", scope);
 const uploadDropzone = ref<InstanceType<typeof ZADropzone> | null>(null);
 const gallery = ref<HTMLElement | null>(null);
-const { columns } = useResponsiveColumns(gallery, { cardWidth: 200, gap: 12 });
+const { wide1, wide2 } = useBreakpoint();
+const { columns } = useResponsiveColumns(gallery, {
+  cardWidth: 200,
+  gap: 12,
+  maxColumns: () => (wide1.value ? (wide2.value ? 5 : 4) : Infinity),
+});
 const surfaces = ["overview", "background"] as const;
 async function refreshCanonical() {
   await romsStore.refreshRom(props.rom.id);

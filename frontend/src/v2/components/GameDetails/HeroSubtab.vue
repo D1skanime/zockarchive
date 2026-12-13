@@ -8,6 +8,7 @@ import MediaManagementCard from "@/v2/components/GameDetails/MediaManagementCard
 import MediaUploadControl from "@/v2/components/GameDetails/MediaUploadControl.vue";
 import { useHeroMedia } from "@/v2/components/GameDetails/useHeroMedia";
 import { useOwnedMediaMutation } from "@/v2/components/GameDetails/useOwnedMediaMutation";
+import { useBreakpoint } from "@/v2/composables/useBreakpoint";
 import { useCan } from "@/v2/composables/useCan";
 import { useResponsiveColumns } from "@/v2/composables/useResponsiveColumns";
 import storeRoms, {
@@ -23,7 +24,12 @@ const previewIndex = ref(0);
 const previewOpen = ref(false);
 const editingFocusId = ref<number | null>(null);
 const gallery = ref<HTMLElement | null>(null);
-const { columns } = useResponsiveColumns(gallery, { cardWidth: 300, gap: 12 });
+const { wide1, wide2 } = useBreakpoint();
+const { columns } = useResponsiveColumns(gallery, {
+  cardWidth: 300,
+  gap: 12,
+  maxColumns: () => (wide1.value ? (wide2.value ? 4 : 3) : Infinity),
+});
 const mutation = useOwnedMediaMutation({
   rom: () => props.rom,
   refreshCanonical: async () => {
