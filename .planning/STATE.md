@@ -2552,3 +2552,16 @@ unchanged. Frontend typecheck and diff whitespace validation passed. The
 existing ROM-detail architecture paragraph already matched the final four-group
 composition, so it was intentionally left unchanged. No locale, API, backend,
 service, fixture, browser, test, container, or production-build action ran.
+
+## Quick Task 261213-ppi (2026-12-13)
+
+The confirmed Live-UAT layout correction places the three already conditional
+Overview metadata groups in the approved `1fr 1fr 1.15fr` desktop grid, with
+the unchanged full-width age-rating group following below. The existing
+`detail-stacked` and `xs` breakpoint attributes collapse that grid to one
+column, while `min-width: 0` keeps long values and chip content inside each
+available column. Existing InfoGrid data paths and the AgeRatingBadges
+additional-ratings disclosure remain unchanged. Frontend typecheck, production
+build, scoped Trunk, and whitespace validation passed. No tests, browser,
+container, external request, runtime-data, deployment, merge, push, or release
+action occurred.
