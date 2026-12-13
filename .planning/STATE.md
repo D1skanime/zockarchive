@@ -18,6 +18,10 @@ progress:
 
 ## Accumulated Context
 
+### Roadmap Evolution
+
+- Phase 73 added: ZA: Übersicht-Metadaten nach freigegebenem Entwurf klar gruppieren. It is an independent Overview-only follow-up and does not depend on the deferred scanner phases.
+
 ### Quick task 261211-thx explicit Phase 72 job binding (2026-12-11)
 
 The Phase 72 binding JSON was already committed, but its Context did not

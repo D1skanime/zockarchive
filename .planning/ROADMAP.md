@@ -1781,3 +1781,21 @@ Plans:
 
 Plans:
 - [ ] TBD (run /gsd-plan-phase 71 to break down)
+
+### Phase 73: ZA: Übersicht-Metadaten nach freigegebenem Entwurf klar gruppieren
+
+**Goal:** Reorganize only the existing Game Details Overview metadata into the approved clear, responsive grouping without changing data, feature boundaries, or any other Detail surface.
+**Requirements**: CONTEXT-73
+**Depends on:** None (independent, scoped UI follow-up)
+**Plans:** 0 plans
+
+**Success Criteria** (what must be TRUE):
+
+1. Existing overview metadata is shown without loss in coherent Spielinformationen, Genre und Themen, Entwicklung und Spielwelt, and Altersfreigaben groups, with no empty group for absent data.
+2. Desktop uses legible aligned label-value rows and tablet/mobile preserve the same order without clipped values or overlapping chips.
+3. All existing regional age ratings remain accessible, with primary badges visible and additional regional ratings progressively disclosed when present.
+4. The game header, hero, artwork and media surfaces, other tabs, navigation, downloads, providers, and data mutations remain unchanged.
+5. The affected frontend architecture documentation, focused GSD evidence, typecheck, lint, and production build truthfully cover the delivered Overview-only change. No pre-UAT tests or browser automation are added or run.
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 73 to break down)
