@@ -23,7 +23,7 @@ const uploadDropzone = ref<InstanceType<typeof ZADropzone> | null>(null);
 const lightboxIndex = ref(0);
 const lightboxOpen = ref(false);
 const gallery = ref<HTMLElement | null>(null);
-const { columns } = useResponsiveColumns(gallery, { cardWidth: 300, gap: 12 });
+const { columns } = useResponsiveColumns(gallery, { cardWidth: 200, gap: 12 });
 
 async function refreshCanonical() {
   await romsStore.refreshRom(props.rom.id);
@@ -138,7 +138,7 @@ function mediaProvenance(item: RomOwnedMediaSchema) {
                 :caption="
                   activeLogoId === item.id
                     ? t('rom.active-logo')
-                    : t('rom.select-active-logo')
+                    : t('rom.title-logo')
                 "
                 :label="
                   activeLogoId === item.id

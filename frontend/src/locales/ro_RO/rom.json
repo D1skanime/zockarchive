@@ -667,6 +667,7 @@
   "tab-overview": "Prezentare",
   "tags": "Etichete",
   "themes": "Teme",
+  "title-logo": "Logo de titlu",
   "tracks-n": "{n} piesă | {n} piese",
   "tracks-summary": "{count} piese · {duration}",
   "tracks-uploaded-n": "S-a încărcat {n} piesă. | S-au încărcat {n} piese.",

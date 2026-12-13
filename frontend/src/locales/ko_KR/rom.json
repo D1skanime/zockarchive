@@ -667,6 +667,7 @@
   "tab-overview": "개요",
   "tags": "태그",
   "themes": "테마",
+  "title-logo": "제목 로고",
   "tracks-n": "{n}개 트랙 | {n}개 트랙",
   "tracks-summary": "{count}개 트랙 · {duration}",
   "tracks-uploaded-n": "{n}개 트랙을 업로드했습니다. | {n}개 트랙을 업로드했습니다.",

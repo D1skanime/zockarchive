@@ -667,6 +667,7 @@
   "tab-overview": "Přehled",
   "tags": "Štítky",
   "themes": "Témata",
+  "title-logo": "Logo titulu",
   "tracks-n": "{n} skladeb | {n} skladba | {n} skladby | {n} skladeb",
   "tracks-summary": "{count} skladeb · {duration}",
   "tracks-uploaded-n": "Nahráno {n} skladeb. | Nahrána {n} skladba. | Nahrány {n} skladby. | Nahráno {n} skladeb.",

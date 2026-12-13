@@ -667,6 +667,7 @@
   "tab-overview": "Преглед",
   "tags": "Тагове",
   "themes": "Теми",
+  "title-logo": "Лого на заглавието",
   "tracks-n": "{n} песен | {n} песни",
   "tracks-summary": "{count} песни · {duration}",
   "tracks-uploaded-n": "Качена е {n} песен. | Качени са {n} песни.",

@@ -667,6 +667,7 @@
   "tab-overview": "Aperçu",
   "tags": "Tags",
   "themes": "Thèmes",
+  "title-logo": "Logo du titre",
   "tracks-n": "{n} piste | {n} pistes",
   "tracks-summary": "{count} pistes · {duration}",
   "tracks-uploaded-n": "{n} piste téléversée. | {n} pistes téléversées.",

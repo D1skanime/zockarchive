@@ -667,6 +667,7 @@
   "tab-overview": "Обзор",
   "tags": "Теги",
   "themes": "Темы",
+  "title-logo": "Логотип заголовка",
   "tracks-n": "{n} трек | {n} треков",
   "tracks-summary": "{count} треков · {duration}",
   "tracks-uploaded-n": "Загружен {n} трек. | Загружено {n} треков.",

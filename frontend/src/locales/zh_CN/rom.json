@@ -667,6 +667,7 @@
   "tab-overview": "概览",
   "tags": "标签",
   "themes": "主题",
+  "title-logo": "标题徽标",
   "tracks-n": "{n} 个曲目 | {n} 个曲目",
   "tracks-summary": "{count} 个曲目 · {duration}",
   "tracks-uploaded-n": "已上传 {n} 个曲目。 | 已上传 {n} 个曲目。",

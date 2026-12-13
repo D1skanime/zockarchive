@@ -667,6 +667,7 @@
   "tab-overview": "Visão geral",
   "tags": "Tags",
   "themes": "Temas",
+  "title-logo": "Logotipo do título",
   "tracks-n": "{n} faixa | {n} faixas",
   "tracks-summary": "{count} faixas · {duration}",
   "tracks-uploaded-n": "{n} faixa enviada. | {n} faixas enviadas.",

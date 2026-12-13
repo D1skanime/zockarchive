@@ -27,7 +27,7 @@ const canManage = useCan("rom.edit", scope);
 const canRefresh = useCan("rom.refresh", scope);
 const uploadDropzone = ref<InstanceType<typeof ZADropzone> | null>(null);
 const gallery = ref<HTMLElement | null>(null);
-const { columns } = useResponsiveColumns(gallery, { cardWidth: 300, gap: 12 });
+const { columns } = useResponsiveColumns(gallery, { cardWidth: 200, gap: 12 });
 const surfaces = ["overview", "background"] as const;
 async function refreshCanonical() {
   await romsStore.refreshRom(props.rom.id);
@@ -122,6 +122,7 @@ const {
           <MediaManagementCard
             :url="mediaContentUrl(item.id)"
             :label="t('rom.artwork-open', { name: item.display_label })"
+            preview-fit="contain"
             @preview="
               lightboxIndex = index;
               lightboxOpen = true;
@@ -146,11 +147,7 @@ const {
             >
               <MediaManagementAction
                 icon="mdi-view-dashboard-outline"
-                :caption="
-                  hasPlacement(item, 'overview')
-                    ? t('rom.remove-from-overview')
-                    : t('rom.add-to-overview')
-                "
+                :caption="t('rom.screenshots-action-overview')"
                 :label="
                   hasPlacement(item, 'overview')
                     ? t('rom.remove-from-overview')
@@ -163,11 +160,7 @@ const {
               <MediaManagementAction
                 icon="mdi-image-outline"
                 tone="info"
-                :caption="
-                  hasPlacement(item, 'background')
-                    ? t('rom.remove-as-background')
-                    : t('rom.add-as-background')
-                "
+                :caption="t('rom.screenshots-action-background')"
                 :label="
                   hasPlacement(item, 'background')
                     ? t('rom.remove-as-background')
@@ -202,9 +195,15 @@ const {
     :close-label="t('common.close')"
     @close="lightboxOpen = false"
     ><template #default="{ item, index }"
-      ><img :src="item" :alt="ownedArtwork[index]?.display_label" /></template
+      ><img
+        class="r-v2-art__carousel-image"
+        :src="item"
+        :alt="ownedArtwork[index]?.display_label" /></template
     ><template #thumbnail="{ item, index }"
-      ><img :src="item" :alt="ownedArtwork[index]?.display_label" /></template
+      ><img
+        class="r-v2-art__carousel-thumbnail"
+        :src="item"
+        :alt="ownedArtwork[index]?.display_label" /></template
   ></ZACarousel>
 </template>
 
@@ -290,6 +289,13 @@ const {
 }
 .r-v2-art__grid > li {
   min-width: 0;
+}
+.r-v2-art__carousel-image,
+.r-v2-art__carousel-thumbnail {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 html[data-bp~="xs"] .r-v2-art__head {
   align-items: flex-start;

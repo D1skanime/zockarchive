@@ -667,6 +667,7 @@
   "tab-overview": "Panoramica",
   "tags": "Tag",
   "themes": "Temi",
+  "title-logo": "Logo del titolo",
   "tracks-n": "{n} traccia | {n} tracce",
   "tracks-summary": "{count} tracce · {duration}",
   "tracks-uploaded-n": "Caricata {n} traccia. | Caricate {n} tracce.",

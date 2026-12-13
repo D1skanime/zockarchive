@@ -667,6 +667,7 @@
   "tab-overview": "Resumen",
   "tags": "Etiquetas",
   "themes": "Temas",
+  "title-logo": "Logotipo del título",
   "tracks-n": "{n} pista | {n} pistas",
   "tracks-summary": "{tracks}, {duration}",
   "tracks-uploaded-n": "{n} pista subida | {n} pistas subidas",

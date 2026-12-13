@@ -667,6 +667,7 @@
   "tab-overview": "概要",
   "tags": "タグ",
   "themes": "テーマ",
+  "title-logo": "タイトルロゴ",
   "tracks-n": "{n}件のトラック | {n}件のトラック",
   "tracks-summary": "{count}件のトラック · {duration}",
   "tracks-uploaded-n": "{n}件のトラックをアップロードしました。 | {n}件のトラックをアップロードしました。",
