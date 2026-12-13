@@ -14,6 +14,7 @@ import MediaManagementCard from "@/v2/components/GameDetails/MediaManagementCard
 import MediaUploadControl from "@/v2/components/GameDetails/MediaUploadControl.vue";
 import { useArtworkMedia } from "@/v2/components/GameDetails/useArtworkMedia";
 import { useCan } from "@/v2/composables/useCan";
+import { useResponsiveColumns } from "@/v2/composables/useResponsiveColumns";
 import storeRoms, {
   type DetailedRom,
 } from "@/v2/data/adapters/legacy/stores/roms";
@@ -25,6 +26,9 @@ const scope = { kind: "rom", id: props.rom.id } as const;
 const canManage = useCan("rom.edit", scope);
 const canRefresh = useCan("rom.refresh", scope);
 const uploadDropzone = ref<InstanceType<typeof ZADropzone> | null>(null);
+const gallery = ref<HTMLElement | null>(null);
+const { columns } = useResponsiveColumns(gallery, { cardWidth: 300, gap: 12 });
+const surfaces = ["overview", "background"] as const;
 async function refreshCanonical() {
   await romsStore.refreshRom(props.rom.id);
 }
@@ -108,7 +112,12 @@ const {
         icon="mdi-image-off-outline"
         :title="t('rom.artwork-empty')"
       />
-      <ul v-else class="r-v2-art__grid">
+      <ul
+        v-else
+        ref="gallery"
+        class="r-v2-art__grid"
+        :style="{ '--za-shot-columns': columns }"
+      >
         <li v-for="(item, index) in ownedArtwork" :key="item.id">
           <MediaManagementCard
             :url="mediaContentUrl(item.id)"
@@ -120,6 +129,17 @@ const {
           >
             <span class="za-shot__source">{{ item.display_label }}</span>
             <span class="za-shot__source">{{ mediaProvenance(item) }}</span>
+            <div class="za-shot__badges d-flex flex-wrap ga-1">
+              <template v-for="surface in surfaces" :key="surface">
+                <span
+                  v-if="hasPlacement(item, surface)"
+                  class="za-shot__badge"
+                  :class="`za-shot__badge--${surface}`"
+                >
+                  {{ t(`rom.screenshots-action-${surface}`) }}
+                </span>
+              </template>
+            </div>
             <div
               v-if="canManage"
               class="za-shot__actions d-flex flex-wrap ga-1"
@@ -266,7 +286,10 @@ const {
   white-space: nowrap;
 }
 .r-v2-art__grid {
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-template-columns: repeat(var(--za-shot-columns, 1), minmax(0, 1fr));
+}
+.r-v2-art__grid > li {
+  min-width: 0;
 }
 html[data-bp~="xs"] .r-v2-art__head {
   align-items: flex-start;
