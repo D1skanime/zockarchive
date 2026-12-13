@@ -2567,3 +2567,9 @@ additional-ratings disclosure remain unchanged. Frontend typecheck, production
 build, scoped Trunk, and whitespace validation passed. No tests, browser,
 container, external request, runtime-data, deployment, merge, push, or release
 action occurred.
+
+## Quick Task 261213-s4s (2026-12-13)
+
+Hero-Karten und Vollbildvorschauen zeigen Medien vollständig per `contain`,
+während der Seitenkopf und der bewusst geöffnete Fokus-Editor unverändert
+bleiben. Die deutsche Oberfläche nennt diese Medien konsistent Hero-Bilder.
