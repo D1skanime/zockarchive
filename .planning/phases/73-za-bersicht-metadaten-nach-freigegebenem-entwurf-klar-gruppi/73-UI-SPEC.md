@@ -120,14 +120,17 @@ semantic foreground and border tokens, not accent decoration.
 ## Copywriting Contract
 
 No new user-facing data wording is introduced. Reuse existing localized ROM
-labels and visible values; add localized group and disclosure labels through
-the established locale mechanism only when they do not already exist.
+labels and visible values. Use `rom.age-ratings` for the rating group and
+compose the disclosure accessible name from `common.expand` or
+`common.collapse` plus that existing localized rating label. Reuse the existing
+localized labels for all other fields. Do not add, rename, or edit locale keys
+or locale files.
 
 | Element | Copy |
 |---|---|
 | Primary CTA | none introduced; existing Overview actions remain unchanged |
-| Group labels | `Spielinformationen`, `Genre und Themen`, `Entwicklung und Spielwelt`, `Altersfreigaben` |
-| Disclosure | localized equivalent of `Show additional age ratings` when collapsed and `Hide additional age ratings` when expanded |
+| Group labels | Existing localized field labels; `rom.age-ratings` names the rating group. No new group-label key is introduced. |
+| Disclosure | `common.expand` plus the existing localized `rom.age-ratings` label when collapsed, `common.collapse` plus that label when expanded. No new disclosure key is introduced. |
 | Empty state heading | none; omit an individual group with no existing content |
 | Empty state body | none; do not replace absent metadata with explanatory copy |
 | Error state | retain existing image fallback and Overview loading/error behavior; add no new error copy |

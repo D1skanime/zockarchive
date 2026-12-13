@@ -50,7 +50,7 @@
 
 | ID | Description | Research Support |
 |---|---|---|
-| CONTEXT-73 | Reorganize only existing Game Details Overview metadata into the approved clear, responsive grouping without changing data, feature boundaries, or another Detail surface. | The scope maps to `GameDetails.vue`, `OverviewTab.vue`, `InfoGrid.vue`, `AgeRatingBadges.vue`, locale `rom.json` files, and the ROM-detail paragraph in the frontend architecture document. [VERIFIED: codebase grep] |
+| CONTEXT-73 | Reorganize only existing Game Details Overview metadata into the approved clear, responsive grouping without changing data, feature boundaries, or another Detail surface. | The scope maps to `GameDetails.vue`, `OverviewTab.vue`, `InfoGrid.vue`, `AgeRatingBadges.vue`, and the ROM-detail paragraph in the frontend architecture document. Existing locale keys provide all required display names without locale-file changes. [VERIFIED: codebase grep] |
 
 ## Summary
 
@@ -60,7 +60,7 @@ The only presentation behavior that crosses a focused child boundary is age-rati
 
 No packages, backend changes, generated types, tests, stories, browser automation, fixtures, containers, or external services are needed. The planned pre-UAT proof is limited to typecheck, repository lint/format validation, production build, and an intentional diff inspection. [VERIFIED: 73-CONTEXT.md]
 
-**Primary recommendation:** Use two ordered focused implementation plans. Wave 1 composes the existing Overview data and groups in `GameDetails.vue`, `OverviewTab.vue`, and `InfoGrid.vue`. Wave 2 depends on that completed composition and adds the self-contained age-rating disclosure, all locale copy, architecture documentation, and final static gate. Do not create a primitive, composable, test, or data-layer task. [VERIFIED: codebase grep]
+**Primary recommendation:** Use two ordered focused implementation plans. Wave 1 composes the existing Overview data and groups in `GameDetails.vue`, `OverviewTab.vue`, and `InfoGrid.vue`. Wave 2 depends on that completed composition and adds the self-contained age-rating disclosure using existing locale keys, architecture documentation, and final static gate. Do not create a primitive, composable, locale-file, test, or data-layer task. [VERIFIED: codebase grep]
 
 ## Architectural Responsibility Map
 
@@ -128,7 +128,6 @@ frontend/src/v2/
 ├── components/GameDetails/OverviewTab.vue        # owns conditional group composition and responsive rows
 ├── components/GameDetails/InfoGrid.vue           # owns section/chip rendering and filter links
 └── components/GameDetails/AgeRatingBadges.vue    # owns badge resolution, fallback, and disclosure
-frontend/src/locales/*/rom.json                   # group/disclosure strings in all 18 locales
 docs/FRONTEND_ARCHITECTURE.md                      # current Game Details ownership description
 ```
 
@@ -162,7 +161,7 @@ const playerCount = computed<string | null>(() => {
 
 ### Pattern 4: Native disclosure for supplemental rating badges
 
-**What:** After the existing resolver has produced its final stable-deduplicated source-order `badges` array, render `badges.slice(0, 2)` as the visible primary set and use `badges.slice(2)` only as the mount-gated additional set. Render the additional list only after a localized existing-primitive button toggles a reactive boolean and exposes its state with `aria-expanded`; native button activation keeps mouse, touch, keyboard, and gamepad behavior. [CITED: .claude/skills/frontend-v2-input/SKILL.md]
+**What:** After the existing resolver has produced its final stable-deduplicated source-order `badges` array, render `badges.slice(0, 2)` as the visible primary set and use `badges.slice(2)` only as the mount-gated additional set. Render the additional list only after a localized existing-primitive button toggles a reactive boolean and exposes its state with `aria-expanded`; name the group with existing `rom.age-ratings` and the button with existing `common.expand`/`common.collapse` plus that label. Native button activation keeps mouse, touch, keyboard, and gamepad behavior. [CITED: .claude/skills/frontend-v2-input/SKILL.md] [VERIFIED: locale catalog]
 
 **When to use:** Only when the resolved list contains ratings outside the selected primary subset. Preserve `ZATooltip`, `alt`, and failed-image fallback for both subsets. [VERIFIED: 73-UI-SPEC.md] [VERIFIED: codebase grep]
 
@@ -223,11 +222,11 @@ const playerCount = computed<string | null>(() => {
 
 **How to avoid:** Use `html[data-bp~="detail-stacked"]` and `html[data-bp~="xs"]` selectors, `--r-row-pad`, wrapping, and `min-width: 0`. [CITED: .claude/skills/frontend-v2-input/SKILL.md]
 
-### Pitfall 4: Locale drift
+### Pitfall 4: Unnecessary locale churn
 
-**What goes wrong:** New group/disclosure labels exist only in one locale or keys are unsorted. [CITED: .claude/skills/frontend-i18n/SKILL.md]
+**What goes wrong:** The implementation adds a key for copy that already exists, forcing an avoidable 18-locale parity change. [CITED: .claude/skills/frontend-i18n/SKILL.md]
 
-**How to avoid:** Add every necessary `rom.json` key in `en_US` and all 17 peer locales, use each locale's established terminology, then run the two locale validators only if locale files change. [CITED: .claude/skills/frontend-i18n/SKILL.md]
+**How to avoid:** Use existing `rom.age-ratings`, `common.expand`, and `common.collapse`, plus established field labels. Do not edit locale files, so locale parity and sort validators are not part of this phase gate. [VERIFIED: locale catalog]
 
 ## State of the Art
 
@@ -274,15 +273,13 @@ The phase context explicitly forbids pre-UAT tests, stories, browser automation,
 | Req ID | Behavior | Validation Type | Automated Command | File Exists? |
 |---|---|---|---|---|
 | CONTEXT-73 | Existing Overview data remains typed after component/prop regrouping. | Static typecheck | `cd frontend && npm run typecheck` | ✅ existing command. [VERIFIED: frontend/package.json] |
-| CONTEXT-73 | Tokens, CSS, Vue, and locale edits meet repository formatting/lint checks. | Static lint/format | `trunk fmt && trunk check` | ✅ existing repository command. [VERIFIED: CLAUDE.md] |
+| CONTEXT-73 | Tokens, CSS, Vue, and documentation edits meet repository formatting/lint checks. | Static lint/format | `trunk fmt && trunk check` | ✅ existing repository command. [VERIFIED: CLAUDE.md] |
 | CONTEXT-73 | Production bundle compiles the changed v2 surface. | Production build | `cd frontend && npm run build` | ✅ existing command. [VERIFIED: frontend/package.json] |
-| CONTEXT-73 | Every `rom.json` namespace has the new keys and matches the en_US source key set. | Locale parity | `python3 frontend/src/locales/check_i18n_locales.py` | ✅ existing command. [VERIFIED: .claude/skills/frontend-i18n/SKILL.md] |
-| CONTEXT-73 | Every modified locale namespace preserves lexical key order. | Locale key order | `python3 frontend/src/locales/check_i18n_sorted.py` | ✅ existing command. [VERIFIED: .claude/skills/frontend-i18n/SKILL.md] |
-| CONTEXT-73 | Scope stays Overview-only, no forbidden code/tests/services are introduced. | Intentional review | `git diff --check && git diff -- frontend/src/v2/views/GameDetails.vue frontend/src/v2/components/GameDetails frontend/src/locales docs/FRONTEND_ARCHITECTURE.md` | ✅ repository tooling. [VERIFIED: 73-CONTEXT.md] |
+| CONTEXT-73 | Scope stays Overview-only, no forbidden code/tests/services or locale edits are introduced. | Intentional review | `git diff --check && git diff -- frontend/src/v2/views/GameDetails.vue frontend/src/v2/components/GameDetails docs/FRONTEND_ARCHITECTURE.md` | ✅ repository tooling. [VERIFIED: 73-CONTEXT.md] |
 
 ### Sampling Rate
 
-- **Per task commit:** Run the six permitted static checks above after all planned changes, not browser or test commands. The two locale scripts are static locale validators, not a test suite, and are allowed before UAT. [VERIFIED: .claude/skills/frontend-i18n/SKILL.md] [VERIFIED: approved revision instruction]
+- **Per task commit:** Run the four permitted static checks above after all planned changes, not browser or test commands. Do not run locale validators because locale files are untouched. [VERIFIED: approved revision instruction]
 - **Per wave merge:** Inspect the final scoped diff for scope-fence compliance and documentation accuracy. [VERIFIED: AGENTS.md]
 - **Phase gate:** Root performs the browser UAT on the job branch after this static gate. [VERIFIED: 73-CONTEXT.md]
 
