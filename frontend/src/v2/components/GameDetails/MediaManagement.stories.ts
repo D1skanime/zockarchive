@@ -5,6 +5,7 @@ import type { DetailedRom } from "@/v2/data/adapters/legacy/stores/roms";
 import { compositionParameters } from "@/v2/storybook/compositionInventory";
 import ArtworkSubtab from "./ArtworkSubtab.vue";
 import GameHeader from "./GameHeader.vue";
+import HeroSubtab from "./HeroSubtab.vue";
 import LogoSubtab from "./LogoSubtab.vue";
 import MediaManagementAction from "./MediaManagementAction.vue";
 import MediaManagementCard from "./MediaManagementCard.vue";
@@ -87,6 +88,24 @@ const syntheticComponent = {
   ],
   updated_at: "2026-11-05T00:00:00Z",
 } satisfies PcComponentSchema;
+const syntheticHeroRom = {
+  ...syntheticRom,
+  active_owned_hero_media_id: 105,
+  owned_media: [
+    {
+      id: 105,
+      role: "hero",
+      state: "active",
+      display_label: "Breites Hero-Bild",
+      origin: "provider",
+      provider: "steamgriddb",
+      provider_media_id: "hero-24",
+      mime_type: "image/webp",
+      owned_path: "roms/24/owned-media/hero-story.webp",
+      placements: [],
+    },
+  ],
+} as unknown as DetailedRom;
 const refreshSyntheticComponent = async () => true;
 
 const meta: Meta<typeof MediaManagementCard> = {
@@ -284,6 +303,27 @@ export const ArtworkKandidatenMitPlatzierungen: Story = {
     template: `
       <div style="width:min(760px, calc(100vw - 32px)); height:560px">
         <ArtworkSubtab :rom="syntheticRom" />
+      </div>
+    `,
+  }),
+};
+
+export const HeroBildKandidatenMitFokusEditor: Story = {
+  name: "Hero-Bild-Kandidaten mit Fokus-Editor",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Das bestehende Hero-Bild-Subtab zeigt genau eine vollständige Karten-Vorschau. Der Fokus-Editor bleibt eine bewusst ausgelöste, kompakte Erweiterung der Karte.",
+      },
+    },
+  },
+  render: () => ({
+    components: { HeroSubtab },
+    setup: () => ({ syntheticHeroRom }),
+    template: `
+      <div style="width:min(960px, calc(100vw - 32px)); height:560px">
+        <HeroSubtab :rom="syntheticHeroRom" />
       </div>
     `,
   }),
