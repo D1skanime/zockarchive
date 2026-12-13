@@ -1856,6 +1856,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261213-ukm | Repair post-Phase 73 regression contracts | 2026-12-13 | 2b89bac19 | [Phase 73 regression repair](./quick/261213-ukm-vollregressions-befunde-nach-phase-73-ge/) |
 | 261213-t82 | Add approved Phase 73 direct UAT regression coverage and stories | 2026-12-13 | 9379e0a97 | [Phase 73 post-UAT tests](./quick/261213-t82-nach-freigegebener-live-uat-direkte-logi/) |
 | 261213-rpz | Repair Phase 73 UAT media cards and preserve metadata ordering | 2026-12-13 | 6c268e043 | [Compact media card UAT follow-up](./quick/261213-rpz-live-uat-nachbesserung-sammlungen-in-spi/) |
 | 261213-pvi | Apply approved media UAT corrections | 2026-12-13 | e773267fe | [Approved media UAT corrections](./quick/261213-pvi-freigegebene-medien-uat-artwork-an-scree/) |
@@ -2158,8 +2159,8 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-Last session: 2026-12-13T21:05:14Z
-Stopped at: Completed quick task 261213-t82
+Last session: 2026-12-13T22:03:27Z
+Stopped at: Completed quick task 261213-ukm
 Resume file: None
 
 ## Quick Task 261105-mnt
@@ -2595,3 +2596,12 @@ OverviewMetadataGroups and HeroSubtab compositions are represented in focused
 Storybook stories; no primitive was added and no product source changed. The
 five selected Vitest files passed 16 tests and whitespace validation passed.
 The full regression remains with ki-run.
+
+## Quick Task 261213-ukm (2026-12-13)
+
+The full-regression findings were stale contracts after the accepted Phase 73
+extraction and localized Hero-Bild/Titellogo changes. Fixtures, Storybook
+inventory, source-owner assertions, age-rating disclosure coverage, and
+locale digests now describe the live implementation without changing product
+behavior. Frontend typecheck and the five reported Vitest files pass, 67 tests
+total. The full regression remains with ki-run.
