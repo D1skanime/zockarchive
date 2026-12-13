@@ -1856,6 +1856,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261213-t82 | Add approved Phase 73 direct UAT regression coverage and stories | 2026-12-13 | 9379e0a97 | [Phase 73 post-UAT tests](./quick/261213-t82-nach-freigegebener-live-uat-direkte-logi/) |
 | 261213-rpz | Repair Phase 73 UAT media cards and preserve metadata ordering | 2026-12-13 | 6c268e043 | [Compact media card UAT follow-up](./quick/261213-rpz-live-uat-nachbesserung-sammlungen-in-spi/) |
 | 261213-pvi | Apply approved media UAT corrections | 2026-12-13 | e773267fe | [Approved media UAT corrections](./quick/261213-pvi-freigegebene-medien-uat-artwork-an-scree/) |
 | 261213-o5f | Decompose oversized Phase 73 Game Details components | 2026-12-13 | 9d73ce0b6 | [Phase 73 Game Details quality gate](./quick/261213-o5f-phase-73-quality-gate-decompose-oversize/) |
@@ -2157,8 +2158,8 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-Last session: 2026-12-13T20:04:26Z
-Stopped at: Completed quick task 261213-rpz
+Last session: 2026-12-13T21:05:14Z
+Stopped at: Completed quick task 261213-t82
 Resume file: None
 
 ## Quick Task 261105-mnt
@@ -2583,3 +2584,14 @@ Spalten nur an den vorhandenen Ultrawide-Breakpoints, damit Karten bei 2560px
 und 3440px wachsen statt kleiner zu werden. Frontend-Typecheck, Produktionsbuild,
 gezielter Trunk-Check und Whitespace-Prüfung bestanden. Keine Tests,
 Browserautomation, Container, Provider-Aufrufe oder Datenmutationen liefen.
+
+## Quick Task 261213-t82 (2026-12-13)
+
+After explicit Live-UAT approval, direct contracts now cover the Phase 73
+provider-collection group assignment and reactive ultrawide media-column caps.
+The approved artwork, logo, and Hero mutation hooks were re-run directly,
+including protected route arguments and error ownership. The real
+OverviewMetadataGroups and HeroSubtab compositions are represented in focused
+Storybook stories; no primitive was added and no product source changed. The
+five selected Vitest files passed 16 tests and whitespace validation passed.
+The full regression remains with ki-run.
