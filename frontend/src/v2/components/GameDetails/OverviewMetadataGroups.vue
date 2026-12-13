@@ -140,10 +140,10 @@ const userCollectionTiles = computed<CollectionTileEntry[]>(() =>
         />
         <div
           v-if="userCollectionTiles.length"
-          class="overview-metadata-groups__row overview-metadata-groups__row--tiles"
+          class="overview-metadata-groups__row overview-metadata-groups__row--tiles overview-metadata-groups__row--user-collections"
         >
           <div class="overview-metadata-groups__label">
-            {{ t("rom.collections") }}
+            {{ t("rom.manage-collections") }}
           </div>
           <div
             class="overview-metadata-groups__field overview-metadata-groups__field--scroll-x"
@@ -257,6 +257,11 @@ const userCollectionTiles = computed<CollectionTileEntry[]>(() =>
 
 .overview-metadata-groups__row--tiles {
   align-items: flex-start;
+}
+
+.overview-metadata-groups__row--user-collections {
+  border-top: 1px solid var(--r-color-border);
+  padding-top: var(--r-space-3);
 }
 
 .overview-metadata-groups__row--tiles .overview-metadata-groups__label {
