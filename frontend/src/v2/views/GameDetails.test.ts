@@ -54,10 +54,14 @@ describe("GameDetails", () => {
 
   it("derives overview screenshots from selected owned-media placements", () => {
     const source = readFileSync("src/v2/views/GameDetails.vue", "utf8");
+    const overviewData = readFileSync(
+      "src/v2/composables/useGameDetailsOverviewData.ts",
+      "utf8",
+    );
 
     expect(source).toContain("selectedOverviewScreenshots");
-    expect(source).toContain('placement.surface === "overview"');
-    expect(source).toContain('media?.role === "screenshot"');
+    expect(overviewData).toContain('placement.surface === "overview"');
+    expect(overviewData).toContain('media?.role === "screenshot"');
     expect(source).toContain(':screenshots="selectedOverviewScreenshots"');
   });
 

@@ -36,7 +36,7 @@ describe("useGameDetailsOverviewData", () => {
         genre_options: [],
         theme_options: [],
       },
-    } as DetailedRom);
+    } as unknown as DetailedRom);
 
     expect(data.gameModes.value).toEqual(["Single player", "Co-op"]);
     expect(data.overviewSections.value).toContainEqual({
@@ -64,7 +64,7 @@ describe("useGameDetailsOverviewData", () => {
         genre_options: [],
         theme_options: [],
       },
-    } as DetailedRom);
+    } as unknown as DetailedRom);
 
     const collections = data.overviewSections.value.find(
       (section) => section.filter === "collections",

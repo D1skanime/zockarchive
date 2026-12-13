@@ -21,6 +21,9 @@ export const compositionInventory = {
   "components/GameDetails/HeroFocusPreview.stories.ts": {
     primitives: ["ZABtn", "ZASlider"],
   },
+  "components/GameDetails/OverviewMetadataGroups.stories.ts": {
+    primitives: [],
+  },
   "components/GameDetails/GameDetailTabRow.stories.ts": {
     primitives: ["ZATabNav", "ZABtn"],
   },

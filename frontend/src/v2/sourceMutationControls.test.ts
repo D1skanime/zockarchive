@@ -567,7 +567,9 @@ describe("external source mutation authority inventory", () => {
 
   it("keeps PC IGDB overview metadata and screenshots read-only and target-owned", () => {
     const files = {
-      parentOverview: source("src/v2/components/GameDetails/OverviewTab.vue"),
+      parentOverview: source(
+        "src/v2/components/GameDetails/OverviewMediaSurfaces.vue",
+      ),
       dlcDetail: source("src/v2/components/GameDetails/PcDlcDetail.vue"),
     };
     const forbiddenSeams =

@@ -10,7 +10,7 @@ const rom = {
     pc_release_date: 1714521600,
     age_ratings: [],
   },
-} as DetailedRom;
+} as unknown as DetailedRom;
 
 const meta: Meta<typeof OverviewMetadataGroups> = {
   title: "Im Einsatz/Spieldetails/Übersichtsmetadaten",
