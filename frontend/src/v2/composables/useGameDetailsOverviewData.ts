@@ -92,7 +92,7 @@ export function useGameDetailsOverviewData({
       filter: "franchises",
     },
     {
-      group: "development-and-world",
+      group: "game-information",
       label: t("rom.collections"),
       items: collections.value.map((label) => ({ label })),
       filter: "collections",

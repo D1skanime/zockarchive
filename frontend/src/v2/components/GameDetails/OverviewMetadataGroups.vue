@@ -44,6 +44,12 @@ const releaseDate = computed(() => {
   );
 });
 const hasPcFacts = computed(() => !!releaseDate.value);
+const hasProviderCollections = computed(() =>
+  props.sections.some(
+    (section) =>
+      section.group === "game-information" && section.items.length > 0,
+  ),
+);
 
 type CollectionTileEntry = {
   id: number;
@@ -86,6 +92,7 @@ const userCollectionTiles = computed<CollectionTileEntry[]>(() =>
         lastPlayed ||
         hasQuickFacts ||
         hasPcFacts ||
+        hasProviderCollections ||
         userCollectionTiles.length
       "
       class="overview-metadata-groups__group"
@@ -126,6 +133,11 @@ const userCollectionTiles = computed<CollectionTileEntry[]>(() =>
             {{ gameModes.join(", ") }}
           </div>
         </div>
+        <InfoGrid
+          :sections="sections"
+          :groups="['game-information']"
+          :platform-id="rom.platform_id"
+        />
         <div
           v-if="userCollectionTiles.length"
           class="overview-metadata-groups__row overview-metadata-groups__row--tiles"
@@ -181,8 +193,7 @@ const userCollectionTiles = computed<CollectionTileEntry[]>(() =>
       class="overview-metadata-groups__group"
     >
       <h4 class="overview-metadata-groups__heading">
-        {{ t("rom.companies") }}, {{ t("rom.franchises") }}
-        {{ t("common.and") }} {{ t("rom.collections") }}
+        {{ t("rom.companies") }} {{ t("common.and") }} {{ t("rom.franchises") }}
       </h4>
       <InfoGrid
         :sections="sections"

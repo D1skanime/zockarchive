@@ -20,7 +20,7 @@ import type { FilterType } from "@/v2/data/adapters/legacy/stores/galleryFilter"
 defineOptions({ inheritAttrs: false });
 
 export type InfoGridSection = {
-  group?: "genre-and-themes" | "development-and-world";
+  group?: "game-information" | "genre-and-themes" | "development-and-world";
   label: string;
   items: Array<{ id?: string; label: string }>;
   /** Leading icon for the section header — gives each category a
