@@ -62,6 +62,7 @@ const props = defineProps<{
   description: DescriptionResolution;
   descriptionProvider?: DescriptionProvider | null;
   ssMetadata?: ProviderMetadata | null;
+  gameModes?: string[];
   sections: InfoGridSection[];
   playerCount: string | null;
   userCollections: UserCollectionSchema[];
@@ -104,8 +105,12 @@ const hasAgeRatings = computed(
   () => (props.rom.metadatum?.age_ratings?.length ?? 0) > 0,
 );
 const hasQuickFacts = computed(
-  () => !!props.playerCount || hasAgeRatings.value,
+  () =>
+    !!props.playerCount ||
+    hasAgeRatings.value ||
+    (props.gameModes?.length ?? 0) > 0,
 );
+const gameModes = computed(() => props.gameModes ?? []);
 
 // Mirror HLTBStrip's "has anything to show" so the section heading only
 // appears alongside the strip (which renders nothing without durations).
@@ -301,11 +306,9 @@ const youtubeEmbedUrl = computed(() =>
       </template>
     </ZADialog>
 
-    <!-- 2. Per-ROM fact rows (left-labelled). Revision, Last played +
-         the per-game characteristics — Players, Age rating, RomM
-         collections — get a row each so each fact can render its own
-         semantic widget instead of being flattened to a chip list. -->
-    <div
+    <!-- 2. Existing game facts stay in source order and keep their semantic
+         widgets, while the group makes the Overview metadata easier to scan. -->
+    <section
       v-if="
         revision ||
         lastPlayed ||
@@ -313,60 +316,104 @@ const youtubeEmbedUrl = computed(() =>
         hasPcFacts ||
         userCollectionTiles.length
       "
-      class="overview-tab__facts"
+      class="overview-tab__metadata-group"
     >
-      <div v-if="revision" class="overview-tab__row">
-        <div class="overview-tab__label">{{ t("rom.revision") }}</div>
-        <div class="overview-tab__field">{{ revision }}</div>
-      </div>
+      <h4 class="overview-tab__section-heading">{{ t("rom.info") }}</h4>
+      <div class="overview-tab__facts">
+        <div v-if="revision" class="overview-tab__row">
+          <div class="overview-tab__label">{{ t("rom.revision") }}</div>
+          <div class="overview-tab__field">{{ revision }}</div>
+        </div>
 
-      <div v-if="lastPlayed" class="overview-tab__row">
-        <div class="overview-tab__label">{{ t("rom.last-played") }}</div>
-        <div class="overview-tab__field">{{ lastPlayed }}</div>
-      </div>
+        <div v-if="lastPlayed" class="overview-tab__row">
+          <div class="overview-tab__label">{{ t("rom.last-played") }}</div>
+          <div class="overview-tab__field">{{ lastPlayed }}</div>
+        </div>
 
-      <div v-if="releaseDate" class="overview-tab__row">
-        <div class="overview-tab__label">{{ t("rom.pc-release") }}</div>
-        <div class="overview-tab__field">{{ releaseDate }}</div>
-      </div>
+        <div v-if="releaseDate" class="overview-tab__row">
+          <div class="overview-tab__label">{{ t("rom.pc-release") }}</div>
+          <div class="overview-tab__field">{{ releaseDate }}</div>
+        </div>
 
-      <div v-if="playerCount" class="overview-tab__row">
-        <div class="overview-tab__label">{{ t("rom.player-count") }}</div>
-        <div class="overview-tab__field">
-          <PlayerCountBadge :value="playerCount" />
+        <div v-if="playerCount" class="overview-tab__row">
+          <div class="overview-tab__label">{{ t("rom.player-count") }}</div>
+          <div class="overview-tab__field">
+            <PlayerCountBadge :value="playerCount" />
+          </div>
+        </div>
+
+        <div v-if="gameModes.length" class="overview-tab__row">
+          <div class="overview-tab__label">{{ t("rom.game-modes") }}</div>
+          <div class="overview-tab__field">{{ gameModes.join(", ") }}</div>
+        </div>
+
+        <div v-if="hasAgeRatings" class="overview-tab__row">
+          <div class="overview-tab__label">{{ t("rom.age-rating") }}</div>
+          <div class="overview-tab__field">
+            <AgeRatingBadges :rom="rom" />
+          </div>
+        </div>
+
+        <div
+          v-if="userCollectionTiles.length"
+          class="overview-tab__row overview-tab__row--tiles"
+        >
+          <div class="overview-tab__label">{{ t("rom.collections") }}</div>
+          <div class="overview-tab__field overview-tab__field--scroll-x">
+            <CollectionTile
+              v-for="c in userCollectionTiles"
+              :id="c.id"
+              :key="c.key"
+              :to="c.link"
+              :name="c.name"
+              :rom-count="c.rom_count"
+              :covers="c.covers"
+              :kind="c.kind"
+              variant="row"
+            />
+          </div>
         </div>
       </div>
+    </section>
 
-      <div v-if="hasAgeRatings" class="overview-tab__row">
-        <div class="overview-tab__label">{{ t("rom.age-rating") }}</div>
-        <div class="overview-tab__field">
-          <AgeRatingBadges :rom="rom" />
-        </div>
-      </div>
+    <section
+      v-if="
+        sections.some(
+          (section) =>
+            section.group === 'genre-and-themes' && section.items.length,
+        )
+      "
+      class="overview-tab__metadata-group"
+    >
+      <h4 class="overview-tab__section-heading">
+        {{ t("rom.genres") }} {{ t("common.and") }} {{ t("rom.themes") }}
+      </h4>
+      <InfoGrid
+        :sections="sections"
+        :groups="['genre-and-themes']"
+        :platform-id="rom.platform_id"
+      />
+    </section>
 
-      <div
-        v-if="userCollectionTiles.length"
-        class="overview-tab__row overview-tab__row--tiles"
-      >
-        <div class="overview-tab__label">{{ t("rom.collections") }}</div>
-        <div class="overview-tab__field overview-tab__field--scroll-x">
-          <CollectionTile
-            v-for="c in userCollectionTiles"
-            :id="c.id"
-            :key="c.key"
-            :to="c.link"
-            :name="c.name"
-            :rom-count="c.rom_count"
-            :covers="c.covers"
-            :kind="c.kind"
-            variant="row"
-          />
-        </div>
-      </div>
-    </div>
-
-    <!-- 3. Info grid -->
-    <InfoGrid :sections="sections" :platform-id="rom.platform_id" />
+    <section
+      v-if="
+        sections.some(
+          (section) =>
+            section.group === 'development-and-world' && section.items.length,
+        )
+      "
+      class="overview-tab__metadata-group"
+    >
+      <h4 class="overview-tab__section-heading">
+        {{ t("rom.main-developer") }} {{ t("common.and") }}
+        {{ t("rom.collections") }}
+      </h4>
+      <InfoGrid
+        :sections="sections"
+        :groups="['development-and-world']"
+        :platform-id="rom.platform_id"
+      />
+    </section>
 
     <!-- 4. Screenshots — scraped metadata images, read-only here. -->
     <div v-if="ownedScreenshots.length" class="overview-tab__section">
@@ -568,16 +615,15 @@ const youtubeEmbedUrl = computed(() =>
 .overview-tab__facts {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--r-space-4);
 }
 .overview-tab__row {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 120px) minmax(0, 1fr);
   align-items: center;
-  gap: 16px;
+  gap: var(--r-space-4);
 }
 .overview-tab__label {
-  width: 120px;
-  flex-shrink: 0;
   font-size: 10.5px;
   font-weight: var(--r-font-weight-bold);
   text-transform: uppercase;
@@ -585,7 +631,6 @@ const youtubeEmbedUrl = computed(() =>
   color: var(--r-color-fg-faint);
 }
 .overview-tab__field {
-  flex: 1;
   min-width: 0;
   display: flex;
   align-items: center;
@@ -621,6 +666,18 @@ const youtubeEmbedUrl = computed(() =>
   overflow-x: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--r-color-border-strong) transparent;
+}
+
+.overview-tab__metadata-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--r-space-4);
+}
+
+html[data-bp~="detail-stacked"] .overview-tab__row,
+html[data-bp~="xs"] .overview-tab__row {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--r-space-2);
 }
 .overview-tab__field--scroll-x::-webkit-scrollbar {
   height: 6px;

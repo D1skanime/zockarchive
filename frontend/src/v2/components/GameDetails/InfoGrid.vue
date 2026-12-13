@@ -20,7 +20,7 @@ import type { FilterType } from "@/v2/data/adapters/legacy/stores/galleryFilter"
 defineOptions({ inheritAttrs: false });
 
 export type InfoGridSection = {
-  group: "genre-and-themes" | "development-and-world";
+  group?: "genre-and-themes" | "development-and-world";
   label: string;
   items: Array<{ id?: string; label: string }>;
   /** Leading icon for the section header — gives each category a
@@ -95,8 +95,8 @@ const searchLocation = (
    surfaces feel like siblings. */
 .r-v2-det-infogrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, auto));
-  gap: 18px 24px;
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+  gap: var(--r-space-4) var(--r-space-6);
   width: 100%;
 }
 
