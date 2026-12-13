@@ -11,7 +11,6 @@ import FilesTab from "@/v2/components/GameDetails/FilesTab/FilesTab.vue";
 import GameDetailSupportColumn from "@/v2/components/GameDetails/GameDetailSupportColumn.vue";
 import GameDetailTabRow from "@/v2/components/GameDetails/GameDetailTabRow.vue";
 import GameHeroHead from "@/v2/components/GameDetails/GameHeroHead.vue";
-import type { InfoGridSection } from "@/v2/components/GameDetails/InfoGrid.vue";
 import MediaTab from "@/v2/components/GameDetails/MediaTab.vue";
 import MetadataTab from "@/v2/components/GameDetails/MetadataTab.vue";
 import NotesTab from "@/v2/components/GameDetails/NotesTab.vue";
@@ -20,13 +19,11 @@ import PatcherTab from "@/v2/components/GameDetails/PatcherTab.vue";
 import PcComponents from "@/v2/components/GameDetails/PcComponents.vue";
 import SaveDataTab from "@/v2/components/GameDetails/SaveDataTab.vue";
 import { useGameDetailsBackground } from "@/v2/components/GameDetails/useGameDetailsBackground";
+import { useGameDetailsOverviewData } from "@/v2/composables/useGameDetailsOverviewData";
 import { useGameDownloadDetails } from "@/v2/composables/useGameDownloadDetails";
-import { useLocalDlcOverviewCandidates } from "@/v2/composables/useLocalDlcOverviewCandidates";
-import { resolveDescription } from "@/v2/composables/useManualDescription";
 import { usePageTitle } from "@/v2/composables/usePageTitle";
 import { useReducedMotion } from "@/v2/composables/useReducedMotion";
 import { useRightStickScroll } from "@/v2/composables/useRightStickScroll";
-import { useVisibleSimilarGames } from "@/v2/composables/useVisibleSimilarGames";
 import { useWebpSupport } from "@/v2/composables/useWebpSupport";
 import romApi from "@/v2/data/adapters/legacy/services/api/rom";
 import storeAuth from "@/v2/data/adapters/legacy/stores/auth";
@@ -111,18 +108,6 @@ const title = computed(() => {
   return r.name || r.fs_name_no_ext;
 });
 
-const overviewDescription = computed(() => {
-  const rom = currentRom.value;
-  return resolveDescription({
-    manualMetadata: rom?.manual_metadata,
-    steamMetadata: rom?.steam_metadata,
-    ssMetadata: rom?.ss_metadata,
-    igdbSummary: rom?.igdb_id ? rom.summary : null,
-    locale: locale.value,
-    provider: !rom ? null : isPcRom.value ? "steam" : "screenscraper",
-  });
-});
-
 usePageTitle(() => title.value);
 
 const platformLabel = computed(() => {
@@ -130,26 +115,6 @@ const platformLabel = computed(() => {
   if (!r) return "";
   return r.platform_custom_name || r.platform_display_name;
 });
-
-const genres = computed(() => currentRom.value?.metadatum?.genre_options ?? []);
-const themes = computed(() => currentRom.value?.metadatum?.theme_options ?? []);
-const gameModes = computed(() => currentRom.value?.metadatum?.game_modes ?? []);
-const franchises = computed(
-  () => currentRom.value?.metadatum?.franchises ?? [],
-);
-const companyRoles = computed(
-  () => currentRom.value?.metadatum?.company_roles ?? [],
-);
-const roleItems = (role: string) =>
-  companyRoles.value
-    .filter((company) => company.roles?.includes(role))
-    .map((company) => ({
-      id: company.id === null ? undefined : `igdb:${company.id}`,
-      label: company.name,
-    }));
-const collections = computed(
-  () => currentRom.value?.metadatum?.collections ?? [],
-);
 
 const regions = computed(() => currentRom.value?.regions ?? []);
 const languages = computed(() => currentRom.value?.languages ?? []);
@@ -179,22 +144,6 @@ const activeOwnedCoverSrc = computed(() => {
   );
   return candidate ? `/api/roms/${rom.id}/media/${candidate.id}/content` : null;
 });
-const selectedOverviewScreenshots = computed(() => {
-  const rom = currentRom.value;
-  if (!rom) return [];
-  const mediaById = new Map(
-    (rom.owned_media ?? []).map((item) => [item.id, item]),
-  );
-  return (rom.owned_media_placements ?? [])
-    .filter((placement) => placement.surface === "overview")
-    .toSorted((a, b) => a.position - b.position)
-    .flatMap((placement) => {
-      const media = mediaById.get(placement.media_id);
-      return media?.role === "screenshot" && media.owned_path
-        ? [`/api/roms/${rom.id}/media/${media.id}/content`]
-        : [];
-    });
-});
 const isActiveDetailsRoute = computed(() => route.name === ROUTES.ROM);
 useGameDetailsBackground({
   currentRom,
@@ -204,62 +153,6 @@ useGameDetailsBackground({
   heroVisible: computed(() => heroVisible.value),
   lowerElement,
 });
-
-const lastPlayed = computed(() => {
-  const ts = currentRom.value?.rom_user?.last_played;
-  if (!ts) return null;
-  return new Date(ts).toLocaleString();
-});
-
-const overviewSections = computed<InfoGridSection[]>(() => [
-  {
-    group: "genre-and-themes",
-    label: t("rom.genres"),
-    items: genres.value,
-    filter: "genres",
-  },
-  {
-    group: "genre-and-themes",
-    label: t("rom.themes"),
-    items: themes.value,
-    filter: "themes",
-  },
-  {
-    group: "development-and-world",
-    label: t("rom.main-developer"),
-    items: roleItems("developer"),
-  },
-  {
-    group: "development-and-world",
-    label: t("rom.publishers"),
-    items: roleItems("publisher"),
-  },
-  {
-    group: "development-and-world",
-    label: t("rom.companies"),
-    items: roleItems("porting").concat(roleItems("supporting")),
-  },
-  {
-    group: "development-and-world",
-    label: t("rom.franchises"),
-    items: franchises.value.map((label) => ({ label })),
-    filter: "franchises",
-  },
-  {
-    group: "development-and-world",
-    label: t("rom.collections"),
-    items: collections.value.map((label) => ({ label })),
-    filter: "collections",
-  },
-]);
-
-const playerCount = computed<string | null>(() => {
-  const pc = currentRom.value?.metadatum?.player_count;
-  return pc ? pc.trim() : null;
-});
-const userCollections = computed(
-  () => currentRom.value?.user_collections ?? [],
-);
 
 const raMetadata = computed(() => currentRom.value?.merged_ra_metadata ?? null);
 const achievementsTotal = computed(
@@ -280,18 +173,6 @@ const earnedAchievementIds = computed<ReadonlySet<string>>(() => {
 });
 const achievementsEarned = computed(() => earnedAchievementIds.value.size);
 
-const igdb = computed(() => currentRom.value?.igdb_metadata ?? null);
-const { visibleGames: visibleSimilarGames } = useVisibleSimilarGames({
-  currentRom,
-  routeRom: computed(() => route.params.rom),
-});
-const remakes = computed(() => igdb.value?.remakes ?? []);
-const remasters = computed(() => igdb.value?.remasters ?? []);
-const expansions = computed(() => igdb.value?.expansions ?? []);
-const dlcs = computed(() => igdb.value?.dlcs ?? []);
-const { localDlcCandidates, localExpansionCandidates } =
-  useLocalDlcOverviewCandidates(currentRom);
-
 const savesCount = computed(() => currentRom.value?.user_saves?.length ?? 0);
 const statesCount = computed(() => currentRom.value?.user_states?.length ?? 0);
 const saveDataCount = computed(() => savesCount.value + statesCount.value);
@@ -300,6 +181,28 @@ const filesCount = computed(() => currentRom.value?.files?.length ?? 0);
 const isPcRom = computed(
   () => currentRom.value != null && isPcPlatform(currentRom.value),
 );
+const {
+  dlcs,
+  expansions,
+  gameModes,
+  lastPlayed,
+  localDlcCandidates,
+  localExpansionCandidates,
+  overviewDescription,
+  overviewSections,
+  playerCount,
+  remakes,
+  remasters,
+  selectedOverviewScreenshots,
+  userCollections,
+  visibleSimilarGames,
+} = useGameDetailsOverviewData({
+  currentRom,
+  locale,
+  t,
+  isPcRom,
+  routeRom: computed(() => route.params.rom),
+});
 const { archiveSets, archiveSetsState, folderDownload, hasGameDownload } =
   useGameDownloadDetails(currentRom);
 
