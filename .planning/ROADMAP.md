@@ -1787,7 +1787,7 @@ Plans:
 **Goal:** Reorganize only the existing Game Details Overview metadata into the approved clear, responsive grouping without changing data, feature boundaries, or any other Detail surface.
 **Requirements**: CONTEXT-73
 **Depends on:** None (independent, scoped UI follow-up)
-**Plans:** 1/2 plans executed
+**Plans:** 2/2 plans complete
 
 **Success Criteria** (what must be TRUE):
 
@@ -1799,7 +1799,7 @@ Plans:
 
 Plans:
 - [x] 73-01-PLAN.md — Compose the existing non-rating Overview metadata into the approved responsive groups.
-- [ ] 73-02-PLAN.md — Add accessible age-rating disclosure using existing localized keys, architecture documentation, and the final static gate.
+- [x] 73-02-PLAN.md — Add accessible age-rating disclosure using existing localized keys, architecture documentation, and the final static gate.
 
 **Wave 1:** 73-01
 **Wave 2:** 73-02

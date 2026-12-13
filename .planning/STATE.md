@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
-status: completed
-stopped_at: Completed 73-01-PLAN.md; Wave 2 remains pending
-last_updated: "2026-12-13T16:48:55.650Z"
-last_activity: "2026-12-12 - Completed quick task 261212-2z6: repair Phase 72 regression contracts"
+status: verifying
+stopped_at: Completed 73-02-PLAN.md
+last_updated: "2026-12-13T16:57:08.976Z"
+last_activity: 2026-12-13
 progress:
   total_phases: 73
-  completed_phases: 61
+  completed_phases: 62
   total_plans: 468
-  completed_plans: 435
-  percent: 84
+  completed_plans: 436
+  percent: 85
 ---
 
 # Project State
@@ -1294,10 +1294,10 @@ See: .planning/PROJECT.md (updated 2026-08-31)
 
 Phase: 59 (ZA: Artwork-Übernahme und veraltete Plattform im Scanner) — UAT
 Plan: 8 of 8
-Status: Phase 59 implementation complete; Gate 08 correction is ready for the
+Status: Phase complete — ready for verification
 authoritative full regression. Provider remediation remains deferred to a new
 job.
-Last activity: 2026-12-12 - Completed quick task 261212-2z6: repair Phase 72 regression contracts
+Last activity: 2026-12-13
 
 Phase40 belongs to ki-run job 261103-4b37. It retains the existing media implementation commits, corrects the exact Storybook language ledger, records the PC-component manual endpoint as owned-resource mutation authority, and refreshes stale DLC navigation source expectations. Targeted technical checks passed: catalog, focused behavior tests, 1,760 frontend tests through the prescribed targeted command, typecheck, temporary-output production build, Storybook build and 369 Storybook interactions. The final isolated MariaDB selection passed 350 tests with 0 failures, 0 errors, and 1 expected permission skip after the runner began copying and read-only mounting the canonical committed PC fixture. The deterministic gate's reproducing MariaDB CI shard 5 then passed 728 tests with 0 failures, errors, or skips after Config persistence rollback restored the original singleton state on serialization/replacement failures. Wave 8 decomposed component-only response, ORM, and database-mutation boundaries: its isolated MariaDB selection passed 20 tests with zero failures/errors/skips, and the prescribed backend targeted check passed 373 tests with one expected skip. Independent review correction Wave 9 moved main-game artwork and soundtrack upload to the documented media composites, filters local tracks by supported audio extension, adds the DLC gallery empty-state contract and repairs visible translations across all 18 locales. Wave 10 replaces the duplicate background Storybook fixture with distinct bright/dark art, adds fallback-only and interactively verified art-to-fallback states, and supplies the localized carousel close label for main-game artwork and DLC media. Its 29 focused tests, typecheck, scoped Trunk, Storybook build, and the 127-test frontend quick selection passed. The normal `frontend/dist` remains an unrelated non-writable generated directory, so the production build used `/tmp/za-261103-4b37-vite-build`; no generated project output was changed. Human UAT still needs `/rom/24?tab=media`, `/rom/24/dlc/20?tab=media`, and the Storybook media/background groups.
 
@@ -1520,6 +1520,7 @@ _Updated after each plan completion_
 | Phase 56 P07 | 51min | 3 tasks | 9 files |
 | Phase 58 P04 | 7min | 1 tasks | 2 files |
 | Phase 73 P01 | 7min | 2 tasks | 3 files |
+| Phase 73 P02 | 5 min | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -1824,6 +1825,8 @@ Recent decisions affecting current work:
 - [Phase 58]: Descriptor-only same-root source proof blocks hash reassociation for unproven mapped nested scans. — Content and metadata can conflate independent copies.
 - [Phase 58]: Historical 7068/7069 remains non-destructive without stored unique source identity. — Only a preexisting exact root-scoped descriptor fact authorizes a rebind.
 - [Phase 73]: GameDetails remains the only Overview metadata-selection boundary; InfoGrid selects stable typed section roles while retaining existing empty omission and search links. — No new metadata fetch, mutation, route, normalization, sort, merge, or deduplication path was introduced.
+- [Phase 73]: Age-rating disclosure partitions only the final stable-deduplicated badge sequence.
+- [Phase 73]: Supplemental age-rating badges are mount-gated behind an existing-localized ZABtn disclosure.
 
 ### Blockers/Concerns
 
@@ -2150,8 +2153,8 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-Last session: 2026-12-13T16:48:55.623Z
-Stopped at: Completed 73-01-PLAN.md; Wave 2 remains pending
+Last session: 2026-12-13T16:57:08.951Z
+Stopped at: Completed 73-02-PLAN.md
 Resume file: None
 
 ## Quick Task 261105-mnt
