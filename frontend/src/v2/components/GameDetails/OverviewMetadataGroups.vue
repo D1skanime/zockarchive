@@ -79,116 +79,118 @@ const userCollectionTiles = computed<CollectionTileEntry[]>(() =>
 </script>
 
 <template>
-  <section
-    v-if="
-      revision ||
-      lastPlayed ||
-      hasQuickFacts ||
-      hasPcFacts ||
-      userCollectionTiles.length
-    "
-    class="overview-metadata-groups__group"
-  >
-    <h4 class="overview-metadata-groups__heading">{{ t("rom.info") }}</h4>
-    <div class="overview-metadata-groups__facts">
-      <div v-if="revision" class="overview-metadata-groups__row">
-        <div class="overview-metadata-groups__label">
-          {{ t("rom.revision") }}
+  <div class="overview-metadata-groups__primary-grid">
+    <section
+      v-if="
+        revision ||
+        lastPlayed ||
+        hasQuickFacts ||
+        hasPcFacts ||
+        userCollectionTiles.length
+      "
+      class="overview-metadata-groups__group"
+    >
+      <h4 class="overview-metadata-groups__heading">{{ t("rom.info") }}</h4>
+      <div class="overview-metadata-groups__facts">
+        <div v-if="revision" class="overview-metadata-groups__row">
+          <div class="overview-metadata-groups__label">
+            {{ t("rom.revision") }}
+          </div>
+          <div class="overview-metadata-groups__field">{{ revision }}</div>
         </div>
-        <div class="overview-metadata-groups__field">{{ revision }}</div>
-      </div>
-      <div v-if="lastPlayed" class="overview-metadata-groups__row">
-        <div class="overview-metadata-groups__label">
-          {{ t("rom.last-played") }}
+        <div v-if="lastPlayed" class="overview-metadata-groups__row">
+          <div class="overview-metadata-groups__label">
+            {{ t("rom.last-played") }}
+          </div>
+          <div class="overview-metadata-groups__field">{{ lastPlayed }}</div>
         </div>
-        <div class="overview-metadata-groups__field">{{ lastPlayed }}</div>
-      </div>
-      <div v-if="releaseDate" class="overview-metadata-groups__row">
-        <div class="overview-metadata-groups__label">
-          {{ t("rom.pc-release") }}
+        <div v-if="releaseDate" class="overview-metadata-groups__row">
+          <div class="overview-metadata-groups__label">
+            {{ t("rom.pc-release") }}
+          </div>
+          <div class="overview-metadata-groups__field">{{ releaseDate }}</div>
         </div>
-        <div class="overview-metadata-groups__field">{{ releaseDate }}</div>
-      </div>
-      <div v-if="playerCount" class="overview-metadata-groups__row">
-        <div class="overview-metadata-groups__label">
-          {{ t("rom.player-count") }}
+        <div v-if="playerCount" class="overview-metadata-groups__row">
+          <div class="overview-metadata-groups__label">
+            {{ t("rom.player-count") }}
+          </div>
+          <div class="overview-metadata-groups__field">
+            <PlayerCountBadge :value="playerCount" />
+          </div>
         </div>
-        <div class="overview-metadata-groups__field">
-          <PlayerCountBadge :value="playerCount" />
-        </div>
-      </div>
-      <div v-if="gameModes.length" class="overview-metadata-groups__row">
-        <div class="overview-metadata-groups__label">
-          {{ t("rom.game-modes") }}
-        </div>
-        <div class="overview-metadata-groups__field">
-          {{ gameModes.join(", ") }}
-        </div>
-      </div>
-      <div
-        v-if="userCollectionTiles.length"
-        class="overview-metadata-groups__row overview-metadata-groups__row--tiles"
-      >
-        <div class="overview-metadata-groups__label">
-          {{ t("rom.collections") }}
+        <div v-if="gameModes.length" class="overview-metadata-groups__row">
+          <div class="overview-metadata-groups__label">
+            {{ t("rom.game-modes") }}
+          </div>
+          <div class="overview-metadata-groups__field">
+            {{ gameModes.join(", ") }}
+          </div>
         </div>
         <div
-          class="overview-metadata-groups__field overview-metadata-groups__field--scroll-x"
+          v-if="userCollectionTiles.length"
+          class="overview-metadata-groups__row overview-metadata-groups__row--tiles"
         >
-          <CollectionTile
-            v-for="collection in userCollectionTiles"
-            :id="collection.id"
-            :key="collection.key"
-            :to="collection.link"
-            :name="collection.name"
-            :rom-count="collection.rom_count"
-            :covers="collection.covers"
-            :kind="collection.kind"
-            variant="row"
-          />
+          <div class="overview-metadata-groups__label">
+            {{ t("rom.collections") }}
+          </div>
+          <div
+            class="overview-metadata-groups__field overview-metadata-groups__field--scroll-x"
+          >
+            <CollectionTile
+              v-for="collection in userCollectionTiles"
+              :id="collection.id"
+              :key="collection.key"
+              :to="collection.link"
+              :name="collection.name"
+              :rom-count="collection.rom_count"
+              :covers="collection.covers"
+              :kind="collection.kind"
+              variant="row"
+            />
+          </div>
         </div>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <section
-    v-if="
-      sections.some(
-        (section) =>
-          section.group === 'genre-and-themes' && section.items.length,
-      )
-    "
-    class="overview-metadata-groups__group"
-  >
-    <h4 class="overview-metadata-groups__heading">
-      {{ t("rom.genres") }} {{ t("common.and") }} {{ t("rom.themes") }}
-    </h4>
-    <InfoGrid
-      :sections="sections"
-      :groups="['genre-and-themes']"
-      :platform-id="rom.platform_id"
-    />
-  </section>
+    <section
+      v-if="
+        sections.some(
+          (section) =>
+            section.group === 'genre-and-themes' && section.items.length,
+        )
+      "
+      class="overview-metadata-groups__group"
+    >
+      <h4 class="overview-metadata-groups__heading">
+        {{ t("rom.genres") }} {{ t("common.and") }} {{ t("rom.themes") }}
+      </h4>
+      <InfoGrid
+        :sections="sections"
+        :groups="['genre-and-themes']"
+        :platform-id="rom.platform_id"
+      />
+    </section>
 
-  <section
-    v-if="
-      sections.some(
-        (section) =>
-          section.group === 'development-and-world' && section.items.length,
-      )
-    "
-    class="overview-metadata-groups__group"
-  >
-    <h4 class="overview-metadata-groups__heading">
-      {{ t("rom.companies") }}, {{ t("rom.franchises") }} {{ t("common.and") }}
-      {{ t("rom.collections") }}
-    </h4>
-    <InfoGrid
-      :sections="sections"
-      :groups="['development-and-world']"
-      :platform-id="rom.platform_id"
-    />
-  </section>
+    <section
+      v-if="
+        sections.some(
+          (section) =>
+            section.group === 'development-and-world' && section.items.length,
+        )
+      "
+      class="overview-metadata-groups__group"
+    >
+      <h4 class="overview-metadata-groups__heading">
+        {{ t("rom.companies") }}, {{ t("rom.franchises") }}
+        {{ t("common.and") }} {{ t("rom.collections") }}
+      </h4>
+      <InfoGrid
+        :sections="sections"
+        :groups="['development-and-world']"
+        :platform-id="rom.platform_id"
+      />
+    </section>
+  </div>
 
   <section v-if="hasAgeRatings" class="overview-metadata-groups__group">
     <h4 class="overview-metadata-groups__heading">
@@ -199,8 +201,15 @@ const userCollectionTiles = computed<CollectionTileEntry[]>(() =>
 </template>
 
 <style scoped>
+.overview-metadata-groups__primary-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: var(--r-space-6);
+}
+
 .overview-metadata-groups__group,
 .overview-metadata-groups__facts {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: var(--r-space-4);
@@ -265,5 +274,10 @@ html[data-bp~="detail-stacked"] .overview-metadata-groups__row,
 html[data-bp~="xs"] .overview-metadata-groups__row {
   grid-template-columns: minmax(0, 1fr);
   gap: var(--r-space-2);
+}
+
+html[data-bp~="detail-stacked"] .overview-metadata-groups__primary-grid,
+html[data-bp~="xs"] .overview-metadata-groups__primary-grid {
+  grid-template-columns: minmax(0, 1fr);
 }
 </style>
