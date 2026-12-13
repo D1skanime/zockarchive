@@ -229,20 +229,24 @@ describe("OverviewTab", () => {
         description: resolveDescription({ provider: null }),
         sections: [
           {
+            group: "genre-and-themes",
             label: "rom.genres",
             filter: "genres",
             items: [{ id: "igdb:31", label: "Action" }],
           },
           {
+            group: "genre-and-themes",
             label: "rom.themes",
             filter: "themes",
             items: [{ id: "igdb:42", label: "Cyberpunk" }],
           },
           {
+            group: "development-and-world",
             label: "rom.main-developer",
             items: [{ id: "igdb:7", label: "CD Projekt Red" }],
           },
           {
+            group: "development-and-world",
             label: "rom.publishers",
             items: [{ id: "igdb:8", label: "CD Projekt" }],
           },
@@ -301,7 +305,7 @@ describe("OverviewTab", () => {
         },
       });
       const releaseRows = wrapper
-        .findAll(".overview-tab__row")
+        .findAll(".overview-metadata-groups__row")
         .filter((row) => row.text().includes("rom.pc-release"));
 
       expect(releaseRows).toHaveLength(1);
@@ -340,11 +344,13 @@ describe("OverviewTab", () => {
         description: resolveDescription({ provider: null }),
         sections: [
           {
+            group: "genre-and-themes",
             label: "rom.genres",
             filter: "genres",
             items: [{ id: "igdb:31", label: "Action" }],
           },
           {
+            group: "genre-and-themes",
             label: "rom.themes",
             filter: "themes",
             items: [{ id: "igdb:42", label: "Cyberpunk" }],
@@ -393,6 +399,7 @@ describe("OverviewTab", () => {
         description: resolveDescription({ provider: null }),
         sections: [
           {
+            group: "development-and-world",
             label: "rom.companies",
             items: [{ id: "igdb:99", label: "Neutral Provider Company" }],
           },
@@ -514,9 +521,9 @@ describe("OverviewTab", () => {
       "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ",
     );
     expect(frame.attributes("loading")).toBe("lazy");
-    expect(wrapper.get("a.overview-tab__youtube-link").attributes("href")).toBe(
-      "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-    );
+    expect(
+      wrapper.get("a.overview-media-surfaces__youtube-link").attributes("href"),
+    ).toBe("https://www.youtube.com/watch?v=dQw4w9WgXcQ");
   });
 
   it("keeps the translated invalid-ID state without rendering an iframe", () => {

@@ -2,21 +2,25 @@
 gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
-status: active
-stopped_at: Stored ROM-refactor test IDs restored; waiting for supervisor continuation
-last_updated: "2026-12-11T20:25:00Z"
-last_activity: 2026-12-11
+status: verifying
+stopped_at: Completed 73-02-PLAN.md
+last_updated: "2026-12-13T20:04:26Z"
+last_activity: 2026-12-13
 progress:
-  total_phases: 59
-  completed_phases: 49
-  total_plans: 411
-  completed_plans: 380
-  percent: 83
+  total_phases: 73
+  completed_phases: 62
+  total_plans: 468
+  completed_plans: 436
+  percent: 85
 ---
 
 # Project State
 
 ## Accumulated Context
+
+### Roadmap Evolution
+
+- Phase 73 added: ZA: Übersicht-Metadaten nach freigegebenem Entwurf klar gruppieren. It is an independent Overview-only follow-up and does not depend on the deferred scanner phases.
 
 ### Quick task 261211-thx explicit Phase 72 job binding (2026-12-11)
 
@@ -319,34 +323,43 @@ or push action was performed for this handoff.
 - Phase 68 added: learn platform-scoped game assignment evidence from explicit
   manual corrections, provide conservative similar-case suggestions, and make
   that knowledge inspectable and revocable (job 261210-1714).
+
 - Phase 68 added: restore soft Hero side transitions for contained artwork on
   height-qualified wide frames (job 261210-790b). The phase is intentionally
   separate from Phase 67 and the learning-system job 261210-1714.
+
 - Phase 66 added: Hero image focal-point persistence and Game Details header layout
   aligned with the approved responsive design (job 261209-ffff).
+
 - Phase 65 added: read-only analysis of crawler metadata misassignments,
   measured against the permanent development stack (job 261209-3003).
+
 - Phase 64 added: independently selectable SteamGridDB matching and
   role-correct LaunchBox Banner-to-Hero projection (job 261208-5742).
+
 - Phase 63 added: close release-candidate evidence, manual viewer behavior,
   and release operations documentation before version 1.0 review (job
   261207-6d07).
+
 - Phase 62 planned: ZA heroes, controlled provider-media import, and safe LaunchBox association (job 261207-60f7). Eight plans begin with an independent review gate, then establish Hero persistence and migration, backend-owned OpenAPI contracts, shared quota admission with authoritative outcomes, generated frontend transport bridges, v2 presentation, conservative LaunchBox/provider association, bounded manual assessment, documentation, static evidence, and UAT handoff. Tests, Stories, browser automation, external provider traffic, databases, deployments, merges, and pushes remain prohibited before human UAT.
 - Phase 61 added: ZA random provider-media quota, dedicated logo media tab,
   provider-artwork deletion, and PS3 ScreenScraper serial de-duplication
   (job 261206-b825).
+
 - Phase 61 implemented: provider media is role-wide admission-bounded before
   download, Logos has a dedicated v2 media subtab, permitted provider artwork
   uses the existing deletion lifecycle, and the existing PS3 serial guard was
   audited. Independent plan and code reviews plus typecheck, build, and scoped
   lint passed. Root browser UAT and explicitly authorized post-UAT tests remain
   open; the verifier records `human_needed` rather than claiming acceptance.
+
 - Phase 60 added: ZA provider media complete, role-correct, individual verification (job 261205-f3bf).
 - Phase 60 implemented: provider refresh and role contracts were audited against
   the current baseline; Libretro Named Titles now use the existing durable
   title-screen lifecycle with explicit empty/error/deactivated handling.
   Static validation and independent review passed. Human browser UAT remains
   required; post-UAT tests are intentionally deferred.
+
 - Phase 59 added: ZA artwork adoption and stale scanner-platform reconciliation (job 261204-05fc).
 - Phase 56 added: ZA resumable ZIP downloads without a full archive cache (job 261202-852c).
 - Phase 57 added: ZA PS3 Title-ID identification, scanner reconciliation, and shared download eligibility (job 261203-eb68).
@@ -1281,10 +1294,10 @@ See: .planning/PROJECT.md (updated 2026-08-31)
 
 Phase: 59 (ZA: Artwork-Übernahme und veraltete Plattform im Scanner) — UAT
 Plan: 8 of 8
-Status: Phase 59 implementation complete; Gate 08 correction is ready for the
+Status: Phase complete — ready for verification
 authoritative full regression. Provider remediation remains deferred to a new
 job.
-Last activity: 2026-12-12 - Completed quick task 261212-2z6: repair Phase 72 regression contracts
+Last activity: 2026-12-13
 
 Phase40 belongs to ki-run job 261103-4b37. It retains the existing media implementation commits, corrects the exact Storybook language ledger, records the PC-component manual endpoint as owned-resource mutation authority, and refreshes stale DLC navigation source expectations. Targeted technical checks passed: catalog, focused behavior tests, 1,760 frontend tests through the prescribed targeted command, typecheck, temporary-output production build, Storybook build and 369 Storybook interactions. The final isolated MariaDB selection passed 350 tests with 0 failures, 0 errors, and 1 expected permission skip after the runner began copying and read-only mounting the canonical committed PC fixture. The deterministic gate's reproducing MariaDB CI shard 5 then passed 728 tests with 0 failures, errors, or skips after Config persistence rollback restored the original singleton state on serialization/replacement failures. Wave 8 decomposed component-only response, ORM, and database-mutation boundaries: its isolated MariaDB selection passed 20 tests with zero failures/errors/skips, and the prescribed backend targeted check passed 373 tests with one expected skip. Independent review correction Wave 9 moved main-game artwork and soundtrack upload to the documented media composites, filters local tracks by supported audio extension, adds the DLC gallery empty-state contract and repairs visible translations across all 18 locales. Wave 10 replaces the duplicate background Storybook fixture with distinct bright/dark art, adds fallback-only and interactively verified art-to-fallback states, and supplies the localized carousel close label for main-game artwork and DLC media. Its 29 focused tests, typecheck, scoped Trunk, Storybook build, and the 127-test frontend quick selection passed. The normal `frontend/dist` remains an unrelated non-writable generated directory, so the production build used `/tmp/za-261103-4b37-vite-build`; no generated project output was changed. Human UAT still needs `/rom/24?tab=media`, `/rom/24/dlc/20?tab=media`, and the Storybook media/background groups.
 
@@ -1506,6 +1519,8 @@ _Updated after each plan completion_
 | Phase 56 P06 | 1min | 1 tasks | 2 files |
 | Phase 56 P07 | 51min | 3 tasks | 9 files |
 | Phase 58 P04 | 7min | 1 tasks | 2 files |
+| Phase 73 P01 | 7min | 2 tasks | 3 files |
+| Phase 73 P02 | 5 min | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -1809,6 +1824,9 @@ Recent decisions affecting current work:
 - [Phase 56]: Phase 56 uses a 4 MiB SHA-256 block index as a logical download version, not a storage snapshot. — The mapped storage exposes no reopenable immutable generation.
 - [Phase 58]: Descriptor-only same-root source proof blocks hash reassociation for unproven mapped nested scans. — Content and metadata can conflate independent copies.
 - [Phase 58]: Historical 7068/7069 remains non-destructive without stored unique source identity. — Only a preexisting exact root-scoped descriptor fact authorizes a rebind.
+- [Phase 73]: GameDetails remains the only Overview metadata-selection boundary; InfoGrid selects stable typed section roles while retaining existing empty omission and search links. — No new metadata fetch, mutation, route, normalization, sort, merge, or deduplication path was introduced.
+- [Phase 73]: Age-rating disclosure partitions only the final stable-deduplicated badge sequence.
+- [Phase 73]: Supplemental age-rating badges are mount-gated behind an existing-localized ZABtn disclosure.
 
 ### Blockers/Concerns
 
@@ -1838,6 +1856,13 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261213-usb | Separate provider and personal overview collections after review | 2026-12-13 | 345bb774f | [Phase 73 collection-label review repair](./quick/261213-usb-review-befund-phase-73-beheben-direkt-au/) |
+| 261213-ukm | Repair post-Phase 73 regression contracts | 2026-12-13 | 2b89bac19 | [Phase 73 regression repair](./quick/261213-ukm-vollregressions-befunde-nach-phase-73-ge/) |
+| 261213-t82 | Add approved Phase 73 direct UAT regression coverage and stories | 2026-12-13 | 9379e0a97 | [Phase 73 post-UAT tests](./quick/261213-t82-nach-freigegebener-live-uat-direkte-logi/) |
+| 261213-rpz | Repair Phase 73 UAT media cards and preserve metadata ordering | 2026-12-13 | 6c268e043 | [Compact media card UAT follow-up](./quick/261213-rpz-live-uat-nachbesserung-sammlungen-in-spi/) |
+| 261213-pvi | Apply approved media UAT corrections | 2026-12-13 | e773267fe | [Approved media UAT corrections](./quick/261213-pvi-freigegebene-medien-uat-artwork-an-scree/) |
+| 261213-o5f | Decompose oversized Phase 73 Game Details components | 2026-12-13 | 9d73ce0b6 | [Phase 73 Game Details quality gate](./quick/261213-o5f-phase-73-quality-gate-decompose-oversize/) |
+| 261213-o06 | Repair Phase 73 rating disclosure reset and metadata group heading | 2026-12-13 | 5722282ef | [Phase 73 review rating reset and group label](./quick/261213-o06-phase-73-review-rating-reset-and-group-l/) |
 | 261212-2z6 | Repair focused Phase 72 regression contracts | 2026-12-12 | this commit | [Phase 72 regression contract repair](./quick/261212-2z6-korrigiere-die-gezielten-regressionstest/) |
 | 261211-wsg | Secure positive metadata-learning generalization against unrelated and edition matches | 2026-12-11 | this commit | [Conservative positive-learning guard repair](./quick/261211-wsg-sichere-positive-metadaten-lerngeneralis/) |
 | 261211-wb7 | Enable conservative generalization from confirmed positive learning contexts | 2026-12-11 | this commit | [Positive-context generalization](./quick/261211-wb7-erm-gliche-konservative-generalisierung-/) |
@@ -2135,9 +2160,9 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-Last session: 2026-12-05T12:01:19.972Z
-Stopped at: Phase 59 abgeschlossen, Root Dev-UAT und vollständige Accept-Regression offen
-Resume file: .planning/phases/59-za-artwork-bernahme-und-veraltete-plattform-im-scanner/59-UAT.md
+Last session: 2026-12-13T22:09:59Z
+Stopped at: Completed quick task 261213-usb
+Resume file: None
 
 ## Quick Task 261105-mnt
 
@@ -2520,3 +2545,81 @@ MatchRom learning story moved only from invalid `Metadaten` taxonomy to the
 existing `Im Einsatz` group. The complete Storybook catalog, frontend typecheck,
 scoped Trunk and whitespace verification now pass. No test server or product
 runtime was rebuilt or changed.
+
+## Quick Task 261213-nnj (2026-12-13)
+
+The Phase 73 quality-gate correction now renders existing age-rating badges as
+the conditional fourth Overview metadata group after development and world,
+while Spielinformationen no longer renders for ratings alone. The existing
+AgeRatingBadges resolver, final deduplication, first-two-visible partition,
+accessible disclosure, tooltips, alt text, fallback, and source ordering are
+unchanged. Frontend typecheck and diff whitespace validation passed. The
+existing ROM-detail architecture paragraph already matched the final four-group
+composition, so it was intentionally left unchanged. No locale, API, backend,
+service, fixture, browser, test, container, or production-build action ran.
+
+## Quick Task 261213-ppi (2026-12-13)
+
+The confirmed Live-UAT layout correction places the three already conditional
+Overview metadata groups in the approved `1fr 1fr 1.15fr` desktop grid, with
+the unchanged full-width age-rating group following below. The existing
+`detail-stacked` and `xs` breakpoint attributes collapse that grid to one
+column, while `min-width: 0` keeps long values and chip content inside each
+available column. Existing InfoGrid data paths and the AgeRatingBadges
+additional-ratings disclosure remain unchanged. Frontend typecheck, production
+build, scoped Trunk, and whitespace validation passed. No tests, browser,
+container, external request, runtime-data, deployment, merge, push, or release
+action occurred.
+
+## Quick Task 261213-s4s (2026-12-13)
+
+Hero-Karten und Vollbildvorschauen zeigen Medien vollständig per `contain`,
+während der Seitenkopf und der bewusst geöffnete Fokus-Editor unverändert
+bleiben. Die deutsche Oberfläche nennt diese Medien konsistent Hero-Bilder.
+
+## Quick Task 261213-sbg (2026-12-13)
+
+Provider-Metadatensammlungen werden im gerenderten Spielinformationen-Bereich
+direkt nach den Spielmodi gezeigt, ohne Benutzer-Sammlungen oder Franchises zu
+verschieben. Artwork-, Logo- und Hero-Kataloge begrenzen ihre gemessenen
+Spalten nur an den vorhandenen Ultrawide-Breakpoints, damit Karten bei 2560px
+und 3440px wachsen statt kleiner zu werden. Frontend-Typecheck, Produktionsbuild,
+gezielter Trunk-Check und Whitespace-Prüfung bestanden. Keine Tests,
+Browserautomation, Container, Provider-Aufrufe oder Datenmutationen liefen.
+
+## Quick Task 261213-t82 (2026-12-13)
+
+After explicit Live-UAT approval, direct contracts now cover the Phase 73
+provider-collection group assignment and reactive ultrawide media-column caps.
+The approved artwork, logo, and Hero mutation hooks were re-run directly,
+including protected route arguments and error ownership. The real
+OverviewMetadataGroups and HeroSubtab compositions are represented in focused
+Storybook stories; no primitive was added and no product source changed. The
+five selected Vitest files passed 16 tests and whitespace validation passed.
+The full regression remains with ki-run.
+
+## Quick Task 261213-ukm (2026-12-13)
+
+The full-regression findings were stale contracts after the accepted Phase 73
+extraction and localized Hero-Bild/Titellogo changes. Fixtures, Storybook
+inventory, source-owner assertions, age-rating disclosure coverage, and
+locale digests now describe the live implementation without changing product
+behavior. Frontend typecheck and the five reported Vitest files pass, 67 tests
+total. The full regression remains with ki-run.
+
+## Quick Task 261213-usb (2026-12-13)
+
+Independent review correctly identified adjacent provider and personal
+collection rows with the same label. Provider metadata collections remain
+under game modes, while the personal ZA collection-tile row now uses the
+existing localized manage-collections label and an explicit separator.
+Typecheck, build, and whitespace validation pass. No test suite or browser
+automation ran before renewed Root Live-UAT.
+
+## Quick Task 261213-uvr (2026-12-13)
+
+After explicit Live-UAT approval, the direct overview-data composable contract
+now protects separate provider metadata and personal ZA collection paths.
+Provider collections remain chips in game information; personal collections
+remain independent collection-tile input. The targeted Vitest file passed all
+three tests. No product source or full suite changed.

@@ -8,7 +8,9 @@ import MediaManagementCard from "@/v2/components/GameDetails/MediaManagementCard
 import MediaUploadControl from "@/v2/components/GameDetails/MediaUploadControl.vue";
 import { useHeroMedia } from "@/v2/components/GameDetails/useHeroMedia";
 import { useOwnedMediaMutation } from "@/v2/components/GameDetails/useOwnedMediaMutation";
+import { useBreakpoint } from "@/v2/composables/useBreakpoint";
 import { useCan } from "@/v2/composables/useCan";
+import { useResponsiveColumns } from "@/v2/composables/useResponsiveColumns";
 import storeRoms, {
   type DetailedRom,
 } from "@/v2/data/adapters/legacy/stores/roms";
@@ -20,6 +22,14 @@ const store = storeRoms();
 const dropzone = ref<InstanceType<typeof ZADropzone> | null>(null);
 const previewIndex = ref(0);
 const previewOpen = ref(false);
+const editingFocusId = ref<number | null>(null);
+const gallery = ref<HTMLElement | null>(null);
+const { wide1, wide2 } = useBreakpoint();
+const { columns } = useResponsiveColumns(gallery, {
+  cardWidth: 300,
+  gap: 12,
+  maxColumns: () => (wide1.value ? (wide2.value ? 4 : 3) : Infinity),
+});
 const mutation = useOwnedMediaMutation({
   rom: () => props.rom,
   refreshCanonical: async () => {
@@ -40,6 +50,7 @@ const {
 const isActiveHero = (mediaId: number) => activeHeroId.value === mediaId;
 const isMutating = (mediaId: number | null) =>
   mutation.mutatingId.value === mediaId;
+const isEditingFocus = (mediaId: number) => editingFocusId.value === mediaId;
 </script>
 
 <template>
@@ -83,12 +94,18 @@ const isMutating = (mediaId: number | null) =>
       icon="mdi-panorama-variant-outline"
       :title="t('rom.heroes-empty')"
     />
-    <ul v-else class="r-v2-heroes__grid">
+    <ul
+      v-else
+      ref="gallery"
+      class="r-v2-heroes__grid"
+      :style="{ '--za-shot-columns': columns }"
+    >
       <li v-for="(item, index) in ownedHeroes" :key="item.id">
         <MediaManagementCard
           :url="heroUrls[index]"
           :label="item.display_label"
           :mime-type="item.mime_type"
+          preview-fit="contain"
           @preview="
             previewIndex = index;
             previewOpen = true;
@@ -103,16 +120,15 @@ const isMutating = (mediaId: number | null) =>
           >
           <span class="za-shot__source">{{ item.display_label }}</span
           ><span class="za-shot__source">{{ provenance(item) }}</span>
-          <HeroFocusPreview
-            v-if="canManage"
-            :medium="item"
-            :url="heroUrls[index]"
-            :can-manage="canManage"
-            :saving="isMutating(item.id)"
-            @save="saveFocus"
-            @reset="resetFocus"
-          />
           <div v-if="canManage" class="za-shot__actions d-flex flex-wrap ga-1">
+            <MediaManagementAction
+              icon="mdi-crosshairs-gps"
+              :caption="t('rom.hero-focus-edit')"
+              :label="t('rom.hero-focus-edit')"
+              :pressed="isEditingFocus(item.id)"
+              :disabled="isMutating(item.id)"
+              @click="editingFocusId = isEditingFocus(item.id) ? null : item.id"
+            />
             <MediaManagementAction
               icon="mdi-panorama-variant-outline"
               :caption="t('rom.use-as-hero')"
@@ -130,6 +146,16 @@ const isMutating = (mediaId: number | null) =>
               @click="mutation.deleteMedia(item, t('rom.heroes'))"
             />
           </div>
+          <HeroFocusPreview
+            v-if="isEditingFocus(item.id)"
+            :medium="item"
+            :url="heroUrls[index]"
+            :can-manage="canManage"
+            :saving="isMutating(item.id)"
+            @save="saveFocus"
+            @reset="resetFocus"
+            @close="editingFocusId = null"
+          />
         </MediaManagementCard>
       </li>
     </ul>
@@ -147,17 +173,22 @@ const isMutating = (mediaId: number | null) =>
     ><template #default="{ item, index }"
       ><video
         v-if="ownedHeroes[index]?.mime_type === 'video/webm'"
+        class="r-v2-heroes__carousel-image"
         :src="item"
         muted
         loop
         autoplay
         playsinline
         :aria-label="ownedHeroes[index]?.display_label" /><img
+        class="r-v2-heroes__carousel-image"
         v-else
         :src="item"
         :alt="ownedHeroes[index]?.display_label" /></template
     ><template #thumbnail="{ item, index }"
-      ><img :src="item" :alt="ownedHeroes[index]?.display_label" /></template
+      ><img
+        class="r-v2-heroes__carousel-image"
+        :src="item"
+        :alt="ownedHeroes[index]?.display_label" /></template
   ></ZACarousel>
 </template>
 
@@ -185,10 +216,19 @@ const isMutating = (mediaId: number | null) =>
 }
 .r-v2-heroes__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-template-columns: repeat(var(--za-shot-columns, 1), minmax(0, 1fr));
   gap: var(--r-space-3);
   list-style: none;
   padding: 0;
+}
+.r-v2-heroes__grid > li {
+  min-width: 0;
+}
+.r-v2-heroes__carousel-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 html[data-bp~="xs"] .r-v2-heroes__head {
   align-items: flex-start;

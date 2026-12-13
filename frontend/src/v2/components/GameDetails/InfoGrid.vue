@@ -20,6 +20,7 @@ import type { FilterType } from "@/v2/data/adapters/legacy/stores/galleryFilter"
 defineOptions({ inheritAttrs: false });
 
 export type InfoGridSection = {
+  group?: "game-information" | "genre-and-themes" | "development-and-world";
   label: string;
   items: Array<{ id?: string; label: string }>;
   /** Leading icon for the section header — gives each category a
@@ -32,10 +33,16 @@ export type InfoGridSection = {
 
 const props = defineProps<{
   sections: InfoGridSection[];
+  groups?: InfoGridSection["group"][];
   platformId?: number | null;
 }>();
 
-const visible = () => props.sections.filter((s) => s.items.length > 0);
+const visible = () =>
+  props.sections.filter(
+    (section) =>
+      (!props.groups || props.groups.includes(section.group)) &&
+      section.items.length > 0,
+  );
 
 const searchLocation = (
   filter: FilterType,
@@ -53,7 +60,7 @@ const searchLocation = (
   <div v-if="visible().length" class="r-v2-det-infogrid">
     <div
       v-for="section in visible()"
-      :key="section.label"
+      :key="`${section.group}:${section.label}`"
       class="r-v2-det-infogrid__item"
     >
       <div class="r-v2-det-infogrid__label">
@@ -88,8 +95,8 @@ const searchLocation = (
    surfaces feel like siblings. */
 .r-v2-det-infogrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, auto));
-  gap: 18px 24px;
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+  gap: var(--r-space-4) var(--r-space-6);
   width: 100%;
 }
 

@@ -8,8 +8,9 @@
 // URL by convention. Anything we still can't resolve falls back to a
 // chip with a shield icon so the rating stays semantically marked
 // even without artwork.
-import { ZAIcon, ZATooltip } from "@v2/lib";
-import { computed, reactive } from "vue";
+import { ZABtn, ZAIcon, ZATooltip } from "@v2/lib";
+import { computed, reactive, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import type { DetailedRom } from "@/v2/data/adapters/legacy/stores/roms";
 
 // IGDB hosts every rating icon at a conventional URL, but not every
@@ -19,6 +20,8 @@ import type { DetailedRom } from "@/v2/data/adapters/legacy/stores/roms";
 // fallback on the next paint, matching GameCard's "load image →
 // fall back" pattern.
 const failedImages = reactive(new Set<string>());
+const expanded = ref(false);
+const { t } = useI18n();
 
 defineOptions({ inheritAttrs: false });
 
@@ -104,12 +107,27 @@ const badges = computed<Badge[]>(() => {
     ).values(),
   ];
 });
+
+const primaryBadges = computed(() => badges.value.slice(0, 2));
+const supplementalBadges = computed(() => badges.value.slice(2));
+
+watch(
+  () => props.rom.id,
+  () => {
+    expanded.value = false;
+  },
+);
 </script>
 
 <template>
-  <div v-if="badges.length" class="age-ratings">
+  <div
+    v-if="badges.length"
+    class="age-ratings"
+    role="group"
+    :aria-label="t('rom.age-ratings')"
+  >
     <ZATooltip
-      v-for="b in badges"
+      v-for="b in primaryBadges"
       :key="`${b.category}:${b.rating}`"
       :text="b.category ? `${b.category}: ${b.rating}` : b.rating"
       location="top"
@@ -131,6 +149,44 @@ const badges = computed<Badge[]>(() => {
         </span>
       </template>
     </ZATooltip>
+
+    <ZABtn
+      v-if="supplementalBadges.length"
+      variant="text"
+      size="small"
+      :aria-expanded="expanded"
+      :aria-label="`${t(expanded ? 'common.collapse' : 'common.expand')} ${t('rom.age-ratings')}`"
+      @click="expanded = !expanded"
+    >
+      {{ t(expanded ? "common.collapse" : "common.expand") }}
+      {{ t("rom.age-ratings") }}
+    </ZABtn>
+
+    <template v-if="expanded">
+      <ZATooltip
+        v-for="b in supplementalBadges"
+        :key="`${b.category}:${b.rating}`"
+        :text="b.category ? `${b.category}: ${b.rating}` : b.rating"
+        location="top"
+        :open-delay="250"
+      >
+        <template #activator="{ props: activatorProps }">
+          <img
+            v-if="b.rating_cover_url && !failedImages.has(b.rating_cover_url)"
+            v-bind="activatorProps"
+            :src="b.rating_cover_url"
+            :alt="b.category ? `${b.category}: ${b.rating}` : b.rating"
+            class="age-ratings__img"
+            loading="lazy"
+            @error="failedImages.add(b.rating_cover_url!)"
+          />
+          <span v-else v-bind="activatorProps" class="age-ratings__chip">
+            <ZAIcon icon="mdi-shield-outline" size="13" />
+            {{ b.category ? `${b.category}: ${b.rating}` : b.rating }}
+          </span>
+        </template>
+      </ZATooltip>
+    </template>
   </div>
 </template>
 

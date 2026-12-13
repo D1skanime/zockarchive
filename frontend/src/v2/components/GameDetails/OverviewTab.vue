@@ -3,8 +3,8 @@
 // its own tab. Top to bottom:
 //   1. Summary paragraph
 //   2. Last-played row (TODO: move into a SaveData tab once it lands)
-//   3. Quick facts — PlayerCountBadge + AgeRatingBadges (game-level
-//      characteristics, rendered as semantic badges rather than chips)
+//   3. Quick facts — player count and game modes (game-level
+//      characteristics, rendered as semantic values rather than chips)
 //   4. RomM Collections — the user's personal collections this ROM
 //      lives in, rendered as bookmark-icon chip RouterLinks
 //   5. Info grid (Genres / Companies / Franchises / Collections —
@@ -22,23 +22,13 @@ import { ZABtn, ZADialog, ZAIcon } from "@v2/lib";
 import { getActivePinia } from "pinia";
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import type {
-  IGDBRelatedGame,
-  RomHLTBMetadata,
-  UserCollectionSchema,
-} from "@/__generated__";
-import { toBrowserLocale } from "@/utils";
-import CollectionTile, {
-  type Kind,
-} from "@/v2/components/Collections/CollectionTile.vue";
-import AgeRatingBadges from "@/v2/components/GameDetails/AgeRatingBadges.vue";
+import type { IGDBRelatedGame, RomHLTBMetadata } from "@/__generated__";
 import HLTBStrip from "@/v2/components/GameDetails/HLTBStrip.vue";
 import type { InfoGridSection } from "@/v2/components/GameDetails/InfoGrid.vue";
-import InfoGrid from "@/v2/components/GameDetails/InfoGrid.vue";
 import LocalizedDescriptionEditor from "@/v2/components/GameDetails/LocalizedDescriptionEditor.vue";
-import PlayerCountBadge from "@/v2/components/GameDetails/PlayerCountBadge.vue";
+import OverviewMediaSurfaces from "@/v2/components/GameDetails/OverviewMediaSurfaces.vue";
+import OverviewMetadataGroups from "@/v2/components/GameDetails/OverviewMetadataGroups.vue";
 import RelatedGamesGrid from "@/v2/components/GameDetails/RelatedGamesGrid.vue";
-import ScreenshotsTab from "@/v2/components/GameDetails/ScreenshotsTab.vue";
 import SimilarGamesSection from "@/v2/components/GameDetails/SimilarGamesSection.vue";
 import { PROVIDERS, providerId } from "@/v2/components/GameDetails/providers";
 import { useCan } from "@/v2/composables/useCan";
@@ -48,10 +38,7 @@ import type {
 } from "@/v2/composables/useManualDescription";
 import type { ProviderMetadata } from "@/v2/composables/useManualDescription/provenance";
 import type { SimilarGameLibraryEntry } from "@/v2/composables/useSimilarGameLibraryResolution";
-import { useWebpSupport } from "@/v2/composables/useWebpSupport";
-import storeCollections from "@/v2/data/adapters/legacy/stores/collections";
 import type { DetailedRom } from "@/v2/data/adapters/legacy/stores/roms";
-import { collectionCoverList } from "@/v2/utils/collectionCovers";
 import { resolveRomArtwork } from "@/v2/utils/romArtwork";
 
 defineOptions({ inheritAttrs: false });
@@ -62,9 +49,10 @@ const props = defineProps<{
   description: DescriptionResolution;
   descriptionProvider?: DescriptionProvider | null;
   ssMetadata?: ProviderMetadata | null;
+  gameModes?: string[];
   sections: InfoGridSection[];
   playerCount: string | null;
-  userCollections: UserCollectionSchema[];
+  userCollections: import("@/__generated__").UserCollectionSchema[];
   hltb: RomHLTBMetadata | null | undefined;
   lastPlayed: string | null;
   revision: string | null;
@@ -100,12 +88,6 @@ const editPermission = getActivePinia()
   : null;
 const canEdit = computed(() => editPermission?.value ?? false);
 const descriptionEditorOpen = ref(false);
-const hasAgeRatings = computed(
-  () => (props.rom.metadatum?.age_ratings?.length ?? 0) > 0,
-);
-const hasQuickFacts = computed(
-  () => !!props.playerCount || hasAgeRatings.value,
-);
 
 // Mirror HLTBStrip's "has anything to show" so the section heading only
 // appears alongside the strip (which renders nothing without durations).
@@ -117,13 +99,6 @@ const hasHltb = computed(() => {
   );
 });
 
-// Enrich the slim `{ id, name, is_smart }` user_collections payload from
-// the ROM with the full record (cover paths, rom_count) the store already
-// holds — so we can render real CollectionTile mosaics instead of stripped
-// chips. Smart collections (#3934) resolve from their own store slice and
-// route, and carry the "smart" kind so the tile shows its flash badge.
-// Falls back to a bare entry if the store is empty (e.g. deep-link before
-// the AppLayout fetch resolves).
 const { t, locale } = useI18n();
 watch(
   () => props.rom.id,
@@ -131,42 +106,12 @@ watch(
     descriptionEditorOpen.value = false;
   },
 );
-const collectionsStore = storeCollections();
-const { toWebp } = useWebpSupport();
 
 // Videos surface on the overview (the rest of the art lives in the Media tab's
 // Artwork subtab). Same resolver, filtered to videos: scraped clips plus any
 // video files in the game folder.
 const videos = computed(() =>
   resolveRomArtwork(props.rom).filter((a) => a.isVideo),
-);
-
-type CollectionTileEntry = {
-  id: number;
-  key: string;
-  name: string;
-  rom_count: number;
-  covers: string[];
-  link: string;
-  kind: Kind;
-};
-
-const userCollectionTiles = computed<CollectionTileEntry[]>(() =>
-  props.userCollections.map((c) => {
-    const full = c.is_smart
-      ? collectionsStore.getSmartCollection(c.id)
-      : collectionsStore.getCollection(c.id);
-
-    return {
-      id: c.id,
-      key: c.is_smart ? `smart-${c.id}` : `regular-${c.id}`,
-      name: full?.name ?? c.name,
-      rom_count: full?.rom_count ?? 0,
-      covers: full ? collectionCoverList(full, toWebp) : [],
-      link: c.is_smart ? `/collection/smart/${c.id}` : `/collection/${c.id}`,
-      kind: c.is_smart ? "smart" : "regular",
-    };
-  }),
 );
 
 // Related — show the panel only if at least one section has items.
@@ -222,19 +167,6 @@ const coverSource = computed(() => {
   }
 });
 
-const pcMetadata = computed(() => props.rom.metadatum);
-const releaseDate = computed(() => {
-  const timestamp = pcMetadata.value?.pc_release_date ?? null;
-  if (!timestamp) return null;
-  return new Date(Number(timestamp) * 1000).toLocaleDateString(
-    toBrowserLocale(locale.value),
-    { day: "2-digit", month: "short", year: "numeric" },
-  );
-});
-const hasPcFacts = computed(() => !!releaseDate.value);
-const ownedScreenshots = computed(() =>
-  props.screenshots.filter((url) => url.startsWith("/api/roms/")),
-);
 const youtubeVideoId = computed(() => {
   const source = props.rom as DetailedRom & {
     youtube_video_id?: string | null;
@@ -245,16 +177,6 @@ const youtubeVideoId = computed(() => {
     null
   );
 });
-const youtubeVideoIdValid = computed(() =>
-  Boolean(
-    youtubeVideoId.value && /^[A-Za-z0-9_-]{11}$/.test(youtubeVideoId.value),
-  ),
-);
-const youtubeEmbedUrl = computed(() =>
-  youtubeVideoIdValid.value
-    ? "https://www.youtube-nocookie.com/embed/" + youtubeVideoId.value
-    : null,
-);
 </script>
 
 <template>
@@ -301,140 +223,21 @@ const youtubeEmbedUrl = computed(() =>
       </template>
     </ZADialog>
 
-    <!-- 2. Per-ROM fact rows (left-labelled). Revision, Last played +
-         the per-game characteristics — Players, Age rating, RomM
-         collections — get a row each so each fact can render its own
-         semantic widget instead of being flattened to a chip list. -->
-    <div
-      v-if="
-        revision ||
-        lastPlayed ||
-        hasQuickFacts ||
-        hasPcFacts ||
-        userCollectionTiles.length
-      "
-      class="overview-tab__facts"
-    >
-      <div v-if="revision" class="overview-tab__row">
-        <div class="overview-tab__label">{{ t("rom.revision") }}</div>
-        <div class="overview-tab__field">{{ revision }}</div>
-      </div>
+    <OverviewMetadataGroups
+      :rom="rom"
+      :sections="sections"
+      :revision="revision"
+      :last-played="lastPlayed"
+      :player-count="playerCount"
+      :game-modes="gameModes"
+      :user-collections="userCollections"
+    />
 
-      <div v-if="lastPlayed" class="overview-tab__row">
-        <div class="overview-tab__label">{{ t("rom.last-played") }}</div>
-        <div class="overview-tab__field">{{ lastPlayed }}</div>
-      </div>
-
-      <div v-if="releaseDate" class="overview-tab__row">
-        <div class="overview-tab__label">{{ t("rom.pc-release") }}</div>
-        <div class="overview-tab__field">{{ releaseDate }}</div>
-      </div>
-
-      <div v-if="playerCount" class="overview-tab__row">
-        <div class="overview-tab__label">{{ t("rom.player-count") }}</div>
-        <div class="overview-tab__field">
-          <PlayerCountBadge :value="playerCount" />
-        </div>
-      </div>
-
-      <div v-if="hasAgeRatings" class="overview-tab__row">
-        <div class="overview-tab__label">{{ t("rom.age-rating") }}</div>
-        <div class="overview-tab__field">
-          <AgeRatingBadges :rom="rom" />
-        </div>
-      </div>
-
-      <div
-        v-if="userCollectionTiles.length"
-        class="overview-tab__row overview-tab__row--tiles"
-      >
-        <div class="overview-tab__label">{{ t("rom.collections") }}</div>
-        <div class="overview-tab__field overview-tab__field--scroll-x">
-          <CollectionTile
-            v-for="c in userCollectionTiles"
-            :id="c.id"
-            :key="c.key"
-            :to="c.link"
-            :name="c.name"
-            :rom-count="c.rom_count"
-            :covers="c.covers"
-            :kind="c.kind"
-            variant="row"
-          />
-        </div>
-      </div>
-    </div>
-
-    <!-- 3. Info grid -->
-    <InfoGrid :sections="sections" :platform-id="rom.platform_id" />
-
-    <!-- 4. Screenshots — scraped metadata images, read-only here. -->
-    <div v-if="ownedScreenshots.length" class="overview-tab__section">
-      <h4 class="overview-tab__section-heading">
-        <ZAIcon icon="mdi-image-multiple-outline" size="14" />
-        {{ t("rom.screenshots") }}
-      </h4>
-      <ScreenshotsTab
-        :screenshots="ownedScreenshots.map((url) => ({ url }))"
-        layout="overview"
-      />
-    </div>
-
-    <!-- 4b. Videos — scraped preview clips. The rest of the art assets
-         live in the Media tab's Artwork subtab. -->
-    <div v-if="videos.length" class="overview-tab__section">
-      <h4 class="overview-tab__section-heading">
-        <ZAIcon icon="mdi-play-circle-outline" size="14" />
-        {{ t("rom.media-video") }}
-      </h4>
-      <div class="overview-tab__videos">
-        <!-- Scraped preview clips ship no caption track. -->
-        <!-- eslint-disable-next-line vuejs-accessibility/media-has-caption -->
-        <video
-          v-for="video in videos"
-          :key="video.key"
-          class="overview-tab__video"
-          :src="video.url"
-          controls
-          preload="metadata"
-        />
-      </div>
-    </div>
-
-    <div v-if="youtubeVideoId" class="overview-tab__section">
-      <h4 class="overview-tab__section-heading">
-        <ZAIcon icon="mdi-youtube" size="14" />
-        {{ t("rom.youtube-preview") }}
-      </h4>
-      <div v-if="youtubeEmbedUrl" class="overview-tab__youtube">
-        <div class="overview-tab__youtube-frame">
-          <iframe
-            :src="youtubeEmbedUrl"
-            :title="t('rom.youtube-preview')"
-            loading="lazy"
-            allow="
-              accelerometer;
-              autoplay;
-              clipboard-write;
-              encrypted-media;
-              gyroscope;
-              picture-in-picture;
-              web-share;
-            "
-            allowfullscreen
-          />
-        </div>
-        <a
-          class="overview-tab__youtube-link"
-          :href="`https://www.youtube.com/watch?v=${youtubeVideoId}`"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          {{ t("rom.youtube-open-external") }}
-        </a>
-      </div>
-      <p v-else class="overview-tab__muted">{{ t("rom.youtube-invalid") }}</p>
-    </div>
+    <OverviewMediaSurfaces
+      :screenshots="screenshots"
+      :videos="videos"
+      :youtube-video-id="youtubeVideoId"
+    />
 
     <!-- 5. HLTB -->
     <div v-if="hasHltb" class="overview-tab__section">
@@ -560,76 +363,6 @@ const youtubeEmbedUrl = computed(() =>
   color: var(--r-color-fg-muted);
 }
 
-/* Left-labelled fact rows. Each row pairs a 120-px uppercase eyebrow
-   label with a content cell on the right, so single-value widgets
-   (Last played, Players badge, Age rating badges, RomM collections)
-   stay aligned in a column without forcing every row through the
-   InfoGrid chip styling. */
-.overview-tab__facts {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-.overview-tab__row {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-.overview-tab__label {
-  width: 120px;
-  flex-shrink: 0;
-  font-size: 10.5px;
-  font-weight: var(--r-font-weight-bold);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--r-color-fg-faint);
-}
-.overview-tab__field {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.overview-tab__field--chips {
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.overview-tab__muted {
-  color: var(--r-color-fg-faint);
-  font-style: italic;
-}
-
-/* Tile-row variant — the eyebrow pins to the top of the tile column
-   (instead of centring through the ~190px-tall CollectionTile) so the
-   label hovers over the mosaic rather than drifting halfway down it.
-   Vertical padding on the scroll container gives the hover-pop
-   (CollectionTile's scale + elevated shadow) room to render
-   before the scroll container clips it — `overflow-x: auto` also
-   clips on Y per the CSS spec, so without this the shadow and
-   lifted edge get sheared off. */
-.overview-tab__row--tiles {
-  align-items: flex-start;
-}
-.overview-tab__row--tiles .overview-tab__label {
-  padding-top: 8px;
-}
-.overview-tab__field--scroll-x {
-  flex-wrap: nowrap;
-  gap: 18px;
-  padding: 6px 4px 10px;
-  overflow-x: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--r-color-border-strong) transparent;
-}
-.overview-tab__field--scroll-x::-webkit-scrollbar {
-  height: 6px;
-}
-.overview-tab__field--scroll-x::-webkit-scrollbar-thumb {
-  background: var(--r-color-border-strong);
-  border-radius: 3px;
-}
-
 /* Labelled overview section (screenshots, HLTB, each related-games
    category) — a heading + its content as a sibling block in the overview
    flex column; the outer column's `gap: 30px` provides separation. */
@@ -648,52 +381,6 @@ const youtubeEmbedUrl = computed(() =>
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--r-color-fg-faint);
-}
-
-/* Scraped preview videos — a responsive grid mirroring the screenshot
-   thumbnails; clips are contained so wide/tall sources aren't cropped. */
-.overview-tab__videos {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 12px;
-}
-.overview-tab__video {
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  object-fit: contain;
-  border-radius: var(--r-radius-md);
-  background: var(--r-color-cover-placeholder);
-  border: 1px solid var(--r-color-border);
-}
-
-.overview-tab__youtube {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  max-width: 860px;
-}
-
-.overview-tab__youtube-frame {
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  overflow: hidden;
-  border: 1px solid var(--r-color-border);
-  border-radius: var(--r-radius-md);
-  background: var(--r-color-cover-placeholder);
-}
-
-.overview-tab__youtube-frame iframe {
-  width: 100%;
-  height: 100%;
-  border: 0;
-}
-
-.overview-tab__youtube-link {
-  align-self: flex-start;
-  color: var(--r-color-fg-muted);
-  font-size: 12px;
-  text-decoration: underline;
-  text-underline-offset: 2px;
 }
 
 /* Attribution — a quiet, italic credits footer for the metadata and

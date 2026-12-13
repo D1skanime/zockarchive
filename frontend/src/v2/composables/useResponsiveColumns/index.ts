@@ -36,6 +36,8 @@ interface Options {
    * (e.g., the container's left+right padding, or sibling chrome that
    * shares the bounding rect). Default 0. May be a getter. */
   inset?: Dynamic;
+  /** Maximum column count. May be a getter for breakpoint-specific caps. */
+  maxColumns?: Dynamic;
 }
 
 export function useResponsiveColumns(
@@ -59,11 +61,13 @@ export function useResponsiveColumns(
     const cardWidth = resolve(options.cardWidth, 158);
     const gap = resolve(options.gap, 12);
     const inset = resolve(options.inset, 0);
+    const maxColumns = resolve(options.maxColumns, Number.POSITIVE_INFINITY);
     const usable = width - inset;
     if (usable <= 0) return;
     if (usable !== usableWidth.value) usableWidth.value = usable;
     // CSS auto-fill semantics: floor((containerWidth + gap) / (cardWidth + gap))
-    const next = Math.max(min, Math.floor((usable + gap) / (cardWidth + gap)));
+    const calculated = Math.floor((usable + gap) / (cardWidth + gap));
+    const next = Math.max(min, Math.min(maxColumns, calculated));
     if (next !== columns.value) columns.value = next;
   }
 
@@ -74,6 +78,7 @@ export function useResponsiveColumns(
       resolve(options.cardWidth, 158),
       resolve(options.gap, 12),
       resolve(options.inset, 0),
+      resolve(options.maxColumns, Number.POSITIVE_INFINITY),
     ],
     () => {
       if (lastWidth > 0) compute(lastWidth);

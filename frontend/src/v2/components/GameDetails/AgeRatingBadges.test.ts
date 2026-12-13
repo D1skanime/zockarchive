@@ -1,8 +1,12 @@
 import { mount } from "@vue/test-utils";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { defineComponent } from "vue";
 import type { DetailedRom } from "@/stores/roms";
 import AgeRatingBadges from "./AgeRatingBadges.vue";
+
+vi.mock("vue-i18n", () => ({
+  useI18n: () => ({ t: (key: string) => key }),
+}));
 
 const TooltipStub = defineComponent({
   template: "<span><slot name='activator' :props='{}' /></span>",
@@ -39,16 +43,14 @@ describe("AgeRatingBadges", () => {
     });
 
     const badges = wrapper.findAll("img");
-    expect(badges).toHaveLength(5);
+    expect(badges).toHaveLength(2);
     expect(
       badges.filter((badge) => badge.attributes("alt") === "USK: 18"),
     ).toHaveLength(1);
     expect(badges.map((badge) => badge.attributes("alt"))).toEqual([
       "ACB: R 18+",
       "USK: 18",
-      "CERO: Z",
-      "GRAC: 19+",
-      "ESRB: M",
     ]);
+    expect(wrapper.get("button").attributes("aria-expanded")).toBe("false");
   });
 });

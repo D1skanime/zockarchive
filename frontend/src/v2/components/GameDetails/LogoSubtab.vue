@@ -8,7 +8,9 @@ import MediaManagementCard from "@/v2/components/GameDetails/MediaManagementCard
 import MediaUploadControl from "@/v2/components/GameDetails/MediaUploadControl.vue";
 import { useLogoMedia } from "@/v2/components/GameDetails/useLogoMedia";
 import { useOwnedMediaMutation } from "@/v2/components/GameDetails/useOwnedMediaMutation";
+import { useBreakpoint } from "@/v2/composables/useBreakpoint";
 import { useCan } from "@/v2/composables/useCan";
+import { useResponsiveColumns } from "@/v2/composables/useResponsiveColumns";
 import storeRoms, {
   type DetailedRom,
 } from "@/v2/data/adapters/legacy/stores/roms";
@@ -21,6 +23,13 @@ const canManage = useCan("rom.edit", scope);
 const uploadDropzone = ref<InstanceType<typeof ZADropzone> | null>(null);
 const lightboxIndex = ref(0);
 const lightboxOpen = ref(false);
+const gallery = ref<HTMLElement | null>(null);
+const { wide1, wide2 } = useBreakpoint();
+const { columns } = useResponsiveColumns(gallery, {
+  cardWidth: 200,
+  gap: 12,
+  maxColumns: () => (wide1.value ? (wide2.value ? 5 : 4) : Infinity),
+});
 
 async function refreshCanonical() {
   await romsStore.refreshRom(props.rom.id);
@@ -108,11 +117,17 @@ function mediaProvenance(item: RomOwnedMediaSchema) {
         icon="mdi-format-title"
         :title="t('rom.logos-empty')"
       />
-      <ul v-else class="r-v2-logo__grid">
+      <ul
+        v-else
+        ref="gallery"
+        class="r-v2-logo__grid"
+        :style="{ '--za-shot-columns': columns }"
+      >
         <li v-for="(item, index) in ownedLogos" :key="item.id">
           <MediaManagementCard
             :url="mediaContentUrl(item.id)"
             :label="t('rom.logo-open', { name: item.display_label })"
+            preview-fit="contain"
             @preview="
               lightboxIndex = index;
               lightboxOpen = true;
@@ -129,7 +144,7 @@ function mediaProvenance(item: RomOwnedMediaSchema) {
                 :caption="
                   activeLogoId === item.id
                     ? t('rom.active-logo')
-                    : t('rom.select-active-logo')
+                    : t('rom.title-logo')
                 "
                 :label="
                   activeLogoId === item.id
@@ -166,10 +181,18 @@ function mediaProvenance(item: RomOwnedMediaSchema) {
     @close="lightboxOpen = false"
   >
     <template #default="{ item, index }">
-      <img :src="item" :alt="ownedLogos[index]?.display_label" />
+      <img
+        class="r-v2-logo__carousel-image"
+        :src="item"
+        :alt="ownedLogos[index]?.display_label"
+      />
     </template>
     <template #thumbnail="{ item, index }">
-      <img :src="item" :alt="ownedLogos[index]?.display_label" />
+      <img
+        class="r-v2-logo__carousel-thumbnail"
+        :src="item"
+        :alt="ownedLogos[index]?.display_label"
+      />
     </template>
   </ZACarousel>
 </template>
@@ -217,11 +240,21 @@ function mediaProvenance(item: RomOwnedMediaSchema) {
 }
 .r-v2-logo__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-template-columns: repeat(var(--za-shot-columns, 1), minmax(0, 1fr));
   gap: var(--r-space-3);
   margin: 0;
   padding: 0;
   list-style: none;
+}
+.r-v2-logo__grid > li {
+  min-width: 0;
+}
+.r-v2-logo__carousel-image,
+.r-v2-logo__carousel-thumbnail {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 html[data-bp~="xs"] .r-v2-logo__head {
   align-items: flex-start;

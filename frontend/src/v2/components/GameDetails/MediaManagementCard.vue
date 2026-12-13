@@ -9,6 +9,7 @@ const props = defineProps<{
   newlyUploaded?: boolean;
   imageLoading?: "eager" | "lazy";
   mimeType?: string;
+  previewFit?: "cover" | "contain";
 }>();
 const emit = defineEmits<{ preview: [] }>();
 const { t } = useI18n();
@@ -21,7 +22,13 @@ watch(
 );
 </script>
 <template>
-  <article class="za-shot" :class="{ 'za-shot--new': newlyUploaded }">
+  <article
+    class="za-shot"
+    :class="{
+      'za-shot--new': newlyUploaded,
+      'za-shot--contain': previewFit === 'contain',
+    }"
+  >
     <ZACard
       class="za-shot__surface"
       :variant="newlyUploaded ? 'outlined' : 'flat'"
