@@ -133,6 +133,7 @@ const platformLabel = computed(() => {
 
 const genres = computed(() => currentRom.value?.metadatum?.genre_options ?? []);
 const themes = computed(() => currentRom.value?.metadatum?.theme_options ?? []);
+const gameModes = computed(() => currentRom.value?.metadatum?.game_modes ?? []);
 const franchises = computed(
   () => currentRom.value?.metadatum?.franchises ?? [],
 );
@@ -211,20 +212,41 @@ const lastPlayed = computed(() => {
 });
 
 const overviewSections = computed<InfoGridSection[]>(() => [
-  { label: t("rom.genres"), items: genres.value, filter: "genres" },
-  { label: t("rom.themes"), items: themes.value, filter: "themes" },
-  { label: t("rom.main-developer"), items: roleItems("developer") },
-  { label: t("rom.publishers"), items: roleItems("publisher") },
   {
+    group: "genre-and-themes",
+    label: t("rom.genres"),
+    items: genres.value,
+    filter: "genres",
+  },
+  {
+    group: "genre-and-themes",
+    label: t("rom.themes"),
+    items: themes.value,
+    filter: "themes",
+  },
+  {
+    group: "development-and-world",
+    label: t("rom.main-developer"),
+    items: roleItems("developer"),
+  },
+  {
+    group: "development-and-world",
+    label: t("rom.publishers"),
+    items: roleItems("publisher"),
+  },
+  {
+    group: "development-and-world",
     label: t("rom.companies"),
     items: roleItems("porting").concat(roleItems("supporting")),
   },
   {
+    group: "development-and-world",
     label: t("rom.franchises"),
     items: franchises.value.map((label) => ({ label })),
     filter: "franchises",
   },
   {
+    group: "development-and-world",
     label: t("rom.collections"),
     items: collections.value.map((label) => ({ label })),
     filter: "collections",
@@ -379,6 +401,7 @@ const tabs = computed<ZATabNavItem[]>(() => [
                 :parent-rom-id="currentRom.id"
                 :description="overviewDescription"
                 :description-provider="isPcRom ? 'steam' : 'screenscraper'"
+                :game-modes="gameModes"
                 :sections="overviewSections"
                 :ss-metadata="currentRom.ss_metadata"
                 :player-count="playerCount"
