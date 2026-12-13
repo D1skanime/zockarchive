@@ -2538,3 +2538,15 @@ MatchRom learning story moved only from invalid `Metadaten` taxonomy to the
 existing `Im Einsatz` group. The complete Storybook catalog, frontend typecheck,
 scoped Trunk and whitespace verification now pass. No test server or product
 runtime was rebuilt or changed.
+
+## Quick Task 261213-nnj (2026-12-13)
+
+The Phase 73 quality-gate correction now renders existing age-rating badges as
+the conditional fourth Overview metadata group after development and world,
+while Spielinformationen no longer renders for ratings alone. The existing
+AgeRatingBadges resolver, final deduplication, first-two-visible partition,
+accessible disclosure, tooltips, alt text, fallback, and source ordering are
+unchanged. Frontend typecheck and diff whitespace validation passed. The
+existing ROM-detail architecture paragraph already matched the final four-group
+composition, so it was intentionally left unchanged. No locale, API, backend,
+service, fixture, browser, test, container, or production-build action ran.
