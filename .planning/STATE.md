@@ -1856,6 +1856,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261213-o5f | Decompose oversized Phase 73 Game Details components | 2026-12-13 | 9d73ce0b6 | [Phase 73 Game Details quality gate](./quick/261213-o5f-phase-73-quality-gate-decompose-oversize/) |
 | 261213-o06 | Repair Phase 73 rating disclosure reset and metadata group heading | 2026-12-13 | 5722282ef | [Phase 73 review rating reset and group label](./quick/261213-o06-phase-73-review-rating-reset-and-group-l/) |
 | 261212-2z6 | Repair focused Phase 72 regression contracts | 2026-12-12 | this commit | [Phase 72 regression contract repair](./quick/261212-2z6-korrigiere-die-gezielten-regressionstest/) |
 | 261211-wsg | Secure positive metadata-learning generalization against unrelated and edition matches | 2026-12-11 | this commit | [Conservative positive-learning guard repair](./quick/261211-wsg-sichere-positive-metadaten-lerngeneralis/) |
