@@ -2573,3 +2573,13 @@ action occurred.
 Hero-Karten und Vollbildvorschauen zeigen Medien vollständig per `contain`,
 während der Seitenkopf und der bewusst geöffnete Fokus-Editor unverändert
 bleiben. Die deutsche Oberfläche nennt diese Medien konsistent Hero-Bilder.
+
+## Quick Task 261213-sbg (2026-12-13)
+
+Provider-Metadatensammlungen werden im gerenderten Spielinformationen-Bereich
+direkt nach den Spielmodi gezeigt, ohne Benutzer-Sammlungen oder Franchises zu
+verschieben. Artwork-, Logo- und Hero-Kataloge begrenzen ihre gemessenen
+Spalten nur an den vorhandenen Ultrawide-Breakpoints, damit Karten bei 2560px
+und 3440px wachsen statt kleiner zu werden. Frontend-Typecheck, Produktionsbuild,
+gezielter Trunk-Check und Whitespace-Prüfung bestanden. Keine Tests,
+Browserautomation, Container, Provider-Aufrufe oder Datenmutationen liefen.
