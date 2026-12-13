@@ -1856,6 +1856,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261213-usb | Separate provider and personal overview collections after review | 2026-12-13 | 345bb774f | [Phase 73 collection-label review repair](./quick/261213-usb-review-befund-phase-73-beheben-direkt-au/) |
 | 261213-ukm | Repair post-Phase 73 regression contracts | 2026-12-13 | 2b89bac19 | [Phase 73 regression repair](./quick/261213-ukm-vollregressions-befunde-nach-phase-73-ge/) |
 | 261213-t82 | Add approved Phase 73 direct UAT regression coverage and stories | 2026-12-13 | 9379e0a97 | [Phase 73 post-UAT tests](./quick/261213-t82-nach-freigegebener-live-uat-direkte-logi/) |
 | 261213-rpz | Repair Phase 73 UAT media cards and preserve metadata ordering | 2026-12-13 | 6c268e043 | [Compact media card UAT follow-up](./quick/261213-rpz-live-uat-nachbesserung-sammlungen-in-spi/) |
@@ -2159,8 +2160,8 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-Last session: 2026-12-13T22:03:27Z
-Stopped at: Completed quick task 261213-ukm
+Last session: 2026-12-13T22:09:59Z
+Stopped at: Completed quick task 261213-usb
 Resume file: None
 
 ## Quick Task 261105-mnt
@@ -2605,3 +2606,12 @@ inventory, source-owner assertions, age-rating disclosure coverage, and
 locale digests now describe the live implementation without changing product
 behavior. Frontend typecheck and the five reported Vitest files pass, 67 tests
 total. The full regression remains with ki-run.
+
+## Quick Task 261213-usb (2026-12-13)
+
+Independent review correctly identified adjacent provider and personal
+collection rows with the same label. Provider metadata collections remain
+under game modes, while the personal ZA collection-tile row now uses the
+existing localized manage-collections label and an explicit separator.
+Typecheck, build, and whitespace validation pass. No test suite or browser
+automation ran before renewed Root Live-UAT.
