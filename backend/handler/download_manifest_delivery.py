@@ -382,6 +382,58 @@ def manifest_attachment_disposition(destination: str) -> str:
     )
 
 
+def original_file_range(
+    range_header: str | None,
+    if_range: str | None,
+    if_match: str | None,
+    *,
+    size_bytes: int,
+    etag: str,
+) -> tuple[int, int] | None:
+    """Apply request preconditions before exposing one original representation.
+
+    Manifest snapshots are quoted strong entity-tags derived from the immutable
+    member evidence.  A native browser normally sends no ``If-Match`` header;
+    if it does, the request must still fail before any source descriptor opens.
+    A stale ``If-Range`` deliberately falls back to the current complete
+    representation, so a downloader cannot splice old and current bytes.
+    """
+    if if_match is not None and not _if_match_matches(if_match, etag):
+        _precondition_failed()
+    if range_header is None or (if_range is not None and if_range != etag):
+        return None
+    return _single_range_bounds(range_header, size_bytes)
+
+
+def original_file_headers(
+    destination: str,
+    etag: str,
+    size_bytes: int,
+    bounds: tuple[int, int] | None,
+) -> tuple[dict[str, str], int, int, int]:
+    """Build integer-safe headers for one unchanged original-file response."""
+    start, end = bounds if bounds is not None else (0, max(size_bytes - 1, 0))
+    content_length = end - start + 1 if size_bytes else 0
+    headers = {
+        "Accept-Ranges": "bytes",
+        "Cache-Control": "no-store",
+        "Content-Disposition": manifest_attachment_disposition(destination),
+        "Content-Length": str(content_length),
+        "ETag": etag,
+        "X-Accel-Buffering": "no",
+    }
+    response_status = status.HTTP_200_OK
+    if bounds is not None:
+        response_status = status.HTTP_206_PARTIAL_CONTENT
+        headers["Content-Range"] = f"bytes {start}-{end}/{size_bytes}"
+    return headers, response_status, start, content_length
+
+
+def _if_match_matches(condition: str, etag: str) -> bool:
+    """Match only the current strong validator or RFC's wildcard condition."""
+    return any(candidate.strip() in {"*", etag} for candidate in condition.split(","))
+
+
 def lease_manifest_chunks(
     lease,
     start: int,

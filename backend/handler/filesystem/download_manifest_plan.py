@@ -9,10 +9,6 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
 
-from config import (
-    DOWNLOAD_MANIFEST_RAW_PART_SIZE_BYTES,
-    DOWNLOAD_MANIFEST_RAW_PART_THRESHOLD_BYTES,
-)
 from models.download_manifest import (
     DownloadManifest,
     DownloadManifestMember,
@@ -22,7 +18,7 @@ from models.download_manifest import (
 )
 from models.download_source_version import DownloadSourceVersionStatus
 
-DOWNLOAD_MANIFEST_PLAN_REVISION = "original-part-v1"
+DOWNLOAD_MANIFEST_PLAN_REVISION = "original-file-v2"
 
 
 def build_download_manifest_plan(
@@ -70,33 +66,23 @@ def build_download_manifest_plan(
             version.size_bytes, version.block_size_bytes, block_digests
         )
         is_archive_member = source_member_id in archive_ids
-        if (
-            not is_archive_member
-            and version.size_bytes >= DOWNLOAD_MANIFEST_RAW_PART_THRESHOLD_BYTES
-            and version.size_bytes > 0
-        ):
-            entries, ordinal = _raw_part_entries(member, ordinal)
-            order.entries.extend(entries)
-        else:
-            order.entries.append(
-                _entry(
-                    member,
-                    ordinal,
-                    (
-                        DownloadManifestPlanEntryKind.ARCHIVE_MEMBER
-                        if is_archive_member
-                        else DownloadManifestPlanEntryKind.ORIGINAL_COMPANION
-                    ),
-                    byte_offset=0,
-                    byte_length=version.size_bytes,
-                    evidence_sha256=version.content_sha256,
-                    evidence_block_start=0 if block_digests else None,
-                    evidence_block_end=(
-                        len(block_digests) - 1 if block_digests else None
-                    ),
-                )
+        order.entries.append(
+            _entry(
+                member,
+                ordinal,
+                (
+                    DownloadManifestPlanEntryKind.ARCHIVE_MEMBER
+                    if is_archive_member
+                    else DownloadManifestPlanEntryKind.ORIGINAL_COMPANION
+                ),
+                byte_offset=0,
+                byte_length=version.size_bytes,
+                evidence_sha256=version.content_sha256,
+                evidence_block_start=0 if block_digests else None,
+                evidence_block_end=(len(block_digests) - 1 if block_digests else None),
             )
-            ordinal += 1
+        )
+        ordinal += 1
         for block in block_digests:
             order.entries.append(
                 _entry(
@@ -113,43 +99,6 @@ def build_download_manifest_plan(
             )
             ordinal += 1
     return order
-
-
-def _raw_part_entries(
-    member: DownloadManifestMember, ordinal: int
-) -> tuple[list[DownloadManifestPlanEntry], int]:
-    """Split a large individual original into deterministic bounded raw ranges."""
-    version = member.source_version
-    if version is None or version.block_size_bytes is None:
-        raise ValueError("manifest plan source evidence is unavailable")
-    # Each enhanced transfer part must be a union of complete prepared digest
-    # blocks. This lets the browser prove a persisted part without another
-    # source read or an unbounded local buffer.
-    part_size = max(
-        version.block_size_bytes,
-        (DOWNLOAD_MANIFEST_RAW_PART_SIZE_BYTES // version.block_size_bytes)
-        * version.block_size_bytes,
-    )
-    entries: list[DownloadManifestPlanEntry] = []
-    offset = 0
-    while offset < version.size_bytes:
-        length = min(part_size, version.size_bytes - offset)
-        evidence_block_start = offset // version.block_size_bytes
-        evidence_block_end = (offset + length - 1) // version.block_size_bytes
-        entries.append(
-            _entry(
-                member,
-                ordinal,
-                DownloadManifestPlanEntryKind.TRANSFER_PART,
-                byte_offset=offset,
-                byte_length=length,
-                evidence_block_start=evidence_block_start,
-                evidence_block_end=evidence_block_end,
-            )
-        )
-        offset += length
-        ordinal += 1
-    return entries, ordinal
 
 
 def _entry(

@@ -64,14 +64,7 @@ def serialize_download_manifest(manifest: DownloadManifest) -> DownloadManifestR
                         evidence_sha256=entry.evidence_sha256,
                         evidence_block_start=entry.evidence_block_start,
                         evidence_block_end=entry.evidence_block_end,
-                        download=(
-                            f"/api/download-manifests/{manifest.id}/plan-entries/"
-                            f"{entry.public_id}/content?if_match="
-                            f"{quote(entry.member.snapshot, safe='')}"
-                            if entry.kind.value
-                            in {"archive_member", "original_companion", "transfer_part"}
-                            else None
-                        ),
+                        download=_plan_entry_download(manifest.id, entry),
                     )
                     for entry in manifest.order.entries
                 ],
@@ -84,3 +77,21 @@ def serialize_download_manifest(manifest: DownloadManifest) -> DownloadManifestR
             source_kind=manifest_standard_delivery_source_kind(manifest),
         ),
     )
+
+
+def _plan_entry_download(manifest_id: str, entry) -> str | None:
+    """Expose stable session-authenticated URLs for complete originals only.
+
+    Raw transfer-part links remain available solely for already persisted
+    enhanced-mode compatibility entries.  Standard originals use the member
+    route so a browser can retry or resume without a script-supplied header.
+    """
+    if entry.kind.value in {"archive_member", "original_companion"}:
+        return f"/api/download-manifests/{manifest_id}/files/{entry.member.public_id}"
+    if entry.kind.value == "transfer_part":
+        return (
+            f"/api/download-manifests/{manifest_id}/plan-entries/"
+            f"{entry.public_id}/content?if_match="
+            f"{quote(entry.member.snapshot, safe='')}"
+        )
+    return None

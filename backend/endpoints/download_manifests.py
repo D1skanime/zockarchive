@@ -38,6 +38,8 @@ from handler.database import (
 from handler.download_manifest_delivery import (
     manifest_attachment_disposition,
     manifest_attachment_response,
+    original_file_headers,
+    original_file_range,
     verified_manifest_chunks,
 )
 from handler.filesystem import fs_rom_handler
@@ -131,19 +133,15 @@ async def get_download_manifest_attachment(
     )
 
 
-@protected_route(
-    router.get,
-    "/download-manifests/{manifest_id}/files/{public_id}",
-    [Scope.ROMS_READ],
-    responses={status.HTTP_404_NOT_FOUND: {}},
-)
-async def get_download_manifest_member(
+async def _download_manifest_member_response(
     request: Request,
     manifest_id: str,
     public_id: str,
     transfer_id: str | None = Query(default=None, min_length=36, max_length=36),
     item_id: int | None = Query(default=None, gt=0),
-) -> StreamingResponse:
+    *,
+    head_only: bool = False,
+) -> Response:
     """Stream one verified immutable manifest member without archive packaging."""
     persisted_member = db_download_manifest_handler.get_transfer_manifest_member(
         manifest_id, request.user.id, public_id
@@ -185,11 +183,17 @@ async def get_download_manifest_member(
             return
 
     range_header = request.headers.get("range")
-    if_match = request.headers.get("if-match")
-    if if_match != persisted_member.snapshot:
+    try:
+        bounds = original_file_range(
+            range_header,
+            request.headers.get("if-range"),
+            request.headers.get("if-match"),
+            size_bytes=persisted_member.size_bytes,
+            etag=persisted_member.snapshot,
+        )
+    except HTTPException:
         mark_attributed_stale()
-        _precondition_failed()
-    bounds = _transfer_range_bounds(range_header, persisted_member.size_bytes)
+        raise
 
     def mark_source_changed() -> None:
         db_download_manifest_handler.mark_manifest_source_changed(
@@ -220,19 +224,12 @@ async def get_download_manifest_member(
             detail={"code": "source_changed"},
         )
 
-    start, end = bounds if bounds is not None else (0, max(lease.size_bytes - 1, 0))
-    content_length = end - start + 1 if lease.size_bytes else 0
-    headers = {
-        "Accept-Ranges": "bytes",
-        "Content-Length": str(content_length),
-        "Content-Disposition": manifest_attachment_disposition(
-            persisted_member.destination
-        ),
-    }
-    response_status = status.HTTP_200_OK
-    if bounds is not None:
-        response_status = status.HTTP_206_PARTIAL_CONTENT
-        headers["Content-Range"] = f"bytes {start}-{end}/{lease.size_bytes}"
+    headers, response_status, start, content_length = original_file_headers(
+        persisted_member.destination,
+        persisted_member.snapshot,
+        lease.size_bytes,
+        bounds,
+    )
 
     on_complete = None
     if attributed is not None and bounds is None:
@@ -247,6 +244,10 @@ async def get_download_manifest_member(
         mark_source_changed()
         mark_attributed_stale()
 
+    if head_only:
+        lease.close()
+        return Response(status_code=response_status, headers=headers)
+
     return StreamingResponse(
         verified_manifest_chunks(
             lease,
@@ -259,6 +260,44 @@ async def get_download_manifest_member(
         media_type="application/octet-stream",
         headers=headers,
         background=BackgroundTask(lease.close),
+    )
+
+
+@protected_route(
+    router.get,
+    "/download-manifests/{manifest_id}/files/{public_id}",
+    [Scope.ROMS_READ],
+    responses={status.HTTP_404_NOT_FOUND: {}},
+)
+async def get_download_manifest_member(
+    request: Request,
+    manifest_id: str,
+    public_id: str,
+    transfer_id: str | None = Query(default=None, min_length=36, max_length=36),
+    item_id: int | None = Query(default=None, gt=0),
+) -> Response:
+    """Stream one verified immutable original-file representation."""
+    return await _download_manifest_member_response(
+        request, manifest_id, public_id, transfer_id, item_id
+    )
+
+
+@protected_route(
+    router.head,
+    "/download-manifests/{manifest_id}/files/{public_id}",
+    [Scope.ROMS_READ],
+    responses={status.HTTP_404_NOT_FOUND: {}},
+)
+async def head_download_manifest_member(
+    request: Request,
+    manifest_id: str,
+    public_id: str,
+    transfer_id: str | None = Query(default=None, min_length=36, max_length=36),
+    item_id: int | None = Query(default=None, gt=0),
+) -> Response:
+    """Expose the same native-download metadata without an entity body."""
+    return await _download_manifest_member_response(
+        request, manifest_id, public_id, transfer_id, item_id, head_only=True
     )
 
 
