@@ -1,7 +1,7 @@
 export const ROUTES = {
   SETUP: "setup",
   LOGIN: "login",
-  RESET_PASSWORD: "reset-password",
+  PASSWORD_RESET: "reset-password",
   REGISTER: "register",
   MAIN: "main",
   HOME: "home",

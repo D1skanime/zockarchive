@@ -27,7 +27,7 @@ const routePermissions: RoutePermissions[] = [
 const authExemptRoutes = [
   ROUTES.LOGIN,
   ROUTES.SETUP,
-  ROUTES.RESET_PASSWORD,
+  ROUTES.PASSWORD_RESET,
   ROUTES.REGISTER,
   ROUTES.PAIR,
 ] as const;

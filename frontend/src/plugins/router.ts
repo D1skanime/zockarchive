@@ -54,11 +54,11 @@ const routes = [
     children: [
       {
         path: "",
-        name: ROUTES.RESET_PASSWORD,
+        name: ROUTES.PASSWORD_RESET,
         meta: {
           title: i18n.global.t("login.reset-password"),
         },
-        component: v2For(ROUTES.RESET_PASSWORD),
+        component: v2For(ROUTES.PASSWORD_RESET),
       },
     ],
   },

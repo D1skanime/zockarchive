@@ -38,10 +38,10 @@ from handler.database import (
 from handler.download_manifest_delivery import (
     manifest_attachment_disposition,
     manifest_attachment_response,
-    original_file_headers,
     original_file_range,
     verified_manifest_chunks,
 )
+from handler.download_manifest_original import original_file_headers
 from handler.filesystem import fs_rom_handler
 from handler.filesystem.pc_scan_inventory import InventoryIncomplete
 from handler.filesystem.roms_handler import DownloadManifestTransferState
