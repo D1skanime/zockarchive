@@ -53,8 +53,8 @@ services:
         target: /app/frontend
         read_only: true
       - type: bind
-        source: ${PHASE10_FIXTURE_SOURCE:?set PHASE10_FIXTURE_SOURCE}/roms
-        target: /romm/library/roms
+        source: ${PHASE10_FIXTURE_SOURCE:?set PHASE10_FIXTURE_SOURCE}
+        target: /romm/library
         read_only: true
       - phase10-frontend-assets:/app/frontend/assets/romm
       - phase10-frontend-node-modules:/app/frontend/node_modules
@@ -114,8 +114,8 @@ services:
         target: /app/backend
         read_only: true
       - type: bind
-        source: ${PHASE10_FIXTURE_SOURCE:?set PHASE10_FIXTURE_SOURCE}/roms
-        target: /romm/library/roms
+        source: ${PHASE10_FIXTURE_SOURCE:?set PHASE10_FIXTURE_SOURCE}
+        target: /romm/library
         read_only: true
       - phase10-assets:/romm/assets
       - phase10-cache:/romm/cache
@@ -172,8 +172,8 @@ services:
         target: /app/backend
         read_only: true
       - type: bind
-        source: ${PHASE10_FIXTURE_SOURCE:?set PHASE10_FIXTURE_SOURCE}/roms
-        target: /romm/library/roms
+        source: ${PHASE10_FIXTURE_SOURCE:?set PHASE10_FIXTURE_SOURCE}
+        target: /romm/library
         read_only: true
       - phase10-assets:/romm/assets
       - phase10-cache:/romm/cache

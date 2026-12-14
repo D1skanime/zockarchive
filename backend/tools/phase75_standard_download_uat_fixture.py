@@ -162,7 +162,7 @@ def _environment(root: Path) -> dict[str, str]:
         {
             "COMPOSE_PROJECT_NAME": COMPOSE_PROJECT,
             "PHASE10_REPO_ROOT": str(REPO_ROOT),
-            "PHASE10_FIXTURE_SOURCE": str(root / "source"),
+            "PHASE10_FIXTURE_SOURCE": str(root / "source" / "roms"),
             "PHASE10_ARTIFACTS": str(root / "artifacts"),
             "ZA_UAT_LABEL": COMPOSE_PROJECT,
         }

@@ -115,7 +115,14 @@ def get_storage_root_health_snapshot(
             True, False, None, checked_at, _ROOT_UNREADABLE_ERROR
         )
 
-    non_writable = not os.access(path, os.W_OK)
+    # Root can report write access through permission bits even when Docker
+    # mounted the source read-only. The filesystem flag is the authoritative
+    # boundary for that mount while os.access still rejects normal writable roots.
+    try:
+        mount_read_only = bool(os.statvfs(path).f_flag & getattr(os, "ST_RDONLY", 1))
+    except OSError:
+        mount_read_only = False
+    non_writable = mount_read_only or not os.access(path, os.W_OK)
     error = None
     if not non_writable:
         error = str(UnsafeWritableRootError(storage_root.id))

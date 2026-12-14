@@ -13,6 +13,7 @@ from config.config_manager import config_manager as cm
 from decorators.database import begin_session
 from handler.database import db_platform_handler, db_storage_handler
 from handler.filesystem.storage_resolver import (
+    check_storage_root_health,
     get_storage_root_health_snapshot,
     normalize_relative_path,
 )
@@ -58,6 +59,7 @@ class SetupFolderHandler:
             if root.active and (
                 root.name == ROOT_LABEL or root.container_path == LIBRARY_BASE_PATH
             ):
+                check_storage_root_health(root)
                 return root
         return db_storage_handler.register_root(ROOT_LABEL, LIBRARY_BASE_PATH, **shared)
 
