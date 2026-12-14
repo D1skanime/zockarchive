@@ -166,7 +166,7 @@ def _serialize(manifest: DownloadManifest) -> DownloadManifestResponse:
                         evidence_block_end=entry.evidence_block_end,
                         download=(
                             f"/api/download-manifests/{manifest.id}/plan-entries/"
-                            f"{entry.public_id}/content"
+                            f"{entry.public_id}/content?if_match={entry.member.snapshot}"
                             if entry.kind.value
                             in {"archive_member", "original_companion", "transfer_part"}
                             else None
@@ -476,7 +476,10 @@ async def get_download_manifest_plan_entry(
     assert_rom_visible(request, manifest.rom, not_found_detail=_NOT_FOUND)
     _valid_or_error(manifest)
 
-    if request.headers.get("if-match") != entry.member.snapshot:
+    supplied_snapshot = request.headers.get("if-match") or request.query_params.get(
+        "if_match"
+    )
+    if supplied_snapshot != entry.member.snapshot:
         _precondition_failed()
     bounds = _transfer_range_bounds(request.headers.get("range"), entry.byte_length)
     relative_start, relative_end = (

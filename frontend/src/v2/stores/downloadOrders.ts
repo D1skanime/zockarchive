@@ -2,8 +2,11 @@ import { defineStore } from "pinia";
 import type { DownloadOrderResponse } from "@/__generated__";
 import {
   claimDownloadOrderEntry,
+  createDownloadOrder,
+  finishDownloadOrderAttempt,
   getDownloadOrder,
   getDownloadOrders,
+  observeDownloadOrderAttempt,
 } from "@/v2/services/downloadOrders";
 
 interface DownloadOrdersState {
@@ -49,6 +52,54 @@ export const useDownloadOrdersStore = defineStore("downloadOrders", {
     async claim(orderId: string, entryId: string): Promise<void> {
       await claimDownloadOrderEntry(orderId, entryId);
       await this.refresh(orderId);
+    },
+    async create(manifestId: string, mode: "standard" | "enhanced") {
+      const order = await createDownloadOrder({
+        manifest_id: manifestId,
+        mode,
+      });
+      this.orders[order.id] = order;
+      return order;
+    },
+    async claimAttempt(orderId: string, entryId: string) {
+      const attempt = await claimDownloadOrderEntry(orderId, entryId);
+      await this.refresh(orderId);
+      return attempt;
+    },
+    async observe(
+      orderId: string,
+      entryId: string,
+      attemptId: string,
+      observedBytes: number,
+    ) {
+      return observeDownloadOrderAttempt(orderId, entryId, attemptId, {
+        observed_bytes: observedBytes,
+      });
+    },
+    async finish(
+      orderId: string,
+      entryId: string,
+      attemptId: string,
+      outcome: "completed" | "cancelled" | "failed",
+      options: {
+        durable?: boolean;
+        verified?: boolean;
+        errorCode?: string;
+      } = {},
+    ) {
+      const order = await finishDownloadOrderAttempt(
+        orderId,
+        entryId,
+        attemptId,
+        {
+          outcome,
+          durable: options.durable ?? false,
+          verified: options.verified ?? false,
+          error_code: options.errorCode,
+        },
+      );
+      this.orders[order.id] = order;
+      return order;
     },
   },
 });
