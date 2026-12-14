@@ -11,7 +11,6 @@ from defusedxml import ElementTree as ET
 
 from config.config_manager import MetadataMediaType
 from config.config_manager import config_manager as cm
-from handler.filesystem import fs_platform_handler, fs_resource_handler
 from logger.logger import log
 from models.platform import Platform
 from models.rom import Rom, compute_name_sort_key
@@ -31,6 +30,20 @@ ALTERNATIVE_EMULATOR_PAIRED_RE: Final = re.compile(
     r"<alternativeEmulator\b[^>]*>.*?</alternativeEmulator>",
     re.DOTALL,
 )
+
+
+def _fs_platform_handler():
+    """Resolve storage services after filesystem initialization completes."""
+    from handler.filesystem import fs_platform_handler
+
+    return fs_platform_handler
+
+
+def _fs_resource_handler():
+    """Resolve resources lazily to keep metadata and filesystem imports acyclic."""
+    from handler.filesystem import fs_resource_handler
+
+    return fs_resource_handler
 
 
 def get_preferred_media_types() -> list[MetadataMediaType]:
@@ -118,7 +131,7 @@ XML_TAG_MAP: Final = {
 def _make_file_uri(platform_dir: str, raw_text: str) -> str:
     cleaned_text = raw_text.replace("./", "")
     joined_path = Path(platform_dir, cleaned_text)
-    fs_platform_handler.validate_path(str(joined_path))
+    _fs_platform_handler().validate_path(str(joined_path))
     return f"file://{joined_path.as_posix()}"
 
 
@@ -136,7 +149,8 @@ def _split_comma_separated_values(value: str | None) -> list[str]:
 def extract_media_from_gamelist_rom(
     game: Element, platform: Platform
 ) -> GamelistMetadataMedia:
-    platform_dir = fs_platform_handler.get_platform_fs_structure(platform.fs_slug)
+    filesystem = _fs_platform_handler()
+    platform_dir = filesystem.get_platform_fs_structure(platform.fs_slug)
 
     gamelist_media = GamelistMetadataMedia(
         box2d_url=None,
@@ -173,12 +187,12 @@ def extract_media_from_gamelist_rom(
                 continue
 
             search_pattern = os.path.join(platform_dir, folder_name, f"{rom_stem}.*")
-            search_path = fs_platform_handler.validate_path(search_pattern)
+            search_path = filesystem.validate_path(search_pattern)
             found_files = glob.glob(str(search_path))
             if found_files:
                 # trunk-ignore(mypy/literal-required)
                 gamelist_media[media_key] = (
-                    f"file://{str(Path(found_files[0]).relative_to(fs_platform_handler.base_path))}"
+                    f"file://{str(Path(found_files[0]).relative_to(filesystem.base_path))}"
                 )
 
     return gamelist_media
@@ -269,43 +283,43 @@ def populate_rom_specific_paths(
         "box3d_url"
     ):
         updated_metadata["box3d_path"] = (
-            f"{fs_resource_handler.get_media_resources_path(rom.platform_id, rom.id, MetadataMediaType.BOX3D)}/box3d.png"
+            f"{_fs_resource_handler().get_media_resources_path(rom.platform_id, rom.id, MetadataMediaType.BOX3D)}/box3d.png"
         )
     if MetadataMediaType.MARQUEE in preferred_media_types and rom_metadata.get(
         "marquee_url"
     ):
         updated_metadata["marquee_path"] = (
-            f"{fs_resource_handler.get_media_resources_path(rom.platform_id, rom.id, MetadataMediaType.MARQUEE)}/marquee.png"
+            f"{_fs_resource_handler().get_media_resources_path(rom.platform_id, rom.id, MetadataMediaType.MARQUEE)}/marquee.png"
         )
     if MetadataMediaType.MIXIMAGE in preferred_media_types and rom_metadata.get(
         "miximage_url"
     ):
         updated_metadata["miximage_path"] = (
-            f"{fs_resource_handler.get_media_resources_path(rom.platform_id, rom.id, MetadataMediaType.MIXIMAGE)}/miximage.png"
+            f"{_fs_resource_handler().get_media_resources_path(rom.platform_id, rom.id, MetadataMediaType.MIXIMAGE)}/miximage.png"
         )
     if MetadataMediaType.MIXIMAGE_V2 in preferred_media_types and rom_metadata.get(
         "miximage_v2_url"
     ):
         updated_metadata["miximage_v2_path"] = (
-            f"{fs_resource_handler.get_media_resources_path(rom.platform_id, rom.id, MetadataMediaType.MIXIMAGE_V2)}/miximage_v2.png"
+            f"{_fs_resource_handler().get_media_resources_path(rom.platform_id, rom.id, MetadataMediaType.MIXIMAGE_V2)}/miximage_v2.png"
         )
     if MetadataMediaType.PHYSICAL in preferred_media_types and rom_metadata.get(
         "physical_url"
     ):
         updated_metadata["physical_path"] = (
-            f"{fs_resource_handler.get_media_resources_path(rom.platform_id, rom.id, MetadataMediaType.PHYSICAL)}/physical.png"
+            f"{_fs_resource_handler().get_media_resources_path(rom.platform_id, rom.id, MetadataMediaType.PHYSICAL)}/physical.png"
         )
     if MetadataMediaType.TITLE_SCREEN in preferred_media_types and rom_metadata.get(
         "title_screen_url"
     ):
         updated_metadata["title_screen_path"] = (
-            f"{fs_resource_handler.get_media_resources_path(rom.platform_id, rom.id, MetadataMediaType.TITLE_SCREEN)}/title_screen.png"
+            f"{_fs_resource_handler().get_media_resources_path(rom.platform_id, rom.id, MetadataMediaType.TITLE_SCREEN)}/title_screen.png"
         )
     if MetadataMediaType.VIDEO in preferred_media_types and rom_metadata.get(
         "video_url"
     ):
         updated_metadata["video_path"] = (
-            f"{fs_resource_handler.get_media_resources_path(rom.platform_id, rom.id, MetadataMediaType.VIDEO)}/video.mp4"
+            f"{_fs_resource_handler().get_media_resources_path(rom.platform_id, rom.id, MetadataMediaType.VIDEO)}/video.mp4"
         )
 
     return updated_metadata
@@ -343,12 +357,13 @@ class GamelistHandler(MetadataHandler):
 
     async def _find_gamelist_file(self, platform: Platform) -> Path | None:
         """Find the gamelist.xml file for a platform"""
-        platform_dir = fs_platform_handler.get_platform_fs_structure(platform.fs_slug)
+        filesystem = _fs_platform_handler()
+        platform_dir = filesystem.get_platform_fs_structure(platform.fs_slug)
 
         # Check for platform-level gamelist.xml
         platform_gamelist = f"{platform_dir}/gamelist.xml"
-        if await fs_platform_handler.file_exists(platform_gamelist):
-            return fs_platform_handler.validate_path(platform_gamelist)
+        if await filesystem.file_exists(platform_gamelist):
+            return filesystem.validate_path(platform_gamelist)
 
         return None
 

@@ -38,3 +38,23 @@ ZockArchive zeigt nach der Übergabe nur die serverseitige Übergabe oder
 beobachtete Auslieferung und kennzeichnet das lokale Ergebnis als unbekannt.
 Insbesondere garantiert ein Browserdownload nicht, dass die Unterordnerstruktur
 der Quelle auf dem Zielrechner erhalten bleibt.
+
+## Isolierte Standarddownload-UAT
+
+Die Root-UAT verwendet ausschließlich eine getrennte, synthetische Quelle mit
+eigenem Datenbank- und Queue-Container. Ihre Quelldateien sind im UAT-Stack
+schreibgeschützt eingehängt. Die Einrichtung und der Scan erfolgen über den
+normalen ZA-Ablauf, nicht durch Datenbankimporte. Synthetisch benannte
+Archivteile sind keine echten Archive und beweisen keine Entpackbarkeit.
+
+Die UAT kann eine kleine einzelne ISO auf Originalname, Größe und SHA-256
+vergleichen. Eine zusätzliche Sparse-Datei oberhalb von 4 GiB prüft nur die
+numerische Range-Adressierung und ist kein 120-GB-Durchsatznachweis. Firefox
+und ein unterstützter Chromium-Browser müssen den nativen Browserpfad,
+Anmeldung, Wiederaufnahme und Mehrfachdownload separat bestätigen. Ein
+kontrollierter Browserabsturz oder Rechnerneustart bleibt offen, bis Root ihn
+tatsächlich ausführt.
+
+Vor der angenommenen Root-UAT werden keine Verhaltenstests oder Storybook-
+Stories ergänzt. Nach ausdrücklicher Annahme können gezielte Downloadverträge,
+Browser-/Komponentenabdeckung und anschließend die ki-run-Regression folgen.
