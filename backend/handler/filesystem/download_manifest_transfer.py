@@ -1,6 +1,5 @@
 """Direct-stream transfer mechanics and the public manifest transfer facade."""
 
-import asyncio
 import os
 from collections.abc import AsyncIterator, Callable, Iterator
 from dataclasses import dataclass
@@ -98,7 +97,7 @@ class VerifiedDownloadManifestTransferLease:
 @dataclass(frozen=True)
 class DownloadManifestTransferResult:
     state: DownloadManifestTransferState
-    lease: DownloadManifestTransferLease | None = None
+    lease: VerifiedDownloadManifestTransferLease | None = None
 
 
 async def open_verified_download_manifest_member(
