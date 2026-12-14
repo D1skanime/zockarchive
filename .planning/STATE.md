@@ -20,6 +20,7 @@ progress:
 
 ### Roadmap Evolution
 
+- Phase 75 added: ZA standard download of unchanged original files with HTTP resume and truthful status, assigned to ki-run job 261214-67de. This follow-up reuses selected foundations from the unaccepted Phase 74 branch without rerunning or retroactively accepting that phase.
 - Phase 73 added: ZA: Übersicht-Metadaten nach freigegebenem Entwurf klar gruppieren. It is an independent Overview-only follow-up and does not depend on the deferred scanner phases.
 
 ### Quick task 261211-thx explicit Phase 72 job binding (2026-12-11)
