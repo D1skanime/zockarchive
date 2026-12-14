@@ -278,9 +278,25 @@ conflicts.
   for every source read, then recheck visibility, source identity, snapshot
   evidence, and safe relative-path resolution. The browser cannot supply a
   source-library path or enumerate persisted member rows.
-- `GET /api/download-manifests/{manifest_id}/attachment` reuses the same
+- `GET /api/download-manifests/{manifest_id}/files/{member_id}` is the native
+  standard-download representation for exactly one persisted original file.
+  The path is stable while its manifest remains valid, but every request still
+  passes the ordinary session, scope, ownership and ROM-visibility checks. It
+  contains no bearer credential or source path. The member's captured snapshot
+  is its quoted strong ETag, so a matching `If-Range` can receive one bounded
+  `206` response and a nonmatching or weak validator receives the current full
+  `200` representation. `If-Match` is evaluated before a source descriptor is
+  opened, while malformed or unsatisfiable single ranges return `416` with a
+  `Content-Range` size. The endpoint emits `Accept-Ranges: bytes`, exact
+  `Content-Length`, original attachment filename and `Content-Range` using
+  Python integers, including values larger than 4 GiB. Source identity changes
+  fail closed as a path-free precondition failure; no old and new source bytes
+  are combined. Each emitted interval remains bounded by the persisted block
+  verifier and is not rehashed in full before a retry or resume.
+- `GET /api/download-manifests/{manifest_id}/attachment` retains the same
   authorization, visibility, mapping-bound source preflight and safe persisted
-  member destinations to deliver one standard browser ZIP64 attachment. Creating
+  member destinations for the separate ZIP64 attachment compatibility path. It
+  is not the native standard-original download route. Creating
   a previously uncaptured manifest is one synchronous, authorized complete source
   pass in the existing request path. That preparation records SHA-256, CRC32 and
   4 MiB block digests from the same bytes, and it completes before a ready
