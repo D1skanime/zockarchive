@@ -10,4 +10,3 @@ export type DownloadOrderAttemptResponse = {
     sequence: number;
     status: string;
 };
-

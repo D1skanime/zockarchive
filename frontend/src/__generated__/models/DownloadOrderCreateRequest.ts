@@ -6,4 +6,3 @@ export type DownloadOrderCreateRequest = {
     manifest_id: string;
     mode: string;
 };
-

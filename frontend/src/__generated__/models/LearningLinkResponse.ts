@@ -10,4 +10,3 @@ export type LearningLinkResponse = {
     reason: string;
     source_context: string;
 };
-

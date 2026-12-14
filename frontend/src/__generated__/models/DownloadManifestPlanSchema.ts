@@ -11,4 +11,3 @@ export type DownloadManifestPlanSchema = {
     id: string;
     revision: string;
 };
-

@@ -5,4 +5,3 @@
 export type DownloadOrderObservationRequest = {
     observed_bytes: number;
 };
-

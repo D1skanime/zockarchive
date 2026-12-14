@@ -18,4 +18,3 @@ export type DownloadManifestPlanEntrySchema = {
     ordinal: number;
     source_version_id: string;
 };
-

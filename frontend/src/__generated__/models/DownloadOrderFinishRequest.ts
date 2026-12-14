@@ -8,4 +8,3 @@ export type DownloadOrderFinishRequest = {
     outcome: string;
     verified?: boolean;
 };
-

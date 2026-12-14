@@ -9,4 +9,3 @@ export type LearningLinksPageResponse = {
     offset: number;
     total: number;
 };
-
