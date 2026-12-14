@@ -43,7 +43,10 @@ class ManifestFilesystem(Protocol):
     ) -> str: ...
 
     async def open_verified_download_manifest_member(
-        self, rom: Rom, persisted_member: DownloadManifestMember
+        self,
+        rom: Rom,
+        persisted_member: DownloadManifestMember,
+        invalidate_representation: Callable[[], None],
     ) -> DownloadManifestTransferResult: ...
 
     async def open_verified_archive_manifest_member(

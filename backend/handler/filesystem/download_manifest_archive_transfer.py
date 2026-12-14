@@ -35,6 +35,19 @@ class ArchiveManifestTransferLease:
     _limiter: ConcurrencyLimiter
     _invalidate_representation: Callable[[], None]
 
+    @property
+    def snapshot(self) -> str:
+        """Expose the immutable member validator used by direct delivery."""
+        return self._persisted_member.snapshot
+
+    def close(self) -> None:
+        """Keep the common verified lease API free of retained descriptors.
+
+        Every block opens and closes its mapped descriptor in the worker, so a
+        response cancellation has no long-lived source handle to release.
+        """
+        return None
+
     async def iter_verified_chunks(
         self, start: int, length: int
     ) -> AsyncIterator[bytes]:

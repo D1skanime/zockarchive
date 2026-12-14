@@ -2,7 +2,7 @@
 
 import asyncio
 import os
-from collections.abc import Callable, Iterator
+from collections.abc import AsyncIterator, Callable, Iterator
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any
@@ -77,6 +77,24 @@ class DownloadManifestTransferLease:
             self.close()
 
 
+@dataclass
+class VerifiedDownloadManifestTransferLease:
+    """Expose direct member ranges through the bounded evidence verifier."""
+
+    size_bytes: int
+    snapshot: str
+    _archive_lease: ArchiveManifestTransferLease
+
+    def close(self) -> None:
+        self._archive_lease.close()
+
+    async def iter_verified_chunks(
+        self, start: int, length: int
+    ) -> AsyncIterator[bytes]:
+        async for chunk in self._archive_lease.iter_verified_chunks(start, length):
+            yield chunk
+
+
 @dataclass(frozen=True)
 class DownloadManifestTransferResult:
     state: DownloadManifestTransferState
@@ -89,41 +107,28 @@ async def open_verified_download_manifest_member(
     *,
     open_source: Callable[[Rom, DownloadManifestMember], tuple[Any, int, str]],
     limiter: ConcurrencyLimiter,
+    invalidate_representation: Callable[[], None],
 ) -> DownloadManifestTransferResult:
-    """Open one structurally unchanged descriptor for direct streaming."""
-    await limiter.acquire()
-    source = None
-    lease_transferred = False
-    verification = asyncio.create_task(
-        asyncio.to_thread(open_source, rom, persisted_member)
+    """Open direct delivery only through the shared bounded block verifier."""
+    result = await _archive_transfer.open_verified_archive_manifest_member(
+        rom,
+        persisted_member,
+        open_source=open_source,
+        limiter=limiter,
+        invalidate_representation=invalidate_representation,
+        ready_state=DownloadManifestTransferState.READY,
+        changed_state=DownloadManifestTransferState.SOURCE_CHANGED,
     )
-    try:
-        source, size_bytes, snapshot = await asyncio.shield(verification)
-        lease_transferred = True
-        return DownloadManifestTransferResult(
-            DownloadManifestTransferState.READY,
-            DownloadManifestTransferLease(size_bytes, snapshot, source, limiter),
-        )
-    except asyncio.CancelledError:
-        try:
-            source, _, _ = await verification
-        except Exception:
-            source = None
-        else:
-            source.close()
-            source = None
-        raise
-    except Exception:
+    if result.lease is None:
         return DownloadManifestTransferResult(
             DownloadManifestTransferState.SOURCE_CHANGED
         )
-    finally:
-        if not lease_transferred:
-            try:
-                if source is not None:
-                    source.close()
-            finally:
-                limiter.release()
+    return DownloadManifestTransferResult(
+        DownloadManifestTransferState.READY,
+        VerifiedDownloadManifestTransferLease(
+            persisted_member.size_bytes, persisted_member.snapshot, result.lease
+        ),
+    )
 
 
 async def open_verified_archive_manifest_member(

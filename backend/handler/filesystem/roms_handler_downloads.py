@@ -107,13 +107,17 @@ class RomsDownloadManifestMixin:
         )
 
     async def open_verified_download_manifest_member(
-        self, rom: Rom, persisted_member: DownloadManifestMember
+        self,
+        rom: Rom,
+        persisted_member: DownloadManifestMember,
+        invalidate_representation: Callable[[], None],
     ) -> DownloadManifestTransferResult:
         return await open_verified_download_manifest_member(
             rom,
             persisted_member,
             open_source=self._open_verified_download_manifest_member_source,
             limiter=self._manifest_transfer_limiter,
+            invalidate_representation=invalidate_representation,
         )
 
     async def open_verified_archive_manifest_member(
