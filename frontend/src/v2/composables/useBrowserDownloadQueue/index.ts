@@ -6,7 +6,11 @@ import type {
 import configApi from "@/v2/data/adapters/legacy/services/api/config";
 import { useDownloadOrdersStore } from "@/v2/stores/downloadOrders";
 import { getBrowserDownloadQueueConcurrency } from "./config";
-import { downloadEnhancedPart, validateCommittedPart } from "./enhancedParts";
+import {
+  downloadEnhancedPart,
+  type PartIntegrity,
+  validateCommittedPart,
+} from "./enhancedParts";
 import { getCommittedPart, getOrderRoot, saveOrderRoot } from "./localJournal";
 import {
   handOffNativeDownload,
@@ -137,6 +141,42 @@ function itemForEntry(
   };
 }
 
+function integrityForEntry(
+  manifest: DownloadManifestResponse,
+  entry: DownloadManifestPlanEntrySchema,
+): PartIntegrity {
+  if (entry.evidence_sha256) {
+    return { blocks: [], sha256: entry.evidence_sha256 };
+  }
+  const start = entry.byte_offset;
+  const end = start + entry.byte_length;
+  const evidence = (manifest.transfer_plan?.entries ?? [])
+    .filter(
+      (candidate) =>
+        candidate.kind === "digest_block" &&
+        candidate.source_version_id === entry.source_version_id &&
+        candidate.byte_offset >= start &&
+        candidate.byte_offset + candidate.byte_length <= end &&
+        !!candidate.evidence_sha256,
+    )
+    .sort((left, right) => left.byte_offset - right.byte_offset);
+  let expectedOffset = start;
+  const blocks = evidence.map((candidate) => {
+    if (candidate.byte_offset !== expectedOffset) {
+      throw new Error("part_block_evidence_incomplete");
+    }
+    expectedOffset += candidate.byte_length;
+    return {
+      byteLength: candidate.byte_length,
+      sha256: candidate.evidence_sha256!,
+    };
+  });
+  if (!blocks.length || expectedOffset !== end) {
+    throw new Error("part_block_evidence_incomplete");
+  }
+  return { blocks, sha256: null };
+}
+
 function updateItem(
   fileId: string,
   values: Partial<BrowserQueueItem>,
@@ -222,15 +262,19 @@ async function runEnhanced(
     if (
       item.entry &&
       known &&
-      (await validateCommittedPart(root, item.entry, known.expectedSha256))
+      (await validateCommittedPart(
+        root,
+        item.entry,
+        integrityForEntry(activeManifest!, item.entry),
+      ))
     ) {
       await orders.finish(orderId, item.file_id, attemptId, "completed", {
         durable: true,
-        verified: known.expectedSha256 !== null,
+        verified: true,
       });
       updateItem(item.file_id, {
         observedBytes: item.size,
-        status: known.expectedSha256 ? "verified" : "committed",
+        status: "verified",
       });
       return;
     }
@@ -240,6 +284,7 @@ async function runEnhanced(
       orderId,
       item.entry,
       item.snapshot,
+      integrityForEntry(activeManifest!, item.entry),
       operation.controller.signal,
       (observedBytes) => {
         updateItem(item.file_id, { observedBytes });

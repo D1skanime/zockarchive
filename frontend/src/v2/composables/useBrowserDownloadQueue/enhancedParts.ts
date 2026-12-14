@@ -13,6 +13,16 @@ export interface EnhancedPartResult {
   physicalDestination: string;
 }
 
+export interface BlockEvidence {
+  byteLength: number;
+  sha256: string;
+}
+
+export interface PartIntegrity {
+  blocks: BlockEvidence[];
+  sha256: string | null;
+}
+
 function physicalDestination(entry: DownloadManifestPlanEntrySchema): string {
   return entry.kind === "transfer_part"
     ? `${entry.destination}.part-${String(entry.ordinal).padStart(5, "0")}`
@@ -50,20 +60,81 @@ async function hashFile(file: File): Promise<string> {
   }
 }
 
+async function verifyBlockStream(
+  stream: ReadableStream<Uint8Array>,
+  blocks: BlockEvidence[],
+): Promise<void> {
+  if (!blocks.length) throw new Error("part_block_evidence_missing");
+  const reader = stream.getReader();
+  let blockIndex = 0;
+  let blockBytes = 0;
+  let hasher = createStreamingHasher();
+  await hasher.reset();
+  try {
+    while (true) {
+      const read = await reader.read();
+      if (read.done) break;
+      let remaining = read.value;
+      while (remaining.byteLength) {
+        const block = blocks[blockIndex];
+        if (!block) throw new Error("part_block_evidence_overflow");
+        const needed = block.byteLength - blockBytes;
+        const portion = remaining.subarray(0, needed);
+        await hasher.update(portion);
+        blockBytes += portion.byteLength;
+        remaining = remaining.subarray(portion.byteLength);
+        if (blockBytes !== block.byteLength) continue;
+        if (
+          (await hasher.digest()).toLowerCase() !== block.sha256.toLowerCase()
+        ) {
+          throw new Error("part_block_checksum_mismatch");
+        }
+        hasher.close();
+        blockIndex += 1;
+        blockBytes = 0;
+        if (blockIndex < blocks.length) {
+          hasher = createStreamingHasher();
+          await hasher.reset();
+        }
+      }
+    }
+    if (blockIndex !== blocks.length || blockBytes !== 0) {
+      throw new Error("part_block_evidence_incomplete");
+    }
+  } finally {
+    reader.releaseLock();
+    hasher.close();
+  }
+}
+
+async function verifyFileIntegrity(
+  file: File,
+  integrity: PartIntegrity,
+): Promise<boolean> {
+  if (integrity.sha256) {
+    return (
+      (await hashFile(file)).toLowerCase() === integrity.sha256.toLowerCase()
+    );
+  }
+  try {
+    await verifyBlockStream(file.stream(), integrity.blocks);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function validateCommittedPart(
   root: FileSystemDirectoryHandle,
   entry: DownloadManifestPlanEntrySchema,
-  expectedSha256: string | null,
+  integrity: PartIntegrity,
 ): Promise<boolean> {
   try {
     const file = await (
       await openFile(root, physicalDestination(entry), false)
     ).getFile();
     if (file.size !== entry.byte_length) return false;
-    if (!expectedSha256) return true;
-    return (
-      (await hashFile(file)).toLowerCase() === expectedSha256.toLowerCase()
-    );
+    return verifyFileIntegrity(file, integrity);
   } catch {
     return false;
   }
@@ -74,6 +145,7 @@ export async function downloadEnhancedPart(
   orderId: string,
   entry: DownloadManifestPlanEntrySchema,
   snapshot: string,
+  integrity: PartIntegrity,
   signal: AbortSignal,
   onObserved: (bytes: number) => void,
 ): Promise<EnhancedPartResult> {
@@ -82,7 +154,6 @@ export async function downloadEnhancedPart(
   const handle = await openFile(root, destination);
   let writable: FileSystemWritableFileStream | null = null;
   let reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
-  const hasher = createStreamingHasher();
   try {
     const response = await fetch(entry.download, {
       credentials: "same-origin",
@@ -95,7 +166,6 @@ export async function downloadEnhancedPart(
       );
     }
     writable = await handle.createWritable();
-    await hasher.reset();
     reader = response.body.getReader();
     let received = 0;
     while (true) {
@@ -103,12 +173,10 @@ export async function downloadEnhancedPart(
       if (read.done) break;
       if (signal.aborted) throw new Error("download_aborted");
       await writable.write(read.value as Uint8Array<ArrayBuffer>);
-      await hasher.update(read.value);
       received += read.value.byteLength;
       onObserved(received);
     }
     if (received !== entry.byte_length) throw new Error("part_size_mismatch");
-    const digest = await hasher.digest();
     await writable.close();
     writable = null;
 
@@ -117,8 +185,7 @@ export async function downloadEnhancedPart(
     const persisted = await handle.getFile();
     if (persisted.size !== entry.byte_length)
       throw new Error("part_commit_failed");
-    const expected = entry.evidence_sha256 ?? null;
-    if (expected && digest.toLowerCase() !== expected.toLowerCase()) {
+    if (!(await verifyFileIntegrity(persisted, integrity))) {
       throw new Error("checksum_mismatch");
     }
     const committed: CommittedPart = {
@@ -127,13 +194,13 @@ export async function downloadEnhancedPart(
       entryId: entry.entry_id,
       destination,
       expectedBytes: entry.byte_length,
-      expectedSha256: expected,
+      expectedSha256: integrity.sha256,
       committedAt: Date.now(),
     };
     await recordCommittedPart(committed);
     return {
       durableBytes: persisted.size,
-      verified: expected !== null,
+      verified: true,
       physicalDestination: destination,
     };
   } finally {
@@ -145,7 +212,6 @@ export async function downloadEnhancedPart(
         // The primary fetch/write error remains actionable to the order.
       }
     }
-    hasher.close();
   }
 }
 

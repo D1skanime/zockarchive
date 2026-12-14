@@ -122,10 +122,18 @@ def _raw_part_entries(
     version = member.source_version
     if version is None or version.block_size_bytes is None:
         raise ValueError("manifest plan source evidence is unavailable")
+    # Each enhanced transfer part must be a union of complete prepared digest
+    # blocks. This lets the browser prove a persisted part without another
+    # source read or an unbounded local buffer.
+    part_size = max(
+        version.block_size_bytes,
+        (DOWNLOAD_MANIFEST_RAW_PART_SIZE_BYTES // version.block_size_bytes)
+        * version.block_size_bytes,
+    )
     entries: list[DownloadManifestPlanEntry] = []
     offset = 0
     while offset < version.size_bytes:
-        length = min(DOWNLOAD_MANIFEST_RAW_PART_SIZE_BYTES, version.size_bytes - offset)
+        length = min(part_size, version.size_bytes - offset)
         evidence_block_start = offset // version.block_size_bytes
         evidence_block_end = (offset + length - 1) // version.block_size_bytes
         entries.append(
