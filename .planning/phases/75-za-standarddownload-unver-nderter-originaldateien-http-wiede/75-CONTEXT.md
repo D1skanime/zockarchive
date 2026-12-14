@@ -3,6 +3,8 @@
 **Gathered:** 2026-12-14
 **Status:** Ready for planning
 **Mode:** Autonomous, user-supplied decisions are locked
+**ki-run job:** `261214-67de`
+**Job-phase binding:** `.planning/ki-run/261214-67de.json` → `.planning/phases/75-za-standarddownload-unver-nderter-originaldateien-http-wiede`
 
 <domain>
 ## Phase Boundary

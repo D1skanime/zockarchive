@@ -1859,6 +1859,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261214-p4m | Explicitly bind Phase 75 GSD context to ki-run job 261214-67de | 2026-12-14 | this commit | [Phase 75 job-binding gate correction](./quick/261214-p4m-gsd-job-binding-261214-67de-quality-gate/) |
 | 261213-usb | Separate provider and personal overview collections after review | 2026-12-13 | 345bb774f | [Phase 73 collection-label review repair](./quick/261213-usb-review-befund-phase-73-beheben-direkt-au/) |
 | 261213-ukm | Repair post-Phase 73 regression contracts | 2026-12-13 | 2b89bac19 | [Phase 73 regression repair](./quick/261213-ukm-vollregressions-befunde-nach-phase-73-ge/) |
 | 261213-t82 | Add approved Phase 73 direct UAT regression coverage and stories | 2026-12-13 | 9379e0a97 | [Phase 73 post-UAT tests](./quick/261213-t82-nach-freigegebener-live-uat-direkte-logi/) |
