@@ -14,6 +14,8 @@ from endpoints.responses.download_manifest import (
 )
 from endpoints.responses.download_manifest_delivery import (
     DownloadManifestAttachmentSchema,
+    DownloadManifestPlanEntrySchema,
+    DownloadManifestPlanSchema,
     DownloadManifestResponse,
 )
 from endpoints.responses.folder_download import (
@@ -142,6 +144,29 @@ def _serialize(manifest: DownloadManifest) -> DownloadManifestResponse:
             )
             for member in members
         ],
+        transfer_plan=(
+            DownloadManifestPlanSchema(
+                id=manifest.order.id,
+                revision=manifest.order.revision,
+                entries=[
+                    DownloadManifestPlanEntrySchema(
+                        entry_id=entry.public_id,
+                        ordinal=entry.ordinal,
+                        kind=entry.kind.value,
+                        destination=entry.destination,
+                        source_version_id=entry.source_version_id,
+                        byte_offset=entry.byte_offset,
+                        byte_length=entry.byte_length,
+                        evidence_sha256=entry.evidence_sha256,
+                        evidence_block_start=entry.evidence_block_start,
+                        evidence_block_end=entry.evidence_block_end,
+                    )
+                    for entry in manifest.order.entries
+                ],
+            )
+            if manifest.order is not None
+            else None
+        ),
         standard_delivery=DownloadManifestAttachmentSchema(
             download=f"/api/download-manifests/{manifest.id}/attachment",
             source_kind=manifest_standard_delivery_source_kind(manifest),

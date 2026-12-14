@@ -19,11 +19,13 @@ from handler.filesystem.download_manifest_evidence import (
     source_version_binding,
 )
 from handler.filesystem.download_manifest_paths import download_manifest_destination
+from handler.filesystem.download_manifest_plan import build_download_manifest_plan
 from models.download_archive_set import DownloadArchiveSet, DownloadArchiveSetMember
 from models.download_manifest import (
     DownloadManifest,
     DownloadManifestComponent,
     DownloadManifestMember,
+    DownloadManifestOrder,
     DownloadManifestStatus,
 )
 from models.download_source_version import (
@@ -418,6 +420,20 @@ class DBDownloadManifestsHandler(DBBaseHandler):
                 captured_members.append((pending_member, evidence))
         session.add(manifest)
         session.flush()
+        manifest.order = build_download_manifest_plan(
+            manifest,
+            [member.id for member in member_rows],
+            (
+                {
+                    member.manifest_member_id
+                    for member in policy_members
+                    if member.manifest_member_id
+                    in {source_member.id for source_member in member_rows}
+                }
+                if policy_members is not None
+                else ()
+            ),
+        )
         if not persist_archive_representation(session, manifest, captured_members):
             session.flush()
             return manifest
@@ -445,6 +461,9 @@ class DBDownloadManifestsHandler(DBBaseHandler):
                 .selectinload(DownloadManifestComponent.members)
                 .selectinload(DownloadManifestMember.block_digests),
                 selectinload(DownloadManifest.archive_entries),
+                selectinload(DownloadManifest.order).selectinload(
+                    DownloadManifestOrder.entries
+                ),
             )
             .where(
                 DownloadManifest.id == manifest_id,
