@@ -1,3 +1,5 @@
+import { openDB, type DBSchema, type IDBPTransaction } from "idb";
+
 const DATABASE_NAME = "za-download-parts";
 const DATABASE_VERSION = 1;
 const PART_STORE = "parts";
@@ -18,45 +20,56 @@ interface StoredRoot {
   handle: FileSystemDirectoryHandle;
 }
 
-function openJournal(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DATABASE_NAME, DATABASE_VERSION);
-    request.onerror = () =>
-      reject(request.error ?? new Error("journal_open_failed"));
-    request.onupgradeneeded = () => {
-      const database = request.result;
-      if (!database.objectStoreNames.contains(PART_STORE)) {
-        database.createObjectStore(PART_STORE, { keyPath: "key" });
-      }
-      if (!database.objectStoreNames.contains(ROOT_STORE)) {
-        database.createObjectStore(ROOT_STORE, { keyPath: "orderId" });
-      }
-    };
-    request.onsuccess = () => resolve(request.result);
-  });
+interface DownloadJournalSchema extends DBSchema {
+  [PART_STORE]: {
+    key: string;
+    value: CommittedPart;
+  };
+  [ROOT_STORE]: {
+    key: string;
+    value: StoredRoot;
+  };
 }
 
-function requestResult<T>(request: IDBRequest<T>): Promise<T> {
-  return new Promise((resolve, reject) => {
-    request.onerror = () =>
-      reject(request.error ?? new Error("journal_request_failed"));
-    request.onsuccess = () => resolve(request.result);
-  });
-}
+const journal = openDB<DownloadJournalSchema>(DATABASE_NAME, DATABASE_VERSION, {
+  upgrade(database) {
+    if (!database.objectStoreNames.contains(PART_STORE)) {
+      database.createObjectStore(PART_STORE, { keyPath: "key" });
+    }
+    if (!database.objectStoreNames.contains(ROOT_STORE)) {
+      database.createObjectStore(ROOT_STORE, { keyPath: "orderId" });
+    }
+  },
+});
 
-async function transaction<T>(
-  storeName: string,
-  mode: IDBTransactionMode,
-  run: (store: IDBObjectStore) => IDBRequest<T>,
-): Promise<T> {
-  const database = await openJournal();
+/**
+ * Awaiting tx.done is the durable browser boundary. A successful put request
+ * alone can still be rolled back when IndexedDB aborts the transaction.
+ */
+async function writeJournal<Value>(
+  storeName: typeof PART_STORE | typeof ROOT_STORE,
+  write: (
+    transaction: IDBPTransaction<
+      DownloadJournalSchema,
+      typeof PART_STORE | typeof ROOT_STORE,
+      "readwrite"
+    >,
+  ) => Promise<Value>,
+): Promise<Value> {
+  const database = await journal;
+  const transaction = database.transaction(storeName, "readwrite");
   try {
-    const result = await requestResult(
-      run(database.transaction(storeName, mode).objectStore(storeName)),
-    );
+    const result = await write(transaction);
+    await transaction.done;
     return result;
-  } finally {
-    database.close();
+  } catch (error) {
+    transaction.abort();
+    try {
+      await transaction.done;
+    } catch {
+      // Preserve the original request or abort cause for the queue.
+    }
+    throw error;
   }
 }
 
@@ -68,39 +81,42 @@ export async function saveOrderRoot(
   orderId: string,
   handle: FileSystemDirectoryHandle,
 ): Promise<void> {
-  await transaction(ROOT_STORE, "readwrite", (store) =>
-    store.put({ orderId, handle } satisfies StoredRoot),
+  await writeJournal(ROOT_STORE, (transaction) =>
+    transaction
+      .objectStore(ROOT_STORE)
+      .put({ orderId, handle } satisfies StoredRoot),
   );
 }
 
 export async function getOrderRoot(
   orderId: string,
 ): Promise<FileSystemDirectoryHandle | null> {
-  const stored = await transaction(ROOT_STORE, "readonly", (store) =>
-    store.get(orderId),
-  );
-  return (stored as StoredRoot | undefined)?.handle ?? null;
+  const database = await journal;
+  const stored = await database.get(ROOT_STORE, orderId);
+  return stored?.handle ?? null;
 }
 
 export async function recordCommittedPart(part: CommittedPart): Promise<void> {
-  await transaction(PART_STORE, "readwrite", (store) => store.put(part));
+  await writeJournal(PART_STORE, (transaction) =>
+    transaction.objectStore(PART_STORE).put(part),
+  );
 }
 
 export async function getCommittedPart(
   orderId: string,
   entryId: string,
 ): Promise<CommittedPart | null> {
-  const part = await transaction(PART_STORE, "readonly", (store) =>
-    store.get(localPartKey(orderId, entryId)),
+  const database = await journal;
+  return (
+    (await database.get(PART_STORE, localPartKey(orderId, entryId))) ?? null
   );
-  return (part as CommittedPart | undefined) ?? null;
 }
 
 export async function removeCommittedPart(
   orderId: string,
   entryId: string,
 ): Promise<void> {
-  await transaction(PART_STORE, "readwrite", (store) =>
-    store.delete(localPartKey(orderId, entryId)),
+  await writeJournal(PART_STORE, (transaction) =>
+    transaction.objectStore(PART_STORE).delete(localPartKey(orderId, entryId)),
   );
 }

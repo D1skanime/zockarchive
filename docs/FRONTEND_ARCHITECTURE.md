@@ -802,6 +802,22 @@ The rebranding browser gate composes the existing disposable setup, scan and log
 
 ### Original cover removal and animated uploads
 
+### Download-order lifecycle
+
+`AppLayout` owns one authenticated download-order lifecycle. It hydrates the
+Pinia store once per user, clears it on logout and resynchronizes canonical
+server orders after reconnect. Game detail and `/downloads` only project that
+store, so navigation never creates a second controller or start claim.
+
+The UI separates server observation and browser handoff from enhanced local
+committed and verified facts. Native downloads end at an honest handoff
+boundary. Enhanced downloads recheck journalled parts after renewed directory
+permission, stream a separate reconstructed output, and remove parts only after
+the final output verifies. Last known records remain visible while resyncing.
+The enhanced local journal uses `idb` and waits for IndexedDB transaction
+completion before exposing a committed record. The wrapper does not change the
+browser's native-download persistence boundary.
+
 The shared `PcCoverMediaTab` offers deletion for retained parent-ROM source
 covers as well as owned candidates. Original-source removal uses the versioned
 `media/cover/original` endpoint, requests confirmation, and reloads the owner

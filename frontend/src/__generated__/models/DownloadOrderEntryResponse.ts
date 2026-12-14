@@ -5,12 +5,17 @@
 import type { DownloadOrderAttemptResponse } from './DownloadOrderAttemptResponse';
 export type DownloadOrderEntryResponse = {
     attempts: Array<DownloadOrderAttemptResponse>;
+    destination: string;
     durable_bytes: number;
+    error_code: (string | null);
     expected_bytes: number;
     id: string;
+    kind: string;
     ordinal: number;
+    observed_bytes: number;
+    part_count: (number | null);
+    part_ordinal: (number | null);
     plan_entry_id: number;
     status: string;
     verified_bytes: number;
 };
-

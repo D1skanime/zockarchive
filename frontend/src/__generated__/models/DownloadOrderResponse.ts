@@ -9,6 +9,6 @@ export type DownloadOrderResponse = {
     manifest_id: string;
     mode: string;
     rom_id: number;
+    rom_name: string;
     status: string;
 };
-

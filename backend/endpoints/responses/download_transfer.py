@@ -98,10 +98,16 @@ class DownloadOrderEntryResponse(BaseModel):
     id: str
     plan_entry_id: int
     ordinal: int
+    destination: str
+    kind: str
+    part_ordinal: int | None
+    part_count: int | None
     expected_bytes: int
     status: str
+    observed_bytes: int
     durable_bytes: int
     verified_bytes: int
+    error_code: str | None
     attempts: list[DownloadOrderAttemptResponse]
 
 
@@ -109,6 +115,7 @@ class DownloadOrderResponse(BaseModel):
     id: str
     manifest_id: str
     rom_id: int
+    rom_name: str
     mode: str
     status: str
     entries: list[DownloadOrderEntryResponse]
