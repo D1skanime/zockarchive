@@ -1,6 +1,7 @@
 import asyncio
 from pathlib import PurePosixPath
 from typing import NoReturn
+from urllib.parse import quote
 
 from fastapi import HTTPException, Query, Request, Response, status
 from fastapi.responses import StreamingResponse
@@ -166,7 +167,8 @@ def _serialize(manifest: DownloadManifest) -> DownloadManifestResponse:
                         evidence_block_end=entry.evidence_block_end,
                         download=(
                             f"/api/download-manifests/{manifest.id}/plan-entries/"
-                            f"{entry.public_id}/content?if_match={entry.member.snapshot}"
+                            f"{entry.public_id}/content?if_match="
+                            f"{quote(entry.member.snapshot, safe='')}"
                             if entry.kind.value
                             in {"archive_member", "original_companion", "transfer_part"}
                             else None
