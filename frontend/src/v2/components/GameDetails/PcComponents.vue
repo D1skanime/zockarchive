@@ -13,6 +13,7 @@ import type {
 import { ROUTES } from "@/plugins/router";
 import type { Events } from "@/types/emitter";
 import { formatBytes } from "@/utils";
+import DownloadOverview from "@/v2/components/Downloads/DownloadOverview.vue";
 import type { PcMatchableComponentKind } from "@/v2/components/MatchRom/types";
 import { useBrowserDownloadQueue } from "@/v2/composables/useBrowserDownloadQueue";
 import { useSnackbar } from "@/v2/composables/useSnackbar";
@@ -306,6 +307,7 @@ const groupedComponents = computed(() =>
       @resume-session="resumeDownload"
       @clear-terminal="queue.clearTerminal"
     />
+    <DownloadOverview :rom-id="romId" />
 
     <ZAEmptyState
       v-if="!folderDownload && groupedComponents.length === 0"

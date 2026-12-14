@@ -60,6 +60,7 @@ export const ROUTES = {
   PLATFORMS_INDEX: "platforms-index",
   COLLECTIONS_INDEX: "collections-index",
   CONTROLLER_DEBUG: "controller-debug",
+  DOWNLOADS: "downloads",
   NOT_FOUND: "404",
 } as const;
 
@@ -159,6 +160,12 @@ const routes = [
           title: i18n.global.t("common.search"),
         },
         component: v2For(ROUTES.SEARCH),
+      },
+      {
+        path: "downloads",
+        name: ROUTES.DOWNLOADS,
+        meta: { title: i18n.global.t("rom.game-downloads") },
+        component: v2For(ROUTES.DOWNLOADS),
       },
 
       {
