@@ -36,7 +36,6 @@ const emit = defineEmits<{
       selectedMemberIds: number[];
       componentIds: number[];
       wholeFolder?: boolean;
-      mode: "standard" | "enhanced";
     },
   ): void;
 }>();
@@ -45,7 +44,6 @@ const selectedSet = ref<number | undefined>();
 const selectedOptional = ref<number[]>([]);
 const selectedMemberIds = ref<number[]>([]);
 const expandedComponentIds = ref<number[]>([]);
-const mode = ref<"standard" | "enhanced">("standard");
 const isWholeFolder = computed(
   () => props.folderDownload?.state === "preparable",
 );
@@ -112,7 +110,6 @@ watch(
           : props.components.flatMap((component) =>
               component.manifest_members.map((member) => member.id),
             );
-      mode.value = "standard";
     }
   },
 );
@@ -137,7 +134,6 @@ function start() {
     selectedMemberIds: selectedMembers.value,
     componentIds: selectedComponentIds.value,
     wholeFolder: usesFolderInventory.value || undefined,
-    mode: mode.value,
   });
   emit("update:modelValue", false);
 }
@@ -191,7 +187,7 @@ function setComponentFilesExpanded(componentId: number, expanded: boolean) {
           {{ formatBytes(folderDownload.total_size_bytes) }} ·
           {{ folderDownload.member_count }} {{ t("rom.files") }}
         </p>
-        <DownloadModeSelector v-model="mode" />
+        <DownloadModeSelector />
         <ZACheckbox
           v-for="set in archiveSets"
           :key="set.id"

@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { ZABtn, ZACollapsible, ZAEmptyState, ZATag } from "@v2/lib";
-import { isAxiosError } from "axios";
 import type { Emitter } from "mitt";
 import { computed, inject, ref } from "vue";
 import { useI18n } from "vue-i18n";
@@ -13,7 +12,6 @@ import type {
 import { ROUTES } from "@/plugins/router";
 import type { Events } from "@/types/emitter";
 import { formatBytes } from "@/utils";
-import DownloadOverview from "@/v2/components/Downloads/DownloadOverview.vue";
 import type { PcMatchableComponentKind } from "@/v2/components/MatchRom/types";
 import { useBrowserDownloadQueue } from "@/v2/composables/useBrowserDownloadQueue";
 import { useSnackbar } from "@/v2/composables/useSnackbar";
@@ -41,9 +39,6 @@ const router = useRouter();
 const emitter = inject<Emitter<Events>>("emitter");
 const showDownload = ref(false);
 const queue = useBrowserDownloadQueue();
-const queueItems = computed(() => queue.items.value);
-const selectedManifestId = ref<string | null>(null);
-const selectedComponentLabels = ref<string[]>([]);
 const preparingFolderDownload = ref(false);
 const folderDownloadIsPreparable = computed(
   () => props.folderDownload?.state === "preparable",
@@ -91,7 +86,6 @@ async function startDownload(payload: {
   selectedMemberIds: number[];
   componentIds: number[];
   wholeFolder?: boolean;
-  mode: "standard" | "enhanced";
 }) {
   if (
     props.archiveSetsState === "loading" ||
@@ -113,12 +107,6 @@ async function startDownload(payload: {
       showDownload.value = true;
       return;
     }
-    // The File System Access picker must be opened while the click activation is
-    // still alive. Waiting for the manifest request first makes Chromium reject
-    // the picker with NotAllowedError.
-    const selectedRoot =
-      payload.mode === "enhanced" ? await queue.pickEnhancedDirectory() : null;
-    if (payload.mode === "enhanced" && !selectedRoot) return;
     const response = await api.post<DownloadManifestResponse>(
       `/roms/${props.romId}/download-manifests`,
       payload.wholeFolder
@@ -136,63 +124,14 @@ async function startDownload(payload: {
               : payload.componentIds,
           },
     );
-    selectedManifestId.value = response.data.id;
-    selectedComponentLabels.value = response.data.components
-      .map((entry) =>
-        props.components.find(
-          (component) => component.id === entry.component_id,
-        ),
-      )
-      .filter((component): component is PcComponentSchema => !!component)
-      .map((component) => componentLabel(component));
-    if (payload.wholeFolder) {
-      selectedComponentLabels.value = [t("rom.download-game")];
-    }
-    if (payload.mode === "enhanced") {
-      failure = "session";
-      const started = await queue.startEnhanced(response.data, selectedRoot);
-      if (!started) throw new Error("enhanced_session_unavailable");
-    } else {
-      failure = "handoff";
-      const started = await queue.start(response.data);
-      if (!started) throw new Error("browser_handoff_unavailable");
-    }
+    failure = "handoff";
+    const started = await queue.start(response.data);
+    if (!started) throw new Error("browser_handoff_unavailable");
   } catch (error) {
     console.error("[PcComponents] Could not start download", error);
-    const pickerFailed =
-      (error instanceof DOMException && error.name === "AbortError") ||
-      (error instanceof Error &&
-        error.message === "enhanced_directory_picker_unavailable");
-    snackbar.error(
-      t(
-        pickerFailed
-          ? "rom.download-folder-access-denied"
-          : downloadStartFailureMessage(failure),
-      ),
-    );
+    snackbar.error(t(downloadStartFailureMessage(failure)));
   } finally {
     if (preparesFolderDownload) preparingFolderDownload.value = false;
-  }
-}
-
-async function resumeDownload(
-  transferId: string,
-  memberId?: string,
-  restartFromZero = false,
-) {
-  try {
-    await queue.resumeSession(transferId, memberId, restartFromZero);
-  } catch (error) {
-    console.error("[PcComponents] Could not resume download", error);
-    const expired =
-      isAxiosError(error) &&
-      (error.response?.status === 410 ||
-        error.response?.data?.detail?.code === "manifest_expired");
-    snackbar.error(
-      expired
-        ? t("rom.download-expired")
-        : t("rom.download-failed-description"),
-    );
   }
 }
 
@@ -293,19 +232,7 @@ const groupedComponents = computed(() =>
       :rom-file-name="romFileName"
       @start="startDownload"
     />
-    <DownloadManager
-      :rom-id="romId"
-      :items="queueItems"
-      :selected-manifest-id="selectedManifestId"
-      :component-labels="selectedComponentLabels"
-      @pause="queue.pause"
-      @cancel="queue.cancel"
-      @resume="queue.resume"
-      @restart="queue.restart"
-      @resume-session="resumeDownload"
-      @clear-terminal="queue.clearTerminal"
-    />
-    <DownloadOverview :rom-id="romId" />
+    <DownloadManager :rom-id="romId" />
 
     <ZAEmptyState
       v-if="!folderDownload && groupedComponents.length === 0"

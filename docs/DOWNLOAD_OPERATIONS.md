@@ -31,9 +31,10 @@ Dateiversionen.
 ## Ordner und Browsergrenzen
 
 Bei mehreren Dateien startet der Browser für jede Datei einen eigenen Download.
-Browser können weitere automatische Downloads blockieren; dann muss jede
-angezeigte Datei einzeln bestätigt oder gestartet werden. Browser verwalten auch
-Pause, Abbruch, Fortsetzen und den lokalen Speicherort. ZockArchive kann nach
-der Übergabe weder einen lokalen Abschluss noch den freien Speicherplatz
-beobachten. Insbesondere garantiert ein Browserdownload nicht, dass die
-Unterordnerstruktur der Quelle auf dem Zielrechner erhalten bleibt.
+Browser können weitere automatische Downloads blockieren; dann kann jede
+angezeigte Originaldatei über ihre eigene Startaktion erneut übergeben werden.
+Browser verwalten Pause, Abbruch, Fortsetzen und den lokalen Speicherort.
+ZockArchive zeigt nach der Übergabe nur die serverseitige Übergabe oder
+beobachtete Auslieferung und kennzeichnet das lokale Ergebnis als unbekannt.
+Insbesondere garantiert ein Browserdownload nicht, dass die Unterordnerstruktur
+der Quelle auf dem Zielrechner erhalten bleibt.

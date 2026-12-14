@@ -15,10 +15,7 @@ import {
   validateCommittedPart,
 } from "./enhancedParts";
 import { getCommittedPart, getOrderRoot, saveOrderRoot } from "./localJournal";
-import {
-  handOffNativeDownload,
-  nativeReconstructionInstructions,
-} from "./nativeHandoff";
+import { handOffNativeDownload } from "./nativeHandoff";
 import { reconstructOriginal } from "./reconstruct";
 import { DownloadScheduler } from "./scheduler";
 
@@ -90,6 +87,7 @@ export type BrowserQueueItem = {
   status:
     | "queued"
     | "handed_to_browser"
+    | "browser_outcome_unknown"
     | "downloading"
     | "paused"
     | "committed"
@@ -117,7 +115,8 @@ function planEntries(
 ): DownloadManifestPlanEntrySchema[] {
   return (
     manifest.transfer_plan?.entries.filter(
-      (entry) => entry.kind !== "digest_block",
+      (entry) =>
+        entry.kind === "archive_member" || entry.kind === "original_companion",
     ) ?? []
   );
 }
@@ -225,16 +224,17 @@ async function runStandard(
   const orders = useDownloadOrdersStore();
   try {
     const attempt = await orders.claimAttempt(orderId, item.file_id);
-    updateItem(item.file_id, { status: "downloading" });
+    updateItem(item.file_id, { status: "handed_to_browser" });
     if (!item.entry) throw new Error("download_plan_entry_missing");
     handOffNativeDownload(item.entry);
     await orders.observe(orderId, item.file_id, attempt.id, 0);
-    // Native downloads can be blocked or discarded after a click. Releasing
-    // the server claim as retryable is honest about that observation limit.
+    // Browser-owned downloads have no callback for completion, persistence or
+    // cancellation. Close the claim so the entry can be started explicitly
+    // again, while retaining the handoff as an unknown local outcome.
     await orders.finish(orderId, item.file_id, attempt.id, "failed", {
-      errorCode: "native_handoff_unconfirmed",
+      errorCode: "native_browser_outcome_unknown",
     });
-    updateItem(item.file_id, { status: "handed_to_browser" });
+    updateItem(item.file_id, { status: "browser_outcome_unknown" });
   } catch (error) {
     updateItem(item.file_id, { status: "failed" });
     console.error("[ZockArchive] Native download handoff failed", error);
@@ -567,10 +567,6 @@ export function useBrowserDownloadQueue() {
     cancel,
     cancelOrderEntry,
     reconstruct,
-    nativeReconstructionInstructions: () =>
-      activeManifest
-        ? nativeReconstructionInstructions(planEntries(activeManifest))
-        : [],
     clearTerminal,
   };
 }

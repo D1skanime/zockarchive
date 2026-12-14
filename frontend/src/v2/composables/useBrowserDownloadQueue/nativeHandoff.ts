@@ -1,10 +1,17 @@
 import type { DownloadManifestPlanEntrySchema } from "@/__generated__";
 
-/** Native downloads are only handed to the browser. Their local outcome is unknowable. */
+/**
+ * A native standard download transfers control to the browser download manager.
+ * Only complete original-file entries may cross this boundary. Their local outcome
+ * remains unknowable to ZockArchive after the click.
+ */
 export function handOffNativeDownload(
   entry: DownloadManifestPlanEntrySchema,
 ): void {
   if (!entry.download) throw new Error("download_entry_unavailable");
+  if (entry.kind !== "archive_member" && entry.kind !== "original_companion") {
+    throw new Error("native_download_requires_original_file");
+  }
   const anchor = document.createElement("a");
   anchor.href = entry.download;
   anchor.download = "";

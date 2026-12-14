@@ -1,16 +1,16 @@
 <script setup lang="ts">
-import { ZAAlert, ZABtn, ZAProgressLinear, ZATag } from "@v2/lib";
-import { computed } from "vue";
+import { ZAAlert, ZABtn, ZATag } from "@v2/lib";
+import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { formatBytes } from "@/utils";
 import { useBrowserDownloadQueue } from "@/v2/composables/useBrowserDownloadQueue";
 import { useDownloadOrdersStore } from "@/v2/stores/downloadOrders";
-import DownloadReconstructionInstructions from "./DownloadReconstructionInstructions.vue";
 
 const props = defineProps<{ romId?: number }>();
 const { t } = useI18n();
 const ordersStore = useDownloadOrdersStore();
 const queue = useBrowserDownloadQueue();
+const retrying = ref(new Set<string>());
 
 const orders = computed(() =>
   Object.values(ordersStore.orders).filter(
@@ -18,49 +18,49 @@ const orders = computed(() =>
   ),
 );
 
-function stateText(status: string) {
-  return t(`rom.download-${status}`);
+function statusText(
+  order: (typeof orders.value)[number],
+  entry: (typeof orders.value)[number]["entries"][number],
+) {
+  if (order.mode === "enhanced") return t("rom.download-enhanced-dormant");
+  if (entry.error_code === "native_browser_outcome_unknown") {
+    return t("rom.download-handed-to-browser");
+  }
+  if (entry.error_code === "stale_order_claim") return t("rom.download-stale");
+  if (entry.observed_bytes > 0) return t("rom.download-served");
+  if (entry.status === "active") return t("rom.download-handed-to-browser");
+  return t(`rom.download-${entry.status}`);
 }
 
-function observedBytes(order: (typeof orders.value)[number]) {
-  return order.entries.reduce(
-    (total, entry) => total + entry.observed_bytes,
-    0,
+function orderStatusText(order: (typeof orders.value)[number]) {
+  if (order.mode === "enhanced") return t("rom.download-enhanced-dormant");
+  if (order.status === "stale") return t("rom.download-stale");
+  if (order.status === "cancelled") return t("rom.download-cancelled");
+  if (order.status === "failed") return t("rom.download-failed");
+  return t("rom.download-handed-to-browser");
+}
+
+function canRetry(order: (typeof orders.value)[number], status: string) {
+  return (
+    order.mode === "standard" && ["queued", "active", "failed"].includes(status)
   );
-}
-
-function totalBytes(order: (typeof orders.value)[number]) {
-  return order.entries.reduce(
-    (total, entry) => total + entry.expected_bytes,
-    0,
-  );
-}
-
-function progress(order: (typeof orders.value)[number]) {
-  const total = totalBytes(order);
-  return total === 0 ? 0 : (observedBytes(order) / total) * 100;
-}
-
-function entryCount(order: (typeof orders.value)[number], status: string) {
-  return order.entries.filter((entry) => entry.status === status).length;
 }
 
 async function retry(
   order: (typeof orders.value)[number],
   entry: (typeof orders.value)[number]["entries"][number],
 ) {
+  if (retrying.value.has(entry.id)) return;
+  retrying.value = new Set([...retrying.value, entry.id]);
   try {
     await queue.retryOrderEntry(order, entry);
   } catch (error) {
-    console.error(error);
+    console.error("[ZockArchive] Could not retry native download", error);
+  } finally {
+    const pending = new Set(retrying.value);
+    pending.delete(entry.id);
+    retrying.value = pending;
   }
-}
-
-function cancel(
-  order: (typeof orders.value)[number],
-  entry: (typeof orders.value)[number]["entries"][number],
-) {
-  queue.cancelOrderEntry(order, entry);
 }
 </script>
 
@@ -70,7 +70,7 @@ function cancel(
       {{ t("rom.download-state-downloading") }}
     </ZAAlert>
     <ZAAlert v-if="ordersStore.syncError" type="warning">
-      {{ t("rom.download-state-paused") }}
+      {{ t("rom.download-failed-description") }}
     </ZAAlert>
     <ZAAlert v-else-if="orders.length === 0" type="info">
       {{ t("rom.download-no-complete-set") }}
@@ -80,58 +80,44 @@ function cancel(
       :key="order.id"
       class="download-overview__order"
     >
-      <div class="d-flex align-center justify-space-between ga-2">
-        <strong>{{ order.rom_name }} · {{ order.id }}</strong>
-        <ZATag :text="stateText(order.status)" />
+      <div class="download-overview__heading">
+        <strong>{{ order.rom_name }}</strong>
+        <ZATag :text="orderStatusText(order)" />
       </div>
-      <p>
-        {{ formatBytes(observedBytes(order)) }} /
-        {{ formatBytes(totalBytes(order)) }}
-      </p>
-      <ZAProgressLinear :model-value="progress(order)" />
-      <p>
-        {{
-          t("rom.files-selected-of", {
-            selected:
-              entryCount(order, "completed") + entryCount(order, "verified"),
-            total: order.entries.length,
-          })
-        }}
-      </p>
-      <DownloadReconstructionInstructions
-        v-if="order.mode === 'standard'"
-        :entries="order.entries"
-      />
-      <p v-else>{{ t("rom.download-enhanced-description") }}</p>
+      <ZAAlert v-if="order.mode === 'standard'" type="info">
+        {{ t("rom.download-standard-description") }}
+      </ZAAlert>
       <ul class="download-overview__entries">
         <li
           v-for="entry in order.entries"
           :key="entry.id"
-          class="d-flex align-center ga-2"
+          class="download-overview__entry"
         >
-          <ZATag :text="stateText(entry.status)" />
-          <span>{{ entry.destination }}</span>
-          <span v-if="entry.part_ordinal">
-            {{ entry.part_ordinal }}/{{ entry.part_count }}
-          </span>
-          <span>{{ formatBytes(entry.observed_bytes) }}</span>
-          <span>{{ formatBytes(entry.durable_bytes) }}</span>
-          <span>{{ formatBytes(entry.verified_bytes) }}</span>
-          <span v-if="entry.error_code">{{ entry.error_code }}</span>
+          <div class="download-overview__entry-main">
+            <span class="download-overview__destination">{{
+              entry.destination
+            }}</span>
+            <span>{{ formatBytes(entry.expected_bytes) }}</span>
+          </div>
+          <div class="download-overview__entry-status">
+            <ZATag :text="statusText(order, entry)" />
+            <span v-if="entry.observed_bytes > 0">
+              {{ t("rom.download-served") }}:
+              {{ formatBytes(entry.observed_bytes) }}
+            </span>
+            <span v-if="entry.error_code === 'stale_order_claim'">
+              {{ t("rom.download-stale") }}
+            </span>
+          </div>
           <ZABtn
-            v-if="entry.status === 'failed' || entry.status === 'queued'"
+            v-if="canRetry(order, entry.status)"
+            class="download-overview__retry"
             size="small"
-            variant="text"
+            :loading="retrying.has(entry.id)"
             @click="retry(order, entry)"
-            >{{ t("rom.download-resume") }}</ZABtn
           >
-          <ZABtn
-            v-if="entry.status === 'active' || entry.status === 'downloading'"
-            size="small"
-            variant="text"
-            @click="cancel(order, entry)"
-            >{{ t("rom.download-cancel") }}</ZABtn
-          >
+            {{ t("rom.download-start") }}
+          </ZABtn>
         </li>
       </ul>
     </article>
@@ -142,17 +128,29 @@ function cancel(
 .download-overview {
   display: grid;
   gap: var(--r-space-4);
+  min-width: 0;
 }
 .download-overview__order {
   display: grid;
-  gap: var(--r-space-2);
+  gap: var(--r-space-3);
+  min-width: 0;
   padding: var(--r-space-4);
   border: 1px solid var(--r-color-panel-border);
   border-radius: var(--r-radius-card);
   background: var(--r-color-panel);
 }
-.download-overview__order p {
-  margin: 0;
+.download-overview__heading,
+.download-overview__entry,
+.download-overview__entry-main,
+.download-overview__entry-status {
+  display: flex;
+  min-width: 0;
+  gap: var(--r-space-2);
+}
+.download-overview__heading,
+.download-overview__entry-main {
+  align-items: center;
+  justify-content: space-between;
 }
 .download-overview__entries {
   display: grid;
@@ -160,5 +158,39 @@ function cancel(
   margin: 0;
   padding: 0;
   list-style: none;
+}
+.download-overview__entry {
+  align-items: center;
+  flex-wrap: wrap;
+  padding-block: var(--r-space-2);
+  border-block-start: 1px solid var(--r-color-panel-border);
+}
+.download-overview__entry-main {
+  flex: 1 1 18rem;
+}
+.download-overview__entry-status {
+  flex: 1 1 14rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.download-overview__destination {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.download-overview__retry {
+  flex: 0 0 auto;
+}
+html[data-bp~="xs"] .download-overview__order {
+  padding: var(--r-space-3);
+}
+html[data-bp~="xs"] .download-overview__heading,
+html[data-bp~="xs"] .download-overview__entry-main {
+  align-items: flex-start;
+  flex-direction: column;
+}
+html[data-bp~="xs"] .download-overview__entry-main,
+html[data-bp~="xs"] .download-overview__entry-status,
+html[data-bp~="xs"] .download-overview__retry {
+  flex-basis: 100%;
 }
 </style>
