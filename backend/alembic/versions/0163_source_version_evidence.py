@@ -65,6 +65,10 @@ def upgrade() -> None:
             "crc32 IS NULL OR (crc32 >= 0 AND crc32 <= 4294967295)",
             name="ck_download_source_versions_crc32",
         ),
+        sa.CheckConstraint(
+            "status IN ('pending', 'preparing', 'ready', 'failed')",
+            name="ck_download_source_versions_status",
+        ),
         sa.ForeignKeyConstraint(
             ["manifest_member_id"],
             ["rom_component_manifest_members.id"],
