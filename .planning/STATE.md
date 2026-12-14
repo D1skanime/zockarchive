@@ -1859,6 +1859,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261214-pl0 | Map job 261214-67de browser queue plan entries to persisted order entries | 2026-12-14 | this commit | [Standard-download order-entry review repair](./quick/261214-pl0-behebe-unabh-ngigen-review-standarddownl/) |
 | 261214-pg6 | Repair job 261214-67de round-three Trunk import and secret-scan gate | 2026-12-14 | this commit | [Quality-gate round 3 repair](./quick/261214-pg6-korrigiere-quality-gate-runde-3-trunk-my/) |
 | 261214-p6b | Repair job 261214-67de round-two host contracts, type fixtures and file-size gates | 2026-12-14 | b87884974 | [Quality-gate round 2 repair](./quick/261214-p6b-korrigiere-quality-gate-host-contracts-t/) |
 | 261214-p4m | Explicitly bind Phase 75 GSD context to ki-run job 261214-67de | 2026-12-14 | this commit | [Phase 75 job-binding gate correction](./quick/261214-p4m-gsd-job-binding-261214-67de-quality-gate/) |

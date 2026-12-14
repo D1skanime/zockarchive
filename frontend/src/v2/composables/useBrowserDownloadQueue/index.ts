@@ -16,6 +16,7 @@ import {
 } from "./enhancedParts";
 import { getCommittedPart, getOrderRoot, saveOrderRoot } from "./localJournal";
 import { handOffNativeDownload } from "./nativeHandoff";
+import { orderEntryForPlan } from "./orderEntryMapping";
 import { reconstructOriginal } from "./reconstruct";
 import { DownloadScheduler } from "./scheduler";
 
@@ -81,6 +82,7 @@ export type BrowserQueueItem = {
   size: number;
   sha256: string;
   snapshot: string;
+  orderEntryId?: string;
   entry?: DownloadManifestPlanEntrySchema;
   observedBytes?: number;
   transferItemId?: number;
@@ -124,12 +126,15 @@ function planEntries(
 function itemForEntry(
   manifest: DownloadManifestResponse,
   entry: DownloadManifestPlanEntrySchema,
+  orderEntry: DownloadOrderEntryResponse,
 ): BrowserQueueItem {
   const member = manifest.members.find(
     (candidate) => candidate.destination === entry.destination,
   );
   if (!member || !entry.download)
     throw new Error("download_plan_member_missing");
+  if (String(orderEntry.plan_entry_id) !== entry.entry_id)
+    throw new Error("download_order_entry_plan_mismatch");
   return {
     ...member,
     file_id: entry.entry_id,
@@ -137,6 +142,7 @@ function itemForEntry(
     download: entry.download,
     size: entry.byte_length,
     sha256: entry.evidence_sha256 ?? member.sha256,
+    orderEntryId: orderEntry.id,
     entry,
     observedBytes: 0,
     status: "queued",
@@ -188,6 +194,11 @@ function updateItem(
   return item;
 }
 
+function requiredOrderEntryId(item: BrowserQueueItem): string {
+  if (!item.orderEntryId) throw new Error("download_order_entry_missing");
+  return item.orderEntryId;
+}
+
 async function schedulerLimit(): Promise<number> {
   const config = await configApi.getBrowserDownloadQueueConfig();
   return getBrowserDownloadQueueConcurrency(config.data);
@@ -223,15 +234,16 @@ async function runStandard(
 ): Promise<void> {
   const orders = useDownloadOrdersStore();
   try {
-    const attempt = await orders.claimAttempt(orderId, item.file_id);
+    const orderEntryId = requiredOrderEntryId(item);
+    const attempt = await orders.claimAttempt(orderId, orderEntryId);
     updateItem(item.file_id, { status: "handed_to_browser" });
     if (!item.entry) throw new Error("download_plan_entry_missing");
     handOffNativeDownload(item.entry);
-    await orders.observe(orderId, item.file_id, attempt.id, 0);
+    await orders.observe(orderId, orderEntryId, attempt.id, 0);
     // Browser-owned downloads have no callback for completion, persistence or
     // cancellation. Close the claim so the entry can be started explicitly
     // again, while retaining the handoff as an unknown local outcome.
-    await orders.finish(orderId, item.file_id, attempt.id, "failed", {
+    await orders.finish(orderId, orderEntryId, attempt.id, "failed", {
       errorCode: "native_browser_outcome_unknown",
     });
     updateItem(item.file_id, { status: "browser_outcome_unknown" });
@@ -258,7 +270,8 @@ async function runEnhanced(
   });
   let attemptId: string | null = null;
   try {
-    const attempt = await orders.claimAttempt(orderId, item.file_id);
+    const orderEntryId = requiredOrderEntryId(item);
+    const attempt = await orders.claimAttempt(orderId, orderEntryId);
     attemptId = attempt.id;
     updateItem(item.file_id, { status: "downloading" });
     const known = await getCommittedPart(orderId, item.file_id);
@@ -271,7 +284,7 @@ async function runEnhanced(
         integrityForEntry(activeManifest!, item.entry),
       ))
     ) {
-      await orders.finish(orderId, item.file_id, attemptId, "completed", {
+      await orders.finish(orderId, orderEntryId, attemptId, "completed", {
         durable: true,
         verified: true,
       });
@@ -293,7 +306,7 @@ async function runEnhanced(
         updateItem(item.file_id, { observedBytes });
         timeout.refresh();
         void orders
-          .observe(orderId, item.file_id, attemptId!, observedBytes)
+          .observe(orderId, orderEntryId, attemptId!, observedBytes)
           .catch((error) => {
             console.error(
               "[ZockArchive] Could not persist enhanced progress",
@@ -302,7 +315,7 @@ async function runEnhanced(
           });
       },
     );
-    await orders.finish(orderId, item.file_id, attemptId, "completed", {
+    await orders.finish(orderId, orderEntryId, attemptId, "completed", {
       durable: result.durableBytes === item.size,
       verified: result.verified,
     });
@@ -318,7 +331,7 @@ async function runEnhanced(
       if (attemptId)
         await orders.finish(
           orderId,
-          item.file_id,
+          requiredOrderEntryId(item),
           attemptId,
           reason === "cancel" ? "cancelled" : "failed",
           {
@@ -375,7 +388,9 @@ export function useBrowserDownloadQueue() {
     try {
       const { order } = await createOrder(manifest, "standard");
       activeManifest = manifest;
-      items.value = entries.map((entry) => itemForEntry(manifest, entry));
+      items.value = planEntries(manifest).map((entry) =>
+        itemForEntry(manifest, entry, orderEntryForPlan(order, entry)),
+      );
       schedule(items.value, await schedulerLimit(), (item) =>
         runStandard(item, order.id),
       );
@@ -402,7 +417,9 @@ export function useBrowserDownloadQueue() {
       activeManifest = manifest;
       enhancedRoot = root;
       await saveOrderRoot(order.id, root);
-      items.value = entries.map((entry) => itemForEntry(manifest, entry));
+      items.value = planEntries(manifest).map((entry) =>
+        itemForEntry(manifest, entry, orderEntryForPlan(order, entry)),
+      );
       schedule(items.value, await schedulerLimit(), (item) =>
         runEnhanced(item, order.id, root),
       );
@@ -433,7 +450,7 @@ export function useBrowserDownloadQueue() {
         (candidate) => candidate.ordinal === orderEntry.ordinal,
       );
       if (!entry) throw new Error("download_order_entry_missing_from_manifest");
-      const item = itemForEntry(manifest, entry);
+      const item = itemForEntry(manifest, entry, orderEntry);
       const index = items.value.findIndex(
         (candidate) => candidate.file_id === item.file_id,
       );
