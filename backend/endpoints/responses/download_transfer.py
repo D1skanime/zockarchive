@@ -61,3 +61,54 @@ class DownloadTransferResponse(BaseModel):
     ended_at: UTCDatetime | None
     items: list[DownloadTransferItemResponse]
     events: list[DownloadTransferEventResponse]
+
+
+class DownloadOrderCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    manifest_id: str = Field(pattern=r"^[0-9a-f-]{36}$")
+    mode: str = Field(pattern=r"^(standard|enhanced)$")
+
+
+class DownloadOrderObservationRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    observed_bytes: int = Field(ge=0, le=2**63 - 1)
+
+
+class DownloadOrderFinishRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    outcome: str = Field(pattern=r"^(completed|cancelled|failed)$")
+    durable: bool = False
+    verified: bool = False
+    error_code: str | None = Field(default=None, max_length=64, pattern=r"^[ -~]*$")
+
+
+class DownloadOrderAttemptResponse(BaseModel):
+    id: str
+    sequence: int
+    status: str
+    observed_bytes: int
+    error_code: str | None
+    ended_at: UTCDatetime | None
+
+
+class DownloadOrderEntryResponse(BaseModel):
+    id: str
+    plan_entry_id: int
+    ordinal: int
+    expected_bytes: int
+    status: str
+    durable_bytes: int
+    verified_bytes: int
+    attempts: list[DownloadOrderAttemptResponse]
+
+
+class DownloadOrderResponse(BaseModel):
+    id: str
+    manifest_id: str
+    rom_id: int
+    mode: str
+    status: str
+    entries: list[DownloadOrderEntryResponse]

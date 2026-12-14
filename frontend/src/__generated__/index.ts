@@ -92,6 +92,12 @@ export type { DownloadManifestMemberSchema } from './models/DownloadManifestMemb
 export type { DownloadManifestPlanEntrySchema } from './models/DownloadManifestPlanEntrySchema';
 export type { DownloadManifestPlanSchema } from './models/DownloadManifestPlanSchema';
 export type { DownloadManifestResponse } from './models/DownloadManifestResponse';
+export type { DownloadOrderAttemptResponse } from './models/DownloadOrderAttemptResponse';
+export type { DownloadOrderCreateRequest } from './models/DownloadOrderCreateRequest';
+export type { DownloadOrderEntryResponse } from './models/DownloadOrderEntryResponse';
+export type { DownloadOrderFinishRequest } from './models/DownloadOrderFinishRequest';
+export type { DownloadOrderObservationRequest } from './models/DownloadOrderObservationRequest';
+export type { DownloadOrderResponse } from './models/DownloadOrderResponse';
 export type { DownloadTransferCreateRequest } from './models/DownloadTransferCreateRequest';
 export type { DownloadTransferEventResponse } from './models/DownloadTransferEventResponse';
 export type { DownloadTransferItemResponse } from './models/DownloadTransferItemResponse';
