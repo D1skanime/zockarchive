@@ -381,10 +381,7 @@ async def get_download_manifest_member(
 
     range_header = request.headers.get("range")
     if_match = request.headers.get("if-match")
-    if if_match is not None and if_match != persisted_member.snapshot:
-        mark_attributed_stale()
-        _precondition_failed()
-    if range_header is not None and if_match is None:
+    if if_match != persisted_member.snapshot:
         mark_attributed_stale()
         _precondition_failed()
     bounds = _transfer_range_bounds(range_header, persisted_member.size_bytes)
