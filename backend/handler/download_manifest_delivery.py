@@ -4,7 +4,6 @@ import asyncio
 from collections.abc import AsyncIterator, Callable, Iterator
 from contextlib import suppress
 from typing import Literal, Protocol
-from urllib.parse import quote
 
 from fastapi import HTTPException, Response, status
 from fastapi.responses import StreamingResponse
@@ -29,6 +28,11 @@ from utils.deterministic_zip64 import (
 )
 from utils.streaming_zip import stream_authorized_zip
 from utils.zip_cache import AuthorizedZipSource
+
+from .download_manifest_original import (
+    attachment_disposition,
+)
+from .download_manifest_original import original_file_range as _original_file_range
 
 
 class ManifestZipPreflight(Protocol):
@@ -368,18 +372,7 @@ def close_manifest_sources(sources: list[AuthorizedZipSource]) -> None:
 
 def manifest_attachment_disposition(destination: str) -> str:
     """Build a safe attachment header from a persisted member destination."""
-    filename = destination.rsplit("/", maxsplit=1)[-1]
-    if not filename or any(ord(character) < 32 for character in filename):
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Download manifest source is unavailable",
-        )
-    fallback = filename.encode("ascii", errors="ignore").decode("ascii") or "download"
-    fallback = fallback.replace("\\", "\\\\").replace('"', '\\"')
-    return (
-        f'attachment; filename="{fallback}"; '
-        f"filename*=UTF-8''{quote(filename, safe='')}"
-    )
+    return attachment_disposition(destination)
 
 
 def original_file_range(
@@ -390,48 +383,15 @@ def original_file_range(
     size_bytes: int,
     etag: str,
 ) -> tuple[int, int] | None:
-    """Apply request preconditions before exposing one original representation.
-
-    Manifest snapshots are quoted strong entity-tags derived from the immutable
-    member evidence.  A native browser normally sends no ``If-Match`` header;
-    if it does, the request must still fail before any source descriptor opens.
-    A stale ``If-Range`` deliberately falls back to the current complete
-    representation, so a downloader cannot splice old and current bytes.
-    """
-    if if_match is not None and not _if_match_matches(if_match, etag):
-        _precondition_failed()
-    if range_header is None or (if_range is not None and if_range != etag):
-        return None
-    return _single_range_bounds(range_header, size_bytes)
-
-
-def original_file_headers(
-    destination: str,
-    etag: str,
-    size_bytes: int,
-    bounds: tuple[int, int] | None,
-) -> tuple[dict[str, str], int, int, int]:
-    """Build integer-safe headers for one unchanged original-file response."""
-    start, end = bounds if bounds is not None else (0, max(size_bytes - 1, 0))
-    content_length = end - start + 1 if size_bytes else 0
-    headers = {
-        "Accept-Ranges": "bytes",
-        "Cache-Control": "no-store",
-        "Content-Disposition": manifest_attachment_disposition(destination),
-        "Content-Length": str(content_length),
-        "ETag": etag,
-        "X-Accel-Buffering": "no",
-    }
-    response_status = status.HTTP_200_OK
-    if bounds is not None:
-        response_status = status.HTTP_206_PARTIAL_CONTENT
-        headers["Content-Range"] = f"bytes {start}-{end}/{size_bytes}"
-    return headers, response_status, start, content_length
-
-
-def _if_match_matches(condition: str, etag: str) -> bool:
-    """Match only the current strong validator or RFC's wildcard condition."""
-    return any(candidate.strip() in {"*", etag} for candidate in condition.split(","))
+    return _original_file_range(
+        range_header,
+        if_range,
+        if_match,
+        size_bytes=size_bytes,
+        etag=etag,
+        range_bounds=_single_range_bounds,
+        precondition_failed=_precondition_failed,
+    )
 
 
 def lease_manifest_chunks(

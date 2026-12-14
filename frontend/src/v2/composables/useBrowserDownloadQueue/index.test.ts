@@ -50,6 +50,8 @@ const manifest = {
     sha256: "a".repeat(64),
     snapshot: "snapshot",
     download: `https://example.invalid/${fileId}`,
+    evidence_status: "ready",
+    prepared_bytes: 1,
   })),
   standard_delivery: {
     download: "https://example.invalid/manifest-a/attachment",
@@ -390,6 +392,8 @@ describe("useBrowserDownloadQueue standard mode", () => {
             "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
           snapshot: "snapshot",
           download: "https://example.invalid/nested",
+          evidence_status: "ready",
+          prepared_bytes: 0,
         },
       ],
     } satisfies DownloadManifestResponse;
