@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
 status: verifying
-stopped_at: Completed 75-01-PLAN.md
-last_updated: "2026-12-14T17:26:03.771Z"
+stopped_at: Completed 75-02-PLAN.md
+last_updated: "2026-12-14T17:33:16.450Z"
 last_activity: 2026-12-14
 progress:
   total_phases: 74
   completed_phases: 62
   total_plans: 472
-  completed_plans: 437
+  completed_plans: 438
   percent: 84
 ---
 
@@ -1522,6 +1522,7 @@ _Updated after each plan completion_
 | Phase 58 P04 | 7min | 1 tasks | 2 files |
 | Phase 73 P01 | 7min | 2 tasks | 3 files |
 | Phase 73 P02 | 5 min | 2 tasks | 2 files |
+| Phase 75 P02 | 35min | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -1828,6 +1829,7 @@ Recent decisions affecting current work:
 - [Phase 73]: GameDetails remains the only Overview metadata-selection boundary; InfoGrid selects stable typed section roles while retaining existing empty omission and search links. — No new metadata fetch, mutation, route, normalization, sort, merge, or deduplication path was introduced.
 - [Phase 73]: Age-rating disclosure partitions only the final stable-deduplicated badge sequence.
 - [Phase 73]: Supplemental age-rating badges are mount-gated behind an existing-localized ZABtn disclosure.
+- [Phase 75]: Native standard downloads use session-authorized member URLs with version-bound Range semantics.
 
 ### Blockers/Concerns
 
@@ -2161,8 +2163,8 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-Last session: 2026-12-14T17:26:03Z
-Stopped at: Completed 75-01-PLAN.md
+Last session: 2026-12-14T17:33:16.426Z
+Stopped at: Completed 75-02-PLAN.md
 Resume file: None
 
 ## Quick Task 261105-mnt
