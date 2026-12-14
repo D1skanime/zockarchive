@@ -37,6 +37,39 @@ class DescriptorIdentity:
     inode: int | None
 
 
+def source_version_binding(member: RomComponentManifestMember) -> str:
+    """Return an opaque scanner-bound version key without persisting a path."""
+    canonical = b"\0".join(
+        (
+            str(member.id).encode(),
+            str(member.size_bytes).encode(),
+            member.sha256.encode(),
+        )
+    )
+    return hashlib.sha256(canonical).hexdigest()
+
+
+def capture_download_source_version(
+    rom: Rom,
+    member: RomComponentManifestMember,
+    *,
+    source_path_for_member: Callable[[Rom, RomComponentManifestMember], str],
+    open_rom_hash: Callable[[str], Any],
+    immutable_generation_for_member: Callable[
+        [Rom, RomComponentManifestMember], str | None
+    ],
+) -> DownloadManifestMemberEvidence:
+    """Capture reusable integrity evidence in one pass outside a DB transaction."""
+    return capture_download_manifest_member(
+        rom,
+        member,
+        "source-version",
+        source_path_for_member=source_path_for_member,
+        open_rom_hash=open_rom_hash,
+        immutable_generation_for_member=immutable_generation_for_member,
+    )
+
+
 def download_manifest_snapshot(
     public_id: str, destination: str, size_bytes: int, sha256: str
 ) -> str:

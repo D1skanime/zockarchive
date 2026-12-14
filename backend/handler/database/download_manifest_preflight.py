@@ -34,6 +34,10 @@ class ManifestFilesystem(Protocol):
         self, rom: Rom, member: RomComponentManifestMember, public_id: str
     ) -> DownloadManifestMemberEvidence: ...
 
+    def capture_download_source_version(
+        self, rom: Rom, member: RomComponentManifestMember
+    ) -> DownloadManifestMemberEvidence: ...
+
     def light_revalidate_download_manifest_member(
         self, rom: Rom, member: RomComponentManifestMember, evidence: object
     ) -> str: ...
@@ -159,9 +163,10 @@ def _has_complete_block_index(
     if block_size_bytes is None or block_size_bytes <= 0:
         return False
     expected_count = (member.size_bytes + block_size_bytes - 1) // block_size_bytes
-    if len(member.block_digests) != expected_count:
+    source_version = member.source_version
+    if source_version is None or len(source_version.block_digests) != expected_count:
         return False
-    for ordinal, block in enumerate(member.block_digests):
+    for ordinal, block in enumerate(source_version.block_digests):
         expected_length = min(
             block_size_bytes, member.size_bytes - ordinal * block_size_bytes
         )

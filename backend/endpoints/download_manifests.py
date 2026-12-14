@@ -133,6 +133,9 @@ def _serialize(manifest: DownloadManifest) -> DownloadManifestResponse:
                 size=member.size_bytes,
                 sha256=member.sha256,
                 snapshot=member.snapshot,
+                source_version_id=member.source_version_id,
+                evidence_status=("ready" if member.source_version_id else "legacy"),
+                prepared_bytes=member.size_bytes,
                 download=(
                     f"/api/download-manifests/{manifest.id}/files/{member.public_id}"
                 ),

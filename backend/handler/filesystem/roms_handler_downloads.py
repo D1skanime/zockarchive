@@ -17,6 +17,7 @@ from models.download_manifest import DownloadManifestMember
 from models.rom import Rom, RomComponent, RomComponentManifestMember
 from utils.rate_limiter import ConcurrencyLimiter
 
+from .download_manifest_evidence import capture_download_source_version
 from .download_manifest_transfer import (
     ArchiveManifestTransferResult,
     DownloadManifestMemberEvidence,
@@ -72,6 +73,18 @@ class RomsDownloadManifestMixin:
             rom,
             member,
             public_id,
+            source_path_for_member=self.pc_component_member_path,
+            open_rom_hash=self.open_rom_hash,
+            immutable_generation_for_member=self.immutable_download_generation,
+        )
+
+    def capture_download_source_version(
+        self, rom: Rom, member: RomComponentManifestMember
+    ) -> DownloadManifestMemberEvidence:
+        """Read one mapped source once for reusable version evidence."""
+        return capture_download_source_version(
+            rom,
+            member,
             source_path_for_member=self.pc_component_member_path,
             open_rom_hash=self.open_rom_hash,
             immutable_generation_for_member=self.immutable_download_generation,

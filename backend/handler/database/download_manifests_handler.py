@@ -9,13 +9,26 @@ from sqlalchemy.orm import Session, selectinload
 
 from config import DOWNLOAD_MANIFEST_TTL_SECONDS
 from decorators.database import begin_session
+from handler.download_manifest_evidence_contract import (
+    DownloadManifestBlockEvidence,
+    DownloadManifestMemberEvidence,
+)
 from handler.download_manifest_mapping import filesystem_for_manifest_rom
+from handler.filesystem.download_manifest_evidence import (
+    download_manifest_snapshot,
+    source_version_binding,
+)
+from handler.filesystem.download_manifest_paths import download_manifest_destination
 from models.download_archive_set import DownloadArchiveSet, DownloadArchiveSetMember
 from models.download_manifest import (
     DownloadManifest,
     DownloadManifestComponent,
     DownloadManifestMember,
     DownloadManifestStatus,
+)
+from models.download_source_version import (
+    DownloadSourceVersion,
+    DownloadSourceVersionStatus,
 )
 from models.rom import Rom, RomComponent, RomComponentKind, RomComponentManifestMember
 from utils.datetime import to_utc
@@ -28,6 +41,7 @@ from .download_manifest_preflight import (
     preflight_archive_manifest_members,
     preflight_manifest_members,
 )
+from .download_source_evidence_preparation import prepare_source_evidence
 
 ELIGIBLE_COMPONENT_KINDS = frozenset(
     {
@@ -59,8 +73,34 @@ class DBDownloadManifestsHandler(DBBaseHandler):
         preflight_archive_manifest_members
     )
 
-    @begin_session
     def create_manifest(
+        self,
+        user_id: int,
+        rom_id: int,
+        component_ids: Sequence[int] | None,
+        archive_set_id: int | None = None,
+        selected_member_ids: Sequence[int] | None = None,
+        whole_folder: bool = False,
+        session: Session = None,  # type: ignore
+    ) -> DownloadManifest:
+        """Prepare selected immutable sources before a short manifest write.
+
+        Source reads deliberately occur between short claim and publication
+        transactions. A personal manifest is therefore only an authorized
+        reference to already-ready source evidence.
+        """
+        prepare_source_evidence(self, rom_id)
+        return self._create_manifest(
+            user_id,
+            rom_id,
+            component_ids,
+            archive_set_id=archive_set_id,
+            selected_member_ids=selected_member_ids,
+            whole_folder=whole_folder,
+        )
+
+    @begin_session
+    def _create_manifest(
         self,
         user_id: int,
         rom_id: int,
@@ -287,7 +327,6 @@ class DBDownloadManifestsHandler(DBBaseHandler):
         ):
             raise ValueError("manifest components need source members")
 
-        filesystem = self.filesystem_handler_for_rom(rom)
         manifest = DownloadManifest(
             user_id=user_id,
             rom_id=rom.id,
@@ -320,44 +359,68 @@ class DBDownloadManifestsHandler(DBBaseHandler):
                     )
                 ):
                     raise ValueError("manifest member hash evidence is unavailable")
+                version = session.scalar(
+                    select(DownloadSourceVersion)
+                    .options(selectinload(DownloadSourceVersion.block_digests))
+                    .where(
+                        DownloadSourceVersion.manifest_member_id == member.id,
+                        DownloadSourceVersion.source_binding
+                        == source_version_binding(member),
+                        DownloadSourceVersion.status
+                        == DownloadSourceVersionStatus.READY,
+                    )
+                )
+                if (
+                    version is None
+                    or version.content_sha256 is None
+                    or version.crc32 is None
+                ):
+                    raise ValueError("manifest source evidence is unavailable")
+                destination = download_manifest_destination(rom, member)
+                public_id = str(uuid4())
                 pending_member = DownloadManifestMember(
-                    public_id=str(uuid4()),
+                    public_id=public_id,
                     component_id=component.id,
                     manifest_member=member,
+                    source_version_id=version.id,
+                    destination=destination,
+                    size_bytes=version.size_bytes,
+                    sha256=version.content_sha256,
+                    snapshot=download_manifest_snapshot(
+                        public_id,
+                        destination,
+                        version.size_bytes,
+                        version.content_sha256,
+                    ),
+                    mtime_ns=version.mtime_ns or 0,
+                    device=version.device,
+                    inode=version.inode,
+                    immutable_generation=version.immutable_generation,
                 )
                 selected_components[component.id].members.append(pending_member)
-                evidence = filesystem.capture_download_manifest_member(
-                    rom, member, pending_member.public_id
+                evidence = DownloadManifestMemberEvidence(
+                    destination=destination,
+                    size_bytes=version.size_bytes,
+                    sha256=version.content_sha256,
+                    snapshot=pending_member.snapshot,
+                    mtime_ns=pending_member.mtime_ns,
+                    device=version.device,
+                    inode=version.inode,
+                    crc32=version.crc32,
+                    block_digests=tuple(
+                        DownloadManifestBlockEvidence(
+                            block.ordinal, block.byte_length, block.sha256
+                        )
+                        for block in version.block_digests
+                    ),
+                    immutable_generation=version.immutable_generation,
                 )
-                pending_member.destination = evidence.destination
-                pending_member.size_bytes = evidence.size_bytes
-                pending_member.sha256 = evidence.sha256
-                pending_member.snapshot = evidence.snapshot
-                pending_member.mtime_ns = evidence.mtime_ns
-                pending_member.device = evidence.device
-                pending_member.inode = evidence.inode
-                pending_member.immutable_generation = evidence.immutable_generation
-                if (
-                    filesystem.light_revalidate_download_manifest_member(
-                        rom, member, pending_member
-                    )
-                    != "UNCHANGED_BY_LIGHT_CHECK"
-                ):
-                    raise ValueError("manifest source changed")
                 captured_members.append((pending_member, evidence))
         session.add(manifest)
         session.flush()
         if not persist_archive_representation(session, manifest, captured_members):
             session.flush()
             return manifest
-        for pending_member, _evidence in captured_members:
-            if (
-                filesystem.light_revalidate_download_manifest_member(
-                    rom, pending_member.manifest_member, pending_member
-                )
-                != "UNCHANGED_BY_LIGHT_CHECK"
-            ):
-                raise ValueError("manifest source changed")
         session.flush()
         return manifest
 
