@@ -30,10 +30,9 @@ const props = withDefaults(
     romId: number;
     items: BrowserQueueItem[];
     selectedManifestId?: string | null;
-    sessionId?: string | null;
     componentLabels?: string[];
   }>(),
-  { selectedManifestId: null, sessionId: null, componentLabels: () => [] },
+  { selectedManifestId: null, componentLabels: () => [] },
 );
 
 const sessions = ref<DownloadTransferResponse[]>([]);
@@ -42,23 +41,17 @@ const error = ref(false);
 let requestVersion = 0;
 let standardRefreshTimer: ReturnType<typeof setTimeout> | undefined;
 
-function scheduleStandardRefresh(session: DownloadTransferResponse) {
+function scheduleStandardRefresh(session?: DownloadTransferResponse) {
   if (standardRefreshTimer !== undefined) {
     clearTimeout(standardRefreshTimer);
     standardRefreshTimer = undefined;
   }
-  if (session.mode !== "standard" || session.status !== "active") return;
+  if (!session || session.mode !== "standard" || session.status !== "active")
+    return;
   standardRefreshTimer = setTimeout(() => {
     standardRefreshTimer = undefined;
     void hydrate();
   }, 1_000);
-}
-
-function upsertSession(
-  values: DownloadTransferResponse[],
-  current: DownloadTransferResponse,
-) {
-  return [current, ...values.filter((session) => session.id !== current.id)];
 }
 
 async function hydrate() {
@@ -80,27 +73,11 @@ async function hydrate() {
           session.manifest_id === props.selectedManifestId),
     );
     sessions.value = filtered;
-    if (props.sessionId) {
-      const current = await downloadTransfersApi.get(props.sessionId);
-      if (version !== requestVersion) return;
-      if (
-        current.data.rom_id === props.romId &&
-        (!props.selectedManifestId ||
-          current.data.manifest_id === props.selectedManifestId)
-      ) {
-        sessions.value = upsertSession(sessions.value, current.data);
-        scheduleStandardRefresh(current.data);
-        if (
-          current.data.mode === "standard" &&
-          current.data.status !== "active"
-        ) {
-          emit(
-            "clear-terminal",
-            current.data.items.map((item) => item.manifest_member_id),
-          );
-        }
-      }
-    }
+    scheduleStandardRefresh(
+      filtered.find(
+        (session) => session.mode === "standard" && session.status === "active",
+      ),
+    );
   } catch {
     if (version !== requestVersion) return;
     sessions.value = [];
@@ -179,7 +156,7 @@ function resumeSession(
   emit("resume-session", sessionId, memberId, restartFromZero);
 }
 
-watch(() => [props.romId, props.selectedManifestId, props.sessionId], hydrate, {
+watch(() => [props.romId, props.selectedManifestId], hydrate, {
   immediate: true,
 });
 onBeforeUnmount(() => {

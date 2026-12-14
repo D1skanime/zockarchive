@@ -508,6 +508,12 @@ path. Metadata lookup and local-media review remain in their dedicated
 metadata and media panels, not in Game Download. downloadHash.worker.ts keeps
 hashing off the main thread.
 
+Current immutable order progress is displayed from the durable order store.
+Its global Resume action delegates to useBrowserDownloadQueue for the same
+claimed native handoff or File System Access transfer path as a new download.
+Legacy transfer-session history remains a separate compatibility view and never
+receives an immutable order ID.
+
 Standard folder-download attachments are streamed ZIP64 files. They preserve the
 persisted manifest's relative paths, including a single selected folder member,
 and must be unpacked after browser download. The server representation supports

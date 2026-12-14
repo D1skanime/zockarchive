@@ -3,11 +3,13 @@ import { ZAAlert, ZABtn, ZAProgressLinear, ZATag } from "@v2/lib";
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { formatBytes } from "@/utils";
+import { useBrowserDownloadQueue } from "@/v2/composables/useBrowserDownloadQueue";
 import { useDownloadOrdersStore } from "@/v2/stores/downloadOrders";
 
 const props = defineProps<{ romId?: number }>();
 const { t } = useI18n();
 const ordersStore = useDownloadOrdersStore();
+const queue = useBrowserDownloadQueue();
 
 const orders = computed(() =>
   Object.values(ordersStore.orders).filter(
@@ -39,9 +41,12 @@ function entryCount(order: (typeof orders.value)[number], status: string) {
   return order.entries.filter((entry) => entry.status === status).length;
 }
 
-async function retry(orderId: string, entryId: string) {
+async function retry(
+  order: (typeof orders.value)[number],
+  entry: (typeof orders.value)[number]["entries"][number],
+) {
   try {
-    await ordersStore.claim(orderId, entryId);
+    await queue.retryOrderEntry(order, entry);
   } catch (error) {
     console.error(error);
   }
@@ -98,7 +103,7 @@ async function retry(orderId: string, entryId: string) {
             v-if="entry.status === 'failed' || entry.status === 'queued'"
             size="small"
             variant="text"
-            @click="retry(order.id, entry.id)"
+            @click="retry(order, entry)"
             >{{ t("rom.download-resume") }}</ZABtn
           >
         </li>

@@ -45,7 +45,6 @@ const queueItems = computed(() => queue.items.value);
 const selectedManifestId = ref<string | null>(null);
 const selectedComponentLabels = ref<string[]>([]);
 const preparingFolderDownload = ref(false);
-const currentSessionId = computed(() => queue.sessionId.value);
 const folderDownloadIsPreparable = computed(
   () => props.folderDownload?.state === "preparable",
 );
@@ -298,7 +297,6 @@ const groupedComponents = computed(() =>
       :rom-id="romId"
       :items="queueItems"
       :selected-manifest-id="selectedManifestId"
-      :session-id="currentSessionId"
       :component-labels="selectedComponentLabels"
       @pause="queue.pause"
       @cancel="queue.cancel"

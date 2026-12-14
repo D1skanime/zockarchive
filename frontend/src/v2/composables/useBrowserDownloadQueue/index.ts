@@ -1,8 +1,11 @@
 import { computed, ref } from "vue";
 import type {
+  DownloadOrderEntryResponse,
+  DownloadOrderResponse,
   DownloadManifestPlanEntrySchema,
   DownloadManifestResponse,
 } from "@/__generated__";
+import api from "@/v2/data/adapters/legacy/services/api";
 import configApi from "@/v2/data/adapters/legacy/services/api/config";
 import { useDownloadOrdersStore } from "@/v2/stores/downloadOrders";
 import { getBrowserDownloadQueueConcurrency } from "./config";
@@ -409,6 +412,57 @@ export function useBrowserDownloadQueue() {
     }
   }
 
+  async function retryOrderEntry(
+    order: DownloadOrderResponse,
+    orderEntry: DownloadOrderEntryResponse,
+  ): Promise<boolean> {
+    if (starting.value) return false;
+    // The picker must start from the user's retry click, before the manifest
+    // request can consume the browser activation.
+    const selectedRoot =
+      order.mode === "enhanced"
+        ? pickEnhancedDirectory()
+        : Promise.resolve(null);
+    starting.value = true;
+    try {
+      const response = await api.get<DownloadManifestResponse>(
+        `/download-manifests/${order.manifest_id}`,
+      );
+      const manifest = response.data;
+      const entry = planEntries(manifest).find(
+        (candidate) => candidate.ordinal === orderEntry.ordinal,
+      );
+      if (!entry) throw new Error("download_order_entry_missing_from_manifest");
+      const item = itemForEntry(manifest, entry);
+      const index = items.value.findIndex(
+        (candidate) => candidate.file_id === item.file_id,
+      );
+      if (index === -1) items.value.push(item);
+      else items.value.splice(index, 1, item);
+      activeManifest = manifest;
+      sessionId.value = order.id;
+
+      if (order.mode === "enhanced") {
+        const root = await selectedRoot;
+        if (!root || !(await directoryPermission(root))) {
+          throw new Error("enhanced_directory_permission_required");
+        }
+        enhancedRoot = root;
+        await saveOrderRoot(order.id, root);
+        schedule([item], await schedulerLimit(), (candidate) =>
+          runEnhanced(candidate, order.id, root),
+        );
+      } else {
+        schedule([item], await schedulerLimit(), (candidate) =>
+          runStandard(candidate, order.id),
+        );
+      }
+      return true;
+    } finally {
+      starting.value = false;
+    }
+  }
+
   async function resume(fileId: string): Promise<boolean> {
     const item = items.value.find((candidate) => candidate.file_id === fileId);
     const orderId = sessionId.value;
@@ -492,6 +546,7 @@ export function useBrowserDownloadQueue() {
     start,
     pickEnhancedDirectory,
     startEnhanced,
+    retryOrderEntry,
     resume,
     resumeSession,
     restart,

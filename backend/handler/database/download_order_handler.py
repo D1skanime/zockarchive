@@ -34,6 +34,10 @@ _TERMINAL_EVENT_RESERVE = 256
 _SESSION_RETENTION = timedelta(days=90)
 _CLEANUP_BATCH_LIMIT = 100
 _MAX_OBSERVED_BYTES = 2**63 - 1
+# Enhanced transfers refresh their active attempt whenever the browser observes
+# progress. Keep the server-side reclaim window above the browser's inactivity
+# timeout so a living transfer is never replaced merely because a request is slow.
+_ORDER_CLAIM_STALE_AFTER = timedelta(seconds=60)
 _TERMINAL_ITEMS = {
     DownloadTransferItemStatus.SERVED,
     DownloadTransferItemStatus.VERIFIED,
@@ -178,7 +182,25 @@ class DownloadOrderHandlerMixin:
         if entry is None:
             raise ValueError("order entry not found")
         if entry.status == DownloadOrderEntryStatus.ACTIVE:
-            raise ValueError("order entry is already claimed")
+            attempt = session.scalar(
+                select(DownloadOrderAttempt)
+                .where(
+                    DownloadOrderAttempt.id == entry.claim_token,
+                    DownloadOrderAttempt.entry_id == entry.id,
+                    DownloadOrderAttempt.status == DownloadOrderAttemptStatus.ACTIVE,
+                )
+                .with_for_update(of=DownloadOrderAttempt)
+            )
+            if attempt is None:
+                raise ValueError("order entry has an invalid active claim")
+            now = datetime.now(UTC)
+            if attempt.updated_at + _ORDER_CLAIM_STALE_AFTER > now:
+                raise ValueError("order entry is already claimed")
+            attempt.status = DownloadOrderAttemptStatus.FAILED
+            attempt.error_code = "stale_order_claim"
+            attempt.ended_at = now
+            entry.claim_token = None
+            entry.status = DownloadOrderEntryStatus.QUEUED
         if entry.status in _ORDER_TERMINAL_ENTRY_STATUSES:
             raise ValueError("order entry is terminal")
         sequence = max((attempt.sequence for attempt in entry.attempts), default=0) + 1

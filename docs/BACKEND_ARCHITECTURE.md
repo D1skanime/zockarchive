@@ -946,3 +946,21 @@ The resource handler delegates retained-cover resolution and original-source
 suppression to `handler/filesystem/cover_lookup.py`. It invokes the original
 handler instance, preserving its storage capabilities and size-specific path
 lookup. This keeps both legacy modules below their pre-change line counts.
+
+### Immutable download orders
+
+Source-version evidence owns the full-file SHA-256 and block digests.
+Preparation captures that evidence once and publishes it atomically without a
+long-running database transaction. Manifest orders reference immutable evidence
+through opaque entries, ranges and safe destinations. Delivery rechecks
+manifest ownership, ROM visibility, source binding and each evidence block
+before returning bytes; a mismatch makes the manifest stale.
+
+`download_orders` is a user-scoped execution projection. Short entry locks are
+the only cross-tab start claim. Attempt observations, durable facts and verified
+facts remain separate, so retries cannot inflate completed totals. Browser
+handles and local paths never cross the API boundary. An active claim remains
+exclusive while its attempt records recent server-side activity. A claim that
+passes the bounded inactivity window closes as a stale failed attempt and is
+released atomically for the next sequence, without changing durable or
+verified facts.
