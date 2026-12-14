@@ -5,10 +5,10 @@
 import type { RomComponentLocalMediaRole } from './RomComponentLocalMediaRole';
 export type PcComponentLocalMediaSchema = {
     id: number;
+    image_type: string;
+    owned_path: string;
+    role: RomComponentLocalMediaRole;
     source_relative_path: string;
     source_sha256: string;
-    owned_path: string;
-    image_type: string;
-    role: RomComponentLocalMediaRole;
 };
 

@@ -5,8 +5,8 @@
 import type { PcAutomationQueueItemSchema } from './PcAutomationQueueItemSchema';
 export type PcAutomationQueueResponse = {
     items: Array<PcAutomationQueueItemSchema>;
-    total: number;
     limit: number;
     offset: number;
+    total: number;
 };
 

@@ -8,7 +8,7 @@ import type { PermEntity } from './PermEntity';
  * The vocabulary the admin UI renders the group/override matrix from.
  */
 export type PermissionCatalogSchema = {
-    entities: Array<PermEntity>;
     actions: Array<PermAction>;
+    entities: Array<PermEntity>;
 };
 

@@ -3,8 +3,8 @@
 /* tslint:disable */
 /* eslint-disable */
 export type ConversionStats = {
-    processed: number;
     errors: number;
+    processed: number;
     total: number;
 };
 

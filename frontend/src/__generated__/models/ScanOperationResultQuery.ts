@@ -7,10 +7,10 @@
  */
 export type ScanOperationResultQuery = {
     include_items?: boolean;
-    offset?: number;
     limit?: number;
-    search?: (string | null);
-    platform_id?: (number | null);
+    offset?: number;
     outcome?: 'all' | 'action-required' | 'unidentified' | 'failed' | 'warning' | 'completed' | 'indexed' | 'skipped';
+    platform_id?: (number | null);
+    search?: (string | null);
 };
 

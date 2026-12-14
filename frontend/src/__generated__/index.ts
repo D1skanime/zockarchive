@@ -89,6 +89,8 @@ export type { DownloadManifestAttachmentSchema } from './models/DownloadManifest
 export type { DownloadManifestComponentSchema } from './models/DownloadManifestComponentSchema';
 export type { DownloadManifestCreateRequest } from './models/DownloadManifestCreateRequest';
 export type { DownloadManifestMemberSchema } from './models/DownloadManifestMemberSchema';
+export type { DownloadManifestPlanEntrySchema } from './models/DownloadManifestPlanEntrySchema';
+export type { DownloadManifestPlanSchema } from './models/DownloadManifestPlanSchema';
 export type { DownloadManifestResponse } from './models/DownloadManifestResponse';
 export type { DownloadTransferCreateRequest } from './models/DownloadTransferCreateRequest';
 export type { DownloadTransferEventResponse } from './models/DownloadTransferEventResponse';
@@ -125,6 +127,8 @@ export type { IGDBRelatedGame } from './models/IGDBRelatedGame';
 export type { InviteLinkSchema } from './models/InviteLinkSchema';
 export type { JobStatus } from './models/JobStatus';
 export type { LaunchboxImage } from './models/LaunchboxImage';
+export type { LearningLinkResponse } from './models/LearningLinkResponse';
+export type { LearningLinksPageResponse } from './models/LearningLinksPageResponse';
 export type { LegacyDetectionErrorCode } from './models/LegacyDetectionErrorCode';
 export type { LegacyDetectionErrorDetail } from './models/LegacyDetectionErrorDetail';
 export type { LegacyDetectionErrorResponse } from './models/LegacyDetectionErrorResponse';

@@ -3,10 +3,10 @@
 /* tslint:disable */
 /* eslint-disable */
 export type SetupFolderSchema = {
+    association: 'known' | 'unknown';
+    excluded?: boolean;
     name: string;
     relative_path: string;
-    association: 'known' | 'unknown';
     suggested_platform?: (string | null);
-    excluded?: boolean;
 };
 

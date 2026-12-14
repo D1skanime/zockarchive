@@ -3,13 +3,13 @@
 /* tslint:disable */
 /* eslint-disable */
 export type ScanOperationTotals = {
-    total: number;
-    indexed: number;
-    completed: number;
-    warning: number;
-    failed: number;
-    skipped: number;
-    unidentified: number;
     action_required: number;
+    completed: number;
+    failed: number;
+    indexed: number;
+    skipped: number;
+    total: number;
+    unidentified: number;
+    warning: number;
 };
 

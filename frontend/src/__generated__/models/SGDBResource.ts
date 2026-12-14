@@ -3,16 +3,16 @@
 /* tslint:disable */
 /* eslint-disable */
 export type SGDBResource = {
-    thumb: string;
-    url: string;
-    type: string;
-    width: number;
-    height: number;
-    style: string;
     author: string;
-    score: number;
-    nsfw: boolean;
-    humor: boolean;
     epilepsy: boolean;
+    height: number;
+    humor: boolean;
+    nsfw: boolean;
+    score: number;
+    style: string;
+    thumb: string;
+    type: string;
+    url: string;
+    width: number;
 };
 

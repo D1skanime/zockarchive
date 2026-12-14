@@ -3,7 +3,7 @@
 /* tslint:disable */
 /* eslint-disable */
 export type SystemDict = {
-    VERSION: string;
     SHOW_SETUP_WIZARD: boolean;
+    VERSION: string;
 };
 

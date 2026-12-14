@@ -3,8 +3,8 @@
 /* tslint:disable */
 /* eslint-disable */
 export type LaunchboxImage = {
-    url: string;
-    type?: string;
     region?: string;
+    type?: string;
+    url: string;
 };
 

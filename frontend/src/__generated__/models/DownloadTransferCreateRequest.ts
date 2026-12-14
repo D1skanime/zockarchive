@@ -4,8 +4,8 @@
 /* eslint-disable */
 export type DownloadTransferCreateRequest = {
     manifest_id: string;
-    mode: string;
     member_ids?: (Array<string> | null);
+    mode: string;
     previous_session_id?: (string | null);
 };
 

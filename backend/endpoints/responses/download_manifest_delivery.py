@@ -31,6 +31,13 @@ class DownloadManifestPlanEntrySchema(BaseModel):
     evidence_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     evidence_block_start: int | None = Field(default=None, ge=0)
     evidence_block_end: int | None = Field(default=None, ge=0)
+    download: str | None = Field(
+        default=None,
+        pattern=(
+            r"^/api/download-manifests/[0-9a-f-]{36}/plan-entries/"
+            r"[0-9a-f-]{36}/content$"
+        ),
+    )
 
 
 class DownloadManifestPlanSchema(BaseModel):

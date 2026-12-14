@@ -3,18 +3,18 @@
 /* tslint:disable */
 /* eslint-disable */
 export type RAGameRomAchievement = {
-    ra_id: (number | null);
-    title: (string | null);
-    description: (string | null);
-    points: (number | null);
-    num_awarded: (number | null);
-    num_awarded_hardcore: (number | null);
     badge_id: (string | null);
-    badge_url_lock: (string | null);
+    badge_path: (string | null);
     badge_path_lock: (string | null);
     badge_url: (string | null);
-    badge_path: (string | null);
+    badge_url_lock: (string | null);
+    description: (string | null);
     display_order: (number | null);
+    num_awarded: (number | null);
+    num_awarded_hardcore: (number | null);
+    points: (number | null);
+    ra_id: (number | null);
+    title: (string | null);
     type: (string | null);
 };
 

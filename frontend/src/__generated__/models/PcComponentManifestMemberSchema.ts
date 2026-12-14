@@ -5,7 +5,7 @@
 export type PcComponentManifestMemberSchema = {
     id: number;
     relative_path: string;
-    size_bytes: number;
     sha256: string;
+    size_bytes: number;
 };
 

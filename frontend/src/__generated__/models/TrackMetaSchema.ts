@@ -3,15 +3,15 @@
 /* tslint:disable */
 /* eslint-disable */
 export type TrackMetaSchema = {
-    title?: (string | null);
-    artist?: (string | null);
     album?: (string | null);
-    year?: (number | null);
-    genre?: (string | null);
-    track?: (number | null);
+    artist?: (string | null);
+    cover_path?: (string | null);
     disc?: (number | null);
     duration_seconds?: (number | null);
+    genre?: (string | null);
     has_embedded_cover?: boolean;
-    cover_path?: (string | null);
+    title?: (string | null);
+    track?: (number | null);
+    year?: (number | null);
 };
 

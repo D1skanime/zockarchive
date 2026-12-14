@@ -5,13 +5,15 @@
 import type { DownloadManifestAttachmentSchema } from './DownloadManifestAttachmentSchema';
 import type { DownloadManifestComponentSchema } from './DownloadManifestComponentSchema';
 import type { DownloadManifestMemberSchema } from './DownloadManifestMemberSchema';
+import type { DownloadManifestPlanSchema } from './DownloadManifestPlanSchema';
 export type DownloadManifestResponse = {
-    schema_version?: number;
-    id: string;
+    components: Array<DownloadManifestComponentSchema>;
     created_at: string;
     expires_at: string;
-    components: Array<DownloadManifestComponentSchema>;
+    id: string;
     members: Array<DownloadManifestMemberSchema>;
+    schema_version?: number;
     standard_delivery?: (DownloadManifestAttachmentSchema | null);
+    transfer_plan?: (DownloadManifestPlanSchema | null);
 };
 

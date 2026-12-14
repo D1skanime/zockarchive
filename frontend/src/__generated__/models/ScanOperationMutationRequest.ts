@@ -3,8 +3,8 @@
 /* tslint:disable */
 /* eslint-disable */
 export type ScanOperationMutationRequest = {
-    request_key: string;
     expected_version: number;
     item_ids?: Array<number>;
+    request_key: string;
 };
 

@@ -26,6 +26,7 @@ from models.download_manifest import (
     DownloadManifestComponent,
     DownloadManifestMember,
     DownloadManifestOrder,
+    DownloadManifestPlanEntry,
     DownloadManifestStatus,
 )
 from models.download_source_version import (
@@ -36,7 +37,10 @@ from models.rom import Rom, RomComponent, RomComponentKind, RomComponentManifest
 from utils.datetime import to_utc
 
 from .base_handler import DBBaseHandler
-from .download_manifest_access import transfer_manifest_member
+from .download_manifest_access import (
+    transfer_manifest_member,
+    transfer_manifest_plan_entry,
+)
 from .download_manifest_archive_evidence import persist_archive_representation
 from .download_manifest_preflight import (
     ManifestFilesystem,
@@ -499,6 +503,16 @@ class DBDownloadManifestsHandler(DBBaseHandler):
         return transfer_manifest_member(session, manifest_id, user_id, public_id)
 
     @begin_session
+    def get_transfer_manifest_plan_entry(
+        self,
+        manifest_id: str,
+        user_id: int,
+        public_id: str,
+        session: Session = None,  # type: ignore
+    ) -> DownloadManifestPlanEntry | None:
+        return transfer_manifest_plan_entry(session, manifest_id, user_id, public_id)
+
+    @begin_session
     def revoke_manifest(
         self,
         manifest_id: str,
@@ -519,3 +533,22 @@ class DBDownloadManifestsHandler(DBBaseHandler):
     def invalidate_archive_representation(self, manifest_id: str, user_id: int) -> bool:
         """Invalidate a representation when an in-flight source lease changes."""
         return self.revoke_manifest(manifest_id, user_id)
+
+    @begin_session
+    def mark_manifest_source_changed(
+        self,
+        manifest_id: str,
+        user_id: int,
+        session: Session = None,  # type: ignore
+    ) -> bool:
+        """Make an in-flight version mismatch terminal for this personal order."""
+        result = session.execute(
+            update(DownloadManifest)
+            .where(
+                DownloadManifest.id == manifest_id,
+                DownloadManifest.user_id == user_id,
+                DownloadManifest.status == DownloadManifestStatus.VALID,
+            )
+            .values(status=DownloadManifestStatus.SOURCE_CHANGED)
+        )
+        return result.rowcount == 1

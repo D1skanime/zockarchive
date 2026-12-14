@@ -3,7 +3,7 @@
 /* tslint:disable */
 /* eslint-disable */
 export type LegacyImpactPreviewRequestSchema = {
-    platform_id: number;
     expected_result_version: number;
+    platform_id: number;
 };
 

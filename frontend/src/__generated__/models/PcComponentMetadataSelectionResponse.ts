@@ -4,7 +4,7 @@
 /* eslint-disable */
 export type PcComponentMetadataSelectionResponse = {
     candidate_id: string;
-    expected_version: string;
     component_id: number;
+    expected_version: string;
 };
 

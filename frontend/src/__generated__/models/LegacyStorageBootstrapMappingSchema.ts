@@ -3,9 +3,9 @@
 /* tslint:disable */
 /* eslint-disable */
 export type LegacyStorageBootstrapMappingSchema = {
-    platform_id: number;
-    platform_fs_slug: string;
-    relative_path: string;
     mapping_id: number;
+    platform_fs_slug: string;
+    platform_id: number;
+    relative_path: string;
 };
 

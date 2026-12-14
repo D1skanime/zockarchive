@@ -4,7 +4,7 @@
 /* eslint-disable */
 export type LegacyImpactProposedMappingSchema = {
     platform_id: number;
-    storage_root_id: number;
     relative_path: string;
+    storage_root_id: number;
 };
 

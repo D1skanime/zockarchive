@@ -4,17 +4,17 @@
 /* eslint-disable */
 import type { SyncMode } from './SyncMode';
 export type DeviceCreatePayload = {
-    name?: (string | null);
-    platform?: (string | null);
+    allow_duplicate?: boolean;
+    allow_existing?: boolean;
     client?: (string | null);
     client_version?: (string | null);
+    hostname?: (string | null);
     ip_address?: (string | null);
     mac_address?: (string | null);
-    hostname?: (string | null);
-    sync_mode?: (SyncMode | null);
-    sync_config?: (Record<string, any> | null);
-    allow_existing?: boolean;
-    allow_duplicate?: boolean;
+    name?: (string | null);
+    platform?: (string | null);
     reset_syncs?: boolean;
+    sync_config?: (Record<string, any> | null);
+    sync_mode?: (SyncMode | null);
 };
 

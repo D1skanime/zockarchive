@@ -4,12 +4,12 @@
 /* eslint-disable */
 import type { StorageRootHealthSchema } from './StorageRootHealthSchema';
 export type StorageRootSchema = {
-    id: number;
-    name: string;
-    mode: string;
     active: boolean;
     created_at: string;
-    updated_at: string;
     health: StorageRootHealthSchema;
+    id: number;
+    mode: string;
+    name: string;
+    updated_at: string;
 };
 

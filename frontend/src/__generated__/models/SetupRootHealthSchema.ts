@@ -3,8 +3,8 @@
 /* tslint:disable */
 /* eslint-disable */
 export type SetupRootHealthSchema = {
+    non_writable: (boolean | null);
     reachable: boolean;
     readable: boolean;
-    non_writable: (boolean | null);
 };
 

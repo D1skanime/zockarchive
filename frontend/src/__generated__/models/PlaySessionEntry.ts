@@ -3,10 +3,10 @@
 /* tslint:disable */
 /* eslint-disable */
 export type PlaySessionEntry = {
+    duration_ms: number;
+    end_time: string;
     rom_id?: (number | null);
     save_slot?: (string | null);
     start_time: string;
-    end_time: string;
-    duration_ms: number;
 };
 

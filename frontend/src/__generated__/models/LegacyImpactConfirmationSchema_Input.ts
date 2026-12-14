@@ -3,17 +3,17 @@
 /* tslint:disable */
 /* eslint-disable */
 export type LegacyImpactConfirmationSchema_Input = {
+    catalog_fingerprint: string;
     detection_result_id: number;
-    result_version: number;
-    platform_id: number;
-    storage_root_id: number;
-    relative_path: string;
+    expires_at: string;
     observed_mapping_id?: (number | null);
     observed_mapping_version?: (number | null);
+    platform_id: number;
     reconnectable_catalog_count: number;
-    unmatched_catalog_count: number;
+    relative_path: string;
+    result_version: number;
     source_fingerprint: string;
-    catalog_fingerprint: string;
-    expires_at: string;
+    storage_root_id: number;
+    unmatched_catalog_count: number;
 };
 

@@ -264,6 +264,40 @@ async def _archive_attachment_stream(
             yield chunk
 
 
+async def verified_manifest_chunks(
+    lease,
+    start: int,
+    length: int,
+    on_complete: Callable[[], None] | None = None,
+    on_incomplete: Callable[[], None] | None = None,
+) -> AsyncIterator[bytes]:
+    """Stream a direct original or raw part after each source block verifies.
+
+    A successful HTTP setup is deliberately not treated as source proof. The
+    lease reopens, bounds and hashes every intersecting evidence block before
+    yielding its requested slice.
+    """
+    completed = False
+    try:
+        async for chunk in lease.iter_verified_chunks(start, length):
+            yield chunk
+        completed = True
+    except ArchiveManifestSourceChanged:
+        if on_incomplete is not None:
+            try:
+                on_incomplete()
+            except ValueError:
+                pass
+        raise
+    finally:
+        lease.close()
+        if completed and on_complete is not None:
+            try:
+                on_complete()
+            except ValueError:
+                pass
+
+
 def _attachment_headers(
     manifest: DownloadManifest, etag: str, content_length: int
 ) -> dict[str, str]:

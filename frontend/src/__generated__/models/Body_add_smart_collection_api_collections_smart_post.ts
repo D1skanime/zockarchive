@@ -3,11 +3,11 @@
 /* tslint:disable */
 /* eslint-disable */
 export type Body_add_smart_collection_api_collections_smart_post = {
-    name?: string;
     description?: string;
     /**
      * Smart collection filters as a JSON string.
      */
     filter_criteria?: string;
+    name?: string;
 };
 

@@ -10,12 +10,12 @@ import type { OIDCDict } from './OIDCDict';
 import type { SystemDict } from './SystemDict';
 import type { TasksDict } from './TasksDict';
 export type HeartbeatResponse = {
-    SYSTEM: SystemDict;
-    METADATA_SOURCES: MetadataSourcesDict;
-    FILESYSTEM: FilesystemDict;
     EMULATION: EmulationDict;
+    FILESYSTEM: FilesystemDict;
     FRONTEND: FrontendDict;
+    METADATA_SOURCES: MetadataSourcesDict;
     OIDC: OIDCDict;
+    SYSTEM: SystemDict;
     TASKS: TasksDict;
 };
 

@@ -4,11 +4,11 @@
 /* eslint-disable */
 import type { WebrcadeFeedCategorySchema } from './WebrcadeFeedCategorySchema';
 export type WebrcadeFeedSchema = {
-    title: string;
-    longTitle?: string;
-    description?: string;
-    thumbnail?: string;
     background?: string;
     categories: Array<WebrcadeFeedCategorySchema>;
+    description?: string;
+    longTitle?: string;
+    thumbnail?: string;
+    title: string;
 };
 

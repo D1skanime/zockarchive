@@ -3,13 +3,13 @@
 /* tslint:disable */
 /* eslint-disable */
 export type DeviceAuthPendingSchema = {
-    client_device_identifier: string;
-    name: string;
-    client: string;
-    platform: (string | null);
-    client_version: (string | null);
-    requested_scopes: Array<string>;
     allowed_scopes: Array<string>;
+    client: string;
+    client_device_identifier: string;
+    client_version: (string | null);
     expires_at: string;
+    name: string;
+    platform: (string | null);
+    requested_scopes: Array<string>;
 };
 

@@ -33,10 +33,10 @@ from handler.database import (
     db_storage_handler,
 )
 from handler.download_manifest_delivery import (
-    lease_manifest_chunks,
     manifest_attachment_disposition,
     manifest_attachment_response,
     manifest_standard_delivery_source_kind,
+    verified_manifest_chunks,
 )
 from handler.filesystem import fs_rom_handler
 from handler.filesystem.pc_scan_inventory import InventoryIncomplete
@@ -48,7 +48,11 @@ from handler.scan_folder_download import (
 )
 from handler.storage.read_context import MappingReadContext
 from logger.logger import log
-from models.download_manifest import DownloadManifest, DownloadManifestStatus
+from models.download_manifest import (
+    DownloadManifest,
+    DownloadManifestPlanEntryKind,
+    DownloadManifestStatus,
+)
 from utils.router import APIRouter
 
 router = APIRouter()
@@ -160,6 +164,13 @@ def _serialize(manifest: DownloadManifest) -> DownloadManifestResponse:
                         evidence_sha256=entry.evidence_sha256,
                         evidence_block_start=entry.evidence_block_start,
                         evidence_block_end=entry.evidence_block_end,
+                        download=(
+                            f"/api/download-manifests/{manifest.id}/plan-entries/"
+                            f"{entry.public_id}/content"
+                            if entry.kind.value
+                            in {"archive_member", "original_companion", "transfer_part"}
+                            else None
+                        ),
                     )
                     for entry in manifest.order.entries
                 ],
@@ -378,9 +389,16 @@ async def get_download_manifest_member(
         _precondition_failed()
     bounds = _transfer_range_bounds(range_header, persisted_member.size_bytes)
 
+    def mark_source_changed() -> None:
+        db_download_manifest_handler.mark_manifest_source_changed(
+            manifest.id, request.user.id
+        )
+
     result = await db_download_manifest_handler.filesystem_handler_for_rom(
         manifest.rom
-    ).open_verified_download_manifest_member(manifest.rom, persisted_member)
+    ).open_verified_download_manifest_member(
+        manifest.rom, persisted_member, mark_source_changed
+    )
     if result.state is not DownloadManifestTransferState.READY or result.lease is None:
         mark_attributed_stale()
         raise HTTPException(
@@ -424,18 +442,101 @@ async def get_download_manifest_member(
             )
 
     def on_incomplete():
-        db_download_manifest_handler.invalidate_archive_representation(
-            manifest.id, request.user.id
-        )
+        mark_source_changed()
         mark_attributed_stale()
 
     return StreamingResponse(
-        lease_manifest_chunks(
+        verified_manifest_chunks(
             lease,
             start,
             content_length,
             on_complete,
             on_incomplete,
+        ),
+        status_code=response_status,
+        media_type="application/octet-stream",
+        headers=headers,
+        background=BackgroundTask(lease.close),
+    )
+
+
+@protected_route(
+    router.get,
+    "/download-manifests/{manifest_id}/plan-entries/{entry_id}/content",
+    [Scope.ROMS_READ],
+    responses={status.HTTP_404_NOT_FOUND: {}},
+)
+async def get_download_manifest_plan_entry(
+    request: Request, manifest_id: str, entry_id: str
+) -> StreamingResponse:
+    """Deliver one authorized unchanged original or bounded raw transfer part."""
+    entry = db_download_manifest_handler.get_transfer_manifest_plan_entry(
+        manifest_id, request.user.id, entry_id
+    )
+    if entry is None:
+        _not_found()
+    manifest = entry.order.manifest
+    assert_rom_visible(request, manifest.rom, not_found_detail=_NOT_FOUND)
+    _valid_or_error(manifest)
+
+    if request.headers.get("if-match") != entry.member.snapshot:
+        _precondition_failed()
+    bounds = _transfer_range_bounds(request.headers.get("range"), entry.byte_length)
+    relative_start, relative_end = (
+        bounds if bounds is not None else (0, max(entry.byte_length - 1, 0))
+    )
+    content_length = relative_end - relative_start + 1 if entry.byte_length else 0
+
+    def mark_source_changed() -> None:
+        db_download_manifest_handler.mark_manifest_source_changed(
+            manifest.id, request.user.id
+        )
+
+    result = await db_download_manifest_handler.filesystem_handler_for_rom(
+        manifest.rom
+    ).open_verified_download_manifest_member(
+        manifest.rom, entry.member, mark_source_changed
+    )
+    if result.state is not DownloadManifestTransferState.READY or result.lease is None:
+        mark_source_changed()
+        raise HTTPException(
+            status_code=status.HTTP_412_PRECONDITION_FAILED,
+            detail={"code": "source_changed"},
+        )
+    lease = result.lease
+    if (
+        lease.size_bytes != entry.member.size_bytes
+        or lease.snapshot != entry.member.snapshot
+    ):
+        lease.close()
+        mark_source_changed()
+        raise HTTPException(
+            status_code=status.HTTP_412_PRECONDITION_FAILED,
+            detail={"code": "source_changed"},
+        )
+
+    filename = entry.destination
+    if entry.kind is DownloadManifestPlanEntryKind.TRANSFER_PART:
+        filename = f"{filename}.part-{entry.ordinal:05d}"
+    headers = {
+        "Accept-Ranges": "bytes",
+        "Content-Length": str(content_length),
+        "Content-Disposition": manifest_attachment_disposition(filename),
+        "ETag": entry.member.snapshot,
+        "X-Download-Plan-Entry": entry.public_id,
+    }
+    response_status = status.HTTP_200_OK
+    if bounds is not None:
+        response_status = status.HTTP_206_PARTIAL_CONTENT
+        headers["Content-Range"] = (
+            f"bytes {relative_start}-{relative_end}/{entry.byte_length}"
+        )
+    return StreamingResponse(
+        verified_manifest_chunks(
+            lease,
+            entry.byte_offset + relative_start,
+            content_length,
+            on_incomplete=mark_source_changed,
         ),
         status_code=response_status,
         media_type="application/octet-stream",

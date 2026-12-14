@@ -3,7 +3,7 @@
 /* tslint:disable */
 /* eslint-disable */
 export type LegacyRollbackRequestSchema = {
-    platform_id: number;
     expected_version: number;
+    platform_id: number;
 };
 

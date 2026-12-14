@@ -4,12 +4,12 @@
 /* eslint-disable */
 import type { TaskType } from './TaskType';
 export type TaskInfo = {
-    name: string;
-    type: TaskType;
-    manual_run: boolean;
-    title: string;
+    cron_string: string;
     description: string;
     enabled: boolean;
-    cron_string: string;
+    manual_run: boolean;
+    name: string;
+    title: string;
+    type: TaskType;
 };
 

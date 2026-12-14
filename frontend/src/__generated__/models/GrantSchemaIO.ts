@@ -8,8 +8,8 @@ import type { PermEntity } from './PermEntity';
  * A single (entity, action) grant on a group, with the own-only flag.
  */
 export type GrantSchemaIO = {
-    entity: PermEntity;
     action: PermAction;
+    entity: PermEntity;
     own_only?: boolean;
 };
 

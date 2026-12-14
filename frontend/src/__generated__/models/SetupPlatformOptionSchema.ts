@@ -3,7 +3,7 @@
 /* tslint:disable */
 /* eslint-disable */
 export type SetupPlatformOptionSchema = {
-    slug: string;
     display_name: string;
+    slug: string;
 };
 

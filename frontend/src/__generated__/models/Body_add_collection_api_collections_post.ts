@@ -7,8 +7,8 @@ export type Body_add_collection_api_collections_post = {
      * Collection artwork file.
      */
     artwork?: (string | null);
-    name?: string;
     description?: string;
+    name?: string;
     /**
      * Remote URL to fetch and use as cover artwork.
      */
