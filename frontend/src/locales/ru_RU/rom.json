@@ -192,6 +192,7 @@
   "download-prepare-again": "Prepare download again",
   "download-prepare-failed": "ZockArchive не удалось подготовить загрузку. Проверьте подключение и повторите попытку.",
   "download-queued": "Queued",
+  "download-reconstruction-guidance": "Браузер получает исходные файлы или необработанные части. Соедините части каждого оригинала в показанном порядке, не распаковывайте и не смешивайте их. ZockArchive не может собрать или проверить нативные загрузки браузера.",
   "download-remove-all": "Удалить все записи загрузок",
   "download-remove-cancelled": "Remove cancelled downloads",
   "download-remove-entry": "Удалить запись загрузки",

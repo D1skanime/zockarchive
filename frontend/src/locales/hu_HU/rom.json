@@ -192,6 +192,7 @@
   "download-prepare-again": "Letöltés újbóli előkészítése",
   "download-prepare-failed": "A ZockArchive nem tudta előkészíteni a letöltést. Ellenőrizze a kapcsolatot, majd próbálja újra.",
   "download-queued": "Várólistán",
+  "download-reconstruction-guidance": "A böngésző eredeti fájlokat vagy nyers részeket kap. Az egyes eredetik részeit a megjelenített sorrendben fűzze össze; ne csomagolja ki és ne keverje őket. A ZockArchive nem tudja összeállítani vagy ellenőrizni a natív böngészőletöltéseket.",
   "download-remove-all": "Összes letöltési bejegyzés törlése",
   "download-remove-cancelled": "Megszakított letöltések eltávolítása",
   "download-remove-entry": "Letöltési bejegyzés törlése",

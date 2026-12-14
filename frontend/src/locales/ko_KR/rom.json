@@ -192,6 +192,7 @@
   "download-prepare-again": "Prepare download again",
   "download-prepare-failed": "ZockArchive에서 다운로드를 준비하지 못했습니다. 연결을 확인하고 다시 시도하세요.",
   "download-queued": "Queued",
+  "download-reconstruction-guidance": "브라우저는 원본 파일 또는 원시 파트를 받습니다. 각 원본의 표시된 파트를 순서대로 결합하고 압축을 풀거나 다른 원본과 섞지 마세요. ZockArchive는 브라우저 기본 다운로드를 조합하거나 검증할 수 없습니다.",
   "download-remove-all": "모든 다운로드 항목 삭제",
   "download-remove-cancelled": "Remove cancelled downloads",
   "download-remove-entry": "다운로드 항목 삭제",

@@ -192,6 +192,7 @@
   "download-prepare-again": "Prepare download again",
   "download-prepare-failed": "ZockArchive nu a putut pregăti descărcarea. Verificați conexiunea și reîncercați.",
   "download-queued": "Queued",
+  "download-reconstruction-guidance": "Browserul primește fișiere originale sau părți brute. Concatenează părțile fiecărui original în ordinea afișată, fără extragere sau amestecare. ZockArchive nu poate asambla sau verifica descărcările native ale browserului.",
   "download-remove-all": "Ștergeți toate intrările de descărcare",
   "download-remove-cancelled": "Remove cancelled downloads",
   "download-remove-entry": "Ștergeți intrarea de descărcare",

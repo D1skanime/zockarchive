@@ -192,6 +192,7 @@
   "download-prepare-again": "Prepare download again",
   "download-prepare-failed": "O ZockArchive não conseguiu preparar o download. Verifique sua conexão e tente novamente.",
   "download-queued": "Queued",
+  "download-reconstruction-guidance": "O navegador recebe arquivos originais ou partes brutas. Una as partes de cada original na ordem exibida; não as extraia nem misture originais. O ZockArchive não pode montar nem verificar downloads nativos do navegador.",
   "download-remove-all": "Excluir todas as entradas de download",
   "download-remove-cancelled": "Remove cancelled downloads",
   "download-remove-entry": "Excluir entrada de download",

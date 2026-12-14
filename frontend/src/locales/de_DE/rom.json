@@ -192,6 +192,7 @@
   "download-prepare-again": "Download erneut vorbereiten",
   "download-prepare-failed": "ZockArchive konnte den Download nicht vorbereiten. Prüfen Sie die Verbindung und versuchen Sie es erneut.",
   "download-queued": "In Warteschlange",
+  "download-reconstruction-guidance": "Der Browser erhält Originaldateien oder Rohdaten-Parts. Fügen Sie die Parts jedes Originals in der angezeigten Reihenfolge zusammen; nicht entpacken oder zwischen Originalen mischen. ZockArchive kann native Browser-Downloads nicht zusammensetzen oder prüfen.",
   "download-remove-all": "Alle Download-Einträge löschen",
   "download-remove-cancelled": "Abgebrochene Downloads entfernen",
   "download-remove-entry": "Download-Eintrag löschen",

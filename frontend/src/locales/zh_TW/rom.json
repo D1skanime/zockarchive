@@ -192,6 +192,7 @@
   "download-prepare-again": "Prepare download again",
   "download-prepare-failed": "ZockArchive 無法準備下載。請檢查網路連線後重試。",
   "download-queued": "Queued",
+  "download-reconstruction-guidance": "瀏覽器會收到原始檔案或原始分段。請依顯示順序串接每個原始檔案的分段，不要解壓縮或混合不同原始檔案的分段。ZockArchive 無法組合或驗證瀏覽器原生下載。",
   "download-remove-all": "刪除所有下載項目",
   "download-remove-cancelled": "Remove cancelled downloads",
   "download-remove-entry": "刪除下載項目",

@@ -192,6 +192,7 @@
   "download-prepare-again": "Prepare download again",
   "download-prepare-failed": "ZockArchive nie mógł przygotować pobierania. Sprawdź połączenie i spróbuj ponownie.",
   "download-queued": "Queued",
+  "download-reconstruction-guidance": "Przeglądarka otrzymuje oryginalne pliki lub surowe części. Połącz części każdego oryginału w pokazanej kolejności, nie rozpakowuj ich ani nie mieszaj. ZockArchive nie może złożyć ani zweryfikować natywnych pobrań przeglądarki.",
   "download-remove-all": "Usuń wszystkie wpisy pobierania",
   "download-remove-cancelled": "Remove cancelled downloads",
   "download-remove-entry": "Usuń wpis pobierania",

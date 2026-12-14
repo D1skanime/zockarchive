@@ -516,6 +516,19 @@ export function useBrowserDownloadQueue() {
     } else updateItem(fileId, { status: "cancelled" });
   }
 
+  function cancelOrderEntry(
+    order: DownloadOrderResponse,
+    orderEntry: DownloadOrderEntryResponse,
+  ): boolean {
+    if (sessionId.value !== order.id) return false;
+    const item = items.value.find(
+      (candidate) => candidate.entry?.ordinal === orderEntry.ordinal,
+    );
+    if (!item) return false;
+    cancel(item.file_id);
+    return true;
+  }
+
   async function reconstruct(destination: string): Promise<boolean> {
     const manifest = activeManifest;
     const root = enhancedRoot;
@@ -552,6 +565,7 @@ export function useBrowserDownloadQueue() {
     restart,
     pause,
     cancel,
+    cancelOrderEntry,
     reconstruct,
     nativeReconstructionInstructions: () =>
       activeManifest

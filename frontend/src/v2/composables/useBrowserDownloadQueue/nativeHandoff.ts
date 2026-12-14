@@ -19,11 +19,52 @@ export function handOffNativeDownload(
 export function nativeReconstructionInstructions(
   entries: DownloadManifestPlanEntrySchema[],
 ): string[] {
-  return [...entries]
-    .filter((entry) => entry.kind === "transfer_part")
-    .sort((left, right) => left.ordinal - right.ordinal)
-    .map(
-      (entry) =>
-        `${entry.destination}.part-${String(entry.ordinal).padStart(5, "0")}`,
-    );
+  return groupNativeReconstructionParts(entries).flatMap((group) =>
+    group.parts.map((part) => part.name),
+  );
+}
+
+export type NativeReconstructionGroup = {
+  destination: string;
+  parts: Array<{ ordinal: number; name: string }>;
+};
+
+export type NativeReconstructionPart = {
+  destination: string;
+  ordinal: number;
+};
+
+export function groupNativeReconstructionNames(
+  parts: NativeReconstructionPart[],
+): NativeReconstructionGroup[] {
+  const groups = new Map<string, NativeReconstructionGroup>();
+  for (const part of parts) {
+    const group = groups.get(part.destination) ?? {
+      destination: part.destination,
+      parts: [],
+    };
+    group.parts.push({
+      ordinal: part.ordinal,
+      name: `${part.destination}.part-${String(part.ordinal).padStart(5, "0")}`,
+    });
+    groups.set(part.destination, group);
+  }
+  return [...groups.values()].map((group) => ({
+    ...group,
+    parts: group.parts.sort((left, right) => left.ordinal - right.ordinal),
+  }));
+}
+
+/** Parts are grouped by original so independent originals are never concatenated. */
+export function groupNativeReconstructionParts(
+  entries: DownloadManifestPlanEntrySchema[],
+): NativeReconstructionGroup[] {
+  return groupNativeReconstructionNames(
+    entries
+      .filter((entry) => entry.kind === "transfer_part")
+      .map((entry) => ({
+        destination: entry.destination,
+        ordinal: entry.ordinal,
+      })),
+  );
 }

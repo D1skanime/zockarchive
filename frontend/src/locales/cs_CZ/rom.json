@@ -192,6 +192,7 @@
   "download-prepare-again": "Připravit stahování znovu",
   "download-prepare-failed": "ZockArchive nemohl stahování připravit. Zkontrolujte připojení a zkuste to znovu.",
   "download-queued": "Ve frontě",
+  "download-reconstruction-guidance": "Prohlížeč obdrží původní soubory nebo surové části. Části každého originálu spojte v zobrazeném pořadí; nerozbalujte je ani nemíchejte. ZockArchive nemůže nativní stahování prohlížeče sestavit ani ověřit.",
   "download-remove-all": "Odstranit všechny položky stahování",
   "download-remove-cancelled": "Odebrat zrušená stahování",
   "download-remove-entry": "Odstranit položku stahování",

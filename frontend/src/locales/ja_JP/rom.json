@@ -192,6 +192,7 @@
   "download-prepare-again": "Prepare download again",
   "download-prepare-failed": "ZockArchive はダウンロードを準備できませんでした。接続を確認して再試行してください。",
   "download-queued": "Queued",
+  "download-reconstruction-guidance": "ブラウザーは元のファイルまたは生のパートを受け取ります。各元ファイルの表示されたパートを順番に結合し、展開したり別の元ファイルと混ぜたりしないでください。ZockArchive はネイティブのブラウザー ダウンロードを結合または検証できません。",
   "download-remove-all": "すべてのダウンロード項目を削除",
   "download-remove-cancelled": "Remove cancelled downloads",
   "download-remove-entry": "ダウンロード項目を削除",

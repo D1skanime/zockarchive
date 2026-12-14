@@ -5,6 +5,7 @@ import { useI18n } from "vue-i18n";
 import { formatBytes } from "@/utils";
 import { useBrowserDownloadQueue } from "@/v2/composables/useBrowserDownloadQueue";
 import { useDownloadOrdersStore } from "@/v2/stores/downloadOrders";
+import DownloadReconstructionInstructions from "./DownloadReconstructionInstructions.vue";
 
 const props = defineProps<{ romId?: number }>();
 const { t } = useI18n();
@@ -21,8 +22,11 @@ function stateText(status: string) {
   return t(`rom.download-${status}`);
 }
 
-function completedBytes(order: (typeof orders.value)[number]) {
-  return order.entries.reduce((total, entry) => total + entry.durable_bytes, 0);
+function observedBytes(order: (typeof orders.value)[number]) {
+  return order.entries.reduce(
+    (total, entry) => total + entry.observed_bytes,
+    0,
+  );
 }
 
 function totalBytes(order: (typeof orders.value)[number]) {
@@ -34,7 +38,7 @@ function totalBytes(order: (typeof orders.value)[number]) {
 
 function progress(order: (typeof orders.value)[number]) {
   const total = totalBytes(order);
-  return total === 0 ? 0 : (completedBytes(order) / total) * 100;
+  return total === 0 ? 0 : (observedBytes(order) / total) * 100;
 }
 
 function entryCount(order: (typeof orders.value)[number], status: string) {
@@ -51,12 +55,22 @@ async function retry(
     console.error(error);
   }
 }
+
+function cancel(
+  order: (typeof orders.value)[number],
+  entry: (typeof orders.value)[number]["entries"][number],
+) {
+  queue.cancelOrderEntry(order, entry);
+}
 </script>
 
 <template>
   <section class="download-overview">
     <ZAAlert v-if="ordersStore.syncing" type="info">
       {{ t("rom.download-state-downloading") }}
+    </ZAAlert>
+    <ZAAlert v-if="ordersStore.syncError" type="warning">
+      {{ t("rom.download-state-paused") }}
     </ZAAlert>
     <ZAAlert v-else-if="orders.length === 0" type="info">
       {{ t("rom.download-no-complete-set") }}
@@ -67,11 +81,11 @@ async function retry(
       class="download-overview__order"
     >
       <div class="d-flex align-center justify-space-between ga-2">
-        <strong>{{ t("rom.game-downloads") }}</strong>
+        <strong>{{ order.rom_name }} · {{ order.id }}</strong>
         <ZATag :text="stateText(order.status)" />
       </div>
       <p>
-        {{ formatBytes(completedBytes(order)) }} /
+        {{ formatBytes(observedBytes(order)) }} /
         {{ formatBytes(totalBytes(order)) }}
       </p>
       <ZAProgressLinear :model-value="progress(order)" />
@@ -84,9 +98,10 @@ async function retry(
           })
         }}
       </p>
-      <p v-if="order.mode === 'standard'">
-        {{ t("rom.download-standard-description") }}
-      </p>
+      <DownloadReconstructionInstructions
+        v-if="order.mode === 'standard'"
+        :entries="order.entries"
+      />
       <p v-else>{{ t("rom.download-enhanced-description") }}</p>
       <ul class="download-overview__entries">
         <li
@@ -95,16 +110,27 @@ async function retry(
           class="d-flex align-center ga-2"
         >
           <ZATag :text="stateText(entry.status)" />
-          <span
-            >{{ formatBytes(entry.durable_bytes) }} /
-            {{ formatBytes(entry.expected_bytes) }}</span
-          >
+          <span>{{ entry.destination }}</span>
+          <span v-if="entry.part_ordinal">
+            {{ entry.part_ordinal }}/{{ entry.part_count }}
+          </span>
+          <span>{{ formatBytes(entry.observed_bytes) }}</span>
+          <span>{{ formatBytes(entry.durable_bytes) }}</span>
+          <span>{{ formatBytes(entry.verified_bytes) }}</span>
+          <span v-if="entry.error_code">{{ entry.error_code }}</span>
           <ZABtn
             v-if="entry.status === 'failed' || entry.status === 'queued'"
             size="small"
             variant="text"
             @click="retry(order, entry)"
             >{{ t("rom.download-resume") }}</ZABtn
+          >
+          <ZABtn
+            v-if="entry.status === 'active' || entry.status === 'downloading'"
+            size="small"
+            variant="text"
+            @click="cancel(order, entry)"
+            >{{ t("rom.download-cancel") }}</ZABtn
           >
         </li>
       </ul>

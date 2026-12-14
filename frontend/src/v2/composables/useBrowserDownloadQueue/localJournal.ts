@@ -4,6 +4,12 @@ const DATABASE_NAME = "za-download-parts";
 const DATABASE_VERSION = 1;
 const PART_STORE = "parts";
 const ROOT_STORE = "roots";
+type JournalStore = typeof PART_STORE | typeof ROOT_STORE;
+type JournalTransaction = IDBPTransaction<
+  DownloadJournalSchema,
+  JournalStore[],
+  "readwrite"
+>;
 
 export interface CommittedPart {
   key: string;
@@ -47,17 +53,11 @@ const journal = openDB<DownloadJournalSchema>(DATABASE_NAME, DATABASE_VERSION, {
  * alone can still be rolled back when IndexedDB aborts the transaction.
  */
 async function writeJournal<Value>(
-  storeName: typeof PART_STORE | typeof ROOT_STORE,
-  write: (
-    transaction: IDBPTransaction<
-      DownloadJournalSchema,
-      typeof PART_STORE | typeof ROOT_STORE,
-      "readwrite"
-    >,
-  ) => Promise<Value>,
+  storeName: JournalStore,
+  write: (transaction: JournalTransaction) => Promise<Value>,
 ): Promise<Value> {
   const database = await journal;
-  const transaction = database.transaction(storeName, "readwrite");
+  const transaction = database.transaction([storeName], "readwrite");
   try {
     const result = await write(transaction);
     await transaction.done;

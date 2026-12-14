@@ -13,6 +13,7 @@ interface DownloadOrdersState {
   orders: Record<string, DownloadOrderResponse>;
   hydratedUserId: number | null;
   syncing: boolean;
+  syncError: boolean;
 }
 
 export const useDownloadOrdersStore = defineStore("downloadOrders", {
@@ -20,6 +21,7 @@ export const useDownloadOrdersStore = defineStore("downloadOrders", {
     orders: {},
     hydratedUserId: null,
     syncing: false,
+    syncError: false,
   }),
   actions: {
     async hydrate(userId: number): Promise<void> {
@@ -35,6 +37,10 @@ export const useDownloadOrdersStore = defineStore("downloadOrders", {
           orders.map((order) => [order.id, order]),
         );
         this.hydratedUserId = userId;
+        this.syncError = false;
+      } catch (error) {
+        this.syncError = true;
+        throw error;
       } finally {
         this.syncing = false;
       }
@@ -43,6 +49,7 @@ export const useDownloadOrdersStore = defineStore("downloadOrders", {
       this.orders = {};
       this.hydratedUserId = null;
       this.syncing = false;
+      this.syncError = false;
     },
     async refresh(orderId: string): Promise<DownloadOrderResponse> {
       const order = await getDownloadOrder(orderId);
