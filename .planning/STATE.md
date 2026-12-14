@@ -2,8 +2,8 @@
 gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
-status: verifying
-stopped_at: Completed 75-03-PLAN.md
+status: waiting_for_uat
+stopped_at: Phase 75 implementation complete, awaiting Root UAT
 last_updated: "2026-12-14T18:03:58.350Z"
 last_activity: 2026-12-14
 progress:
@@ -2165,7 +2165,7 @@ Recent decisions affecting current work:
 
 Last session: 2026-12-14T18:03:58.327Z
 Stopped at: Completed 75-03-PLAN.md
-Resume file: None
+Resume file: .planning/phases/75-za-standarddownload-unver-nderter-originaldateien-http-wiede/75-UAT.md
 
 ## Quick Task 261105-mnt
 
