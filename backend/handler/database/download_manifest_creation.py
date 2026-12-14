@@ -4,7 +4,7 @@ from collections.abc import Sequence
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
-from sqlalchemy import select, update
+from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from config import DOWNLOAD_MANIFEST_TTL_SECONDS
@@ -25,22 +25,15 @@ from models.download_manifest import (
     DownloadManifest,
     DownloadManifestComponent,
     DownloadManifestMember,
-    DownloadManifestOrder,
-    DownloadManifestPlanEntry,
-    DownloadManifestStatus,
 )
 from models.download_source_version import (
     DownloadSourceVersion,
     DownloadSourceVersionStatus,
 )
 from models.rom import Rom, RomComponent, RomComponentKind, RomComponentManifestMember
-from utils.datetime import to_utc
 
 from .base_handler import DBBaseHandler
-from .download_manifest_access import (
-    transfer_manifest_member,
-    transfer_manifest_plan_entry,
-)
+from .download_manifest_access_handler import DownloadManifestAccessMixin
 from .download_manifest_archive_evidence import persist_archive_representation
 from .download_manifest_preflight import (
     ManifestFilesystem,
@@ -64,7 +57,7 @@ ELIGIBLE_COMPONENT_KINDS = frozenset(
 FOLDER_DOWNLOAD_COMPONENT_KIND = RomComponentKind.FOLDER
 
 
-class DBDownloadManifestsHandler(DBBaseHandler):
+class DBDownloadManifestsHandler(DownloadManifestAccessMixin, DBBaseHandler):
     """Create and evaluate path-free immutable download aggregates."""
 
     def __init__(self, filesystem_handler: ManifestFilesystem | None = None) -> None:
@@ -443,112 +436,3 @@ class DBDownloadManifestsHandler(DBBaseHandler):
             return manifest
         session.flush()
         return manifest
-
-    @begin_session
-    def get_manifest(
-        self,
-        manifest_id: str,
-        user_id: int,
-        session: Session = None,  # type: ignore
-    ) -> DownloadManifest | None:
-        manifest = session.scalar(
-            select(DownloadManifest)
-            .options(
-                selectinload(DownloadManifest.rom),
-                selectinload(DownloadManifest.components)
-                .joinedload(DownloadManifestComponent.component)
-                .joinedload(RomComponent.rom),
-                selectinload(DownloadManifest.components)
-                .selectinload(DownloadManifestComponent.members)
-                .joinedload(DownloadManifestMember.manifest_member),
-                selectinload(DownloadManifest.components)
-                .selectinload(DownloadManifestComponent.members)
-                .selectinload(DownloadManifestMember.block_digests),
-                selectinload(DownloadManifest.archive_entries),
-                selectinload(DownloadManifest.order).selectinload(
-                    DownloadManifestOrder.entries
-                ),
-            )
-            .where(
-                DownloadManifest.id == manifest_id,
-                DownloadManifest.user_id == user_id,
-            )
-        )
-        if manifest is None or manifest.status is not DownloadManifestStatus.VALID:
-            return manifest
-        if datetime.now(timezone.utc) >= to_utc(manifest.expires_at):
-            manifest.status = DownloadManifestStatus.EXPIRED
-            return manifest
-        filesystem = self.filesystem_handler_for_rom(manifest.rom)
-        for component in manifest.components:
-            for member in component.members:
-                if (
-                    filesystem.light_revalidate_download_manifest_member(
-                        component.component.rom, member.manifest_member, member
-                    )
-                    == "SOURCE_CHANGED"
-                ):
-                    manifest.status = DownloadManifestStatus.SOURCE_CHANGED
-                    return manifest
-        return manifest
-
-    @begin_session
-    def get_transfer_manifest_member(
-        self,
-        manifest_id: str,
-        user_id: int,
-        public_id: str,
-        session: Session = None,  # type: ignore
-    ) -> DownloadManifestMember | None:
-        return transfer_manifest_member(session, manifest_id, user_id, public_id)
-
-    @begin_session
-    def get_transfer_manifest_plan_entry(
-        self,
-        manifest_id: str,
-        user_id: int,
-        public_id: str,
-        session: Session = None,  # type: ignore
-    ) -> DownloadManifestPlanEntry | None:
-        return transfer_manifest_plan_entry(session, manifest_id, user_id, public_id)
-
-    @begin_session
-    def revoke_manifest(
-        self,
-        manifest_id: str,
-        user_id: int,
-        session: Session = None,  # type: ignore
-    ) -> bool:
-        result = session.execute(
-            update(DownloadManifest)
-            .where(
-                DownloadManifest.id == manifest_id,
-                DownloadManifest.user_id == user_id,
-                DownloadManifest.status == DownloadManifestStatus.VALID,
-            )
-            .values(status=DownloadManifestStatus.REVOKED)
-        )
-        return result.rowcount == 1
-
-    def invalidate_archive_representation(self, manifest_id: str, user_id: int) -> bool:
-        """Invalidate a representation when an in-flight source lease changes."""
-        return self.revoke_manifest(manifest_id, user_id)
-
-    @begin_session
-    def mark_manifest_source_changed(
-        self,
-        manifest_id: str,
-        user_id: int,
-        session: Session = None,  # type: ignore
-    ) -> bool:
-        """Make an in-flight version mismatch terminal for this personal order."""
-        result = session.execute(
-            update(DownloadManifest)
-            .where(
-                DownloadManifest.id == manifest_id,
-                DownloadManifest.user_id == user_id,
-                DownloadManifest.status == DownloadManifestStatus.VALID,
-            )
-            .values(status=DownloadManifestStatus.SOURCE_CHANGED)
-        )
-        return result.rowcount == 1
