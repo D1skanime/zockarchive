@@ -989,4 +989,7 @@ handles and local paths never cross the API boundary. An active claim remains
 exclusive while its attempt records recent server-side activity. A claim that
 passes the bounded inactivity window closes as a stale failed attempt and is
 released atomically for the next sequence, without changing durable or
-verified facts.
+verified facts. Order response queries eagerly materialize the ROM, immutable
+manifest plan, entries and attempts before their repository transaction
+closes. This makes creation, reuse, listing and post-attempt responses stable
+without extending a database session into the API layer.

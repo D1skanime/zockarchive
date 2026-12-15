@@ -10,6 +10,13 @@ from models.download_manifest import (
     DownloadManifest,
     DownloadManifestComponent,
     DownloadManifestMember,
+    DownloadManifestOrder,
+    DownloadManifestPlanEntry,
+    DownloadManifestPlanEntryKind,
+)
+from models.download_source_version import (
+    DownloadSourceVersion,
+    DownloadSourceVersionStatus,
 )
 from models.permission import HiddenEntity, PermEntity
 from models.rom import RomComponent, RomComponentKind, RomComponentManifestMember
@@ -35,7 +42,7 @@ def manifest(rom, admin_user):
             expires_at=datetime.now(UTC) + timedelta(hours=1),
         )
         selected = DownloadManifestComponent(manifest=saved, component=component)
-        DownloadManifestMember(
+        member = DownloadManifestMember(
             component=selected,
             manifest_member=source,
             destination="game.iso",
@@ -45,6 +52,34 @@ def manifest(rom, admin_user):
             mtime_ns=1,
         )
         db.add(saved)
+        db.flush()
+        version = DownloadSourceVersion(
+            manifest_member_id=source.id,
+            source_binding="b" * 64,
+            size_bytes=42,
+            source_sha256="a" * 64,
+            content_sha256="a" * 64,
+            block_size_bytes=42,
+            status=DownloadSourceVersionStatus.READY,
+            prepared_bytes=42,
+        )
+        db.add(version)
+        db.flush()
+        member.source_version_id = version.id
+        order = DownloadManifestOrder(manifest=saved, revision="test")
+        order.entries.append(
+            DownloadManifestPlanEntry(
+                member=member,
+                source_version_id=version.id,
+                ordinal=0,
+                kind=DownloadManifestPlanEntryKind.ORIGINAL_COMPANION,
+                destination="game.iso",
+                byte_offset=0,
+                byte_length=42,
+                evidence_sha256="a" * 64,
+            )
+        )
+        db.add(order)
         db.flush()
         return saved
 
@@ -73,6 +108,49 @@ def test_transfer_history_requires_authentication(client, manifest):
         status.HTTP_401_UNAUTHORIZED,
         status.HTTP_404_NOT_FOUND,
     )
+
+
+def test_order_endpoints_serialize_new_and_existing_orders_after_session_close(
+    client, access_token, manifest
+):
+    headers = _headers(access_token)
+    payload = {"manifest_id": manifest.id, "mode": "standard"}
+
+    created = client.post(
+        "/api/download-transfer-sessions/orders", headers=headers, json=payload
+    )
+
+    assert created.status_code == status.HTTP_200_OK
+    created_body = created.json()
+    assert created_body["manifest_id"] == manifest.id
+    assert created_body["entries"][0]["destination"] == "game.iso"
+    assert created_body["entries"][0]["attempts"] == []
+
+    existing = client.post(
+        "/api/download-transfer-sessions/orders", headers=headers, json=payload
+    )
+
+    assert existing.status_code == status.HTTP_200_OK
+    assert existing.json()["id"] == created_body["id"]
+    entry = existing.json()["entries"][0]
+
+    claimed = client.post(
+        f"/api/download-transfer-sessions/orders/{created_body['id']}/entries/{entry['id']}/claim",
+        headers=headers,
+    )
+    assert claimed.status_code == status.HTTP_200_OK
+
+    completed = client.post(
+        f"/api/download-transfer-sessions/orders/{created_body['id']}/entries/{entry['id']}/attempts/{claimed.json()['id']}/finish",
+        headers=headers,
+        json={"outcome": "completed", "durable": True},
+    )
+
+    assert completed.status_code == status.HTTP_200_OK
+    assert completed.json()["entries"][0]["attempts"][0]["status"] == "completed"
+    listed = client.get("/api/download-transfer-sessions/orders", headers=headers)
+    assert listed.status_code == status.HTTP_200_OK
+    assert listed.json()[0]["id"] == created_body["id"]
 
 
 @pytest.mark.parametrize(

@@ -18,6 +18,16 @@ progress:
 
 ## Accumulated Context
 
+### Quick task 261215-d8d Download-Order-Sessiongrenze (2026-12-15)
+
+Download-Orders werden außerhalb ihrer Repository-Session als API-Antwort
+serialisiert. Der Handler lädt deshalb gezielt ROM, Manifestplan, Entries und
+Attempt-Historien vor dem Sessionende. Das gilt für neu erzeugte,
+wiederverwendete, einzeln gelesene und gelistete Orders und verhindert den
+belegten `DetachedInstanceError`, ohne Locks, Berechtigungen oder die
+Sessiondauer zu lockern. Ein gezielter Endpoint-Test deckt Neuauftrag,
+Wiederverwendung, Claim, Abschluss und Liste über diese Sessiongrenze ab.
+
 ### Quick task 261215-bm9 Manifest-URL und Windows-NFO-Reconciliation (2026-12-15)
 
 Die Standard-Manifesterzeugung serialisiert Planeinträge weiter auf die reale
@@ -1905,6 +1915,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261215-d8d | Repair detached download-order response serialization for job 261214-67de | 2026-12-15 | this commit | [Download order session-boundary repair](./quick/261215-d8d-behebe-die-detachedinstanceerror-seriali/) |
 | 261215-bm9 | Correct manifest plan-entry URLs and Windows NFO reconciliation for job 261214-67de | 2026-12-15 | this commit | [Manifest URL and Windows NFO reconciliation repair](./quick/261215-bm9-behebe-manifest-plan-entry-url-und-den-r/) |
 | 261215-8py | Correct duplicate standard-download selections and visible manifest failures for job 261214-67de | 2026-12-15 | this commit | [Standard download manifest selection repair](./quick/261215-8py-behebe-doppelte-standarddownload-mitglie/) |
 | 261215-7lr | Repair isolated Root UAT scan queue worker for job 261214-67de | 2026-12-15 | this commit | [Root UAT scan queue repair](./quick/261215-7lr-behebe-isolierten-root-uat-scan-queue-wo/) |

@@ -3,11 +3,12 @@ from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload, selectinload
 
 from decorators.database import begin_session
 from models.download_manifest import (
     DownloadManifest,
+    DownloadManifestOrder,
     DownloadManifestPlanEntryKind,
     DownloadManifestStatus,
 )
@@ -61,6 +62,28 @@ _ORDER_TERMINAL_ENTRY_STATUSES = {
 
 class DownloadOrderHandlerMixin:
     @staticmethod
+    def _response_order_statement():
+        """Load every relationship needed after the repository session closes."""
+        return select(DownloadOrder).options(
+            joinedload(DownloadOrder.rom),
+            joinedload(DownloadOrder.manifest)
+            .selectinload(DownloadManifest.order)
+            .selectinload(DownloadManifestOrder.entries),
+            selectinload(DownloadOrder.entries).selectinload(
+                DownloadOrderEntry.attempts
+            ),
+        )
+
+    def _load_response_order(
+        self, session: Session, order_id: str, user_id: int
+    ) -> DownloadOrder | None:
+        return session.scalar(
+            self._response_order_statement().where(
+                DownloadOrder.id == order_id, DownloadOrder.user_id == user_id
+            )
+        )
+
+    @staticmethod
     def _reconcile_order_locked(order: DownloadOrder) -> None:
         """Derive only durable/verified aggregate state from non-overlapping entries."""
         entries = order.entries
@@ -111,7 +134,9 @@ class DownloadOrderHandlerMixin:
             .with_for_update(of=DownloadOrder)
         )
         if existing is not None:
-            return existing
+            response_order = self._load_response_order(session, existing.id, user_id)
+            assert response_order is not None
+            return response_order
         plan_entries = [
             entry
             for entry in manifest.order.entries
@@ -136,24 +161,22 @@ class DownloadOrderHandlerMixin:
         ]
         session.add(order)
         session.flush()
-        return order
+        response_order = self._load_response_order(session, order.id, user_id)
+        assert response_order is not None
+        return response_order
 
     @begin_session
     def get_order(
         self, order_id: str, user_id: int, session: Session = None  # type: ignore
     ) -> DownloadOrder | None:
-        return session.scalar(
-            select(DownloadOrder).where(
-                DownloadOrder.id == order_id, DownloadOrder.user_id == user_id
-            )
-        )
+        return self._load_response_order(session, order_id, user_id)
 
     @begin_session
     def get_orders(
         self, user_id: int, session: Session = None  # type: ignore
     ) -> Sequence[DownloadOrder]:
         return session.scalars(
-            select(DownloadOrder)
+            self._response_order_statement()
             .where(DownloadOrder.user_id == user_id)
             .order_by(DownloadOrder.updated_at.desc())
             .limit(100)
