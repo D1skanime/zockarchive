@@ -156,7 +156,7 @@ function componentFilesExpanded(componentId: number) {
 }
 function componentLabel(component: PcComponentSchema) {
   return usesFolderInventory.value
-    ? t("rom.file")
+    ? t("rom.download-included-components")
     : component.kind === "base"
       ? t("rom.pc-base-game")
       : component.relative_path;
@@ -235,7 +235,7 @@ function setComponentFilesExpanded(componentId: number, expanded: boolean) {
             <ZACollapsible
               v-if="component.manifest_members.length"
               :model-value="componentFilesExpanded(component.id)"
-              :title="t('details')"
+              :title="t('rom.details')"
               attached
               :data-testid="`download-component-files-${component.id}`"
               @update:model-value="

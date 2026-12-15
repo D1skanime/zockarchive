@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ZABtn, ZACollapsible, ZAEmptyState, ZATag } from "@v2/lib";
+import axios from "axios";
 import type { Emitter } from "mitt";
 import { computed, inject, nextTick, ref } from "vue";
 import { useI18n } from "vue-i18n";
@@ -40,6 +41,7 @@ const emitter = inject<Emitter<Events>>("emitter");
 const showDownload = ref(false);
 const queue = useBrowserDownloadQueue();
 const preparingFolderDownload = ref(false);
+const downloadError = ref<string | null>(null);
 const folderDownloadIsPreparable = computed(
   () => props.folderDownload?.state === "preparable",
 );
@@ -48,6 +50,21 @@ type DownloadStartFailure = "prepare" | "session" | "handoff";
 
 function downloadStartFailureMessage(failure: DownloadStartFailure) {
   return t(`rom.download-${failure}-failed`);
+}
+
+function manifestFailureMessage(
+  error: unknown,
+  fallback: DownloadStartFailure,
+) {
+  if (axios.isAxiosError(error) && error.response?.status === 409) {
+    return t("rom.download-manifest-unavailable");
+  }
+  return downloadStartFailureMessage(fallback);
+}
+
+function openDownloadSelection() {
+  downloadError.value = null;
+  showDownload.value = true;
 }
 
 function openComponentMatcher(component: PcComponentSchema) {
@@ -93,6 +110,7 @@ async function startDownload(payload: {
   ) {
     return;
   }
+  downloadError.value = null;
   const preparesFolderDownload =
     payload.wholeFolder === true && folderDownloadIsPreparable.value;
   let failure: DownloadStartFailure = "prepare";
@@ -138,7 +156,8 @@ async function startDownload(payload: {
     if (!started) throw new Error("browser_handoff_unavailable");
   } catch (error) {
     console.error("[PcComponents] Could not start download", error);
-    snackbar.error(t(downloadStartFailureMessage(failure)));
+    downloadError.value = manifestFailureMessage(error, failure);
+    snackbar.error(downloadError.value);
   } finally {
     if (preparesFolderDownload) preparingFolderDownload.value = false;
   }
@@ -227,11 +246,14 @@ const groupedComponents = computed(() =>
       prepend-icon="mdi-download"
       :loading="archiveSetsState === 'loading' || preparingFolderDownload"
       :disabled="archiveSetsState === 'error' || preparingFolderDownload"
-      @click="showDownload = true"
+      @click="openDownloadSelection"
       >{{ t("rom.download-game") }}</ZABtn
     >
     <p v-if="archiveSetsState === 'error'" class="pc-components__error">
       {{ t("rom.download-failed-description") }}
+    </p>
+    <p v-if="downloadError" class="pc-components__error" role="alert">
+      {{ downloadError }}
     </p>
     <DownloadSelectionDialog
       v-model="showDownload"

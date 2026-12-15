@@ -149,9 +149,16 @@ def is_shared_download_preparable(rom: Rom) -> bool:
 
 
 def prepare_folder_download_details(rom: Rom) -> None:
-    """Project a ready shared inventory through the existing member contract."""
+    """Project one canonical member inventory for a whole-folder download."""
     prepare_download_components(rom)
     capability = shared_download_capability(rom)
     rom.folder_download = capability or shared_download_preparation_capability(rom)  # type: ignore[assignment]
     if capability is not None and capability.state == "ready":
-        rom.download_components = rom.components  # type: ignore[assignment]
+        # PC classification components describe the same source from a metadata
+        # perspective. Native delivery exposes only the neutral inventory so
+        # each original gets one selection and one transfer entry.
+        rom.download_components = [  # type: ignore[assignment]
+            component
+            for component in rom.components
+            if component.kind is RomComponentKind.FOLDER
+        ]

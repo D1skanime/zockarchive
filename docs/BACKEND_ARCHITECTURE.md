@@ -539,6 +539,12 @@ replacement for the scan type gate. Detail responses and shared-manifest
 requests consume complete evidence within the same authorized manifest chain;
 they neither scan, hash, nor estimate for additional platforms. It is not
 projected as a PC component or eligible for PC metadata/media workflows. A
+ready whole-folder download projects only its neutral folder inventory to the
+client. The parallel base, extra and other PC classification components remain
+catalog metadata, but never duplicate an original member in native manifest
+selection or transfer accounting. Windows catalog discovery retains `.nfo`
+companions in the ordinary file projection as well, so the Files and Download
+views describe the same scanned source set.
 top-level `OST`/`Soundtrack` folder is intentionally projected both as local
 soundtrack media and as an `extra` component: the former powers the Media player,
 while the latter gives the ordinary, manifest-authorized download flow a

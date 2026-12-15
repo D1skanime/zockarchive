@@ -18,6 +18,23 @@ progress:
 
 ## Accumulated Context
 
+### Quick task 261215-8py Standarddownload-Manifestauswahl (2026-12-15)
+
+Eine fertige Whole-Folder-Projektion veröffentlicht nun nur die neutrale
+Ordnerinventur und keine parallelen PC-Klassifizierungskomponenten. Damit
+bleiben Originaldateien, Größen und Übertragungen eindeutig und eine einzelne
+NFO-Auswahl nutzt eine vom Whole-Folder-Manifest autorisierte Mitglieder-ID.
+Windows indexiert `.nfo`-Begleitdateien im regulären Dateiindex, sodass nach
+dem nächsten normalen Schnellscan die Datei- und Downloadansicht dieselben
+sechs Fixture-Dateien zeigen. Der Dialog verwendet eindeutige deutsche Labels;
+ein HTTP-409 ist sichtbar als erneut vorzubereitender Download. Die erhaltene
+UAT-Datenbank, das Konto und die Quelle blieben unverändert. App, Worker und
+Proxy wurden zusammen aktualisiert, Heartbeat erreichbar unter
+`http://127.0.0.1:32777`. Typecheck, Build, Backend-Syntax und gezielter Trunk
+sind grün; kein Test oder Browserlauf wurde gestartet. Der authentifizierte
+Manifest-Order-Browserpfad bleibt ehrlicherweise Root-UAT, da kein
+Direkt-Auth-/DB-Bypass zulässig ist.
+
 ### Quick task 261215-7pj Standarddownload-UAT-Inventar (2026-12-15)
 
 Der Windows-Schnellscan bewahrt nun seinen Mapping-gebundenen Handler vom
@@ -1872,6 +1889,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261215-8py | Correct duplicate standard-download selections and visible manifest failures for job 261214-67de | 2026-12-15 | this commit | [Standard download manifest selection repair](./quick/261215-8py-behebe-doppelte-standarddownload-mitglie/) |
 | 261215-7lr | Repair isolated Root UAT scan queue worker for job 261214-67de | 2026-12-15 | this commit | [Root UAT scan queue repair](./quick/261215-7lr-behebe-isolierten-root-uat-scan-queue-wo/) |
 | 261214-q6t | Repair isolated Root UAT setup discovery for job 261214-67de | 2026-12-14 | this commit | [Root UAT setup repair](./quick/261214-q6t-behebe-root-uat-setup-discovery-blocker-/) |
 | 261214-pl0 | Map job 261214-67de browser queue plan entries to persisted order entries | 2026-12-14 | this commit | [Standard-download order-entry review repair](./quick/261214-pl0-behebe-unabh-ngigen-review-standarddownl/) |
