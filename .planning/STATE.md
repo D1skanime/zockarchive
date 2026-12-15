@@ -4,7 +4,7 @@ milestone: v1.2
 milestone_name: milestone
 status: pending_regression
 stopped_at: Live-UAT freigegeben; gezielte Post-UAT-Tests abgeschlossen, awaiting ki-run regression
-last_updated: "2026-12-15T16:05:00Z"
+last_updated: "2026-12-15T16:45:00Z"
 last_activity: 2026-12-15
 progress:
   total_phases: 74
@@ -17,6 +17,15 @@ progress:
 # Project State
 
 ## Accumulated Context
+
+### Quick task 261215-m1t Downloadübersicht leeren (2026-12-15)
+
+Die Übersicht blendet nun nur Orders ohne aktive serverseitige Claims aus.
+Die persistente `dismissed_at`-Markierung hält Aufträge auditierbar, verhindert
+aber ihr Wiedererscheinen nach Reload. Der bestätigte UI-Button löscht weder
+Quell- noch Browserdateien und beendet keine laufenden Downloads. Typecheck,
+Build, Python-Kompilierung und gezielter Trunk-Check sind grün; keine Suite
+oder agentenseitige Browser-UAT wurde gestartet.
 
 ### Quick task 261215-lau Sichtbarer Stale-Manifest-Retry (2026-12-15)
 

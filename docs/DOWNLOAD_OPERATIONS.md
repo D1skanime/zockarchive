@@ -39,6 +39,15 @@ beobachtete Auslieferung und kennzeichnet das lokale Ergebnis als unbekannt.
 Insbesondere garantiert ein Browserdownload nicht, dass die Unterordnerstruktur
 der Quelle auf dem Zielrechner erhalten bleibt.
 
+## Downloadübersicht leeren
+
+Die Aktion „Downloadliste leeren“ blendet nur Aufträge aus, für die kein
+aktiver serverseitiger Claim mehr besteht. Sie löscht weder Originaldateien auf
+dem Server noch Dateien im Browser und beendet keinen laufenden Download. Die
+ausgeblendeten Aufträge bleiben auditierbar gespeichert, erscheinen aber auch
+nach einem Neuladen nicht erneut in der Übersicht. Ein später neu gestarteter
+Download erhält einen neuen regulären Auftrag.
+
 ## Isolierte Standarddownload-UAT
 
 Die Root-UAT verwendet ausschließlich eine getrennte, synthetische Quelle mit

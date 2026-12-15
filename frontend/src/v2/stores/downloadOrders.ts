@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import type { DownloadOrderResponse } from "@/__generated__";
 import {
+  clearDownloadOrderHistory,
   claimDownloadOrderEntry,
   createDownloadOrder,
   finishDownloadOrderAttempt,
@@ -49,6 +50,14 @@ export const useDownloadOrdersStore = defineStore("downloadOrders", {
       this.orders = {};
       this.hydratedUserId = null;
       this.syncing = false;
+      this.syncError = false;
+    },
+    async clearHistory(romId?: number): Promise<void> {
+      await clearDownloadOrderHistory(romId);
+      const orders = await getDownloadOrders();
+      this.orders = Object.fromEntries(
+        orders.map((order) => [order.id, order]),
+      );
       this.syncError = false;
     },
     async refresh(orderId: string): Promise<DownloadOrderResponse> {

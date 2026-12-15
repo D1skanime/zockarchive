@@ -6,19 +6,27 @@ import { useI18n } from "vue-i18n";
 import { ROUTES } from "@/plugins/router";
 import { formatBytes } from "@/utils";
 import { useBrowserDownloadQueue } from "@/v2/composables/useBrowserDownloadQueue";
+import { useConfirm } from "@/v2/composables/useConfirm";
 import { useDownloadOrdersStore } from "@/v2/stores/downloadOrders";
 
 const props = defineProps<{ romId?: number }>();
 const { t } = useI18n();
 const ordersStore = useDownloadOrdersStore();
 const queue = useBrowserDownloadQueue();
+const confirm = useConfirm();
 const retrying = ref(new Set<string>());
+const clearingHistory = ref(false);
 type RetryFailure = "stale" | "failed";
 const retryFailures = ref<Record<string, RetryFailure>>({});
 
 const orders = computed(() =>
   Object.values(ordersStore.orders).filter(
     (order) => props.romId === undefined || order.rom_id === props.romId,
+  ),
+);
+const clearableOrders = computed(() =>
+  orders.value.filter((order) =>
+    order.entries.every((entry) => entry.status !== "active"),
   ),
 );
 
@@ -99,6 +107,26 @@ async function retry(
     retrying.value = pending;
   }
 }
+
+async function clearHistory() {
+  if (!clearableOrders.value.length || clearingHistory.value) return;
+  const accepted = await confirm({
+    title: t("rom.download-clear-history-title"),
+    body: t("rom.download-clear-history-body"),
+    confirmText: t("rom.download-clear-history-confirm"),
+    cancelText: t("rom.download-clear-history-keep"),
+    tone: "warning",
+  });
+  if (!accepted) return;
+  clearingHistory.value = true;
+  try {
+    await ordersStore.clearHistory(props.romId);
+  } catch (error) {
+    console.error("[ZockArchive] Could not clear download history", error);
+  } finally {
+    clearingHistory.value = false;
+  }
+}
 </script>
 
 <template>
@@ -112,6 +140,16 @@ async function retry(
     <ZAAlert v-else-if="orders.length === 0" type="info">
       {{ t("rom.download-no-complete-set") }}
     </ZAAlert>
+    <ZABtn
+      v-if="clearableOrders.length"
+      class="download-overview__clear"
+      size="small"
+      variant="outlined"
+      :loading="clearingHistory"
+      @click="clearHistory"
+    >
+      {{ t("rom.download-clear-history") }}
+    </ZABtn>
     <article
       v-for="order in orders"
       :key="order.id"
@@ -231,6 +269,9 @@ async function retry(
 .download-overview__retry {
   flex: 0 0 auto;
 }
+.download-overview__clear {
+  justify-self: start;
+}
 html[data-bp~="xs"] .download-overview__order {
   padding: var(--r-space-3);
 }
@@ -243,5 +284,8 @@ html[data-bp~="xs"] .download-overview__entry-main,
 html[data-bp~="xs"] .download-overview__entry-status,
 html[data-bp~="xs"] .download-overview__retry {
   flex-basis: 100%;
+}
+html[data-bp~="xs"] .download-overview__clear {
+  justify-self: stretch;
 }
 </style>

@@ -13,6 +13,14 @@ export function getDownloadOrders(): Promise<DownloadOrderResponse[]> {
   return api.get<DownloadOrderResponse[]>(ORDERS_PATH).then(({ data }) => data);
 }
 
+export function clearDownloadOrderHistory(romId?: number): Promise<void> {
+  return api
+    .delete<void>(ORDERS_PATH, {
+      params: romId === undefined ? undefined : { rom_id: romId },
+    })
+    .then(() => undefined);
+}
+
 export function createDownloadOrder(
   payload: DownloadOrderCreateRequest,
 ): Promise<DownloadOrderResponse> {

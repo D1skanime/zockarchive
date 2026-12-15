@@ -130,6 +130,7 @@ class DownloadOrderHandlerMixin:
                 DownloadOrder.manifest_id == manifest.id,
                 DownloadOrder.mode == mode,
                 DownloadOrder.status == DownloadOrderStatus.ACTIVE,
+                DownloadOrder.dismissed_at.is_(None),
             )
             .with_for_update(of=DownloadOrder)
         )
@@ -177,10 +178,43 @@ class DownloadOrderHandlerMixin:
     ) -> Sequence[DownloadOrder]:
         return session.scalars(
             self._response_order_statement()
-            .where(DownloadOrder.user_id == user_id)
+            .where(
+                DownloadOrder.user_id == user_id,
+                DownloadOrder.dismissed_at.is_(None),
+            )
             .order_by(DownloadOrder.updated_at.desc())
             .limit(100)
         ).all()
+
+    @begin_session
+    def dismiss_inactive_orders(
+        self,
+        user_id: int,
+        rom_id: int | None = None,
+        session: Session = None,  # type: ignore
+    ) -> int:
+        """Hide only orders without an active server-side claim from this overview."""
+        stmt = (
+            select(DownloadOrder)
+            .options(selectinload(DownloadOrder.entries))
+            .where(
+                DownloadOrder.user_id == user_id,
+                DownloadOrder.dismissed_at.is_(None),
+            )
+        )
+        if rom_id is not None:
+            stmt = stmt.where(DownloadOrder.rom_id == rom_id)
+        orders = session.scalars(stmt.with_for_update(of=DownloadOrder)).all()
+        dismissed = 0
+        for order in orders:
+            if any(
+                entry.status is DownloadOrderEntryStatus.ACTIVE
+                for entry in order.entries
+            ):
+                continue
+            order.dismissed_at = datetime.now(UTC)
+            dismissed += 1
+        return dismissed
 
     @begin_session
     def claim_order_entry(

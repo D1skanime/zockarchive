@@ -278,6 +278,7 @@ class DownloadOrder(BaseModel):
         default=DownloadOrderStatus.ACTIVE,
         nullable=False,
     )
+    dismissed_at: Mapped[datetime | None] = mapped_column(nullable=True)
     user: Mapped[User] = relationship(lazy="joined")
     rom: Mapped[Rom] = relationship(lazy="joined")
     manifest: Mapped[DownloadManifest] = relationship(lazy="joined")

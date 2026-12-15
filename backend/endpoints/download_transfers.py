@@ -204,6 +204,17 @@ async def list_download_orders(request: Request) -> list[DownloadOrderResponse]:
     ]
 
 
+@protected_route(
+    router.delete, "/orders", [Scope.ROMS_READ], status_code=status.HTTP_204_NO_CONTENT
+)
+async def clear_download_order_history(
+    request: Request,
+    rom_id: Annotated[int | None, Query(gt=0)] = None,
+) -> None:
+    """Dismiss only inactive order history; source and browser files remain intact."""
+    db_download_transfer_handler.dismiss_inactive_orders(request.user.id, rom_id=rom_id)
+
+
 @protected_route(router.get, "/orders/{order_id}", [Scope.ROMS_READ])
 async def get_download_order(request: Request, order_id: str) -> DownloadOrderResponse:
     return _serialize_order(_load_order_visible(request, order_id))
