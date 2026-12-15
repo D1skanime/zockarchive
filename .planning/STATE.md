@@ -4,7 +4,7 @@ milestone: v1.2
 milestone_name: milestone
 status: pending_regression
 stopped_at: Live-UAT freigegeben; gezielte Post-UAT-Tests abgeschlossen, awaiting ki-run regression
-last_updated: "2026-12-15T16:45:00Z"
+last_updated: "2026-12-15T18:35:00Z"
 last_activity: 2026-12-15
 progress:
   total_phases: 74
@@ -17,6 +17,17 @@ progress:
 # Project State
 
 ## Accumulated Context
+
+### Quick task 261215-pod Post-UAT-Tests für Standarddownload und Übersicht (2026-12-15)
+
+Nach der ausdrücklichen menschlichen Live-UAT-Freigabe sichern direkte Tests
+den bestätigten Historienvertrag. Aktive serverseitige Claims bleiben beim
+Leeren sichtbar; inaktive Aufträge werden persistiert ausgeblendet und ein
+neuer Auftrag erhält eine neue ID. Der Pinia-Store ruft die ROM-spezifische
+Bereinigung auf, übernimmt die danach geladene Serverliste und lässt die
+sichtbare Liste bei einem API-Fehler unverändert. 2 neue Frontend- und 15
+gezielte Backend-Tests sowie der Typecheck sind grün. Keine Produktdatei,
+Browser-/Snapshot-/Klicktest oder Gesamtsuite wurde verändert bzw. gestartet.
 
 ### Quick task 261215-m1t Downloadübersicht leeren (2026-12-15)
 

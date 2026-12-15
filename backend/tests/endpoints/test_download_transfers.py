@@ -228,6 +228,59 @@ def test_order_endpoints_serialize_new_and_existing_orders_after_session_close(
     assert listed.json()[0]["id"] == created_body["id"]
 
 
+def test_clearing_order_history_keeps_active_claims_and_hides_inactive_orders(
+    client, access_token, manifest, rom
+):
+    """The overview can hide history, but never terminates an active handoff."""
+    headers = _headers(access_token)
+    created = client.post(
+        "/api/download-transfer-sessions/orders",
+        headers=headers,
+        json={"manifest_id": manifest.id, "mode": "standard"},
+    )
+    assert created.status_code == status.HTTP_200_OK
+    order = created.json()
+    entry = order["entries"][0]
+
+    claimed = client.post(
+        f"/api/download-transfer-sessions/orders/{order['id']}/entries/{entry['id']}/claim",
+        headers=headers,
+    )
+    assert claimed.status_code == status.HTTP_200_OK
+
+    while_active = client.delete(
+        f"/api/download-transfer-sessions/orders?rom_id={rom.id}", headers=headers
+    )
+    assert while_active.status_code == status.HTTP_204_NO_CONTENT
+    still_visible = client.get(
+        "/api/download-transfer-sessions/orders", headers=headers
+    )
+    assert [item["id"] for item in still_visible.json()] == [order["id"]]
+
+    finished = client.post(
+        f"/api/download-transfer-sessions/orders/{order['id']}/entries/{entry['id']}/attempts/{claimed.json()['id']}/finish",
+        headers=headers,
+        json={"outcome": "failed", "error_code": "native_browser_outcome_unknown"},
+    )
+    assert finished.status_code == status.HTTP_200_OK
+
+    dismissed = client.delete(
+        f"/api/download-transfer-sessions/orders?rom_id={rom.id}", headers=headers
+    )
+    assert dismissed.status_code == status.HTTP_204_NO_CONTENT
+    after_reload = client.get("/api/download-transfer-sessions/orders", headers=headers)
+    assert after_reload.status_code == status.HTTP_200_OK
+    assert after_reload.json() == []
+
+    recreated = client.post(
+        "/api/download-transfer-sessions/orders",
+        headers=headers,
+        json={"manifest_id": manifest.id, "mode": "standard"},
+    )
+    assert recreated.status_code == status.HTTP_200_OK
+    assert recreated.json()["id"] != order["id"]
+
+
 @pytest.mark.parametrize(
     ("message", "code"),
     [
