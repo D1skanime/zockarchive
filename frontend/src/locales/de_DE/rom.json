@@ -205,7 +205,7 @@
   "download-session-failed": "ZockArchive konnte die Download-Sitzung nicht starten. Prüfen Sie die Verbindung und versuchen Sie es erneut.",
   "download-source-changed": "Quelle geändert. Bereiten Sie den Download erneut vor.",
   "download-stale": "Quelle geändert. Bereiten Sie den Download erneut vor.",
-  "download-standard-description": "Jede ausgewählte Originaldatei startet als eigener Browser-Download. Pause, Fortsetzen und Abschluss steuert Ihr Browser. ZockArchive kann weder den lokalen Abschluss noch eine Prüfsummenprüfung bestätigen.",
+  "download-standard-description": "Pause und Fortsetzen über die Downloadliste Ihres Browsers.",
   "download-start": "Download starten",
   "download-state-downloading": "Wird heruntergeladen",
   "download-state-paused": "Pausiert",

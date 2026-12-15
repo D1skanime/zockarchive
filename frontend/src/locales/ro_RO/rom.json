@@ -205,7 +205,7 @@
   "download-session-failed": "ZockArchive nu a putut porni sesiunea de descărcare. Verificați conexiunea și reîncercați.",
   "download-source-changed": "Source changed. Prepare the download again.",
   "download-stale": "Source changed. Prepare the download again.",
-  "download-standard-description": "Fiecare fișier original selectat pornește ca descărcare separată în browser. Browserul controlează pauza, reluarea și finalizarea. ZockArchive nu poate confirma finalizarea locală sau verificarea sumei de control.",
+  "download-standard-description": "Puneți pe pauză și reluați din lista de descărcări a browserului.",
   "download-start": "Start download",
   "download-state-downloading": "Downloading",
   "download-state-paused": "Paused",

@@ -205,7 +205,7 @@
   "download-session-failed": "ZockArchive no pudo iniciar la sesión de descarga. Comprueba la conexión e inténtalo de nuevo.",
   "download-source-changed": "La fuente cambió. Prepara la descarga de nuevo.",
   "download-stale": "La fuente cambió. Prepara la descarga de nuevo.",
-  "download-standard-description": "Cada archivo original seleccionado se inicia como una descarga independiente del navegador. El navegador controla la pausa, la reanudación y la finalización. ZockArchive no puede confirmar la finalización local ni la verificación de la suma de comprobación.",
+  "download-standard-description": "Pause y reanude mediante la lista de descargas de su navegador.",
   "download-start": "Iniciar descarga",
   "download-state-downloading": "Descargando",
   "download-state-paused": "En pausa",

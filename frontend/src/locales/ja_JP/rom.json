@@ -205,7 +205,7 @@
   "download-session-failed": "ZockArchive はダウンロードセッションを開始できませんでした。接続を確認して再試行してください。",
   "download-source-changed": "Source changed. Prepare the download again.",
   "download-stale": "Source changed. Prepare the download again.",
-  "download-standard-description": "選択した各元ファイルは個別のブラウザーダウンロードとして開始されます。一時停止、再開、完了はブラウザーが管理します。ZockArchive はローカルでの完了やチェックサム検証を確認できません。",
+  "download-standard-description": "ブラウザーのダウンロード一覧から一時停止と再開を行ってください。",
   "download-start": "Start download",
   "download-state-downloading": "Downloading",
   "download-state-paused": "Paused",

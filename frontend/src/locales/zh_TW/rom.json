@@ -205,7 +205,7 @@
   "download-session-failed": "ZockArchive 無法啟動下載工作階段。請檢查網路連線後重試。",
   "download-source-changed": "Source changed. Prepare the download again.",
   "download-stale": "Source changed. Prepare the download again.",
-  "download-standard-description": "每個選取的原始檔案都會作為獨立的瀏覽器下載開始。暫停、繼續與完成由瀏覽器控制。ZockArchive 無法確認本機完成或總和檢查驗證。",
+  "download-standard-description": "請透過瀏覽器的下載清單暫停與繼續下載。",
   "download-start": "Start download",
   "download-state-downloading": "Downloading",
   "download-state-paused": "Paused",

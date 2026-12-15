@@ -205,7 +205,7 @@
   "download-session-failed": "ZockArchive не удалось запустить сеанс загрузки. Проверьте подключение и повторите попытку.",
   "download-source-changed": "Source changed. Prepare the download again.",
   "download-stale": "Source changed. Prepare the download again.",
-  "download-standard-description": "Каждый выбранный исходный файл запускается как отдельная загрузка в браузере. Браузер управляет паузой, продолжением и завершением. ZockArchive не может подтвердить локальное завершение или проверку контрольной суммы.",
+  "download-standard-description": "Приостанавливайте и возобновляйте загрузки через список загрузок браузера.",
   "download-start": "Start download",
   "download-state-downloading": "Downloading",
   "download-state-paused": "Paused",

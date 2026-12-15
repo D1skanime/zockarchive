@@ -205,7 +205,7 @@
   "download-session-failed": "ZockArchive indirme oturumunu başlatamadı. Bağlantınızı kontrol edip yeniden deneyin.",
   "download-source-changed": "Source changed. Prepare the download again.",
   "download-stale": "Source changed. Prepare the download again.",
-  "download-standard-description": "Seçilen her özgün dosya ayrı bir tarayıcı indirmesi olarak başlar. Duraklatma, sürdürme ve tamamlanmayı tarayıcı yönetir. ZockArchive yerel tamamlanmayı veya sağlama toplamı doğrulamasını onaylayamaz.",
+  "download-standard-description": "Tarayıcınızın indirme listesinden duraklatın ve devam ettirin.",
   "download-start": "Start download",
   "download-state-downloading": "Downloading",
   "download-state-paused": "Paused",

@@ -205,7 +205,7 @@
   "download-session-failed": "ZockArchive could not start the download session. Check your connection and retry.",
   "download-source-changed": "Source changed. Prepare the download again.",
   "download-stale": "Source changed. Prepare the download again.",
-  "download-standard-description": "Each selected original file starts as a separate browser download. Your browser controls pausing, resuming and completion. ZockArchive cannot confirm local completion or checksum verification.",
+  "download-standard-description": "Pause and resume through your browser's download list.",
   "download-start": "Start download",
   "download-state-downloading": "Downloading",
   "download-state-paused": "Paused",

@@ -205,7 +205,7 @@
   "download-session-failed": "ZockArchive 无法启动下载会话。请检查网络连接后重试。",
   "download-source-changed": "Source changed. Prepare the download again.",
   "download-stale": "Source changed. Prepare the download again.",
-  "download-standard-description": "每个选定的原始文件都会作为独立的浏览器下载开始。暂停、继续和完成由浏览器控制。ZockArchive 无法确认本地完成或校验和验证。",
+  "download-standard-description": "请通过浏览器的下载列表暂停和继续下载。",
   "download-start": "Start download",
   "download-state-downloading": "Downloading",
   "download-state-paused": "Paused",

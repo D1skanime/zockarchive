@@ -205,7 +205,7 @@
   "download-session-failed": "A ZockArchive nem tudta elindítani a letöltési munkamenetet. Ellenőrizze a kapcsolatot, majd próbálja újra.",
   "download-source-changed": "A forrás megváltozott. Készítsd elő újra a letöltést.",
   "download-stale": "A forrás megváltozott. Készítsd elő újra a letöltést.",
-  "download-standard-description": "Minden kiválasztott eredeti fájl külön böngészőletöltésként indul. A szüneteltetést, folytatást és befejezést a böngésző kezeli. A ZockArchive nem tudja megerősíteni a helyi befejezést vagy az ellenőrzőösszeg ellenőrzését.",
+  "download-standard-description": "Szüneteltessen és folytassa a böngésző letöltési listáján keresztül.",
   "download-start": "Letöltés indítása",
   "download-state-downloading": "Letöltés",
   "download-state-paused": "Szüneteltetve",

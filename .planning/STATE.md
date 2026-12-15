@@ -4,7 +4,7 @@ milestone: v1.2
 milestone_name: milestone
 status: waiting_for_uat
 stopped_at: Phase 75 implementation complete, awaiting Root UAT
-last_updated: "2026-12-15T10:55:00Z"
+last_updated: "2026-12-15T12:08:00Z"
 last_activity: 2026-12-15
 progress:
   total_phases: 74
@@ -17,6 +17,16 @@ progress:
 # Project State
 
 ## Accumulated Context
+
+### Quick task 261215-got Standarddownload-Hinweis (2026-12-15)
+
+Der Standarddownload-Hinweis wurde in allen Sprachdateien auf die Nutzung der
+Browser-Downloadliste für Pause und Fortsetzen reduziert. Es gibt keine
+dauerhafte lokale Prüfsummenwarnung mehr; native Handoff- und Queue-Status
+bleiben unverändert. Die bereits von Root nachgewiesene NFO- und ISO-Auslieferung
+auf normalem Dev bleibt bestanden. Der reguläre Windows-Schnellscan schloss
+erfolgreich ab und inventarisierte Diablo IV mit ISO und NFO. Der Dateien-
+Reiter-Abgleich bleibt Root-UAT, ohne Scan-Neustart, Reset oder SQL-Eingriff.
 
 ### Quick task 261215-ews Öffentliche Download-Planeinträge (2026-12-15)
 

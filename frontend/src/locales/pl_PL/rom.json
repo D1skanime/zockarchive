@@ -205,7 +205,7 @@
   "download-session-failed": "ZockArchive nie mógł uruchomić sesji pobierania. Sprawdź połączenie i spróbuj ponownie.",
   "download-source-changed": "Source changed. Prepare the download again.",
   "download-stale": "Source changed. Prepare the download again.",
-  "download-standard-description": "Każdy wybrany plik oryginalny rozpoczyna się jako osobne pobieranie w przeglądarce. Przeglądarka kontroluje wstrzymanie, wznowienie i zakończenie. ZockArchive nie może potwierdzić lokalnego zakończenia ani weryfikacji sumy kontrolnej.",
+  "download-standard-description": "Wstrzymuj i wznawiaj za pomocą listy pobierania w przeglądarce.",
   "download-start": "Start download",
   "download-state-downloading": "Downloading",
   "download-state-paused": "Paused",
