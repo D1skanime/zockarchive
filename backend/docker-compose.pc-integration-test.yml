@@ -161,7 +161,7 @@ services:
           --path /app/backend \
           --worker-class handler.rq_worker.RomMWorker \
           --logging_level INFO \
-          low
+          high low
     volumes:
       - type: bind
         source: ${PHASE10_REPO_ROOT:?set PHASE10_REPO_ROOT}

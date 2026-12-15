@@ -1859,6 +1859,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261215-7lr | Repair isolated Root UAT scan queue worker for job 261214-67de | 2026-12-15 | this commit | [Root UAT scan queue repair](./quick/261215-7lr-behebe-isolierten-root-uat-scan-queue-wo/) |
 | 261214-q6t | Repair isolated Root UAT setup discovery for job 261214-67de | 2026-12-14 | this commit | [Root UAT setup repair](./quick/261214-q6t-behebe-root-uat-setup-discovery-blocker-/) |
 | 261214-pl0 | Map job 261214-67de browser queue plan entries to persisted order entries | 2026-12-14 | this commit | [Standard-download order-entry review repair](./quick/261214-pl0-behebe-unabh-ngigen-review-standarddownl/) |
 | 261214-pg6 | Repair job 261214-67de round-three Trunk import and secret-scan gate | 2026-12-14 | this commit | [Quality-gate round 3 repair](./quick/261214-pg6-korrigiere-quality-gate-runde-3-trunk-my/) |
