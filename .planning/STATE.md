@@ -4,7 +4,7 @@ milestone: v1.2
 milestone_name: milestone
 status: pending_regression
 stopped_at: Live-UAT freigegeben; gezielte Post-UAT-Tests abgeschlossen, awaiting ki-run regression
-last_updated: "2026-12-15T14:05:00Z"
+last_updated: "2026-12-15T15:30:00Z"
 last_activity: 2026-12-15
 progress:
   total_phases: 74
@@ -17,6 +17,20 @@ progress:
 # Project State
 
 ## Accumulated Context
+
+### Quick task 261215-l2k Gate14-Auswertungsblockade (2026-12-15)
+
+Gate14s fehlendes MariaDB-`backend.xml` entstand durch einen alten Testimport
+aus einer inzwischen schmalen Download-Transfers-Fassade. Der Test importiert
+die UTC-Normalisierung nun aus dem zuständigen Lifecycle-Modul; der gezielte
+Phase34-Lauf bestand 18 Tests, erzeugte `backend.xml` und bereinigte alle
+temporären Ressourcen. Die Vitest-Rohausgabe enthält 1.845 Assertions
+(1.811 bestanden, 34 fehlgeschlagen), doch der externe ki-run-Parser verwirft
+den ganzen Report bei fünf leeren Suites, bevor er die vollständige Anzahl
+prüft. Der minimale externe Fix überspringt nur leere Suites und behält die
+Gesamtzahl-Prüfung. Die 34 realen Frontend-Fehler bleiben dadurch offen;
+keine Freigabe für Main-Push oder Beta-Release, bis der externe Parserfix und
+die reguläre Regression gültige Einzelnachweise erzeugen.
 
 ### Quick task 261215-j8b Standarddownload-Post-UAT-Tests (2026-12-15)
 

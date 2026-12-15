@@ -3,10 +3,8 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from tests.conftest import session
 
-from handler.database.download_transfers_handler import (
-    DBDownloadTransfersHandler,
-    _as_utc,
-)
+from handler.database.download_transfer_session_lifecycle import _as_utc
+from handler.database.download_transfers_handler import DBDownloadTransfersHandler
 from models.download_manifest import (
     DownloadManifest,
     DownloadManifestComponent,
