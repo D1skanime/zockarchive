@@ -4,7 +4,7 @@ milestone: v1.2
 milestone_name: milestone
 status: pending_regression
 stopped_at: Live-UAT freigegeben; gezielte Post-UAT-Tests abgeschlossen, awaiting ki-run regression
-last_updated: "2026-12-15T15:30:00Z"
+last_updated: "2026-12-15T16:05:00Z"
 last_activity: 2026-12-15
 progress:
   total_phases: 74
@@ -17,6 +17,16 @@ progress:
 # Project State
 
 ## Accumulated Context
+
+### Quick task 261215-lau Sichtbarer Stale-Manifest-Retry (2026-12-15)
+
+Ein HTTP-409/410 beim erneuten Laden eines gespeicherten Manifests wird in der
+Downloadübersicht nicht mehr nur protokolliert. Der betroffene Eintrag zeigt
+statt eines irreführenden Browserübergabe-Status eine Veraltet-Warnung und
+führt direkt zum Download-Tab des Spiels, wo die bestehende erneute
+Manifestvorbereitung erfolgt. Andere Retry-Fehler bleiben sichtbar und erneut
+auslösbar. Typecheck, Build und gezielter Trunk-Check sind grün; keine Suite
+oder agentenseitige Browser-UAT wurde gestartet.
 
 ### Quick task 261215-l2k Gate14-Auswertungsblockade (2026-12-15)
 

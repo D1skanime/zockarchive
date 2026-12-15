@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { ZAAlert, ZABtn, ZATag } from "@v2/lib";
+import { isAxiosError } from "axios";
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
+import { ROUTES } from "@/plugins/router";
 import { formatBytes } from "@/utils";
 import { useBrowserDownloadQueue } from "@/v2/composables/useBrowserDownloadQueue";
 import { useDownloadOrdersStore } from "@/v2/stores/downloadOrders";
@@ -11,6 +13,8 @@ const { t } = useI18n();
 const ordersStore = useDownloadOrdersStore();
 const queue = useBrowserDownloadQueue();
 const retrying = ref(new Set<string>());
+type RetryFailure = "stale" | "failed";
+const retryFailures = ref<Record<string, RetryFailure>>({});
 
 const orders = computed(() =>
   Object.values(ordersStore.orders).filter(
@@ -22,6 +26,9 @@ function statusText(
   order: (typeof orders.value)[number],
   entry: (typeof orders.value)[number]["entries"][number],
 ) {
+  const retryFailure = retryFailures.value[entry.id];
+  if (retryFailure === "stale") return t("rom.download-stale");
+  if (retryFailure === "failed") return t("rom.download-failed");
   if (order.mode === "enhanced") return t("rom.download-enhanced-dormant");
   if (entry.error_code === "native_browser_outcome_unknown") {
     return t("rom.download-handed-to-browser");
@@ -40,10 +47,30 @@ function orderStatusText(order: (typeof orders.value)[number]) {
   return t("rom.download-handed-to-browser");
 }
 
-function canRetry(order: (typeof orders.value)[number], status: string) {
+function retryFailureText(entryId: string) {
+  return retryFailures.value[entryId] === "stale"
+    ? t("rom.download-manifest-unavailable")
+    : t("rom.download-handoff-failed");
+}
+
+function canRetry(
+  order: (typeof orders.value)[number],
+  status: string,
+  entryId: string,
+) {
   return (
-    order.mode === "standard" && ["queued", "active", "failed"].includes(status)
+    retryFailures.value[entryId] !== "stale" &&
+    order.mode === "standard" &&
+    ["queued", "active", "failed"].includes(status)
   );
+}
+
+function prepareDownloadRoute(order: (typeof orders.value)[number]) {
+  return {
+    name: ROUTES.ROM,
+    params: { rom: order.rom_id },
+    query: { tab: "pc-components" },
+  };
 }
 
 async function retry(
@@ -51,11 +78,21 @@ async function retry(
   entry: (typeof orders.value)[number]["entries"][number],
 ) {
   if (retrying.value.has(entry.id)) return;
+  const failures = { ...retryFailures.value };
+  delete failures[entry.id];
+  retryFailures.value = failures;
   retrying.value = new Set([...retrying.value, entry.id]);
   try {
     await queue.retryOrderEntry(order, entry);
   } catch (error) {
     console.error("[ZockArchive] Could not retry native download", error);
+    retryFailures.value = {
+      ...retryFailures.value,
+      [entry.id]:
+        isAxiosError(error) && [409, 410].includes(error.response?.status ?? 0)
+          ? "stale"
+          : "failed",
+    };
   } finally {
     const pending = new Set(retrying.value);
     pending.delete(entry.id);
@@ -109,8 +146,22 @@ async function retry(
               {{ t("rom.download-stale") }}
             </span>
           </div>
+          <ZAAlert
+            v-if="retryFailures[entry.id]"
+            class="download-overview__retry-error"
+            type="warning"
+          >
+            {{ retryFailureText(entry.id) }}
+            <ZABtn
+              v-if="retryFailures[entry.id] === 'stale'"
+              size="small"
+              :to="prepareDownloadRoute(order)"
+            >
+              {{ t("rom.download-prepare-again") }}
+            </ZABtn>
+          </ZAAlert>
           <ZABtn
-            v-if="canRetry(order, entry.status)"
+            v-if="canRetry(order, entry.status, entry.id)"
             class="download-overview__retry"
             size="small"
             :loading="retrying.has(entry.id)"
