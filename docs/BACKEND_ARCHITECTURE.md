@@ -545,6 +545,10 @@ catalog metadata, but never duplicate an original member in native manifest
 selection or transfer accounting. Windows catalog discovery retains `.nfo`
 companions in the ordinary file projection as well, so the Files and Download
 views describe the same scanned source set.
+The Windows quick-inventory fingerprint includes the file-projection revision.
+When companion-file projection changes, an otherwise unchanged mapped source is
+reconciled once through the regular scan write fence instead of reusing a
+baseline whose catalog rows predate that projection.
 top-level `OST`/`Soundtrack` folder is intentionally projected both as local
 soundtrack media and as an `extra` component: the former powers the Media player,
 while the latter gives the ordinary, manifest-authorized download flow a

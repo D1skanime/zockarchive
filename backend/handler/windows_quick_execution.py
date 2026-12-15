@@ -70,7 +70,7 @@ def inventory_binding(rom, relative_path):
         json.dumps(
             [
                 "windows-quick",
-                1,
+                2,
                 1,
                 "json-ascii",
                 bool(config.SKIP_HASH_CALCULATION),

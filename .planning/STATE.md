@@ -18,6 +18,22 @@ progress:
 
 ## Accumulated Context
 
+### Quick task 261215-bm9 Manifest-URL und Windows-NFO-Reconciliation (2026-12-15)
+
+Die Standard-Manifesterzeugung serialisiert Planeinträge weiter auf die reale
+native Mitgliederroute; das Antwortschema erkennt nun diese und die reale
+Transfer-Part-Route mit `if_match` konsistent an. Damit entfällt der belegte
+Pydantic-500 beim NFO-Manifest. Der Windows-Quick-Fingerabdruck trägt eine neue
+Dateiprojektionsrevision, sodass ein unveränderter Bestand mit alter Baseline
+einmal über den regulären mapping-gebundenen Reconciliationpfad läuft und die
+bereits inventarisierte `RELEASE.NFO` auch als Datei führt. Kein SQL-Repair,
+kein Quellschreibzugriff und keine Lockerung der externen Read-only-Policy.
+Die aufgegebene UAT `za75-download-261214-67de` ist vollständig entfernt,
+während ihre Auftragsprotokolle erhalten bleiben. Der normale Dev-Stack unter
+`http://127.0.0.1:3100` liefert den korrigierten Schema/OpenAPI-Vertrag und
+einen erfolgreichen Heartbeat. Backend-Syntax und gezielter Trunk sind grün;
+der authentifizierte Browserpfad bleibt Root-UAT.
+
 ### Quick task 261215-8py Standarddownload-Manifestauswahl (2026-12-15)
 
 Eine fertige Whole-Folder-Projektion veröffentlicht nun nur die neutrale
@@ -1889,6 +1905,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261215-bm9 | Correct manifest plan-entry URLs and Windows NFO reconciliation for job 261214-67de | 2026-12-15 | this commit | [Manifest URL and Windows NFO reconciliation repair](./quick/261215-bm9-behebe-manifest-plan-entry-url-und-den-r/) |
 | 261215-8py | Correct duplicate standard-download selections and visible manifest failures for job 261214-67de | 2026-12-15 | this commit | [Standard download manifest selection repair](./quick/261215-8py-behebe-doppelte-standarddownload-mitglie/) |
 | 261215-7lr | Repair isolated Root UAT scan queue worker for job 261214-67de | 2026-12-15 | this commit | [Root UAT scan queue repair](./quick/261215-7lr-behebe-isolierten-root-uat-scan-queue-wo/) |
 | 261214-q6t | Repair isolated Root UAT setup discovery for job 261214-67de | 2026-12-14 | this commit | [Root UAT setup repair](./quick/261214-q6t-behebe-root-uat-setup-discovery-blocker-/) |

@@ -34,8 +34,8 @@ class DownloadManifestPlanEntrySchema(BaseModel):
     download: str | None = Field(
         default=None,
         pattern=(
-            r"^/api/download-manifests/[0-9a-f-]{36}/plan-entries/"
-            r"[0-9a-f-]{36}/content$"
+            r"^/api/download-manifests/[0-9a-f-]{36}/(?:files/[0-9a-f-]{36}"
+            r"|plan-entries/[0-9a-f-]{36}/content\?if_match=[A-Za-z0-9%._~-]+)$"
         ),
     )
 
