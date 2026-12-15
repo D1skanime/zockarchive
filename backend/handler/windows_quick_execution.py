@@ -35,6 +35,7 @@ class WindowsQuickContext:
     binding: InventoryBinding | None
     before: InventoryEvidence
     decision: QuickScanDecision
+    handler: Any | None = None
     files_reconciled: bool = False
     components_reconciled: bool = False
     files: Any = None
@@ -104,9 +105,11 @@ async def inspect_windows_quick(
     evidence = await handler.get_pc_inventory(rom)
     binding = inventory_binding(rom, relative_path) if rom.id else None
     if not evidence.complete:
-        return WindowsQuickContext(binding, evidence, QuickScanDecision.INCOMPLETE)
+        return WindowsQuickContext(
+            binding, evidence, QuickScanDecision.INCOMPLETE, handler
+        )
     if binding is None:
-        return WindowsQuickContext(None, evidence, QuickScanDecision.REFRESH)
+        return WindowsQuickContext(None, evidence, QuickScanDecision.REFRESH, handler)
     baseline = load_baseline(binding, evidence)
     from handler.scan_operation_checkpoint import is_selected_collection_scope
 
@@ -117,6 +120,7 @@ async def inspect_windows_quick(
             binding,
             evidence,
             QuickScanDecision.REFRESH,
+            handler,
             assessment=InventoryAssessment.compare(evidence, baseline),
         )
     decision = decide_windows_quick(
@@ -144,6 +148,7 @@ async def inspect_windows_quick(
         binding,
         evidence,
         decision,
+        handler,
         assessment=InventoryAssessment.compare(evidence, baseline),
     )
     if decision == QuickScanDecision.METADATA_ONLY:
@@ -208,6 +213,7 @@ async def inspect_discovered_game(
                 if evidence.complete
                 else QuickScanDecision.INCOMPLETE
             ),
+            handler,
         )
     return await inspect_windows_quick(
         handler,

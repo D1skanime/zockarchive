@@ -18,6 +18,19 @@ progress:
 
 ## Accumulated Context
 
+### Quick task 261215-7pj Standarddownload-UAT-Inventar (2026-12-15)
+
+Der Windows-Schnellscan bewahrt nun seinen Mapping-gebundenen Handler vom
+vollständigen Inventar bis zur Komponenten- und Dateireconciliation. Dadurch
+werden Standarddownload-Komponenten einschließlich `RELEASE.NFO` ausschließlich
+über den regulären Scan aus der schreibgeschützten Quelle erzeugt. Ein
+vorbereitendes Manifest-204 öffnet den Auswahldialog nur nach einer erneuerten,
+nichtleeren Detailantwort; andernfalls erscheint der vorhandene Fehlerweg.
+Die retained UAT-Datenbank, das Admin-Konto und die Zuordnung blieben erhalten;
+app und worker laufen unter `za75-download-261214-67de` auf
+`http://127.0.0.1:32776`. Typecheck, Build und Backend-Syntaxprüfung sind grün;
+kein Test oder Browserlauf wurde vor Root-UAT gestartet.
+
 ### Roadmap Evolution
 
 - Phase 75 added: ZA standard download of unchanged original files with HTTP resume and truthful status, assigned to ki-run job 261214-67de. This follow-up reuses selected foundations from the unaccepted Phase 74 branch without rerunning or retroactively accepting that phase.

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ZABtn, ZACollapsible, ZAEmptyState, ZATag } from "@v2/lib";
 import type { Emitter } from "mitt";
-import { computed, inject, ref } from "vue";
+import { computed, inject, nextTick, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 import type {
@@ -104,6 +104,15 @@ async function startDownload(payload: {
         prepare_only: true,
       });
       await props.refresh?.();
+      await nextTick();
+      if (
+        props.folderDownload?.state !== "ready" ||
+        props.components.every(
+          (component) => component.manifest_members.length === 0,
+        )
+      ) {
+        throw new Error("folder_download_preparation_unavailable");
+      }
       showDownload.value = true;
       return;
     }

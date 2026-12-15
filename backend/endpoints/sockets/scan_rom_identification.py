@@ -140,8 +140,9 @@ async def _identify_rom(
     quick = current_windows_quick()
     if quick is not None:
         candidate = rom if rom is not None else Rom(**rom_attrs, platform=platform)
+        quick_handler = quick.handler or get_fs_rom_handler()
         await prepare_quick_refresh(
-            quick, get_fs_rom_handler(), candidate, calculate_hashes=calculate_hashes
+            quick, quick_handler, candidate, calculate_hashes=calculate_hashes
         )
 
     newly_added: bool = rom is None
@@ -310,9 +311,10 @@ async def _identify_rom(
             _added_rom.id, _added_rom.platform_id, fs_resource_handler.storage
         ) as unit:
             if quick is not None:
+                quick_handler = quick.handler or get_fs_rom_handler()
                 synced, synced_components = unit.publish_and_associate(
                     lambda session: reconcile_quick_files(
-                        quick, get_fs_rom_handler(), _added_rom, session
+                        quick, quick_handler, _added_rom, session
                     )
                 )
                 quick.files_reconciled = True
