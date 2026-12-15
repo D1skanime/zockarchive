@@ -96,7 +96,7 @@ class DownloadOrderAttemptResponse(BaseModel):
 
 class DownloadOrderEntryResponse(BaseModel):
     id: str
-    plan_entry_id: int
+    plan_entry_id: str = Field(pattern=r"^[0-9a-f-]{36}$")
     ordinal: int
     destination: str
     kind: str

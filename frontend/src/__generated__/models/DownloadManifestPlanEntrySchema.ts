@@ -11,6 +11,7 @@ export type DownloadManifestPlanEntrySchema = {
     destination: string;
     download?: (string | null);
     entry_id: string;
+    member_id: string;
     evidence_block_end?: (number | null);
     evidence_block_start?: (number | null);
     evidence_sha256?: (string | null);

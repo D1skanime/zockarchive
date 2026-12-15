@@ -4,8 +4,8 @@ milestone: v1.2
 milestone_name: milestone
 status: waiting_for_uat
 stopped_at: Phase 75 implementation complete, awaiting Root UAT
-last_updated: "2026-12-14T18:03:58.350Z"
-last_activity: 2026-12-14
+last_updated: "2026-12-15T10:55:00Z"
+last_activity: 2026-12-15
 progress:
   total_phases: 74
   completed_phases: 63
@@ -17,6 +17,18 @@ progress:
 # Project State
 
 ## Accumulated Context
+
+### Quick task 261215-ews Öffentliche Download-Planeinträge (2026-12-15)
+
+Download-Orders geben für `plan_entry_id` nun dieselbe öffentliche UUID aus wie
+das Manifest. Der persistierte numerische Fremdschlüssel verbleibt serverintern,
+sodass bestehende Orders ohne Datenmigration aufgelöst werden. Das Manifest
+liefert zusätzlich die öffentliche Member-ID für die eindeutige Zuordnung der
+nativen Originaldatei-URL. Die Standardqueue verwendet ausschließlich diese
+öffentlichen IDs und setzt den Browserübergabe-Status erst nach Claim und
+Anchor-Handoff. Der gezielte Endpoint-Test deckt neue und wiederverwendete
+Orders mit zwei Dateien, Claim und Abschluss ab; Typecheck, Build und gezielter
+Trunk sind grün. Der authentifizierte Browserpfad bleibt Root-UAT.
 
 ### Quick task 261215-d8d Download-Order-Sessiongrenze (2026-12-15)
 

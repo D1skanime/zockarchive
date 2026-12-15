@@ -138,7 +138,7 @@ def _serialize_order(order) -> DownloadOrderResponse:
         latest_attempt = active_attempt or (attempts[-1] if attempts else None)
         return DownloadOrderEntryResponse(
             id=entry.id,
-            plan_entry_id=entry.plan_entry_id,
+            plan_entry_id=plan_entry.public_id,
             ordinal=entry.ordinal,
             destination=plan_entry.destination,
             kind=plan_entry.kind.value,

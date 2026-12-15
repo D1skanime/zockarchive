@@ -20,6 +20,7 @@ class DownloadManifestPlanEntrySchema(BaseModel):
     """Path-free immutable original-file or verification entry metadata."""
 
     entry_id: str = Field(pattern=r"^[0-9a-f-]{36}$")
+    member_id: str = Field(pattern=r"^[0-9a-f-]{36}$")
     ordinal: int = Field(ge=0)
     kind: Literal[
         "archive_member", "original_companion", "transfer_part", "digest_block"

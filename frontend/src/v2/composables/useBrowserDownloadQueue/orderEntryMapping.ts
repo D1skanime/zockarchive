@@ -10,7 +10,7 @@ export function orderEntryForPlan(
   planEntry: DownloadManifestPlanEntrySchema,
 ): DownloadOrderEntryResponse {
   const orderEntry = order.entries.find(
-    (entry) => String(entry.plan_entry_id) === planEntry.entry_id,
+    (entry) => entry.plan_entry_id === planEntry.entry_id,
   );
   if (!orderEntry) throw new Error("download_order_entry_missing_from_order");
   return orderEntry;

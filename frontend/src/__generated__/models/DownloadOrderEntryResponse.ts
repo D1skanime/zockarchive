@@ -15,7 +15,7 @@ export type DownloadOrderEntryResponse = {
     observed_bytes: number;
     part_count: (number | null);
     part_ordinal: (number | null);
-    plan_entry_id: number;
+    plan_entry_id: string;
     status: string;
     verified_bytes: number;
 };

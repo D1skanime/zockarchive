@@ -993,3 +993,10 @@ verified facts. Order response queries eagerly materialize the ROM, immutable
 manifest plan, entries and attempts before their repository transaction
 closes. This makes creation, reuse, listing and post-attempt responses stable
 without extending a database session into the API layer.
+
+Order-entry responses identify their plan entry with the manifest plan's public
+UUID, never the internal foreign key. The frontend correlates that UUID with
+the immutable manifest and uses the accompanying member public UUID to select
+the native original-file URL. Persisted orders retain their internal
+relationships, so existing orders resolve through the same public contract
+without a data migration.

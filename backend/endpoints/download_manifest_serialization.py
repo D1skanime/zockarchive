@@ -55,6 +55,7 @@ def serialize_download_manifest(manifest: DownloadManifest) -> DownloadManifestR
                 entries=[
                     DownloadManifestPlanEntrySchema(
                         entry_id=entry.public_id,
+                        member_id=entry.member.public_id,
                         ordinal=entry.ordinal,
                         kind=entry.kind.value,
                         destination=entry.destination,

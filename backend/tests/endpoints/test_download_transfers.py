@@ -4,6 +4,7 @@ import pytest
 from fastapi import status
 from tests.conftest import session
 
+from endpoints.download_manifest_serialization import serialize_download_manifest
 from endpoints.download_transfers import _conflict
 from handler.database import db_download_manifest_handler
 from models.download_manifest import (
@@ -33,6 +34,12 @@ def manifest(rom, admin_user):
         size_bytes=42,
         sha256="a" * 64,
     )
+    companion_source = RomComponentManifestMember(
+        component=component,
+        relative_path="base/readme.nfo",
+        size_bytes=17,
+        sha256="b" * 64,
+    )
     with session.begin() as db:
         db.add(component)
         db.flush()
@@ -51,6 +58,15 @@ def manifest(rom, admin_user):
             snapshot='"snapshot"',
             mtime_ns=1,
         )
+        companion_member = DownloadManifestMember(
+            component=selected,
+            manifest_member=companion_source,
+            destination="readme.nfo",
+            size_bytes=17,
+            sha256="b" * 64,
+            snapshot='"companion-snapshot"',
+            mtime_ns=2,
+        )
         db.add(saved)
         db.flush()
         version = DownloadSourceVersion(
@@ -66,6 +82,19 @@ def manifest(rom, admin_user):
         db.add(version)
         db.flush()
         member.source_version_id = version.id
+        companion_version = DownloadSourceVersion(
+            manifest_member_id=companion_source.id,
+            source_binding="c" * 64,
+            size_bytes=17,
+            source_sha256="b" * 64,
+            content_sha256="b" * 64,
+            block_size_bytes=17,
+            status=DownloadSourceVersionStatus.READY,
+            prepared_bytes=17,
+        )
+        db.add(companion_version)
+        db.flush()
+        companion_member.source_version_id = companion_version.id
         order = DownloadManifestOrder(manifest=saved, revision="test")
         order.entries.append(
             DownloadManifestPlanEntry(
@@ -77,6 +106,18 @@ def manifest(rom, admin_user):
                 byte_offset=0,
                 byte_length=42,
                 evidence_sha256="a" * 64,
+            )
+        )
+        order.entries.append(
+            DownloadManifestPlanEntry(
+                member=companion_member,
+                source_version_id=companion_version.id,
+                ordinal=1,
+                kind=DownloadManifestPlanEntryKind.ORIGINAL_COMPANION,
+                destination="readme.nfo",
+                byte_offset=0,
+                byte_length=17,
+                evidence_sha256="b" * 64,
             )
         )
         db.add(order)
@@ -115,6 +156,14 @@ def test_order_endpoints_serialize_new_and_existing_orders_after_session_close(
 ):
     headers = _headers(access_token)
     payload = {"manifest_id": manifest.id, "mode": "standard"}
+    manifest_response = serialize_download_manifest(manifest)
+    assert manifest_response.transfer_plan is not None
+    plan_entries = manifest_response.transfer_plan.entries
+    assert len(plan_entries) == 2
+    assert {entry.download for entry in plan_entries} == {
+        f"/api/download-manifests/{manifest.id}/files/{entry.member_id}"
+        for entry in plan_entries
+    }
 
     created = client.post(
         "/api/download-transfer-sessions/orders", headers=headers, json=payload
@@ -123,8 +172,10 @@ def test_order_endpoints_serialize_new_and_existing_orders_after_session_close(
     assert created.status_code == status.HTTP_200_OK
     created_body = created.json()
     assert created_body["manifest_id"] == manifest.id
-    assert created_body["entries"][0]["destination"] == "game.iso"
-    assert created_body["entries"][0]["attempts"] == []
+    assert {entry["plan_entry_id"] for entry in created_body["entries"]} == {
+        entry.entry_id for entry in plan_entries
+    }
+    assert all(entry["attempts"] == [] for entry in created_body["entries"])
 
     existing = client.post(
         "/api/download-transfer-sessions/orders", headers=headers, json=payload
@@ -132,7 +183,11 @@ def test_order_endpoints_serialize_new_and_existing_orders_after_session_close(
 
     assert existing.status_code == status.HTTP_200_OK
     assert existing.json()["id"] == created_body["id"]
-    entry = existing.json()["entries"][0]
+    existing_entries = existing.json()["entries"]
+    assert {entry["plan_entry_id"] for entry in existing_entries} == {
+        entry.entry_id for entry in plan_entries
+    }
+    entry = existing_entries[0]
 
     claimed = client.post(
         f"/api/download-transfer-sessions/orders/{created_body['id']}/entries/{entry['id']}/claim",

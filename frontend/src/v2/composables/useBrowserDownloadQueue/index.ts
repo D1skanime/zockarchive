@@ -129,11 +129,11 @@ function itemForEntry(
   orderEntry: DownloadOrderEntryResponse,
 ): BrowserQueueItem {
   const member = manifest.members.find(
-    (candidate) => candidate.destination === entry.destination,
+    (candidate) => candidate.file_id === entry.member_id,
   );
   if (!member || !entry.download)
     throw new Error("download_plan_member_missing");
-  if (String(orderEntry.plan_entry_id) !== entry.entry_id)
+  if (orderEntry.plan_entry_id !== entry.entry_id)
     throw new Error("download_order_entry_plan_mismatch");
   return {
     ...member,
@@ -233,12 +233,14 @@ async function runStandard(
   orderId: string,
 ): Promise<void> {
   const orders = useDownloadOrdersStore();
+  let handedToBrowser = false;
   try {
     const orderEntryId = requiredOrderEntryId(item);
     const attempt = await orders.claimAttempt(orderId, orderEntryId);
-    updateItem(item.file_id, { status: "handed_to_browser" });
     if (!item.entry) throw new Error("download_plan_entry_missing");
     handOffNativeDownload(item.entry);
+    handedToBrowser = true;
+    updateItem(item.file_id, { status: "handed_to_browser" });
     await orders.observe(orderId, orderEntryId, attempt.id, 0);
     // Browser-owned downloads have no callback for completion, persistence or
     // cancellation. Close the claim so the entry can be started explicitly
@@ -248,7 +250,9 @@ async function runStandard(
     });
     updateItem(item.file_id, { status: "browser_outcome_unknown" });
   } catch (error) {
-    updateItem(item.file_id, { status: "failed" });
+    updateItem(item.file_id, {
+      status: handedToBrowser ? "browser_outcome_unknown" : "failed",
+    });
     console.error("[ZockArchive] Native download handoff failed", error);
   }
 }
@@ -447,7 +451,7 @@ export function useBrowserDownloadQueue() {
       );
       const manifest = response.data;
       const entry = planEntries(manifest).find(
-        (candidate) => candidate.ordinal === orderEntry.ordinal,
+        (candidate) => candidate.entry_id === orderEntry.plan_entry_id,
       );
       if (!entry) throw new Error("download_order_entry_missing_from_manifest");
       const item = itemForEntry(manifest, entry, orderEntry);
