@@ -2,9 +2,9 @@
 gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
-status: waiting_for_uat
-stopped_at: Phase 75 implementation complete, awaiting Root UAT
-last_updated: "2026-12-15T12:08:00Z"
+status: pending_regression
+stopped_at: Live-UAT freigegeben; gezielte Post-UAT-Tests abgeschlossen, awaiting ki-run regression
+last_updated: "2026-12-15T14:05:00Z"
 last_activity: 2026-12-15
 progress:
   total_phases: 74
@@ -17,6 +17,19 @@ progress:
 # Project State
 
 ## Accumulated Context
+
+### Quick task 261215-j8b Standarddownload-Post-UAT-Tests (2026-12-15)
+
+Nach der menschlichen Freigabe decken direkte Tests den Standarddownload-
+Vertrag ab: öffentliche Manifest- und Order-Planeintrags-UUIDs, Claim,
+Beobachtung, Abschluss und den unbekannten Entry-Fehlerpfad. Die reine
+Frontend-Zuordnung akzeptiert für Einzel- und Mehrfachauswahl nur dieselben
+öffentlichen UUIDs und nie interne numerische IDs oder Namen. Die
+Testdatenbank-Bereinigung räumt die zugehörigen Order-, Plan- und
+Dateiversionsdatensätze in FK-sicherer Reihenfolge auf. 3 Frontend- und 14
+Backend-Tests sowie Typecheck und gezielter Trunk-Check sind grün; die
+vollständige Regression bleibt ki-run vorbehalten. Produktcode und
+UAT-Ressourcen blieben unverändert.
 
 ### Quick task 261215-got Standarddownload-Hinweis (2026-12-15)
 

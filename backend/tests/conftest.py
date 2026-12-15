@@ -45,8 +45,19 @@ from models.download_manifest import (
     DownloadManifest,
     DownloadManifestComponent,
     DownloadManifestMember,
+    DownloadManifestOrder,
+    DownloadManifestPlanEntry,
+)
+from models.download_source_version import (
+    DownloadSourceVersion,
+    DownloadSourceVersionBlockDigest,
 )
 from models.download_transfer import (
+    DownloadOrder,
+    DownloadOrderAttempt,
+    DownloadOrderEntry,
+    DownloadOrderObservation,
+    DownloadOrderPartFact,
     DownloadTransferEvent,
     DownloadTransferItem,
     DownloadTransferSession,
@@ -150,9 +161,18 @@ def clear_database():
         s.query(DownloadTransferEvent).delete(synchronize_session=False)
         s.query(DownloadTransferItem).delete(synchronize_session=False)
         s.query(DownloadTransferSession).delete(synchronize_session=False)
+        s.query(DownloadOrderObservation).delete(synchronize_session=False)
+        s.query(DownloadOrderPartFact).delete(synchronize_session=False)
+        s.query(DownloadOrderAttempt).delete(synchronize_session=False)
+        s.query(DownloadOrderEntry).delete(synchronize_session=False)
+        s.query(DownloadOrder).delete(synchronize_session=False)
+        s.query(DownloadManifestPlanEntry).delete(synchronize_session=False)
+        s.query(DownloadManifestOrder).delete(synchronize_session=False)
         s.query(DownloadManifestMember).delete(synchronize_session=False)
         s.query(DownloadManifestComponent).delete(synchronize_session=False)
         s.query(DownloadManifest).delete(synchronize_session=False)
+        s.query(DownloadSourceVersionBlockDigest).delete(synchronize_session=False)
+        s.query(DownloadSourceVersion).delete(synchronize_session=False)
         s.query(DownloadArchiveSetMember).delete(synchronize_session=False)
         s.query(DownloadArchiveSet).delete(synchronize_session=False)
         s.query(RomFile).delete(synchronize_session="evaluate")

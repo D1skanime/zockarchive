@@ -175,6 +175,10 @@ def test_order_endpoints_serialize_new_and_existing_orders_after_session_close(
     assert {entry["plan_entry_id"] for entry in created_body["entries"]} == {
         entry.entry_id for entry in plan_entries
     }
+    assert {entry.entry_id: entry.member_id for entry in plan_entries} == {
+        entry["plan_entry_id"]: plan_entry.member_id
+        for entry, plan_entry in zip(created_body["entries"], plan_entries, strict=True)
+    }
     assert all(entry["attempts"] == [] for entry in created_body["entries"])
 
     existing = client.post(
@@ -195,6 +199,14 @@ def test_order_endpoints_serialize_new_and_existing_orders_after_session_close(
     )
     assert claimed.status_code == status.HTTP_200_OK
 
+    observed = client.post(
+        f"/api/download-transfer-sessions/orders/{created_body['id']}/entries/{entry['id']}/attempts/{claimed.json()['id']}/observe",
+        headers=headers,
+        json={"observed_bytes": entry["expected_bytes"]},
+    )
+    assert observed.status_code == status.HTTP_200_OK
+    assert observed.json()["observed_bytes"] == entry["expected_bytes"]
+
     completed = client.post(
         f"/api/download-transfer-sessions/orders/{created_body['id']}/entries/{entry['id']}/attempts/{claimed.json()['id']}/finish",
         headers=headers,
@@ -203,6 +215,14 @@ def test_order_endpoints_serialize_new_and_existing_orders_after_session_close(
 
     assert completed.status_code == status.HTTP_200_OK
     assert completed.json()["entries"][0]["attempts"][0]["status"] == "completed"
+
+    missing_entry = client.post(
+        f"/api/download-transfer-sessions/orders/{created_body['id']}/entries/00000000-0000-4000-8000-000000000000/claim",
+        headers=headers,
+    )
+    assert missing_entry.status_code == status.HTTP_409_CONFLICT
+    assert missing_entry.json()["detail"]["code"] == "invalid_transition"
+
     listed = client.get("/api/download-transfer-sessions/orders", headers=headers)
     assert listed.status_code == status.HTTP_200_OK
     assert listed.json()[0]["id"] == created_body["id"]
