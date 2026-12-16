@@ -4,8 +4,8 @@ milestone: v1.2
 milestone_name: milestone
 status: pending_regression
 stopped_at: Live-UAT freigegeben; gezielte Post-UAT-Tests abgeschlossen, awaiting ki-run regression
-last_updated: "2026-12-15T18:35:00Z"
-last_activity: 2026-12-15
+last_updated: "2026-12-16T09:40:00Z"
+last_activity: 2026-12-16
 progress:
   total_phases: 74
   completed_phases: 63
@@ -17,6 +17,18 @@ progress:
 # Project State
 
 ## Accumulated Context
+
+### Quick task 261216-cqd Gate18 final validation contracts (2026-12-16)
+
+The generic frontend-unit report was caused by five import-time test failures,
+not by missing assertions in passing suites. Focused journal mocks and current
+wrapper wiring restore those suites without product changes. Backend fixtures
+now represent strict source evidence, the invalidation callback, lazy
+block-verified reads, and foreign-key-safe manifest cleanup. The five targeted
+Vitest files pass 76 tests, TypeScript checking passes, and the three affected
+backend files pass 160 tests in the disposable MariaDB harness (one existing
+root-only skip). No full regression, browser stack, Dev reset, or production
+code change occurred.
 
 ### Quick task 261215-pod Post-UAT-Tests für Standarddownload und Übersicht (2026-12-15)
 

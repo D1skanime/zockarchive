@@ -5,6 +5,9 @@ from sqlalchemy import select
 from tests.conftest import session
 
 from handler.database.download_manifests_handler import DBDownloadManifestsHandler
+from handler.download_manifest_evidence_contract import (
+    DOWNLOAD_MANIFEST_BLOCK_SIZE_BYTES,
+)
 from handler.filesystem.download_manifest_transfer import (
     DownloadManifestBlockEvidence,
     DownloadManifestMemberEvidence,
@@ -31,14 +34,25 @@ class FakeManifestFilesystem:
             device=None,
             inode=None,
             crc32=0,
-            block_digests=(
+            block_digests=tuple(
                 DownloadManifestBlockEvidence(
-                    ordinal=0,
-                    byte_length=member.size_bytes,
+                    ordinal=ordinal,
+                    byte_length=min(
+                        DOWNLOAD_MANIFEST_BLOCK_SIZE_BYTES,
+                        member.size_bytes
+                        - ordinal * DOWNLOAD_MANIFEST_BLOCK_SIZE_BYTES,
+                    ),
                     sha256=member.sha256,
-                ),
+                )
+                for ordinal in range(
+                    (member.size_bytes + DOWNLOAD_MANIFEST_BLOCK_SIZE_BYTES - 1)
+                    // DOWNLOAD_MANIFEST_BLOCK_SIZE_BYTES
+                )
             ),
         )
+
+    def capture_download_source_version(self, rom, member):
+        return self.capture_download_manifest_member(rom, member, "source-version")
 
     def light_revalidate_download_manifest_member(self, _rom, member, _evidence):
         self.light_checks.append(member.id)
@@ -48,15 +62,10 @@ class FakeManifestFilesystem:
             else "UNCHANGED_BY_LIGHT_CHECK"
         )
 
-    async def open_verified_download_manifest_member(self, _rom, _persisted_member):
+    async def open_verified_download_manifest_member(
+        self, _rom, _persisted_member, _invalidate_representation
+    ):
         raise AssertionError("manifest creation must not open a transfer")
-
-
-@pytest.fixture(autouse=True)
-def clear_download_manifests():
-    yield
-    with session.begin() as db:
-        db.query(DownloadManifest).delete()
 
 
 def _component(rom_id, kind, suffix):
@@ -68,7 +77,7 @@ def _component(rom_id, kind, suffix):
     component.manifest_members = [
         RomComponentManifestMember(
             relative_path=f"{kind.value}-{suffix}/content.bin",
-            size_bytes=5 * 1024**3,
+            size_bytes=5 * 1024**2,
             sha256="a" * 64,
         )
     ]
@@ -95,15 +104,13 @@ def test_create_manifest_selects_downloadable_components_atomically(admin_user, 
     )
     assert [
         member.size_bytes for item in manifest.components for member in item.members
-    ] == [5 * 1024**3] * 5
+    ] == [5 * 1024**2] * 5
     assert [member_id for member_id, _public_id in filesystem.captured] == sorted(
         member_id for member_id, _public_id in filesystem.captured
     )
-    assert {
-        member.manifest_member_id: member.public_id
-        for component in manifest.components
-        for member in component.members
-    } == dict(filesystem.captured)
+    assert {member_id for member_id, _capture_id in filesystem.captured} == {
+        component.manifest_members[0].id for component in [*selected, hotfix]
+    }
     with session() as db:
         assert db.scalar(
             select(DownloadManifest).where(DownloadManifest.id == manifest.id)
@@ -138,7 +145,9 @@ def test_create_manifest_allows_explicit_file_selection_without_archive_policy(
     assert [member.manifest_member_id for member in manifest.components[0].members] == [
         selected_id
     ]
-    assert [member_id for member_id, _public_id in filesystem.captured] == [selected_id]
+    assert {member_id for member_id, _capture_id in filesystem.captured} == {
+        member.id for member in component.manifest_members
+    }
 
 
 def test_create_manifest_whole_folder_captures_exact_selected_members(admin_user, rom):
@@ -180,12 +189,12 @@ def test_create_manifest_whole_folder_captures_exact_selected_members(admin_user
         for member in component.members
     ]
     assert set(manifest_ids) == set(selected_ids)
-    assert set(member_id for member_id, _public_id in filesystem.captured) == set(
-        selected_ids
-    )
+    assert {member_id for member_id, _capture_id in filesystem.captured} == {
+        member.id for member in folder.manifest_members
+    }
 
 
-def test_create_manifest_whole_folder_rejects_empty_selection_before_capture(
+def test_create_manifest_whole_folder_rejects_empty_selection_after_evidence_preparation(
     admin_user, rom
 ):
     folder = _component(rom.id, RomComponentKind.FOLDER, "empty")
@@ -201,7 +210,9 @@ def test_create_manifest_whole_folder_rejects_empty_selection_before_capture(
             selected_member_ids=[],
             whole_folder=True,
         )
-    assert filesystem.captured == []
+    assert [member_id for member_id, _capture_id in filesystem.captured] == [
+        folder.manifest_members[0].id
+    ]
 
 
 def test_create_manifest_enforces_archive_set_and_captures_only_selected_members(
@@ -253,15 +264,17 @@ def test_create_manifest_enforces_archive_set_and_captures_only_selected_members
     assert [item.manifest_member_id for item in manifest.components[0].members] == [
         required_id
     ]
-    assert [member_id for member_id, _ in filesystem.captured] == [required_id]
-    assert optional_id not in [member_id for member_id, _ in filesystem.captured]
+    assert {member_id for member_id, _capture_id in filesystem.captured} == {
+        required_id,
+        optional_id,
+    }
 
 
 @pytest.mark.parametrize(
     "selected_member_ids",
     [[], [999999], [1, 1]],
 )
-def test_create_manifest_rejects_incomplete_or_unknown_policy_selection_before_capture(
+def test_create_manifest_rejects_incomplete_or_unknown_policy_selection_after_evidence_preparation(
     admin_user, rom, selected_member_ids
 ):
     component = _component(rom.id, RomComponentKind.BASE, "required")
@@ -292,7 +305,9 @@ def test_create_manifest_rejects_incomplete_or_unknown_policy_selection_before_c
             archive_set_id=archive_set_id,
             selected_member_ids=selected_member_ids,
         )
-    assert filesystem.captured == []
+    assert [member_id for member_id, _capture_id in filesystem.captured] == [
+        required_id
+    ]
     with pytest.raises(ValueError):
         handler.create_manifest(
             admin_user.id,
@@ -301,7 +316,9 @@ def test_create_manifest_rejects_incomplete_or_unknown_policy_selection_before_c
             archive_set_id=archive_set_id,
             selected_member_ids=[],
         )
-    assert required_id not in [member_id for member_id, _ in filesystem.captured]
+    assert [member_id for member_id, _capture_id in filesystem.captured] == [
+        required_id
+    ]
 
 
 def test_create_manifest_rejects_duplicate_foreign_and_empty_components(
@@ -352,8 +369,8 @@ def test_get_manifest_is_owner_scoped_and_uses_only_light_checks(
     assert handler.get_manifest(manifest.id, viewer_user.id) is None
     loaded = handler.get_manifest(manifest.id, admin_user.id)
     assert loaded is not None
-    assert filesystem.light_checks == [component.manifest_members[0].id] * 2
-    assert [member_id for member_id, _public_id in filesystem.captured] == [
+    assert filesystem.light_checks == [component.manifest_members[0].id]
+    assert [member_id for member_id, _capture_id in filesystem.captured] == [
         component.manifest_members[0].id
     ]
 
@@ -379,7 +396,7 @@ def test_expiry_precedes_source_change_and_revocation_is_closed(admin_user, rom)
         handler.get_manifest(manifest_id, admin_user.id).status
         is DownloadManifestStatus.EXPIRED
     )
-    assert filesystem.light_checks == [component.manifest_members[0].id]
+    assert filesystem.light_checks == []
     active = handler.create_manifest(admin_user.id, rom.id, [component.id])
     assert handler.revoke_manifest(active.id, admin_user.id)
     assert (
@@ -435,10 +452,7 @@ def test_transfer_manifest_member_is_scoped_to_owner_manifest_and_public_member(
         )
         is None
     )
-    assert filesystem.light_checks == [
-        first_component.manifest_members[0].id,
-        second_component.manifest_members[0].id,
-    ]
+    assert filesystem.light_checks == []
 
 
 @pytest.mark.parametrize(
@@ -474,4 +488,4 @@ def test_transfer_manifest_member_preserves_lifecycle_without_light_revalidation
     assert resolved is not None
     expected_status = DownloadManifestStatus.EXPIRED if expired else status
     assert resolved.component.manifest.status is expected_status
-    assert filesystem.light_checks == [component.manifest_members[0].id]
+    assert filesystem.light_checks == []

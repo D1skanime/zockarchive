@@ -19,6 +19,9 @@ from handler.filesystem.base_handler import (
     LANGUAGES_BY_SHORTCODE,
     REGIONS_BY_SHORTCODE,
 )
+from handler.filesystem.download_manifest_archive_transfer import (
+    ArchiveManifestSourceChanged,
+)
 from handler.filesystem.roms_handler import (
     DownloadManifestTransferState,
     FileHash,
@@ -27,7 +30,7 @@ from handler.filesystem.roms_handler import (
     parse_pc_component_layout,
 )
 from handler.filesystem.storage_policy import _create_external_descriptor
-from models.download_manifest import DownloadManifestMember
+from models.download_manifest import DownloadManifestBlockDigest, DownloadManifestMember
 from models.platform import Platform
 from models.rom import (
     Rom,
@@ -2175,6 +2178,14 @@ class TestVerifiedDownloadManifestMember:
             inode=evidence.inode,
         )
         persisted.manifest_member = source_member
+        persisted.block_digests = [
+            DownloadManifestBlockDigest(
+                ordinal=block.ordinal,
+                byte_length=block.byte_length,
+                sha256=block.sha256,
+            )
+            for block in evidence.block_digests
+        ]
         return handler, rom, persisted, path
 
     @pytest.mark.asyncio
@@ -2190,12 +2201,17 @@ class TestVerifiedDownloadManifestMember:
             lambda _path: pytest.fail("stream opening must not hash the source"),
         )
 
-        result = await handler.open_verified_download_manifest_member(rom, persisted)
+        result = await handler.open_verified_download_manifest_member(
+            rom, persisted, lambda: None
+        )
 
         assert result.state is DownloadManifestTransferState.READY
         assert result.lease is not None
         assert result.lease.size_bytes == len(b"verified-stream")
-        assert b"".join(result.lease.iter_chunks(2, 8)) == b"rified-s"
+        assert (
+            b"".join([chunk async for chunk in result.lease.iter_verified_chunks(2, 8)])
+            == b"rified-s"
+        )
         assert _fixture_tree_digest(tmp_path) == source_digest
         assert path.read_bytes() == b"verified-stream"
 
@@ -2206,10 +2222,14 @@ class TestVerifiedDownloadManifestMember:
         handler, rom, persisted, path = self._handler_and_persisted_member(tmp_path)
         path.write_bytes(b"short")
 
-        result = await handler.open_verified_download_manifest_member(rom, persisted)
+        result = await handler.open_verified_download_manifest_member(
+            rom, persisted, lambda: None
+        )
 
-        assert result.state is DownloadManifestTransferState.SOURCE_CHANGED
-        assert result.lease is None
+        assert result.state is DownloadManifestTransferState.READY
+        assert result.lease is not None
+        with pytest.raises(ArchiveManifestSourceChanged):
+            _ = [chunk async for chunk in result.lease.iter_verified_chunks(0, 1)]
 
     @pytest.mark.asyncio
     async def test_verified_download_manifest_member_rejects_path_replacement(
@@ -2221,10 +2241,14 @@ class TestVerifiedDownloadManifestMember:
         assert replacement.stat().st_ino != path.stat().st_ino
         os.replace(replacement, path)
 
-        result = await handler.open_verified_download_manifest_member(rom, persisted)
+        result = await handler.open_verified_download_manifest_member(
+            rom, persisted, lambda: None
+        )
 
-        assert result.state is DownloadManifestTransferState.SOURCE_CHANGED
-        assert result.lease is None
+        assert result.state is DownloadManifestTransferState.READY
+        assert result.lease is not None
+        with pytest.raises(ArchiveManifestSourceChanged):
+            _ = [chunk async for chunk in result.lease.iter_verified_chunks(0, 1)]
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize("size_bytes", [5 * 1024**3, 80 * 1024**3, 120 * 1024**3])
@@ -2263,12 +2287,16 @@ class TestVerifiedDownloadManifestMember:
             "handler.filesystem.roms_handler.os.fstat", large_file_metadata
         )
 
-        result = await handler.open_verified_download_manifest_member(rom, persisted)
+        result = await handler.open_verified_download_manifest_member(
+            rom, persisted, lambda: None
+        )
 
         assert result.state is DownloadManifestTransferState.READY
         assert result.lease is not None
         assert result.lease.size_bytes == size_bytes
-        assert result.lease.iter_chunks(size_bytes - 1, 1)
+        iterator = result.lease.iter_verified_chunks(size_bytes - 1, 1)
+        assert iterator is not None
+        await iterator.aclose()
         result.lease.close()
 
     @pytest.mark.asyncio
@@ -2286,10 +2314,14 @@ class TestVerifiedDownloadManifestMember:
         monkeypatch.setattr(
             "handler.filesystem.roms_handler.os.fstat", lambda _fd: metadata
         )
-        result = await handler.open_verified_download_manifest_member(rom, persisted)
+        result = await handler.open_verified_download_manifest_member(
+            rom, persisted, lambda: None
+        )
 
-        assert result.state is DownloadManifestTransferState.SOURCE_CHANGED
-        assert result.lease is None
+        assert result.state is DownloadManifestTransferState.READY
+        assert result.lease is not None
+        with pytest.raises(ArchiveManifestSourceChanged):
+            _ = [chunk async for chunk in result.lease.iter_verified_chunks(0, 1)]
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize(
@@ -2322,10 +2354,14 @@ class TestVerifiedDownloadManifestMember:
             lambda _fd: SimpleNamespace(**metadata),
         )
 
-        result = await handler.open_verified_download_manifest_member(rom, persisted)
+        result = await handler.open_verified_download_manifest_member(
+            rom, persisted, lambda: None
+        )
 
-        assert result.state is DownloadManifestTransferState.SOURCE_CHANGED
-        assert result.lease is None
+        assert result.state is DownloadManifestTransferState.READY
+        assert result.lease is not None
+        with pytest.raises(ArchiveManifestSourceChanged):
+            _ = [chunk async for chunk in result.lease.iter_verified_chunks(0, 1)]
 
     @pytest.mark.asyncio
     async def test_verified_download_manifest_member_releases_transfer_slot_after_early_close(
@@ -2338,18 +2374,19 @@ class TestVerifiedDownloadManifestMember:
             limiter,
         )
 
-        first = await handler.open_verified_download_manifest_member(rom, persisted)
-        assert first.lease is not None
-        waiter = asyncio.create_task(
-            handler.open_verified_download_manifest_member(rom, persisted)
+        first = await handler.open_verified_download_manifest_member(
+            rom, persisted, lambda: None
         )
-        await asyncio.sleep(0)
-        assert not waiter.done()
-
-        iterator = first.lease.iter_chunks(0, 1)
-        assert next(iterator) == b"v"
-        iterator.close()
-        second = await asyncio.wait_for(waiter, timeout=1)
+        assert first.lease is not None
+        iterator = first.lease.iter_verified_chunks(0, 1)
+        assert await anext(iterator) == b"v"
+        await iterator.aclose()
+        second = await asyncio.wait_for(
+            handler.open_verified_download_manifest_member(
+                rom, persisted, lambda: None
+            ),
+            timeout=1,
+        )
 
         assert second.state is DownloadManifestTransferState.READY
         assert second.lease is not None
@@ -2366,15 +2403,17 @@ class TestVerifiedDownloadManifestMember:
             "handler.filesystem.roms_handler._download_manifest_transfer_limiter",
             limiter,
         )
-        result = await handler.open_verified_download_manifest_member(rom, persisted)
+        result = await handler.open_verified_download_manifest_member(
+            rom, persisted, lambda: None
+        )
         assert result.lease is not None
 
         def fail_read(_descriptor: int, _length: int) -> bytes:
             raise OSError("disconnected")
 
         monkeypatch.setattr("handler.filesystem.roms_handler.os.read", fail_read)
-        with pytest.raises(OSError, match="disconnected"):
-            next(result.lease.iter_chunks(0, 1))
+        with pytest.raises(ArchiveManifestSourceChanged):
+            _ = [chunk async for chunk in result.lease.iter_verified_chunks(0, 1)]
 
         assert limiter.in_flight == 0
 

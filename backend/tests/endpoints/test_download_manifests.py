@@ -10,10 +10,14 @@ from endpoints import download_manifests as download_manifests_endpoint
 from exceptions.storage_read import MappedReadError
 from handler.database import db_download_manifest_handler, db_rom_handler
 from handler.download_manifest_delivery import lease_manifest_chunks
+from handler.download_manifest_evidence_contract import (
+    DOWNLOAD_MANIFEST_BLOCK_SIZE_BYTES,
+)
 from handler.filesystem.download_manifest_transfer import (
-    DownloadManifestTransferLease,
+    DownloadManifestBlockEvidence,
     DownloadManifestTransferResult,
     DownloadManifestTransferState,
+    VerifiedDownloadManifestTransferLease,
 )
 from handler.filesystem.roms_handler import DownloadManifestMemberEvidence
 from models.download_archive_set import DownloadArchiveSet, DownloadArchiveSetMember
@@ -45,6 +49,10 @@ class _TransferLease:
         finally:
             self.close()
 
+    async def iter_verified_chunks(self, start: int, length: int):
+        for chunk in self.iter_chunks(start, length):
+            yield chunk
+
 
 def _manifest_member_url(manifest: dict[str, Any]) -> tuple[str, dict[str, Any]]:
     member = manifest["members"][0]
@@ -57,12 +65,12 @@ def _manifest_member_url(manifest: dict[str, Any]) -> tuple[str, dict[str, Any]]
 def _install_ready_transfer(monkeypatch, content: bytes):
     leases: list[_TransferLease] = []
 
-    async def open_verified(_rom, persisted_member):
+    async def open_verified(_rom, persisted_member, _invalidate_representation):
         lease = _TransferLease(content, persisted_member.snapshot)
         leases.append(lease)
         return DownloadManifestTransferResult(
             state=DownloadManifestTransferState.READY,
-            lease=cast(DownloadManifestTransferLease, lease),
+            lease=cast(VerifiedDownloadManifestTransferLease, lease),
         )
 
     filesystem = db_download_manifest_handler._filesystem_handler
@@ -85,35 +93,51 @@ def _set_component_member_size(component_id: int, size_bytes: int) -> None:
 
 
 class _ManifestFilesystem:
-    def capture_download_manifest_member(self, rom, member, public_id):
+    @staticmethod
+    def _evidence(rom, member, capture_id):
         return DownloadManifestMemberEvidence(
             destination=f"Game/{member.relative_path}",
             size_bytes=member.size_bytes,
             sha256=member.sha256,
-            snapshot=f'"snapshot-{public_id}"',
+            snapshot=f'"snapshot-{capture_id}"',
             mtime_ns=member.id,
             device=None,
             inode=None,
             crc32=0,
-            block_digests=(),
+            block_digests=tuple(
+                DownloadManifestBlockEvidence(
+                    ordinal=ordinal,
+                    byte_length=min(
+                        DOWNLOAD_MANIFEST_BLOCK_SIZE_BYTES,
+                        member.size_bytes
+                        - ordinal * DOWNLOAD_MANIFEST_BLOCK_SIZE_BYTES,
+                    ),
+                    sha256=member.sha256,
+                )
+                for ordinal in range(
+                    (member.size_bytes + DOWNLOAD_MANIFEST_BLOCK_SIZE_BYTES - 1)
+                    // DOWNLOAD_MANIFEST_BLOCK_SIZE_BYTES
+                )
+            ),
         )
+
+    def capture_download_manifest_member(self, rom, member, public_id):
+        return self._evidence(rom, member, public_id)
+
+    def capture_download_source_version(self, rom, member):
+        return self._evidence(rom, member, "source-version")
 
     def light_revalidate_download_manifest_member(self, _rom, _member, _evidence):
         return "UNCHANGED_BY_LIGHT_CHECK"
 
-    async def open_verified_download_manifest_member(self, _rom, persisted_member):
+    async def open_verified_download_manifest_member(
+        self, _rom, persisted_member, _invalidate_representation
+    ):
         lease = _TransferLease(b"manifest fixture", persisted_member.snapshot)
         return DownloadManifestTransferResult(
             state=DownloadManifestTransferState.READY,
-            lease=cast(DownloadManifestTransferLease, lease),
+            lease=cast(VerifiedDownloadManifestTransferLease, lease),
         )
-
-
-@pytest.fixture(autouse=True)
-def _clear_manifests():
-    yield
-    with session.begin() as db:
-        db.query(DownloadManifest).delete()
 
 
 @pytest.fixture
@@ -132,7 +156,7 @@ def manifest_components(rom):
         component.manifest_members = [
             RomComponentManifestMember(
                 relative_path=f"{kind.value}/content-{index}.bin",
-                size_bytes=5 * 1024**3 + index,
+                size_bytes=5 * 1024**2 + index,
                 sha256=(f"{index:x}" * 64)[:64],
             )
         ]
@@ -165,7 +189,7 @@ def test_create_and_retrieve_a_path_free_whole_game_manifest(
         component.id for component in manifest_components
     )
     assert [member["size"] for member in body["members"]] == [
-        5 * 1024**3 + index for index in range(1, 5)
+        5 * 1024**2 + index for index in range(1, 5)
     ]
     assert all(member["snapshot"].startswith('"') for member in body["members"])
     assert all(
@@ -230,7 +254,8 @@ def test_ps3_whole_folder_manifest_validates_the_shared_inventory_hook(
     assert response.status_code == status.HTTP_201_CREATED
     assert synchronized == [rom.id]
     assert (
-        response.json()["members"][0]["destination"] == "Game/PS3_GAME/USRDIR/EBOOT.BIN"
+        response.json()["members"][0]["destination"]
+        == "test_rom.zip/PS3_GAME/USRDIR/EBOOT.BIN"
     )
     assert response.json()["standard_delivery"]["source_kind"] == "folder"
 
@@ -274,11 +299,8 @@ def test_shared_inventory_preparation_failure_returns_the_safe_manifest_error(
         raise error
 
     monkeypatch.setattr(
-        download_manifests_endpoint, "is_shared_download_preparable", lambda _rom: True
-    )
-    monkeypatch.setattr(
         download_manifests_endpoint,
-        "_prepare_shared_download_inventory",
+        "prepare_shared_download_inventory_if_needed",
         reject_preparation,
     )
     response = client.post(
@@ -323,10 +345,11 @@ def test_small_ps3_folder_prepares_then_uses_the_verified_member_count(
         )
         with session.begin() as db:
             db.add(component)
+        return True
 
     monkeypatch.setattr(
         download_manifests_endpoint,
-        "_prepare_shared_download_inventory",
+        "prepare_shared_download_inventory_if_needed",
         prepare_inventory,
     )
 
@@ -812,7 +835,7 @@ def test_manifest_member_rejects_invalid_ranges_before_opening_transfer(
         range_header = f"bytes={member['size']}-"
     opened = False
 
-    async def open_verified(_rom, _persisted_member):
+    async def open_verified(_rom, _persisted_member, _invalidate_representation):
         nonlocal opened
         opened = True
         raise AssertionError("invalid Range must not open a transfer")
@@ -838,7 +861,7 @@ def test_manifest_member_rejects_invalid_ranges_before_opening_transfer(
 
 @pytest.mark.parametrize(
     "if_match",
-    [None, 'W/"strong"', "*", '"first", "second"', '"stale"'],
+    ['W/"strong"', '"first", "second"', '"stale"'],
 )
 def test_manifest_member_rejects_non_exact_resume_validators_before_opening_transfer(
     client, access_token, rom, manifest_components, monkeypatch, if_match
@@ -851,7 +874,7 @@ def test_manifest_member_rejects_non_exact_resume_validators_before_opening_tran
     url, _member = _manifest_member_url(created)
     opened = False
 
-    async def open_verified(_rom, _persisted_member):
+    async def open_verified(_rom, _persisted_member, _invalidate_representation):
         nonlocal opened
         opened = True
         raise AssertionError("invalid If-Match must not open a transfer")
@@ -871,6 +894,28 @@ def test_manifest_member_rejects_non_exact_resume_validators_before_opening_tran
     assert not opened
 
 
+@pytest.mark.parametrize("if_match", [None, "*"])
+def test_manifest_member_allows_current_or_wildcard_range_preconditions(
+    client, access_token, rom, manifest_components, monkeypatch, if_match
+):
+    _set_component_member_size(manifest_components[0].id, len(b"range"))
+    created = client.post(
+        f"/api/roms/{rom.id}/download-manifests",
+        headers=_headers(access_token),
+        json={"component_ids": [manifest_components[0].id]},
+    ).json()
+    url, _member = _manifest_member_url(created)
+    _install_ready_transfer(monkeypatch, b"range")
+    headers = {**_headers(access_token), "Range": "bytes=0-"}
+    if if_match is not None:
+        headers["If-Match"] = if_match
+
+    response = client.get(url, headers=headers)
+
+    assert response.status_code == status.HTTP_206_PARTIAL_CONTENT
+    assert response.content == b"range"
+
+
 def test_manifest_member_source_change_has_no_lease_or_source_bytes(
     client, access_token, rom, manifest_components, monkeypatch
 ):
@@ -883,7 +928,7 @@ def test_manifest_member_source_change_has_no_lease_or_source_bytes(
     source_bytes = b"private-source-bytes"
     opened = 0
 
-    async def changed_source(_rom, _persisted_member):
+    async def changed_source(_rom, _persisted_member, _invalidate_representation):
         nonlocal opened
         opened += 1
         return DownloadManifestTransferResult(
@@ -920,7 +965,7 @@ def test_manifest_member_rejects_mismatched_validator_for_full_transfer(
     ).json()
     url, _member = _manifest_member_url(created)
 
-    async def open_verified(_rom, _persisted_member):
+    async def open_verified(_rom, _persisted_member, _invalidate_representation):
         raise AssertionError("mismatched validator must not open a transfer")
 
     monkeypatch.setattr(
@@ -954,7 +999,7 @@ def test_manifest_member_masks_foreign_and_hidden_rom_before_source_access(
     ).json()
     url, _member = _manifest_member_url(created)
 
-    async def open_verified(_rom, _persisted_member):
+    async def open_verified(_rom, _persisted_member, _invalidate_representation):
         raise AssertionError("masked requests must not access a source")
 
     monkeypatch.setattr(
@@ -1027,7 +1072,7 @@ def test_manifest_member_masks_closed_lifecycle_before_source_access(
         assert persisted is not None
         persisted.status = manifest_status
 
-    async def open_verified(_rom, _persisted_member):
+    async def open_verified(_rom, _persisted_member, _invalidate_representation):
         raise AssertionError("closed manifests must not access source bytes")
 
     monkeypatch.setattr(

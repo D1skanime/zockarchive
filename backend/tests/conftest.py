@@ -43,6 +43,8 @@ from models.device_save_sync import DeviceSaveSync
 from models.download_archive_set import DownloadArchiveSet, DownloadArchiveSetMember
 from models.download_manifest import (
     DownloadManifest,
+    DownloadManifestArchiveEntry,
+    DownloadManifestBlockDigest,
     DownloadManifestComponent,
     DownloadManifestMember,
     DownloadManifestOrder,
@@ -168,6 +170,8 @@ def clear_database():
         s.query(DownloadOrder).delete(synchronize_session=False)
         s.query(DownloadManifestPlanEntry).delete(synchronize_session=False)
         s.query(DownloadManifestOrder).delete(synchronize_session=False)
+        s.query(DownloadManifestArchiveEntry).delete(synchronize_session=False)
+        s.query(DownloadManifestBlockDigest).delete(synchronize_session=False)
         s.query(DownloadManifestMember).delete(synchronize_session=False)
         s.query(DownloadManifestComponent).delete(synchronize_session=False)
         s.query(DownloadManifest).delete(synchronize_session=False)
