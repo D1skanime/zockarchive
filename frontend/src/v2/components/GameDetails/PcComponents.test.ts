@@ -5,17 +5,15 @@ import type { PcComponentSchema } from "@/__generated__";
 import { ROUTES } from "@/plugins/router";
 import PcComponents from "./PcComponents.vue";
 
-vi.mock("@/services/api", () => ({
-  default: { post: vi.fn() },
+const { post, push, snackbarError } = vi.hoisted(() => ({
+  post: vi.fn(),
+  push: vi.fn(),
+  snackbarError: vi.fn(),
 }));
 
-const { pickEnhancedDirectory, push, resumeSession, snackbarError } =
-  vi.hoisted(() => ({
-    pickEnhancedDirectory: vi.fn(),
-    push: vi.fn(),
-    resumeSession: vi.fn(),
-    snackbarError: vi.fn(),
-  }));
+vi.mock("@/services/api", () => ({
+  default: { post },
+}));
 
 vi.mock("@/v2/composables/useBrowserDownloadQueue", () => ({
   isEnhancedDownloadSupported: () => false,
@@ -26,9 +24,14 @@ vi.mock("@/v2/composables/useBrowserDownloadQueue", () => ({
     cancel: vi.fn(),
     clearTerminal: vi.fn(),
     resume: vi.fn(),
-    resumeSession,
-    pickEnhancedDirectory,
   }),
+}));
+
+vi.mock("./DownloadManager.vue", () => ({
+  default: {
+    props: ["romId"],
+    template: "<output data-testid='download-manager-rom'>{{ romId }}</output>",
+  },
 }));
 
 vi.mock("@/v2/composables/useSnackbar", () => ({
@@ -53,11 +56,9 @@ vi.mock("vue-i18n", () => ({
         "rom.pc-language-packs": "Language packs",
         "rom.pc-extras": "Extras",
         "rom.pc-needs-classification": "Needs classification",
-        "rom.download-expired":
-          "This download has expired. Start a new download.",
+        "rom.download-manifest-unavailable":
+          "This download is no longer available. Prepare it again.",
         "rom.download-failed-description": "Download failed.",
-        "rom.download-folder-access-denied":
-          "Folder access was not granted. Choose a folder again or use Standard browser download.",
       })[key] ?? key,
   }),
 }));
@@ -92,9 +93,8 @@ const componentGroups = [
 describe("PcComponents", () => {
   beforeEach(() => {
     push.mockReset();
-    resumeSession.mockReset();
     snackbarError.mockReset();
-    pickEnhancedDirectory.mockReset();
+    post.mockReset();
   });
 
   it("uses the player-facing game downloads heading", () => {
@@ -277,54 +277,35 @@ describe("PcComponents", () => {
     );
   });
 
-  it("explains that an expired manifest cannot be resumed", async () => {
-    resumeSession.mockRejectedValue({
+  it("shows the actionable stale-manifest error before browser handoff", async () => {
+    post.mockRejectedValue({
       isAxiosError: true,
-      response: { status: 410, data: { detail: { code: "manifest_expired" } } },
+      response: { status: 409 },
     });
     const wrapper = mount(PcComponents, {
       props: { components: [], romId: 1 },
       global: {
         stubs: {
           DownloadManager: {
-            emits: ["resume-session"],
-            template:
-              "<button data-testid=\"resume-session\" @click=\"$emit('resume-session', 'session', 'member')\">Resume</button>",
+            template: "<div />",
           },
-        },
-      },
-    });
-
-    await wrapper.get("[data-testid='resume-session']").trigger("click");
-    await flushPromises();
-
-    expect(snackbarError).toHaveBeenCalledWith(
-      "This download has expired. Start a new download.",
-    );
-  });
-
-  it("shows an error when the enhanced download picker fails", async () => {
-    pickEnhancedDirectory.mockRejectedValue(
-      new DOMException("The user aborted a request.", "AbortError"),
-    );
-    const wrapper = mount(PcComponents, {
-      props: { components: [], romId: 1 },
-      global: {
-        stubs: {
           DownloadSelectionDialog: {
             emits: ["start"],
             template:
-              "<button data-testid=\"start-enhanced\" @click=\"$emit('start', { selectedMemberIds: [], componentIds: [], mode: 'enhanced' })\">Start</button>",
+              '<button data-testid="start-download" @click="$emit(\'start\', { selectedMemberIds: [1], componentIds: [1] })">Start</button>',
           },
         },
       },
     });
 
-    await wrapper.get("[data-testid='start-enhanced']").trigger("click");
+    await wrapper.get("[data-testid='start-download']").trigger("click");
     await flushPromises();
 
     expect(snackbarError).toHaveBeenCalledWith(
-      "Folder access was not granted. Choose a folder again or use Standard browser download.",
+      "This download is no longer available. Prepare it again.",
+    );
+    expect(wrapper.get("[role='alert']").text()).toBe(
+      "This download is no longer available. Prepare it again.",
     );
   });
 });

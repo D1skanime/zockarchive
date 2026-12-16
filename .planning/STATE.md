@@ -2006,6 +2006,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261216-ko1 | Repair Gate20 standard-download contracts, locale parity, and evidence identity handling for job 261214-67de | 2026-12-16 | this commit | [Gate20 targeted validation](./quick/261216-ko1-gate20-targeted-validation/) |
 | 261215-d8d | Repair detached download-order response serialization for job 261214-67de | 2026-12-15 | this commit | [Download order session-boundary repair](./quick/261215-d8d-behebe-die-detachedinstanceerror-seriali/) |
 | 261215-bm9 | Correct manifest plan-entry URLs and Windows NFO reconciliation for job 261214-67de | 2026-12-15 | this commit | [Manifest URL and Windows NFO reconciliation repair](./quick/261215-bm9-behebe-manifest-plan-entry-url-und-den-r/) |
 | 261215-8py | Correct duplicate standard-download selections and visible manifest failures for job 261214-67de | 2026-12-15 | this commit | [Standard download manifest selection repair](./quick/261215-8py-behebe-doppelte-standarddownload-mitglie/) |

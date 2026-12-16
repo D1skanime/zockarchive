@@ -8,22 +8,17 @@ import type {
   DownloadTransferResponse,
   PcComponentSchema,
 } from "@/__generated__";
-import DownloadManager from "./DownloadManager.vue";
+import DownloadModeSelector from "./DownloadModeSelector.vue";
 import DownloadSelectionDialog from "./DownloadSelectionDialog.vue";
 import DownloadTransferHistory from "./DownloadTransferHistory.vue";
 
-const { list, get, enhancedSupported } = vi.hoisted(() => ({
+const { list, get } = vi.hoisted(() => ({
   list: vi.fn(),
   get: vi.fn(),
-  enhancedSupported: vi.fn(),
 }));
 
 vi.mock("@/services/api/downloadTransfers", () => ({
   default: { list, get },
-}));
-
-vi.mock("@/v2/composables/useBrowserDownloadQueue", () => ({
-  isEnhancedDownloadSupported: enhancedSupported,
 }));
 
 const translations: Record<string, string> = {
@@ -186,7 +181,6 @@ describe("browser download accessibility and truthful state contract", () => {
     get.mockReset();
     list.mockResolvedValue({ data: [] });
     get.mockResolvedValue({ data: session("handed_to_browser") });
-    enhancedSupported.mockReturnValue(false);
     document.documentElement.className = "";
     document.documentElement.removeAttribute("data-input");
     document.documentElement.removeAttribute("data-bp");
@@ -300,7 +294,6 @@ describe("browser download accessibility and truthful state contract", () => {
       archiveSetId: 1,
       selectedMemberIds: [11],
       componentIds: [1],
-      mode: "standard",
     });
   });
 
@@ -355,7 +348,6 @@ describe("browser download accessibility and truthful state contract", () => {
       archiveSetId: undefined,
       selectedMemberIds: [11],
       componentIds: [1],
-      mode: "standard",
     });
   });
 
@@ -504,11 +496,10 @@ describe("browser download accessibility and truthful state contract", () => {
     expect(source).not.toMatch(/rgba?\(/i);
   });
 
-  it("does not advertise enhanced mode when the capability seam is unavailable", () => {
-    const wrapper = mount(DownloadManager, {
-      props: { romId: 7, items: [] },
-    });
+  it("describes only the released native browser mode", () => {
+    const wrapper = mount(DownloadModeSelector);
 
     expect(wrapper.text()).not.toContain("Enhanced folder download");
+    expect(wrapper.text()).toContain("Standard browser download");
   });
 });

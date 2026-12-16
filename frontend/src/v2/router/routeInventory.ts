@@ -33,6 +33,7 @@ export const routeInventory = {
   scan: { kind: "view", component: "Scan.vue" },
   upload: { kind: "view", component: "Upload.vue" },
   activity: { kind: "view", component: "Activity.vue" },
+  downloads: { kind: "view", component: "Downloads.vue" },
   "user-profile": { kind: "view", component: "Settings/UserProfile.vue" },
   "user-interface": {
     kind: "view",
