@@ -1,6 +1,9 @@
 import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { DownloadManifestResponse } from "@/__generated__";
+import type {
+  DownloadManifestResponse,
+  DownloadOrderResponse,
+} from "@/__generated__";
 import {
   getEnhancedDirectoryPicker,
   getAttributedDownloadUrl,
@@ -17,6 +20,7 @@ const {
   observeAttempt,
   finishAttempt,
   nativeHandoff,
+  getManifest,
 } = vi.hoisted(() => ({
   getConfig: vi.fn(),
   createOrder: vi.fn(),
@@ -24,8 +28,12 @@ const {
   observeAttempt: vi.fn(),
   finishAttempt: vi.fn(),
   nativeHandoff: vi.fn(),
+  getManifest: vi.fn(),
 }));
 
+vi.mock("@/v2/data/adapters/legacy/services/api", () => ({
+  default: { get: getManifest },
+}));
 vi.mock("@/v2/data/adapters/legacy/services/api/config", () => ({
   default: { getBrowserDownloadQueueConfig: getConfig },
 }));
@@ -84,6 +92,33 @@ const manifest = {
     })),
   },
 } satisfies DownloadManifestResponse;
+
+function standardOrder(): DownloadOrderResponse {
+  return {
+    id: "order-a",
+    manifest_id: manifest.id,
+    rom_id: 25,
+    rom_name: "Diablo IV",
+    mode: "standard",
+    status: "active",
+    entries: manifest.transfer_plan!.entries.map((entry) => ({
+      id: `order-${entry.entry_id}`,
+      plan_entry_id: entry.entry_id,
+      ordinal: entry.ordinal,
+      destination: entry.destination,
+      kind: entry.kind,
+      part_ordinal: null,
+      part_count: null,
+      expected_bytes: entry.byte_length,
+      status: "queued",
+      observed_bytes: 0,
+      durable_bytes: 0,
+      verified_bytes: 0,
+      error_code: null,
+      attempts: [],
+    })),
+  };
+}
 
 describe("enhanced browser download protocol", () => {
   it("times out only after an uninterrupted period without activity", () => {
@@ -179,6 +214,7 @@ describe("useBrowserDownloadQueue standard mode", () => {
     observeAttempt.mockReset();
     finishAttempt.mockReset();
     nativeHandoff.mockReset();
+    getManifest.mockReset();
     setActivePinia(createPinia());
     getConfig.mockResolvedValue({
       data: { browser_download_queue_concurrency: 2 },
@@ -193,6 +229,7 @@ describe("useBrowserDownloadQueue standard mode", () => {
     claimAttempt.mockResolvedValue({ id: "attempt-a" });
     observeAttempt.mockResolvedValue(undefined);
     finishAttempt.mockResolvedValue(undefined);
+    getManifest.mockResolvedValue({ data: manifest });
     const queue = useBrowserDownloadQueue();
     queue.items.value = [];
     queue.sessionId.value = null;
@@ -326,6 +363,47 @@ describe("useBrowserDownloadQueue standard mode", () => {
     expect(queue.starting.value).toBe(false);
     expect(queue.sessionId.value).toBe("order-a");
     expect(nativeHandoff).toHaveBeenCalledTimes(3);
+  });
+
+  it("retries a selected original through its public order entry before native handoff", async () => {
+    const queue = useBrowserDownloadQueue();
+    const order = standardOrder();
+
+    await expect(queue.retryOrderEntry(order, order.entries[1])).resolves.toBe(
+      true,
+    );
+    await vi.waitFor(() =>
+      expect(claimAttempt).toHaveBeenCalledWith(order.id, order.entries[1].id),
+    );
+
+    expect(getManifest).toHaveBeenCalledWith(
+      `/download-manifests/${manifest.id}`,
+    );
+    expect(nativeHandoff).toHaveBeenCalledWith(
+      manifest.transfer_plan!.entries[1],
+    );
+    expect(queue.items.value).toEqual([
+      expect.objectContaining({
+        file_id: manifest.transfer_plan!.entries[1].entry_id,
+        orderEntryId: order.entries[1].id,
+        status: "browser_outcome_unknown",
+      }),
+    ]);
+  });
+
+  it("propagates a stale manifest error before claiming or handing off a retry", async () => {
+    const queue = useBrowserDownloadQueue();
+    const order = standardOrder();
+    const stale = { response: { status: 409 } };
+    getManifest.mockRejectedValue(stale);
+
+    await expect(queue.retryOrderEntry(order, order.entries[0])).rejects.toBe(
+      stale,
+    );
+
+    expect(claimAttempt).not.toHaveBeenCalled();
+    expect(nativeHandoff).not.toHaveBeenCalled();
+    expect(queue.starting.value).toBe(false);
   });
 
   it("forgets a completed session when its final local row is cleared", () => {

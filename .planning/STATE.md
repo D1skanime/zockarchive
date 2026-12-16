@@ -4,7 +4,7 @@ milestone: v1.2
 milestone_name: milestone
 status: pending_regression
 stopped_at: Live-UAT freigegeben; gezielte Post-UAT-Tests abgeschlossen, awaiting ki-run regression
-last_updated: "2026-12-16T09:40:00Z"
+last_updated: "2026-12-16T15:21:00Z"
 last_activity: 2026-12-16
 progress:
   total_phases: 74
@@ -17,6 +17,16 @@ progress:
 # Project State
 
 ## Accumulated Context
+
+### Quick task 261216-l7t accepted standard-download behavior tests (2026-12-16)
+
+Following the explicit Root Live-UAT acceptance, direct frontend tests now
+cover a retry's public order-entry claim and native handoff boundary, its
+stale-manifest error propagation, and persistent clearing of the global
+download overview. The two affected files pass 22 cases, TypeScript checking
+and scoped Trunk checking pass. No product code, browser automation, render
+snapshot, click simulation, or complete suite ran; full regression remains
+with ki-run.
 
 ### Quick task 261216-cqd Gate18 final validation contracts (2026-12-16)
 
@@ -2006,6 +2016,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261216-l7t | Add accepted standard-download behavior tests for job 261214-67de | 2026-12-16 | this commit | [Accepted standard-download tests](./quick/261216-l7t-accepted-standarddownload-tests/) |
 | 261216-ko1 | Repair Gate20 standard-download contracts, locale parity, and evidence identity handling for job 261214-67de | 2026-12-16 | this commit | [Gate20 targeted validation](./quick/261216-ko1-gate20-targeted-validation/) |
 | 261215-d8d | Repair detached download-order response serialization for job 261214-67de | 2026-12-15 | this commit | [Download order session-boundary repair](./quick/261215-d8d-behebe-die-detachedinstanceerror-seriali/) |
 | 261215-bm9 | Correct manifest plan-entry URLs and Windows NFO reconciliation for job 261214-67de | 2026-12-15 | this commit | [Manifest URL and Windows NFO reconciliation repair](./quick/261215-bm9-behebe-manifest-plan-entry-url-und-den-r/) |

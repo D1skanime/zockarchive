@@ -47,6 +47,20 @@ describe("download order overview history", () => {
     expect(store.syncError).toBe(false);
   });
 
+  it("clears the global overview through the persistent server history", async () => {
+    const store = useDownloadOrdersStore();
+    store.orders = { old: order("old") };
+    clearDownloadOrderHistory.mockResolvedValue(undefined);
+    getDownloadOrders.mockResolvedValue([]);
+
+    await store.clearHistory();
+
+    expect(clearDownloadOrderHistory).toHaveBeenCalledWith(undefined);
+    expect(getDownloadOrders).toHaveBeenCalledOnce();
+    expect(store.orders).toEqual({});
+    expect(store.syncError).toBe(false);
+  });
+
   it("keeps the visible history when dismissing it fails", async () => {
     const store = useDownloadOrdersStore();
     store.orders = { visible: order("visible") };
