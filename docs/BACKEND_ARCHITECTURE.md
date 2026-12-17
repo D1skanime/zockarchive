@@ -1007,3 +1007,8 @@ the immutable manifest and uses the accompanying member public UUID to select
 the native original-file URL. Persisted orders retain their internal
 relationships, so existing orders resolve through the same public contract
 without a data migration.
+
+`endpoints/download_order_serialization.py` owns that order response projection
+and the owner-plus-ROM-visibility lookup used by the order routes. The router
+keeps mutation and HTTP coordination only, so visibility and dismissed-entry
+filtering remain one reusable endpoint boundary.
