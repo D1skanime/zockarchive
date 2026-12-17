@@ -813,7 +813,11 @@ The rebranding browser gate composes the existing disposable setup, scan and log
 `AppLayout` owns one authenticated download-order lifecycle. It hydrates the
 Pinia store once per user, clears it on logout and resynchronizes canonical
 server orders after reconnect. Game detail and `/downloads` only project that
-store, so navigation never creates a second controller or start claim.
+store, so navigation never creates a second controller or start claim. The
+shared projection shows file status once, rather than repeating a single
+file's native handoff on its enclosing order. An inactive entry can be
+dismissed through the same store from either projection; it resynchronizes the
+user-scoped server list and never attempts to affect a browser download.
 
 The UI separates server observation and browser handoff from local browser
 facts. Native downloads end at an honest handoff boundary, so reloads do not

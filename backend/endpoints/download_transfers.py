@@ -162,7 +162,11 @@ def _serialize_order(order) -> DownloadOrderResponse:
         rom_name=order.rom.fs_name,
         mode=order.mode.value,
         status=order.status.value,
-        entries=[entry_response(entry) for entry in order.entries],
+        entries=[
+            entry_response(entry)
+            for entry in order.entries
+            if entry.dismissed_at is None
+        ],
     )
 
 
@@ -218,6 +222,27 @@ async def clear_download_order_history(
 @protected_route(router.get, "/orders/{order_id}", [Scope.ROMS_READ])
 async def get_download_order(request: Request, order_id: str) -> DownloadOrderResponse:
     return _serialize_order(_load_order_visible(request, order_id))
+
+
+@protected_route(
+    router.delete,
+    "/orders/{order_id}/entries/{entry_id}",
+    [Scope.ROMS_READ],
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+async def dismiss_download_order_entry(
+    request: Request, order_id: str, entry_id: str
+) -> None:
+    """Hide one inactive history entry without changing source or browser files."""
+    _load_order_visible(request, order_id)
+    try:
+        dismissed = db_download_transfer_handler.dismiss_inactive_order_entry(
+            order_id, entry_id, request.user.id
+        )
+    except ValueError as exc:
+        raise _conflict(exc) from exc
+    if not dismissed:
+        _not_found()
 
 
 @protected_route(

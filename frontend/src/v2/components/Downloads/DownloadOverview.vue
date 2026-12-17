@@ -16,6 +16,7 @@ const queue = useBrowserDownloadQueue();
 const confirm = useConfirm();
 const retrying = ref(new Set<string>());
 const clearingHistory = ref(false);
+const dismissingEntries = ref(new Set<string>());
 type RetryFailure = "stale" | "failed";
 const retryFailures = ref<Record<string, RetryFailure>>({});
 
@@ -45,14 +46,6 @@ function statusText(
   if (entry.observed_bytes > 0) return t("rom.download-served");
   if (entry.status === "active") return t("rom.download-handed-to-browser");
   return t(`rom.download-${entry.status}`);
-}
-
-function orderStatusText(order: (typeof orders.value)[number]) {
-  if (order.mode === "enhanced") return t("rom.download-enhanced-dormant");
-  if (order.status === "stale") return t("rom.download-stale");
-  if (order.status === "cancelled") return t("rom.download-cancelled");
-  if (order.status === "failed") return t("rom.download-failed");
-  return t("rom.download-handed-to-browser");
 }
 
 function retryFailureText(entryId: string) {
@@ -127,6 +120,39 @@ async function clearHistory() {
     clearingHistory.value = false;
   }
 }
+
+function canDismissEntry(
+  entry: (typeof orders.value)[number]["entries"][number],
+) {
+  return entry.status !== "active";
+}
+
+async function dismissEntry(
+  order: (typeof orders.value)[number],
+  entry: (typeof orders.value)[number]["entries"][number],
+) {
+  if (!canDismissEntry(entry) || dismissingEntries.value.has(entry.id)) return;
+  const accepted = await confirm({
+    title: t("rom.download-remove-entry"),
+    confirmText: t("rom.download-remove-entry"),
+    cancelText: t("common.cancel"),
+    tone: "warning",
+  });
+  if (!accepted) return;
+  dismissingEntries.value = new Set([...dismissingEntries.value, entry.id]);
+  try {
+    await ordersStore.dismissEntry(order.id, entry.id);
+  } catch (error) {
+    console.error(
+      "[ZockArchive] Could not dismiss download history entry",
+      error,
+    );
+  } finally {
+    const pending = new Set(dismissingEntries.value);
+    pending.delete(entry.id);
+    dismissingEntries.value = pending;
+  }
+}
 </script>
 
 <template>
@@ -157,7 +183,6 @@ async function clearHistory() {
     >
       <div class="download-overview__heading">
         <strong>{{ order.rom_name }}</strong>
-        <ZATag :text="orderStatusText(order)" />
       </div>
       <ZAAlert v-if="order.mode === 'standard'" type="info">
         {{ t("rom.download-standard-description") }}
@@ -206,6 +231,16 @@ async function clearHistory() {
             @click="retry(order, entry)"
           >
             {{ t("rom.download-start") }}
+          </ZABtn>
+          <ZABtn
+            v-if="canDismissEntry(entry)"
+            class="download-overview__dismiss"
+            size="small"
+            variant="text"
+            :loading="dismissingEntries.has(entry.id)"
+            @click="dismissEntry(order, entry)"
+          >
+            {{ t("rom.download-remove-entry") }}
           </ZABtn>
         </li>
       </ul>
@@ -269,6 +304,9 @@ async function clearHistory() {
 .download-overview__retry {
   flex: 0 0 auto;
 }
+.download-overview__dismiss {
+  flex: 0 0 auto;
+}
 .download-overview__clear {
   justify-self: start;
 }
@@ -282,7 +320,8 @@ html[data-bp~="xs"] .download-overview__entry-main {
 }
 html[data-bp~="xs"] .download-overview__entry-main,
 html[data-bp~="xs"] .download-overview__entry-status,
-html[data-bp~="xs"] .download-overview__retry {
+html[data-bp~="xs"] .download-overview__retry,
+html[data-bp~="xs"] .download-overview__dismiss {
   flex-basis: 100%;
 }
 html[data-bp~="xs"] .download-overview__clear {

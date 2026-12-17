@@ -21,6 +21,15 @@ export function clearDownloadOrderHistory(romId?: number): Promise<void> {
     .then(() => undefined);
 }
 
+export function dismissDownloadOrderEntry(
+  orderId: string,
+  entryId: string,
+): Promise<void> {
+  return api
+    .delete<void>(`${ORDERS_PATH}/${orderId}/entries/${entryId}`)
+    .then(() => undefined);
+}
+
 export function createDownloadOrder(
   payload: DownloadOrderCreateRequest,
 ): Promise<DownloadOrderResponse> {

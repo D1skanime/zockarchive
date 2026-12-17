@@ -4,6 +4,7 @@ import {
   clearDownloadOrderHistory,
   claimDownloadOrderEntry,
   createDownloadOrder,
+  dismissDownloadOrderEntry,
   finishDownloadOrderAttempt,
   getDownloadOrder,
   getDownloadOrders,
@@ -54,6 +55,14 @@ export const useDownloadOrdersStore = defineStore("downloadOrders", {
     },
     async clearHistory(romId?: number): Promise<void> {
       await clearDownloadOrderHistory(romId);
+      const orders = await getDownloadOrders();
+      this.orders = Object.fromEntries(
+        orders.map((order) => [order.id, order]),
+      );
+      this.syncError = false;
+    },
+    async dismissEntry(orderId: string, entryId: string): Promise<void> {
+      await dismissDownloadOrderEntry(orderId, entryId);
       const orders = await getDownloadOrders();
       this.orders = Object.fromEntries(
         orders.map((order) => [order.id, order]),

@@ -1813,3 +1813,25 @@ Plans:
 
 Plans:
 - [x] TBD (run /gsd-plan-phase 75 to break down) (completed 2026-12-14)
+
+### Phase 76: ZA: Downloadstatus entdoppeln und einzelne Historieneinträge entfernen
+
+**Goal:** Keep browser-download history truthful and concise by showing a single-file handoff state once and letting the owning user permanently dismiss eligible individual history entries from either existing projection.
+**Requirements**: CONTEXT-76
+**Depends on:** Phase 75
+**Plans:** 2/2 plans complete
+
+**Success Criteria** (what must be TRUE):
+
+1. A single-file standard order presents its browser-handoff state once, while a multi-file order retains a useful order grouping and each file's distinct state without repeating an identical aggregate state.
+2. The owner can dismiss one inactive download-order entry from the game Download tab and the global overview; the persisted projection stays consistent after reload and navigation and does not affect another user.
+3. Active server-side entry claims cannot be dismissed, and dismissal neither changes source files nor attempts to cancel a native browser download.
+4. The existing list-clear behavior remains an order-level convenience, continues to preserve active claims, and shares the same persisted audit-retention model.
+5. Affected download architecture documentation, TypeScript checking, lint, and production build truthfully cover the result. No pre-UAT tests or browser automation are added or run.
+
+Plans:
+- [x] 76-01-PLAN.md - Persist and authorize individual inactive order-entry dismissal.
+- [x] 76-02-PLAN.md - Project concise status and individual dismissal through the existing download UI.
+
+**Wave 1:** 76-01
+**Wave 2:** 76-02

@@ -217,6 +217,45 @@ class DownloadOrderHandlerMixin:
         return dismissed
 
     @begin_session
+    def dismiss_inactive_order_entry(
+        self,
+        order_id: str,
+        entry_id: str,
+        user_id: int,
+        session: Session = None,  # type: ignore
+    ) -> bool:
+        """Hide one retained entry without interrupting a live server claim."""
+        order = session.scalar(
+            select(DownloadOrder)
+            .options(selectinload(DownloadOrder.entries))
+            .where(
+                DownloadOrder.id == order_id,
+                DownloadOrder.user_id == user_id,
+                DownloadOrder.dismissed_at.is_(None),
+            )
+            .with_for_update(of=DownloadOrder)
+        )
+        if order is None:
+            return False
+        entry = session.scalar(
+            select(DownloadOrderEntry)
+            .where(
+                DownloadOrderEntry.id == entry_id,
+                DownloadOrderEntry.order_id == order.id,
+                DownloadOrderEntry.dismissed_at.is_(None),
+            )
+            .with_for_update(of=DownloadOrderEntry)
+        )
+        if entry is None:
+            return False
+        if entry.status is DownloadOrderEntryStatus.ACTIVE:
+            raise ValueError("active order entry cannot be dismissed")
+        entry.dismissed_at = datetime.now(UTC)
+        if all(candidate.dismissed_at is not None for candidate in order.entries):
+            order.dismissed_at = entry.dismissed_at
+        return True
+
+    @begin_session
     def claim_order_entry(
         self,
         order_id: str,
@@ -233,6 +272,7 @@ class DownloadOrderHandlerMixin:
                 DownloadOrderEntry.order_id == order_id,
                 DownloadOrder.user_id == user_id,
                 DownloadOrder.status == DownloadOrderStatus.ACTIVE,
+                DownloadOrderEntry.dismissed_at.is_(None),
             )
             .with_for_update(of=DownloadOrderEntry)
         )
