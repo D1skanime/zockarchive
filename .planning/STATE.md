@@ -4,7 +4,7 @@ milestone: v1.2
 milestone_name: milestone
 status: pending_regression
 stopped_at: Live-UAT freigegeben; gezielte Post-UAT-Tests abgeschlossen, awaiting ki-run regression
-last_updated: "2026-12-16T15:21:00Z"
+last_updated: "2026-12-17T00:37:00Z"
 last_activity: 2026-12-16
 progress:
   total_phases: 74
@@ -17,6 +17,18 @@ progress:
 # Project State
 
 ## Accumulated Context
+
+### Quick task 261217-0og Gate 22 test-ID reconciliation (2026-12-17)
+
+Gate 22's blocks are central regression-inventory mismatches, not product or
+test failures. The retained frontend inventory predates three direct passing
+UAT tests. The backend's six absent IDs exactly map to six correctly renamed
+tests from `63b246da2`: range preconditions and evidence-preparation naming
+now reflect the current contract. Targeted verification passed 22 frontend
+tests and 73 isolated MariaDB tests, with clean temporary-resource cleanup and
+unchanged source. ki-run must admit the three frontend IDs and record the six
+pytest aliases before continuing its existing regression; no checkout evidence
+was rewritten and no full fallback was run.
 
 ### Quick task 261216-l7t accepted standard-download behavior tests (2026-12-16)
 
@@ -2016,6 +2028,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261217-0og | Reconcile Gate22 frontend and pytest test identifiers for job 261214-67de | 2026-12-17 | this commit | [Gate22 test-ID reconciliation](./quick/261217-0og-gate22-test-id-reconciliation/) |
 | 261216-l7t | Add accepted standard-download behavior tests for job 261214-67de | 2026-12-16 | this commit | [Accepted standard-download tests](./quick/261216-l7t-accepted-standarddownload-tests/) |
 | 261216-ko1 | Repair Gate20 standard-download contracts, locale parity, and evidence identity handling for job 261214-67de | 2026-12-16 | this commit | [Gate20 targeted validation](./quick/261216-ko1-gate20-targeted-validation/) |
 | 261215-d8d | Repair detached download-order response serialization for job 261214-67de | 2026-12-15 | this commit | [Download order session-boundary repair](./quick/261215-d8d-behebe-die-detachedinstanceerror-seriali/) |
