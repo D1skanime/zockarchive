@@ -2,9 +2,9 @@
 gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
-status: awaiting_live_uat
-stopped_at: Phase 76 implementation and static verification complete; awaiting Root Live-UAT
-last_updated: "2026-12-17T02:00:00Z"
+status: in_progress
+stopped_at: Root Live-UAT accepted; post-UAT targeted behavior tests complete, awaiting ki-run regression
+last_updated: "2026-12-17T14:10:00Z"
 last_activity: 2026-12-17
 progress:
   total_phases: 74
@@ -2046,6 +2046,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261217-jl5 | Add post-UAT tests for individual download-history removal and safe manifest reuse | 2026-12-17 | this commit | [Accepted download-history tests](./quick/261217-jl5-download-history-uat-tests/) |
 | 261217-j22 | Allow safe removal of native-browser handoff history without breaking a later manifest restart | 2026-12-17 | this commit | [Native-handoff history dismissal](./quick/261217-j22-native-handoff-history-dismissal/) |
 | 261217-gff | Restrict individual download-entry removal to terminal history states | 2026-12-17 | this commit | [Terminal download-entry dismissal](./quick/261217-gff-terminal-order-entry-dismissal/) |
 | 261217-g46 | Reduce download-transfer endpoint below the 450-line quality gate without changing routes or behavior | 2026-12-17 | this commit | [Download transfer endpoint line-limit repair](./quick/261217-g46-quality-gate-runde-1-download-transfers-/) |

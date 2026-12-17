@@ -281,6 +281,97 @@ def test_clearing_order_history_keeps_active_claims_and_hides_inactive_orders(
     assert recreated.json()["id"] != order["id"]
 
 
+def test_native_handoff_entry_can_be_hidden_and_restored_for_a_reused_order(
+    client, access_token, manifest
+):
+    """A history-only native handoff must not leave a partial order unstartable."""
+    headers = _headers(access_token)
+    created = client.post(
+        "/api/download-transfer-sessions/orders",
+        headers=headers,
+        json={"manifest_id": manifest.id, "mode": "standard"},
+    )
+    assert created.status_code == status.HTTP_200_OK
+    order = created.json()
+    native_entry, queued_entry = order["entries"]
+
+    claimed = client.post(
+        f"/api/download-transfer-sessions/orders/{order['id']}/entries/{native_entry['id']}/claim",
+        headers=headers,
+    )
+    assert claimed.status_code == status.HTTP_200_OK
+    finished = client.post(
+        f"/api/download-transfer-sessions/orders/{order['id']}/entries/{native_entry['id']}/attempts/{claimed.json()['id']}/finish",
+        headers=headers,
+        json={"outcome": "failed", "error_code": "native_browser_outcome_unknown"},
+    )
+    assert finished.status_code == status.HTTP_200_OK
+
+    dismissed = client.delete(
+        f"/api/download-transfer-sessions/orders/{order['id']}/entries/{native_entry['id']}",
+        headers=headers,
+    )
+    assert dismissed.status_code == status.HTTP_204_NO_CONTENT
+    hidden = client.get("/api/download-transfer-sessions/orders", headers=headers)
+    assert hidden.status_code == status.HTTP_200_OK
+    assert [entry["id"] for entry in hidden.json()[0]["entries"]] == [
+        queued_entry["id"]
+    ]
+
+    reused = client.post(
+        "/api/download-transfer-sessions/orders",
+        headers=headers,
+        json={"manifest_id": manifest.id, "mode": "standard"},
+    )
+    assert reused.status_code == status.HTTP_200_OK
+    assert reused.json()["id"] == order["id"]
+    assert {entry["id"] for entry in reused.json()["entries"]} == {
+        native_entry["id"],
+        queued_entry["id"],
+    }
+
+    reclaimed = client.post(
+        f"/api/download-transfer-sessions/orders/{order['id']}/entries/{native_entry['id']}/claim",
+        headers=headers,
+    )
+    assert reclaimed.status_code == status.HTTP_200_OK
+
+
+def test_individual_history_removal_rejects_queued_active_and_regular_failed_entries(
+    client, access_token, manifest
+):
+    """Only a known native handoff may use the non-terminal history exception."""
+    headers = _headers(access_token)
+    created = client.post(
+        "/api/download-transfer-sessions/orders",
+        headers=headers,
+        json={"manifest_id": manifest.id, "mode": "standard"},
+    )
+    assert created.status_code == status.HTTP_200_OK
+    order = created.json()
+    entry = order["entries"][0]
+    entry_url = (
+        f"/api/download-transfer-sessions/orders/{order['id']}/entries/{entry['id']}"
+    )
+
+    queued = client.delete(entry_url, headers=headers)
+    assert queued.status_code == status.HTTP_409_CONFLICT
+
+    claimed = client.post(f"{entry_url}/claim", headers=headers)
+    assert claimed.status_code == status.HTTP_200_OK
+    active = client.delete(entry_url, headers=headers)
+    assert active.status_code == status.HTTP_409_CONFLICT
+
+    failed = client.post(
+        f"{entry_url}/attempts/{claimed.json()['id']}/finish",
+        headers=headers,
+        json={"outcome": "failed", "error_code": "network_unavailable"},
+    )
+    assert failed.status_code == status.HTTP_200_OK
+    ordinary_failure = client.delete(entry_url, headers=headers)
+    assert ordinary_failure.status_code == status.HTTP_409_CONFLICT
+
+
 @pytest.mark.parametrize(
     ("message", "code"),
     [
