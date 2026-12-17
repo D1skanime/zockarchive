@@ -6,7 +6,7 @@ import type { RomOwnedMediaSurface } from './RomOwnedMediaSurface';
 export type RomOwnedMediaPlacementSchema = {
     id: number;
     media_id: number;
-    surface: RomOwnedMediaSurface;
     position: number;
+    surface: RomOwnedMediaSurface;
 };
 

@@ -3,7 +3,7 @@
 /* tslint:disable */
 /* eslint-disable */
 export type RomOwnedBackgroundAudioRequest = {
-    media_ids: Array<number>;
     expected_version: string;
+    media_ids: Array<number>;
 };
 

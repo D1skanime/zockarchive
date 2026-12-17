@@ -3,12 +3,12 @@
 /* tslint:disable */
 /* eslint-disable */
 export type PcComponentNoteSchema = {
-    id: number;
-    title: string;
     content: string;
+    created_at: string;
+    id: number;
     is_public: boolean;
     tags?: (Array<string> | null);
-    created_at: string;
+    title: string;
     updated_at: string;
     user_id: number;
 };

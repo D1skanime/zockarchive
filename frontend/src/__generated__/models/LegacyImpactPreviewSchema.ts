@@ -7,14 +7,14 @@ import type { LegacyImpactPlannedEffectsSchema } from './LegacyImpactPlannedEffe
 import type { LegacyImpactProblemSchema } from './LegacyImpactProblemSchema';
 import type { LegacyImpactProposedMappingSchema } from './LegacyImpactProposedMappingSchema';
 export type LegacyImpactPreviewSchema = {
-    state: 'ready' | 'manual_mapping_required';
+    confirmation: (LegacyImpactConfirmationSchema_Output | null);
+    legacy_fallback_enabled?: boolean;
+    planned_owned_effects: LegacyImpactPlannedEffectsSchema;
+    problems: Array<LegacyImpactProblemSchema>;
     proposed_mapping: (LegacyImpactProposedMappingSchema | null);
     reconnectable_catalog_count: number;
-    unmatched_catalog_count: number;
-    problems: Array<LegacyImpactProblemSchema>;
-    planned_owned_effects: LegacyImpactPlannedEffectsSchema;
-    confirmation: (LegacyImpactConfirmationSchema_Output | null);
     source_immutable?: boolean;
-    legacy_fallback_enabled?: boolean;
+    state: 'ready' | 'manual_mapping_required';
+    unmatched_catalog_count: number;
 };
 

@@ -4,7 +4,6 @@ import asyncio
 from collections.abc import AsyncIterator, Callable, Iterator
 from contextlib import suppress
 from typing import Literal, Protocol
-from urllib.parse import quote
 
 from fastapi import HTTPException, Response, status
 from fastapi.responses import StreamingResponse
@@ -29,6 +28,11 @@ from utils.deterministic_zip64 import (
 )
 from utils.streaming_zip import stream_authorized_zip
 from utils.zip_cache import AuthorizedZipSource
+
+from .download_manifest_original import (
+    attachment_disposition,
+)
+from .download_manifest_original import original_file_range as _original_file_range
 
 
 class ManifestZipPreflight(Protocol):
@@ -264,6 +268,40 @@ async def _archive_attachment_stream(
             yield chunk
 
 
+async def verified_manifest_chunks(
+    lease,
+    start: int,
+    length: int,
+    on_complete: Callable[[], None] | None = None,
+    on_incomplete: Callable[[], None] | None = None,
+) -> AsyncIterator[bytes]:
+    """Stream a direct original or raw part after each source block verifies.
+
+    A successful HTTP setup is deliberately not treated as source proof. The
+    lease reopens, bounds and hashes every intersecting evidence block before
+    yielding its requested slice.
+    """
+    completed = False
+    try:
+        async for chunk in lease.iter_verified_chunks(start, length):
+            yield chunk
+        completed = True
+    except ArchiveManifestSourceChanged:
+        if on_incomplete is not None:
+            try:
+                on_incomplete()
+            except ValueError:
+                pass
+        raise
+    finally:
+        lease.close()
+        if completed and on_complete is not None:
+            try:
+                on_complete()
+            except ValueError:
+                pass
+
+
 def _attachment_headers(
     manifest: DownloadManifest, etag: str, content_length: int
 ) -> dict[str, str]:
@@ -334,17 +372,25 @@ def close_manifest_sources(sources: list[AuthorizedZipSource]) -> None:
 
 def manifest_attachment_disposition(destination: str) -> str:
     """Build a safe attachment header from a persisted member destination."""
-    filename = destination.rsplit("/", maxsplit=1)[-1]
-    if not filename or any(ord(character) < 32 for character in filename):
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Download manifest source is unavailable",
-        )
-    fallback = filename.encode("ascii", errors="ignore").decode("ascii") or "download"
-    fallback = fallback.replace("\\", "\\\\").replace('"', '\\"')
-    return (
-        f'attachment; filename="{fallback}"; '
-        f"filename*=UTF-8''{quote(filename, safe='')}"
+    return attachment_disposition(destination)
+
+
+def original_file_range(
+    range_header: str | None,
+    if_range: str | None,
+    if_match: str | None,
+    *,
+    size_bytes: int,
+    etag: str,
+) -> tuple[int, int] | None:
+    return _original_file_range(
+        range_header,
+        if_range,
+        if_match,
+        size_bytes=size_bytes,
+        etag=etag,
+        range_bounds=_single_range_bounds,
+        precondition_failed=_precondition_failed,
     )
 
 

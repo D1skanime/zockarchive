@@ -3,8 +3,8 @@
 /* tslint:disable */
 /* eslint-disable */
 export type SetupFolderAssignmentSchema = {
-    folder_name: string;
     disposition?: 'platform' | 'excluded';
+    folder_name: string;
     platform_slug?: (string | null);
 };
 

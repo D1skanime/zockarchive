@@ -4,10 +4,10 @@
 /* eslint-disable */
 import type { GrantSchemaIO } from './GrantSchemaIO';
 export type PermissionGroupCreate = {
-    name: string;
-    description?: string;
-    is_default?: boolean;
     color?: (string | null);
+    description?: string;
     grants?: Array<GrantSchemaIO>;
+    is_default?: boolean;
+    name: string;
 };
 

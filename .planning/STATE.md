@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
-status: verifying
-stopped_at: Completed 73-02-PLAN.md
-last_updated: "2026-12-13T20:04:26Z"
-last_activity: 2026-12-13
+status: pending_regression
+stopped_at: Live-UAT freigegeben; gezielte Post-UAT-Tests abgeschlossen, awaiting ki-run regression
+last_updated: "2026-12-17T00:37:00Z"
+last_activity: 2026-12-16
 progress:
-  total_phases: 73
-  completed_phases: 62
-  total_plans: 468
-  completed_plans: 436
+  total_phases: 74
+  completed_phases: 63
+  total_plans: 472
+  completed_plans: 440
   percent: 85
 ---
 
@@ -18,8 +18,178 @@ progress:
 
 ## Accumulated Context
 
+### Quick task 261217-0og Gate 22 test-ID reconciliation (2026-12-17)
+
+Gate 22's blocks are central regression-inventory mismatches, not product or
+test failures. The retained frontend inventory predates three direct passing
+UAT tests. The backend's six absent IDs exactly map to six correctly renamed
+tests from `63b246da2`: range preconditions and evidence-preparation naming
+now reflect the current contract. Targeted verification passed 22 frontend
+tests and 73 isolated MariaDB tests, with clean temporary-resource cleanup and
+unchanged source. ki-run must admit the three frontend IDs and record the six
+pytest aliases before continuing its existing regression; no checkout evidence
+was rewritten and no full fallback was run.
+
+### Quick task 261216-l7t accepted standard-download behavior tests (2026-12-16)
+
+Following the explicit Root Live-UAT acceptance, direct frontend tests now
+cover a retry's public order-entry claim and native handoff boundary, its
+stale-manifest error propagation, and persistent clearing of the global
+download overview. The two affected files pass 22 cases, TypeScript checking
+and scoped Trunk checking pass. No product code, browser automation, render
+snapshot, click simulation, or complete suite ran; full regression remains
+with ki-run.
+
+### Quick task 261216-cqd Gate18 final validation contracts (2026-12-16)
+
+The generic frontend-unit report was caused by five import-time test failures,
+not by missing assertions in passing suites. Focused journal mocks and current
+wrapper wiring restore those suites without product changes. Backend fixtures
+now represent strict source evidence, the invalidation callback, lazy
+block-verified reads, and foreign-key-safe manifest cleanup. The five targeted
+Vitest files pass 76 tests, TypeScript checking passes, and the three affected
+backend files pass 160 tests in the disposable MariaDB harness (one existing
+root-only skip). No full regression, browser stack, Dev reset, or production
+code change occurred.
+
+### Quick task 261215-pod Post-UAT-Tests für Standarddownload und Übersicht (2026-12-15)
+
+Nach der ausdrücklichen menschlichen Live-UAT-Freigabe sichern direkte Tests
+den bestätigten Historienvertrag. Aktive serverseitige Claims bleiben beim
+Leeren sichtbar; inaktive Aufträge werden persistiert ausgeblendet und ein
+neuer Auftrag erhält eine neue ID. Der Pinia-Store ruft die ROM-spezifische
+Bereinigung auf, übernimmt die danach geladene Serverliste und lässt die
+sichtbare Liste bei einem API-Fehler unverändert. 2 neue Frontend- und 15
+gezielte Backend-Tests sowie der Typecheck sind grün. Keine Produktdatei,
+Browser-/Snapshot-/Klicktest oder Gesamtsuite wurde verändert bzw. gestartet.
+
+### Quick task 261215-m1t Downloadübersicht leeren (2026-12-15)
+
+Die Übersicht blendet nun nur Orders ohne aktive serverseitige Claims aus.
+Die persistente `dismissed_at`-Markierung hält Aufträge auditierbar, verhindert
+aber ihr Wiedererscheinen nach Reload. Der bestätigte UI-Button löscht weder
+Quell- noch Browserdateien und beendet keine laufenden Downloads. Typecheck,
+Build, Python-Kompilierung und gezielter Trunk-Check sind grün; keine Suite
+oder agentenseitige Browser-UAT wurde gestartet.
+
+### Quick task 261215-lau Sichtbarer Stale-Manifest-Retry (2026-12-15)
+
+Ein HTTP-409/410 beim erneuten Laden eines gespeicherten Manifests wird in der
+Downloadübersicht nicht mehr nur protokolliert. Der betroffene Eintrag zeigt
+statt eines irreführenden Browserübergabe-Status eine Veraltet-Warnung und
+führt direkt zum Download-Tab des Spiels, wo die bestehende erneute
+Manifestvorbereitung erfolgt. Andere Retry-Fehler bleiben sichtbar und erneut
+auslösbar. Typecheck, Build und gezielter Trunk-Check sind grün; keine Suite
+oder agentenseitige Browser-UAT wurde gestartet.
+
+### Quick task 261215-l2k Gate14-Auswertungsblockade (2026-12-15)
+
+Gate14s fehlendes MariaDB-`backend.xml` entstand durch einen alten Testimport
+aus einer inzwischen schmalen Download-Transfers-Fassade. Der Test importiert
+die UTC-Normalisierung nun aus dem zuständigen Lifecycle-Modul; der gezielte
+Phase34-Lauf bestand 18 Tests, erzeugte `backend.xml` und bereinigte alle
+temporären Ressourcen. Die Vitest-Rohausgabe enthält 1.845 Assertions
+(1.811 bestanden, 34 fehlgeschlagen), doch der externe ki-run-Parser verwirft
+den ganzen Report bei fünf leeren Suites, bevor er die vollständige Anzahl
+prüft. Der minimale externe Fix überspringt nur leere Suites und behält die
+Gesamtzahl-Prüfung. Die 34 realen Frontend-Fehler bleiben dadurch offen;
+keine Freigabe für Main-Push oder Beta-Release, bis der externe Parserfix und
+die reguläre Regression gültige Einzelnachweise erzeugen.
+
+### Quick task 261215-j8b Standarddownload-Post-UAT-Tests (2026-12-15)
+
+Nach der menschlichen Freigabe decken direkte Tests den Standarddownload-
+Vertrag ab: öffentliche Manifest- und Order-Planeintrags-UUIDs, Claim,
+Beobachtung, Abschluss und den unbekannten Entry-Fehlerpfad. Die reine
+Frontend-Zuordnung akzeptiert für Einzel- und Mehrfachauswahl nur dieselben
+öffentlichen UUIDs und nie interne numerische IDs oder Namen. Die
+Testdatenbank-Bereinigung räumt die zugehörigen Order-, Plan- und
+Dateiversionsdatensätze in FK-sicherer Reihenfolge auf. 3 Frontend- und 14
+Backend-Tests sowie Typecheck und gezielter Trunk-Check sind grün; die
+vollständige Regression bleibt ki-run vorbehalten. Produktcode und
+UAT-Ressourcen blieben unverändert.
+
+### Quick task 261215-got Standarddownload-Hinweis (2026-12-15)
+
+Der Standarddownload-Hinweis wurde in allen Sprachdateien auf die Nutzung der
+Browser-Downloadliste für Pause und Fortsetzen reduziert. Es gibt keine
+dauerhafte lokale Prüfsummenwarnung mehr; native Handoff- und Queue-Status
+bleiben unverändert. Die bereits von Root nachgewiesene NFO- und ISO-Auslieferung
+auf normalem Dev bleibt bestanden. Der reguläre Windows-Schnellscan schloss
+erfolgreich ab und inventarisierte Diablo IV mit ISO und NFO. Der Dateien-
+Reiter-Abgleich bleibt Root-UAT, ohne Scan-Neustart, Reset oder SQL-Eingriff.
+
+### Quick task 261215-ews Öffentliche Download-Planeinträge (2026-12-15)
+
+Download-Orders geben für `plan_entry_id` nun dieselbe öffentliche UUID aus wie
+das Manifest. Der persistierte numerische Fremdschlüssel verbleibt serverintern,
+sodass bestehende Orders ohne Datenmigration aufgelöst werden. Das Manifest
+liefert zusätzlich die öffentliche Member-ID für die eindeutige Zuordnung der
+nativen Originaldatei-URL. Die Standardqueue verwendet ausschließlich diese
+öffentlichen IDs und setzt den Browserübergabe-Status erst nach Claim und
+Anchor-Handoff. Der gezielte Endpoint-Test deckt neue und wiederverwendete
+Orders mit zwei Dateien, Claim und Abschluss ab; Typecheck, Build und gezielter
+Trunk sind grün. Der authentifizierte Browserpfad bleibt Root-UAT.
+
+### Quick task 261215-d8d Download-Order-Sessiongrenze (2026-12-15)
+
+Download-Orders werden außerhalb ihrer Repository-Session als API-Antwort
+serialisiert. Der Handler lädt deshalb gezielt ROM, Manifestplan, Entries und
+Attempt-Historien vor dem Sessionende. Das gilt für neu erzeugte,
+wiederverwendete, einzeln gelesene und gelistete Orders und verhindert den
+belegten `DetachedInstanceError`, ohne Locks, Berechtigungen oder die
+Sessiondauer zu lockern. Ein gezielter Endpoint-Test deckt Neuauftrag,
+Wiederverwendung, Claim, Abschluss und Liste über diese Sessiongrenze ab.
+
+### Quick task 261215-bm9 Manifest-URL und Windows-NFO-Reconciliation (2026-12-15)
+
+Die Standard-Manifesterzeugung serialisiert Planeinträge weiter auf die reale
+native Mitgliederroute; das Antwortschema erkennt nun diese und die reale
+Transfer-Part-Route mit `if_match` konsistent an. Damit entfällt der belegte
+Pydantic-500 beim NFO-Manifest. Der Windows-Quick-Fingerabdruck trägt eine neue
+Dateiprojektionsrevision, sodass ein unveränderter Bestand mit alter Baseline
+einmal über den regulären mapping-gebundenen Reconciliationpfad läuft und die
+bereits inventarisierte `RELEASE.NFO` auch als Datei führt. Kein SQL-Repair,
+kein Quellschreibzugriff und keine Lockerung der externen Read-only-Policy.
+Die aufgegebene UAT `za75-download-261214-67de` ist vollständig entfernt,
+während ihre Auftragsprotokolle erhalten bleiben. Der normale Dev-Stack unter
+`http://127.0.0.1:3100` liefert den korrigierten Schema/OpenAPI-Vertrag und
+einen erfolgreichen Heartbeat. Backend-Syntax und gezielter Trunk sind grün;
+der authentifizierte Browserpfad bleibt Root-UAT.
+
+### Quick task 261215-8py Standarddownload-Manifestauswahl (2026-12-15)
+
+Eine fertige Whole-Folder-Projektion veröffentlicht nun nur die neutrale
+Ordnerinventur und keine parallelen PC-Klassifizierungskomponenten. Damit
+bleiben Originaldateien, Größen und Übertragungen eindeutig und eine einzelne
+NFO-Auswahl nutzt eine vom Whole-Folder-Manifest autorisierte Mitglieder-ID.
+Windows indexiert `.nfo`-Begleitdateien im regulären Dateiindex, sodass nach
+dem nächsten normalen Schnellscan die Datei- und Downloadansicht dieselben
+sechs Fixture-Dateien zeigen. Der Dialog verwendet eindeutige deutsche Labels;
+ein HTTP-409 ist sichtbar als erneut vorzubereitender Download. Die erhaltene
+UAT-Datenbank, das Konto und die Quelle blieben unverändert. App, Worker und
+Proxy wurden zusammen aktualisiert, Heartbeat erreichbar unter
+`http://127.0.0.1:32777`. Typecheck, Build, Backend-Syntax und gezielter Trunk
+sind grün; kein Test oder Browserlauf wurde gestartet. Der authentifizierte
+Manifest-Order-Browserpfad bleibt ehrlicherweise Root-UAT, da kein
+Direkt-Auth-/DB-Bypass zulässig ist.
+
+### Quick task 261215-7pj Standarddownload-UAT-Inventar (2026-12-15)
+
+Der Windows-Schnellscan bewahrt nun seinen Mapping-gebundenen Handler vom
+vollständigen Inventar bis zur Komponenten- und Dateireconciliation. Dadurch
+werden Standarddownload-Komponenten einschließlich `RELEASE.NFO` ausschließlich
+über den regulären Scan aus der schreibgeschützten Quelle erzeugt. Ein
+vorbereitendes Manifest-204 öffnet den Auswahldialog nur nach einer erneuerten,
+nichtleeren Detailantwort; andernfalls erscheint der vorhandene Fehlerweg.
+Die retained UAT-Datenbank, das Admin-Konto und die Zuordnung blieben erhalten;
+app und worker laufen unter `za75-download-261214-67de` auf
+`http://127.0.0.1:32776`. Typecheck, Build und Backend-Syntaxprüfung sind grün;
+kein Test oder Browserlauf wurde vor Root-UAT gestartet.
+
 ### Roadmap Evolution
 
+- Phase 75 added: ZA standard download of unchanged original files with HTTP resume and truthful status, assigned to ki-run job 261214-67de. This follow-up reuses selected foundations from the unaccepted Phase 74 branch without rerunning or retroactively accepting that phase.
 - Phase 73 added: ZA: Übersicht-Metadaten nach freigegebenem Entwurf klar gruppieren. It is an independent Overview-only follow-up and does not depend on the deferred scanner phases.
 
 ### Quick task 261211-thx explicit Phase 72 job binding (2026-12-11)
@@ -1297,7 +1467,7 @@ Plan: 8 of 8
 Status: Phase complete — ready for verification
 authoritative full regression. Provider remediation remains deferred to a new
 job.
-Last activity: 2026-12-13
+Last activity: 2026-12-14
 
 Phase40 belongs to ki-run job 261103-4b37. It retains the existing media implementation commits, corrects the exact Storybook language ledger, records the PC-component manual endpoint as owned-resource mutation authority, and refreshes stale DLC navigation source expectations. Targeted technical checks passed: catalog, focused behavior tests, 1,760 frontend tests through the prescribed targeted command, typecheck, temporary-output production build, Storybook build and 369 Storybook interactions. The final isolated MariaDB selection passed 350 tests with 0 failures, 0 errors, and 1 expected permission skip after the runner began copying and read-only mounting the canonical committed PC fixture. The deterministic gate's reproducing MariaDB CI shard 5 then passed 728 tests with 0 failures, errors, or skips after Config persistence rollback restored the original singleton state on serialization/replacement failures. Wave 8 decomposed component-only response, ORM, and database-mutation boundaries: its isolated MariaDB selection passed 20 tests with zero failures/errors/skips, and the prescribed backend targeted check passed 373 tests with one expected skip. Independent review correction Wave 9 moved main-game artwork and soundtrack upload to the documented media composites, filters local tracks by supported audio extension, adds the DLC gallery empty-state contract and repairs visible translations across all 18 locales. Wave 10 replaces the duplicate background Storybook fixture with distinct bright/dark art, adds fallback-only and interactively verified art-to-fallback states, and supplies the localized carousel close label for main-game artwork and DLC media. Its 29 focused tests, typecheck, scoped Trunk, Storybook build, and the 127-test frontend quick selection passed. The normal `frontend/dist` remains an unrelated non-writable generated directory, so the production build used `/tmp/za-261103-4b37-vite-build`; no generated project output was changed. Human UAT still needs `/rom/24?tab=media`, `/rom/24/dlc/20?tab=media`, and the Storybook media/background groups.
 
@@ -1521,6 +1691,7 @@ _Updated after each plan completion_
 | Phase 58 P04 | 7min | 1 tasks | 2 files |
 | Phase 73 P01 | 7min | 2 tasks | 3 files |
 | Phase 73 P02 | 5 min | 2 tasks | 2 files |
+| Phase 75 P02 | 35min | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -1827,6 +1998,7 @@ Recent decisions affecting current work:
 - [Phase 73]: GameDetails remains the only Overview metadata-selection boundary; InfoGrid selects stable typed section roles while retaining existing empty omission and search links. — No new metadata fetch, mutation, route, normalization, sort, merge, or deduplication path was introduced.
 - [Phase 73]: Age-rating disclosure partitions only the final stable-deduplicated badge sequence.
 - [Phase 73]: Supplemental age-rating badges are mount-gated behind an existing-localized ZABtn disclosure.
+- [Phase 75]: Native standard downloads use session-authorized member URLs with version-bound Range semantics.
 
 ### Blockers/Concerns
 
@@ -1856,6 +2028,18 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261217-0og | Reconcile Gate22 frontend and pytest test identifiers for job 261214-67de | 2026-12-17 | this commit | [Gate22 test-ID reconciliation](./quick/261217-0og-gate22-test-id-reconciliation/) |
+| 261216-l7t | Add accepted standard-download behavior tests for job 261214-67de | 2026-12-16 | this commit | [Accepted standard-download tests](./quick/261216-l7t-accepted-standarddownload-tests/) |
+| 261216-ko1 | Repair Gate20 standard-download contracts, locale parity, and evidence identity handling for job 261214-67de | 2026-12-16 | this commit | [Gate20 targeted validation](./quick/261216-ko1-gate20-targeted-validation/) |
+| 261215-d8d | Repair detached download-order response serialization for job 261214-67de | 2026-12-15 | this commit | [Download order session-boundary repair](./quick/261215-d8d-behebe-die-detachedinstanceerror-seriali/) |
+| 261215-bm9 | Correct manifest plan-entry URLs and Windows NFO reconciliation for job 261214-67de | 2026-12-15 | this commit | [Manifest URL and Windows NFO reconciliation repair](./quick/261215-bm9-behebe-manifest-plan-entry-url-und-den-r/) |
+| 261215-8py | Correct duplicate standard-download selections and visible manifest failures for job 261214-67de | 2026-12-15 | this commit | [Standard download manifest selection repair](./quick/261215-8py-behebe-doppelte-standarddownload-mitglie/) |
+| 261215-7lr | Repair isolated Root UAT scan queue worker for job 261214-67de | 2026-12-15 | this commit | [Root UAT scan queue repair](./quick/261215-7lr-behebe-isolierten-root-uat-scan-queue-wo/) |
+| 261214-q6t | Repair isolated Root UAT setup discovery for job 261214-67de | 2026-12-14 | this commit | [Root UAT setup repair](./quick/261214-q6t-behebe-root-uat-setup-discovery-blocker-/) |
+| 261214-pl0 | Map job 261214-67de browser queue plan entries to persisted order entries | 2026-12-14 | this commit | [Standard-download order-entry review repair](./quick/261214-pl0-behebe-unabh-ngigen-review-standarddownl/) |
+| 261214-pg6 | Repair job 261214-67de round-three Trunk import and secret-scan gate | 2026-12-14 | this commit | [Quality-gate round 3 repair](./quick/261214-pg6-korrigiere-quality-gate-runde-3-trunk-my/) |
+| 261214-p6b | Repair job 261214-67de round-two host contracts, type fixtures and file-size gates | 2026-12-14 | b87884974 | [Quality-gate round 2 repair](./quick/261214-p6b-korrigiere-quality-gate-host-contracts-t/) |
+| 261214-p4m | Explicitly bind Phase 75 GSD context to ki-run job 261214-67de | 2026-12-14 | this commit | [Phase 75 job-binding gate correction](./quick/261214-p4m-gsd-job-binding-261214-67de-quality-gate/) |
 | 261213-usb | Separate provider and personal overview collections after review | 2026-12-13 | 345bb774f | [Phase 73 collection-label review repair](./quick/261213-usb-review-befund-phase-73-beheben-direkt-au/) |
 | 261213-ukm | Repair post-Phase 73 regression contracts | 2026-12-13 | 2b89bac19 | [Phase 73 regression repair](./quick/261213-ukm-vollregressions-befunde-nach-phase-73-ge/) |
 | 261213-t82 | Add approved Phase 73 direct UAT regression coverage and stories | 2026-12-13 | 9379e0a97 | [Phase 73 post-UAT tests](./quick/261213-t82-nach-freigegebener-live-uat-direkte-logi/) |
@@ -2160,9 +2344,9 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-Last session: 2026-12-13T22:09:59Z
-Stopped at: Completed quick task 261213-usb
-Resume file: None
+Last session: 2026-12-14T18:03:58.327Z
+Stopped at: Completed 75-03-PLAN.md
+Resume file: .planning/phases/75-za-standarddownload-unver-nderter-originaldateien-http-wiede/75-UAT.md
 
 ## Quick Task 261105-mnt
 

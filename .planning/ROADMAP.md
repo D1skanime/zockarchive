@@ -1803,3 +1803,13 @@ Plans:
 
 **Wave 1:** 73-01
 **Wave 2:** 73-02
+
+### Phase 75: ZA: Standarddownload unveränderter Originaldateien, HTTP-Wiederaufnahme und ehrlicher Status
+
+**Goal:** [To be planned]
+**Requirements**: TBD
+**Depends on:** Phase 74
+**Plans:** 4/4 plans complete
+
+Plans:
+- [x] TBD (run /gsd-plan-phase 75 to break down) (completed 2026-12-14)

@@ -1,4 +1,5 @@
 import { flushPromises, mount } from "@vue/test-utils";
+import { createPinia } from "pinia";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { inject, nextTick } from "vue";
 import {
@@ -21,7 +22,10 @@ const mocks = vi.hoisted(() => ({
   streaming: { fetchConfig: vi.fn() },
 }));
 
-vi.mock("vue-router", () => ({ useRouter: () => ({}) }));
+vi.mock("vue-router", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("vue-router")>()),
+  useRouter: () => ({}),
+}));
 vi.mock("@/v2/components/AppShell/AppNav.vue", () => ({
   default: { template: "<div />" },
 }));
@@ -115,6 +119,7 @@ const BackgroundConsumer = {
 function mountLayout() {
   return mount(AppLayout, {
     global: {
+      plugins: [createPinia()],
       stubs: {
         BackgroundArt: BackgroundArtStub,
         RouterView: BackgroundConsumer,

@@ -5,9 +5,9 @@
 import type { LegacyDetectionErrorCode } from './LegacyDetectionErrorCode';
 export type LegacyDetectionErrorDetail = {
     code: LegacyDetectionErrorCode;
-    message: string;
-    result_id?: (number | null);
-    platform_id?: (number | null);
     current_version?: (number | null);
+    message: string;
+    platform_id?: (number | null);
+    result_id?: (number | null);
 };
 

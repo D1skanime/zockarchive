@@ -5,8 +5,8 @@
 import type { FacetValueSchema } from './FacetValueSchema';
 export type MusicPage_FacetValueSchema_ = {
     items: Array<FacetValueSchema>;
-    total: number;
     limit: number;
     offset: number;
+    total: number;
 };
 

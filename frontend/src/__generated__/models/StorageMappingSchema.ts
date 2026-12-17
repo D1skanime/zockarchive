@@ -3,11 +3,11 @@
 /* tslint:disable */
 /* eslint-disable */
 export type StorageMappingSchema = {
+    active: boolean;
     id: number;
     platform_id: number;
-    storage_root_id: number;
     relative_path: string;
-    active: boolean;
+    storage_root_id: number;
     version: number;
 };
 

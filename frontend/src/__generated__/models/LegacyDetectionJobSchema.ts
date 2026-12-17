@@ -5,7 +5,7 @@
 export type LegacyDetectionJobSchema = {
     job_id: string;
     platform_id: number;
-    storage_root_id: number;
     state: string;
+    storage_root_id: number;
 };
 

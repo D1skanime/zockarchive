@@ -4,8 +4,8 @@
 /* eslint-disable */
 import type { OverrideSchemaIO } from './OverrideSchemaIO';
 export type UserPermissionsUpdate = {
+    overrides?: (Array<OverrideSchemaIO> | null);
     permission_group_id?: (number | null);
     set_group?: boolean;
-    overrides?: (Array<OverrideSchemaIO> | null);
 };
 

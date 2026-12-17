@@ -1,28 +1,39 @@
-import { createSHA256 } from "hash-wasm";
 import { computed, ref } from "vue";
-import type { DownloadManifestResponse } from "@/__generated__";
+import type {
+  DownloadOrderEntryResponse,
+  DownloadOrderResponse,
+  DownloadManifestPlanEntrySchema,
+  DownloadManifestResponse,
+} from "@/__generated__";
 import api from "@/v2/data/adapters/legacy/services/api";
 import configApi from "@/v2/data/adapters/legacy/services/api/config";
-import downloadTransfersApi from "@/v2/data/adapters/legacy/services/api/downloadTransfers";
-import { validateDownloadDestination } from "@/v2/utils/downloadManifestPath";
+import { useDownloadOrdersStore } from "@/v2/stores/downloadOrders";
 import { getBrowserDownloadQueueConcurrency } from "./config";
+import {
+  downloadEnhancedPart,
+  type PartIntegrity,
+  validateCommittedPart,
+} from "./enhancedParts";
+import { getCommittedPart, getOrderRoot, saveOrderRoot } from "./localJournal";
+import { handOffNativeDownload } from "./nativeHandoff";
+import { orderEntryForPlan } from "./orderEntryMapping";
+import { reconstructOriginal } from "./reconstruct";
+import { DownloadScheduler } from "./scheduler";
 
-/** A blocked FSA prompt/write must not hold the queue forever. */
+type DirectoryPicker = (options?: {
+  mode?: "readwrite";
+}) => Promise<FileSystemDirectoryHandle>;
+type EnhancedWindow = Window & { showDirectoryPicker?: DirectoryPicker };
+
 export const ENHANCED_MEMBER_TIMEOUT_MS = 30_000;
-const PROGRESS_SYNC_INTERVAL_MS = 1_000;
-const PROGRESS_SYNC_INTERVAL_BYTES = 8 * 1024 * 1024;
 
-/**
- * A member may take longer than the watchdog while it is actively streaming
- * or hashing. Only an uninterrupted idle interval is a failed transfer.
- */
+/** A non-progressing FSA transfer must release its scheduler slot. */
 export function createEnhancedInactivityTimeout(onTimeout: () => void) {
   let timeoutId: ReturnType<typeof setTimeout> | undefined;
   const refresh = () => {
     if (timeoutId !== undefined) clearTimeout(timeoutId);
     timeoutId = setTimeout(onTimeout, ENHANCED_MEMBER_TIMEOUT_MS);
   };
-
   refresh();
   return {
     refresh,
@@ -32,11 +43,6 @@ export function createEnhancedInactivityTimeout(onTimeout: () => void) {
     },
   };
 }
-
-type DirectoryPicker = (options?: {
-  mode?: "readwrite";
-}) => Promise<FileSystemDirectoryHandle>;
-type EnhancedWindow = Window & { showDirectoryPicker?: DirectoryPicker };
 
 export function getEnhancedDirectoryPicker(): DirectoryPicker | undefined {
   if (typeof window === "undefined") return undefined;
@@ -53,10 +59,10 @@ export function validateEnhancedResponse(
   size: number,
 ): boolean {
   if (offset === 0) return response.status === 200;
-  if (response.status !== 206) return false;
   return (
+    response.status === 206 &&
     response.headers.get("Content-Range") ===
-    `bytes ${offset}-${size - 1}/${size}`
+      `bytes ${offset}-${size - 1}/${size}`
   );
 }
 
@@ -69,334 +75,407 @@ export function getAttributedDownloadUrl(
   return `${download}${separator}transfer_id=${encodeURIComponent(transferId)}&item_id=${itemId}`;
 }
 
-function createHashWorker() {
-  return new Worker(
-    new URL("../../workers/downloadHash.worker.ts", import.meta.url),
-    {
-      type: "module",
-    },
-  );
-}
-
-type Sha256Hasher = Awaited<ReturnType<typeof createSHA256>>;
-
-function createHasher() {
-  let worker: Worker | null = null;
-  let fallback: Sha256Hasher | null = null;
-  try {
-    worker = createHashWorker();
-  } catch {
-    // Some browser/build combinations reject module workers. Keep the
-    // transfer usable with the same streaming WASM hasher on the main thread.
-  }
-  let id = 0;
-  const send = (message: object, transfer?: Transferable[]) =>
-    new Promise<any>((resolve, reject) => {
-      if (!worker) {
-        reject(new Error("hash_worker_unavailable"));
-        return;
-      }
-      const currentWorker = worker;
-      if (!currentWorker) {
-        reject(new Error("hash_worker_unavailable"));
-        return;
-      }
-      const requestId = ++id;
-      const onMessage = (event: MessageEvent) => {
-        if (event.data.id !== requestId) return;
-        currentWorker.removeEventListener("message", onMessage);
-        currentWorker.removeEventListener("error", onError);
-        if (event.data.error) reject(new Error(event.data.error));
-        else resolve(event.data);
-      };
-      const onError = (event: ErrorEvent) => {
-        currentWorker.removeEventListener("message", onMessage);
-        currentWorker.removeEventListener("error", onError);
-        reject(event.error ?? new Error(event.message));
-      };
-      currentWorker.addEventListener("message", onMessage);
-      currentWorker.addEventListener("error", onError);
-      currentWorker.postMessage({ ...message, id: requestId }, transfer ?? []);
-    });
-  return {
-    reset: async () => {
-      if (worker) {
-        try {
-          await send({ type: "reset" });
-          return;
-        } catch {
-          worker.terminate();
-          worker = null;
-        }
-      }
-      fallback = await createSHA256();
-    },
-    update: async (chunk: Uint8Array) => {
-      const copy = chunk.slice();
-      if (worker) {
-        try {
-          await send({ type: "update", chunk: copy.buffer }, [copy.buffer]);
-          return;
-        } catch {
-          worker.terminate();
-          worker = null;
-          fallback = await createSHA256();
-        }
-      }
-      fallback?.update(copy);
-    },
-    digest: async () => {
-      if (worker) {
-        try {
-          return (await send({ type: "digest" })).digest as string;
-        } catch {
-          worker.terminate();
-          worker = null;
-          fallback = await createSHA256();
-        }
-      }
-      if (!fallback) throw new Error("hash_unavailable");
-      return fallback.digest();
-    },
-    terminate: () => worker?.terminate(),
-  };
-}
-
-async function hashExisting(
-  file: File,
-  hasher: ReturnType<typeof createHasher>,
-  onActivity: () => void = () => undefined,
-) {
-  await hasher.reset();
-  const reader = file.stream().getReader();
-  try {
-    while (true) {
-      const next = await reader.read();
-      if (next.done) break;
-      await hasher.update(next.value);
-      onActivity();
-    }
-  } finally {
-    reader.releaseLock();
-  }
-}
-
-async function openDestination(
-  root: FileSystemDirectoryHandle,
-  destination: string,
-  resume: boolean,
-) {
-  const segments = validateDownloadDestination(destination);
-  if (!segments) throw new Error("unsafe_destination");
-  let directory = root;
-  for (const segment of segments.slice(0, -1)) {
-    directory = await directory.getDirectoryHandle(segment, { create: true });
-  }
-  const filename = segments.at(-1)!;
-  let file: FileSystemFileHandle;
-  let existed = true;
-  try {
-    file = await directory.getFileHandle(filename, { create: false });
-  } catch {
-    existed = false;
-    file = await directory.getFileHandle(filename, { create: true });
-  }
-  const existing = await file.getFile();
-  // A zero-byte placeholder can be safely restarted. Non-empty files are
-  // retained for validator-checked resume, while standard mode still refuses
-  // accidental overwrites when resume is disabled.
-  if (existed && !resume) throw new Error("destination_exists");
-  return { file, existing };
-}
-async function enhancedMember(
-  root: FileSystemDirectoryHandle,
-  member: DownloadManifestResponse["members"][number],
-  signal: AbortSignal,
-  abortReason: () => "pause" | "cancel" | null,
-  onProgress: (bytes: number) => void,
-  onActivity: () => void,
-  restartFromZero = false,
-) {
-  const { file, existing } = await openDestination(
-    root,
-    member.destination,
-    true,
-  );
-  const offset = restartFromZero ? 0 : existing.size;
-  onProgress(offset);
-  if (offset > member.size) throw new Error("local_file_too_large");
-  const hasher = createHasher();
-  let writable: FileSystemWritableFileStream | null = null;
-  try {
-    onActivity();
-    await hasher.reset();
-    if (offset) await hashExisting(existing, hasher, onActivity);
-    if (offset === member.size) {
-      const digest = await hasher.digest();
-      if (digest.toLowerCase() !== member.sha256.toLowerCase()) {
-        throw new Error("checksum_mismatch");
-      }
-      return;
-    }
-    const headers: Record<string, string> = { "If-Match": member.snapshot };
-    if (offset > 0) headers.Range = `bytes=${offset}-`;
-    const response = await fetch(member.download, {
-      credentials: "same-origin",
-      signal,
-      headers,
-    });
-    if (!validateEnhancedResponse(response, offset, member.size)) {
-      throw new Error(
-        response.status === 412
-          ? "source_changed"
-          : response.status === 410
-            ? "manifest_expired"
-            : "invalid_resume_response",
-      );
-    }
-    writable = await file.createWritable({
-      keepExistingData: offset > 0,
-    });
-    onActivity();
-    if (offset) await writable.seek(offset);
-    if (!response.body) throw new Error("missing_response_body");
-    const reader = response.body.getReader();
-    let observed = offset;
-    while (true) {
-      const next = await reader.read();
-      if (next.done) break;
-      if (signal.aborted) {
-        throw new Error(abortReason() ?? "download_aborted");
-      }
-      await writable.write(next.value);
-      observed += next.value.byteLength;
-      onProgress(observed);
-      await hasher.update(next.value);
-      onActivity();
-    }
-    await writable.close();
-    writable = null;
-    if (signal.aborted) throw new Error(abortReason() ?? "download_aborted");
-    if (observed !== member.size) throw new Error("size_mismatch");
-    const digest = await hasher.digest();
-    if (digest.toLowerCase() !== member.sha256.toLowerCase())
-      throw new Error("checksum_mismatch");
-  } finally {
-    if (signal.aborted && writable !== null) {
-      await writable.close();
-      const persisted = await file.getFile();
-      onProgress(persisted.size);
-      writable = null;
-    }
-    hasher.terminate();
-  }
-}
-
-export type BrowserQueueItem = DownloadManifestResponse["members"][number] & {
+export type BrowserQueueItem = {
+  file_id: string;
+  destination: string;
+  download: string;
+  size: number;
+  sha256: string;
+  snapshot: string;
+  orderEntryId?: string;
+  entry?: DownloadManifestPlanEntrySchema;
   observedBytes?: number;
   transferItemId?: number;
   status:
     | "queued"
     | "handed_to_browser"
+    | "browser_outcome_unknown"
     | "downloading"
     | "paused"
+    | "committed"
     | "verified"
     | "failed"
     | "cancelled"
     | "stale";
 };
-export function useBrowserDownloadQueue() {
-  const items = ref<BrowserQueueItem[]>([]);
-  const sessionId = ref<string | null>(null);
-  const starting = ref(false);
-  const operations = new Map<
-    string,
-    {
-      controller: AbortController;
-      reason: "pause" | "cancel" | "timeout" | null;
+
+const items = ref<BrowserQueueItem[]>([]);
+const sessionId = ref<string | null>(null);
+const starting = ref(false);
+const operations = new Map<
+  string,
+  {
+    controller: AbortController;
+    reason: "pause" | "cancel" | "timeout" | null;
+  }
+>();
+let enhancedRoot: FileSystemDirectoryHandle | null = null;
+let activeManifest: DownloadManifestResponse | null = null;
+
+function planEntries(
+  manifest: DownloadManifestResponse,
+): DownloadManifestPlanEntrySchema[] {
+  return (
+    manifest.transfer_plan?.entries.filter(
+      (entry) =>
+        entry.kind === "archive_member" || entry.kind === "original_companion",
+    ) ?? []
+  );
+}
+
+function itemForEntry(
+  manifest: DownloadManifestResponse,
+  entry: DownloadManifestPlanEntrySchema,
+  orderEntry: DownloadOrderEntryResponse,
+): BrowserQueueItem {
+  const member = manifest.members.find(
+    (candidate) => candidate.file_id === entry.member_id,
+  );
+  if (!member || !entry.download)
+    throw new Error("download_plan_member_missing");
+  if (orderEntry.plan_entry_id !== entry.entry_id)
+    throw new Error("download_order_entry_plan_mismatch");
+  return {
+    ...member,
+    file_id: entry.entry_id,
+    destination: entry.destination,
+    download: entry.download,
+    size: entry.byte_length,
+    sha256: entry.evidence_sha256 ?? member.sha256,
+    orderEntryId: orderEntry.id,
+    entry,
+    observedBytes: 0,
+    status: "queued",
+  };
+}
+
+function integrityForEntry(
+  manifest: DownloadManifestResponse,
+  entry: DownloadManifestPlanEntrySchema,
+): PartIntegrity {
+  if (entry.evidence_sha256) {
+    return { blocks: [], sha256: entry.evidence_sha256 };
+  }
+  const start = entry.byte_offset;
+  const end = start + entry.byte_length;
+  const evidence = (manifest.transfer_plan?.entries ?? [])
+    .filter(
+      (candidate) =>
+        candidate.kind === "digest_block" &&
+        candidate.source_version_id === entry.source_version_id &&
+        candidate.byte_offset >= start &&
+        candidate.byte_offset + candidate.byte_length <= end &&
+        !!candidate.evidence_sha256,
+    )
+    .sort((left, right) => left.byte_offset - right.byte_offset);
+  let expectedOffset = start;
+  const blocks = evidence.map((candidate) => {
+    if (candidate.byte_offset !== expectedOffset) {
+      throw new Error("part_block_evidence_incomplete");
     }
-  >();
-  let enhancedRoot: FileSystemDirectoryHandle | null = null;
+    expectedOffset += candidate.byte_length;
+    return {
+      byteLength: candidate.byte_length,
+      sha256: candidate.evidence_sha256!,
+    };
+  });
+  if (!blocks.length || expectedOffset !== end) {
+    throw new Error("part_block_evidence_incomplete");
+  }
+  return { blocks, sha256: null };
+}
+
+function updateItem(
+  fileId: string,
+  values: Partial<BrowserQueueItem>,
+): BrowserQueueItem | undefined {
+  const item = items.value.find((candidate) => candidate.file_id === fileId);
+  if (item) Object.assign(item, values);
+  return item;
+}
+
+function requiredOrderEntryId(item: BrowserQueueItem): string {
+  if (!item.orderEntryId) throw new Error("download_order_entry_missing");
+  return item.orderEntryId;
+}
+
+async function schedulerLimit(): Promise<number> {
+  const config = await configApi.getBrowserDownloadQueueConfig();
+  return getBrowserDownloadQueueConcurrency(config.data);
+}
+
+async function directoryPermission(
+  root: FileSystemDirectoryHandle,
+): Promise<boolean> {
+  const permissionHandle = root as FileSystemDirectoryHandle & {
+    queryPermission?: (options: {
+      mode: "readwrite";
+    }) => Promise<PermissionState>;
+  };
+  return (
+    (await permissionHandle.queryPermission?.({ mode: "readwrite" })) ===
+    "granted"
+  );
+}
+
+async function createOrder(
+  manifest: DownloadManifestResponse,
+  mode: "standard" | "enhanced",
+) {
+  const orders = useDownloadOrdersStore();
+  const order = await orders.create(manifest.id, mode);
+  sessionId.value = order.id;
+  return { order, orders };
+}
+
+async function runStandard(
+  item: BrowserQueueItem,
+  orderId: string,
+): Promise<void> {
+  const orders = useDownloadOrdersStore();
+  let handedToBrowser = false;
+  try {
+    const orderEntryId = requiredOrderEntryId(item);
+    const attempt = await orders.claimAttempt(orderId, orderEntryId);
+    if (!item.entry) throw new Error("download_plan_entry_missing");
+    handOffNativeDownload(item.entry);
+    handedToBrowser = true;
+    updateItem(item.file_id, { status: "handed_to_browser" });
+    await orders.observe(orderId, orderEntryId, attempt.id, 0);
+    // Browser-owned downloads have no callback for completion, persistence or
+    // cancellation. Close the claim so the entry can be started explicitly
+    // again, while retaining the handoff as an unknown local outcome.
+    await orders.finish(orderId, orderEntryId, attempt.id, "failed", {
+      errorCode: "native_browser_outcome_unknown",
+    });
+    updateItem(item.file_id, { status: "browser_outcome_unknown" });
+  } catch (error) {
+    updateItem(item.file_id, {
+      status: handedToBrowser ? "browser_outcome_unknown" : "failed",
+    });
+    console.error("[ZockArchive] Native download handoff failed", error);
+  }
+}
+
+async function runEnhanced(
+  item: BrowserQueueItem,
+  orderId: string,
+  root: FileSystemDirectoryHandle,
+): Promise<void> {
+  const orders = useDownloadOrdersStore();
+  const operation = {
+    controller: new AbortController(),
+    reason: null as "pause" | "cancel" | "timeout" | null,
+  };
+  operations.set(item.file_id, operation);
+  const timeout = createEnhancedInactivityTimeout(() => {
+    operation.reason = "timeout";
+    operation.controller.abort();
+  });
+  let attemptId: string | null = null;
+  try {
+    const orderEntryId = requiredOrderEntryId(item);
+    const attempt = await orders.claimAttempt(orderId, orderEntryId);
+    attemptId = attempt.id;
+    updateItem(item.file_id, { status: "downloading" });
+    const known = await getCommittedPart(orderId, item.file_id);
+    if (
+      item.entry &&
+      known &&
+      (await validateCommittedPart(
+        root,
+        item.entry,
+        integrityForEntry(activeManifest!, item.entry),
+      ))
+    ) {
+      await orders.finish(orderId, orderEntryId, attemptId, "completed", {
+        durable: true,
+        verified: true,
+      });
+      updateItem(item.file_id, {
+        observedBytes: item.size,
+        status: "verified",
+      });
+      return;
+    }
+    if (!item.entry) throw new Error("download_plan_entry_missing");
+    const result = await downloadEnhancedPart(
+      root,
+      orderId,
+      item.entry,
+      item.snapshot,
+      integrityForEntry(activeManifest!, item.entry),
+      operation.controller.signal,
+      (observedBytes) => {
+        updateItem(item.file_id, { observedBytes });
+        timeout.refresh();
+        void orders
+          .observe(orderId, orderEntryId, attemptId!, observedBytes)
+          .catch((error) => {
+            console.error(
+              "[ZockArchive] Could not persist enhanced progress",
+              error,
+            );
+          });
+      },
+    );
+    await orders.finish(orderId, orderEntryId, attemptId, "completed", {
+      durable: result.durableBytes === item.size,
+      verified: result.verified,
+    });
+    updateItem(item.file_id, {
+      status: result.verified ? "verified" : "committed",
+    });
+  } catch (error) {
+    const reason =
+      operation.reason === "pause" || operation.reason === "cancel"
+        ? operation.reason
+        : "failed";
+    try {
+      if (attemptId)
+        await orders.finish(
+          orderId,
+          requiredOrderEntryId(item),
+          attemptId,
+          reason === "cancel" ? "cancelled" : "failed",
+          {
+            errorCode:
+              error instanceof Error
+                ? error.message.slice(0, 64)
+                : "enhanced_download_failed",
+          },
+        );
+    } catch (finishError) {
+      console.error(
+        "[ZockArchive] Could not close enhanced download attempt",
+        finishError,
+      );
+    }
+    updateItem(item.file_id, {
+      status:
+        reason === "pause"
+          ? "paused"
+          : reason === "cancel"
+            ? "cancelled"
+            : "failed",
+    });
+  } finally {
+    timeout.clear();
+    operations.delete(item.file_id);
+  }
+}
+
+function schedule(
+  entries: BrowserQueueItem[],
+  limit: number,
+  run: (item: BrowserQueueItem) => Promise<void>,
+): void {
+  const scheduler = new DownloadScheduler(limit, run);
+  scheduler.add(entries);
+}
+
+export function useBrowserDownloadQueue() {
   const queued = computed(() =>
     items.value.filter((item) => item.status === "queued"),
   );
-  function hasActiveItems() {
-    return items.value.some((item) =>
-      ["queued", "downloading", "paused"].includes(item.status),
-    );
-  }
-  function canStart() {
-    if (starting.value || hasActiveItems()) return false;
-    // A terminal previous attempt is history, not an active lock.
-    if (sessionId.value) sessionId.value = null;
-    return true;
-  }
+
   async function pickEnhancedDirectory() {
     const picker = getEnhancedDirectoryPicker();
     if (!picker) throw new Error("enhanced_directory_picker_unavailable");
-    const root = await picker({ mode: "readwrite" });
-    return root;
+    return picker({ mode: "readwrite" });
   }
-  async function start(manifest: DownloadManifestResponse) {
-    const [singleMember] = manifest.members;
-    const requiresAttachment =
-      manifest.members.length > 1 ||
-      manifest.standard_delivery?.source_kind === "folder";
-    const downloadTarget =
-      manifest.members.length === 0
-        ? undefined
-        : requiresAttachment
-          ? manifest.standard_delivery?.download
-          : singleMember?.download;
-    if (!downloadTarget) return false;
-    if (!canStart()) return false;
+
+  async function start(manifest: DownloadManifestResponse): Promise<boolean> {
+    const entries = planEntries(manifest);
+    if (!entries.length || starting.value) return false;
     starting.value = true;
     try {
-      items.value = manifest.members.map((member) => ({
-        ...member,
-        observedBytes: 0,
-        status: "handed_to_browser" as const,
-      }));
-      // The manifest request crosses an async boundary, so Firefox no longer
-      // considers a synthetic anchor click user-activated. Navigation keeps
-      // single-file downloads on their existing raw endpoint; only multiple
-      // members need the attachment ZIP to retain relative destinations.
-      window.location.assign(downloadTarget);
+      const { order } = await createOrder(manifest, "standard");
+      activeManifest = manifest;
+      items.value = planEntries(manifest).map((entry) =>
+        itemForEntry(manifest, entry, orderEntryForPlan(order, entry)),
+      );
+      schedule(items.value, await schedulerLimit(), (item) =>
+        runStandard(item, order.id),
+      );
       return true;
     } finally {
       starting.value = false;
     }
   }
+
   async function startEnhanced(
     manifest: DownloadManifestResponse,
     selectedRoot?: FileSystemDirectoryHandle | null,
-  ) {
-    if (!canStart()) return false;
+  ): Promise<boolean> {
+    if (starting.value) return false;
     const root = selectedRoot ?? (await pickEnhancedDirectory());
-    if (!root) return false;
+    if (!root || !(await directoryPermission(root))) {
+      throw new Error("enhanced_directory_permission_required");
+    }
+    const entries = planEntries(manifest);
+    if (!entries.length) return false;
     starting.value = true;
     try {
-      const config = await configApi.getBrowserDownloadQueueConfig();
-      const limit = getBrowserDownloadQueueConcurrency(config.data);
-      const session = await downloadTransfersApi.create({
-        manifest_id: manifest.id,
-        mode: "enhanced",
-      });
-      sessionId.value = session.data.id;
+      const { order } = await createOrder(manifest, "enhanced");
+      activeManifest = manifest;
       enhancedRoot = root;
-      items.value = manifest.members.map((member) => ({
-        ...member,
-        observedBytes: 0,
-        transferItemId: session.data.items.find(
-          (candidate) => candidate.manifest_member_id === member.file_id,
-        )?.id,
-        status: "queued" as const,
-      }));
-      for (let index = 0; index < items.value.length; index += limit) {
-        await Promise.all(
-          items.value
-            .slice(index, index + limit)
-            .map((item) => runEnhancedItem(root, item, session.data.id)),
+      await saveOrderRoot(order.id, root);
+      items.value = planEntries(manifest).map((entry) =>
+        itemForEntry(manifest, entry, orderEntryForPlan(order, entry)),
+      );
+      schedule(items.value, await schedulerLimit(), (item) =>
+        runEnhanced(item, order.id, root),
+      );
+      return true;
+    } finally {
+      starting.value = false;
+    }
+  }
+
+  async function retryOrderEntry(
+    order: DownloadOrderResponse,
+    orderEntry: DownloadOrderEntryResponse,
+  ): Promise<boolean> {
+    if (starting.value) return false;
+    // The picker must start from the user's retry click, before the manifest
+    // request can consume the browser activation.
+    const selectedRoot =
+      order.mode === "enhanced"
+        ? pickEnhancedDirectory()
+        : Promise.resolve(null);
+    starting.value = true;
+    try {
+      const response = await api.get<DownloadManifestResponse>(
+        `/download-manifests/${order.manifest_id}`,
+      );
+      const manifest = response.data;
+      const entry = planEntries(manifest).find(
+        (candidate) => candidate.entry_id === orderEntry.plan_entry_id,
+      );
+      if (!entry) throw new Error("download_order_entry_missing_from_manifest");
+      const item = itemForEntry(manifest, entry, orderEntry);
+      const index = items.value.findIndex(
+        (candidate) => candidate.file_id === item.file_id,
+      );
+      if (index === -1) items.value.push(item);
+      else items.value.splice(index, 1, item);
+      activeManifest = manifest;
+      sessionId.value = order.id;
+
+      if (order.mode === "enhanced") {
+        const root = await selectedRoot;
+        if (!root || !(await directoryPermission(root))) {
+          throw new Error("enhanced_directory_permission_required");
+        }
+        enhancedRoot = root;
+        await saveOrderRoot(order.id, root);
+        schedule([item], await schedulerLimit(), (candidate) =>
+          runEnhanced(candidate, order.id, root),
+        );
+      } else {
+        schedule([item], await schedulerLimit(), (candidate) =>
+          runStandard(candidate, order.id),
         );
       }
       return true;
@@ -404,259 +483,95 @@ export function useBrowserDownloadQueue() {
       starting.value = false;
     }
   }
-  async function runEnhancedItem(
-    root: FileSystemDirectoryHandle,
-    item: BrowserQueueItem,
-    transferId: string,
-    restartFromZero = false,
-  ) {
-    if (item.transferItemId === undefined) return;
-    if (item.status === "cancelled") return;
-    const wasPaused = item.status === "paused";
-    item.status = "downloading";
-    const operation = { controller: new AbortController(), reason: null } as {
-      controller: AbortController;
-      reason: "pause" | "cancel" | "timeout" | null;
-    };
-    operations.set(item.file_id, operation);
-    let lastSyncedBytes = item.observedBytes ?? 0;
-    let lastSyncedAt = Date.now();
-    let progressSync = Promise.resolve();
-    const syncProgress = (force = false) => {
-      const observedBytes = item.observedBytes ?? 0;
-      if (
-        !force &&
-        observedBytes - lastSyncedBytes < PROGRESS_SYNC_INTERVAL_BYTES &&
-        Date.now() - lastSyncedAt < PROGRESS_SYNC_INTERVAL_MS
-      ) {
-        return progressSync;
-      }
-      progressSync = progressSync
-        .then(async () => {
-          if (observedBytes <= lastSyncedBytes) return;
-          await downloadTransfersApi.observe(transferId, item.transferItemId!, {
-            event_type: "progress",
-            observed_bytes: observedBytes,
-          });
-          lastSyncedBytes = observedBytes;
-          lastSyncedAt = Date.now();
-        })
-        .catch((error) => {
-          console.error("[RomM] Could not persist download progress", {
-            fileId: item.file_id,
-            error:
-              error instanceof Error ? error.message : "journal_sync_failed",
-          });
-        });
-      return progressSync;
-    };
-    const timeout = createEnhancedInactivityTimeout(() => {
-      operation.reason = "timeout";
-      operation.controller.abort();
-    });
-    try {
-      await downloadTransfersApi.observe(transferId, item.transferItemId, {
-        event_type: wasPaused ? "resume" : "progress",
-        observed_bytes: item.observedBytes ?? 0,
-      });
-      const attributedMember = {
-        ...item,
-        download: getAttributedDownloadUrl(
-          item.download,
-          transferId,
-          item.transferItemId,
-        ),
-      };
-      const transfer = enhancedMember(
-        root,
-        attributedMember,
-        operation.controller.signal,
-        () =>
-          operation.reason === "pause" || operation.reason === "cancel"
-            ? operation.reason
-            : null,
-        (bytes) => {
-          item.observedBytes = bytes;
-          void syncProgress();
-        },
-        timeout.refresh,
-        restartFromZero,
-      );
-      await transfer;
-      await syncProgress(true);
-      try {
-        await downloadTransfersApi.observe(transferId, item.transferItemId, {
-          event_type: "verified",
-          observed_bytes: item.size,
-          sha256: item.sha256,
-        });
-      } catch (error) {
-        console.error("[RomM] Could not persist download verification", {
-          fileId: item.file_id,
-          error: error instanceof Error ? error.message : "journal_sync_failed",
-        });
-      }
-      item.status = "verified";
-    } catch (error) {
-      const reason = operation.reason;
-      if (reason === "pause" || reason === "cancel") {
-        await syncProgress(true);
-        try {
-          await downloadTransfersApi.observe(transferId, item.transferItemId, {
-            event_type: reason,
-            observed_bytes: item.observedBytes ?? 0,
-          });
-        } catch (observationError) {
-          console.error("[RomM] Could not persist download lifecycle event", {
-            fileId: item.file_id,
-            error:
-              observationError instanceof Error
-                ? observationError.message
-                : "journal_sync_failed",
-          });
-        }
-        item.status = reason === "pause" ? "paused" : "cancelled";
-      } else {
-        const errorCode =
-          error instanceof Error ? error.message : "enhanced_download_failed";
-        if (
-          errorCode === "source_changed" ||
-          errorCode === "manifest_expired"
-        ) {
-          item.status = "stale";
-          return;
-        }
-        console.error("[RomM] Enhanced download failed", {
-          fileId: item.file_id,
-          destination: item.destination,
-          error: errorCode,
-        });
-        try {
-          await downloadTransfersApi.observe(transferId, item.transferItemId, {
-            event_type: "fail",
-            error_code: errorCode.slice(0, 64),
-            observed_bytes: item.observedBytes ?? 0,
-          });
-        } catch (observationError) {
-          console.error("[RomM] Could not record enhanced download failure", {
-            fileId: item.file_id,
-            error:
-              observationError instanceof Error
-                ? observationError.message
-                : "transfer_observation_failed",
-          });
-        }
-        item.status = "failed";
-      }
-    } finally {
-      timeout.clear();
-      operations.delete(item.file_id);
-    }
-  }
-  async function resume(fileId: string) {
+
+  async function resume(fileId: string): Promise<boolean> {
     const item = items.value.find((candidate) => candidate.file_id === fileId);
-    if (!item || item.status !== "paused" || !enhancedRoot || !sessionId.value)
-      return false;
-    await runEnhancedItem(enhancedRoot, item, sessionId.value);
-    return (item.status as BrowserQueueItem["status"]) === "verified";
-  }
-  async function resumeSession(
-    transferId: string,
-    manifestMemberId?: string | null,
-    restartFromZero = false,
-  ) {
-    const root = await pickEnhancedDirectory();
-    if (!root) return false;
-    const previous = await downloadTransfersApi.get(transferId);
-    if (previous.data.mode !== "enhanced") return false;
-    const manifest = await api.get<DownloadManifestResponse>(
-      `/download-manifests/${previous.data.manifest_id}`,
+    const orderId = sessionId.value;
+    if (!item || !orderId || !enhancedRoot) return false;
+    updateItem(fileId, { status: "queued" });
+    schedule([item], await schedulerLimit(), (entry) =>
+      runEnhanced(entry, orderId, enhancedRoot!),
     );
-    const config = await configApi.getBrowserDownloadQueueConfig();
-    const limit = getBrowserDownloadQueueConcurrency(config.data);
-    if (previous.data.status === "active") {
-      await downloadTransfersApi.cancel(transferId);
-    }
-    const session = await downloadTransfersApi.create({
-      manifest_id: manifest.data.id,
-      mode: "enhanced",
-      previous_session_id: transferId,
-      ...(manifestMemberId ? { member_ids: [manifestMemberId] } : {}),
-    });
-    enhancedRoot = root;
-    sessionId.value = session.data.id;
-    const members = manifest.data.members.filter(
-      (member) => !manifestMemberId || member.file_id === manifestMemberId,
-    );
-    items.value = members.map((member) => {
-      const persisted = session.data.items.find(
-        (item) => item.manifest_member_id === member.file_id,
-      );
-      return {
-        ...member,
-        observedBytes: 0,
-        transferItemId: persisted?.id,
-        status: "queued" as const,
-      };
-    });
-    const pending = items.value.filter((item) => item.status === "queued");
-    for (let index = 0; index < pending.length; index += limit) {
-      await Promise.all(
-        pending
-          .slice(index, index + limit)
-          .map((item) =>
-            runEnhancedItem(root, item, session.data.id, restartFromZero),
-          ),
-      );
-    }
     return true;
   }
-  async function restart(fileId: string) {
-    if (!sessionId.value) return false;
-    return resumeSession(sessionId.value, fileId, true);
+
+  async function resumeSession(
+    orderId: string,
+    _memberId?: string | null,
+    _restartFromZero = false,
+  ): Promise<boolean> {
+    const root = await getOrderRoot(orderId);
+    if (!root || !(await directoryPermission(root))) return false;
+    enhancedRoot = root;
+    sessionId.value = orderId;
+    const pending = items.value.filter((item) =>
+      ["paused", "failed", "queued"].includes(item.status),
+    );
+    if (!pending.length) return false;
+    schedule(pending, await schedulerLimit(), (entry) =>
+      runEnhanced(entry, orderId, root),
+    );
+    return true;
   }
-  function pause(fileId: string) {
+
+  async function restart(fileId: string): Promise<boolean> {
+    const item = items.value.find((candidate) => candidate.file_id === fileId);
+    if (!item) return false;
+    updateItem(fileId, { status: "queued", observedBytes: 0 });
+    return resume(fileId);
+  }
+
+  function pause(fileId: string): void {
     const operation = operations.get(fileId);
     if (operation) {
       operation.reason = "pause";
       operation.controller.abort();
     }
   }
-  async function cancel(fileId: string) {
+
+  function cancel(fileId: string): void {
     const operation = operations.get(fileId);
     if (operation) {
       operation.reason = "cancel";
       operation.controller.abort();
-    }
-    const item = items.value.find((candidate) => candidate.file_id === fileId);
-    if (!item || item.status === "cancelled") return;
-    item.status = "cancelled";
-    if (!operation && sessionId.value && item.transferItemId !== undefined) {
-      try {
-        await downloadTransfersApi.observe(
-          sessionId.value,
-          item.transferItemId,
-          {
-            event_type: "cancel",
-            observed_bytes: item.observedBytes ?? 0,
-          },
-        );
-      } catch (error) {
-        console.error("[RomM] Could not persist queued download cancellation", {
-          fileId: item.file_id,
-          error: error instanceof Error ? error.message : "journal_sync_failed",
-        });
-      }
-    }
+    } else updateItem(fileId, { status: "cancelled" });
   }
-  function clearTerminal(fileIds: string[]) {
-    const fileIdSet = new Set(fileIds);
-    items.value = items.value.filter((item) => !fileIdSet.has(item.file_id));
-    if (items.value.length === 0) {
-      sessionId.value = null;
-      enhancedRoot = null;
-    }
+
+  function cancelOrderEntry(
+    order: DownloadOrderResponse,
+    orderEntry: DownloadOrderEntryResponse,
+  ): boolean {
+    if (sessionId.value !== order.id) return false;
+    const item = items.value.find(
+      (candidate) => candidate.entry?.ordinal === orderEntry.ordinal,
+    );
+    if (!item) return false;
+    cancel(item.file_id);
+    return true;
   }
+
+  async function reconstruct(destination: string): Promise<boolean> {
+    const manifest = activeManifest;
+    const root = enhancedRoot;
+    const orderId = sessionId.value;
+    if (!manifest || !root || !orderId) return false;
+    const source = manifest.members.find(
+      (member) => member.destination === destination,
+    );
+    const entries = planEntries(manifest).filter(
+      (entry) =>
+        entry.destination === destination && entry.kind === "transfer_part",
+    );
+    if (!source || !entries.length) return false;
+    await reconstructOriginal(root, orderId, entries, source.sha256);
+    return true;
+  }
+
+  function clearTerminal(fileIds: string[]): void {
+    const identifiers = new Set(fileIds);
+    items.value = items.value.filter((item) => !identifiers.has(item.file_id));
+  }
+
   return {
     items,
     queued,
@@ -665,12 +580,16 @@ export function useBrowserDownloadQueue() {
     start,
     pickEnhancedDirectory,
     startEnhanced,
+    retryOrderEntry,
     resume,
     resumeSession,
     restart,
     pause,
     cancel,
+    cancelOrderEntry,
+    reconstruct,
     clearTerminal,
   };
 }
+
 export { getBrowserDownloadQueueConcurrency } from "./config";

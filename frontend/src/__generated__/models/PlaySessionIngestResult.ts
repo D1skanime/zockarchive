@@ -3,9 +3,9 @@
 /* tslint:disable */
 /* eslint-disable */
 export type PlaySessionIngestResult = {
+    detail?: (string | null);
+    id?: (number | null);
     index: number;
     status: 'created' | 'duplicate' | 'error';
-    id?: (number | null);
-    detail?: (string | null);
 };
 

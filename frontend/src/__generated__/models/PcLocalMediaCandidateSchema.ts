@@ -4,10 +4,10 @@
 /* eslint-disable */
 export type PcLocalMediaCandidateSchema = {
     component_id: number;
+    image_type: string;
     member_id: number;
+    preview_url: string;
     relative_path: string;
     source_sha256: string;
-    image_type: string;
-    preview_url: string;
 };
 

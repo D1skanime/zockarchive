@@ -104,8 +104,8 @@ class ProductMetadataTests(unittest.TestCase):
 
 
 FROZEN = {
-    "frontend/package.json": "177850fc030f82cb362a53bf2bd93901efff8f34a8282366fe7ff13080b7a8f1",
-    "frontend/package-lock.json": "6da7478ed0ae36358b87fd49aaa9a85849c37765cd207c1d37f86bd0eacb8222",
+    "frontend/package.json": "92fcf42c9a3d1d02ad0a428687930071e291723be2227d7fed45be62085ad575",
+    "frontend/package-lock.json": "1643f3385db73802f5ce16cb2dd94943a66fc7d35a076d3c74e92f682d3d4159",
     "pyproject.toml": "821db200abf32cc92618c96de6484bce303a1b0ac4f28e9fc0c2272f2aa70e46",
     "uv.lock": "74a773f2aa112a572dac228102087df524efd54a5754c4020cd7f642ae613187",
 }

@@ -3,8 +3,8 @@
 /* tslint:disable */
 /* eslint-disable */
 export type OIDCDict = {
-    ENABLED: boolean;
     AUTOLOGIN: boolean;
+    ENABLED: boolean;
     PROVIDER: string;
     RP_INITIATED_LOGOUT: boolean;
 };

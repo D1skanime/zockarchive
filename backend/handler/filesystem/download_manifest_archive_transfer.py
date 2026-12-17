@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from typing import Any, cast
 
 from models.download_manifest import DownloadManifestBlockDigest, DownloadManifestMember
+from models.download_source_version import DownloadSourceVersionBlockDigest
 from models.rom import Rom
 from utils.rate_limiter import ConcurrencyLimiter
 
@@ -33,6 +34,19 @@ class ArchiveManifestTransferLease:
     _open_source: Callable[[Rom, DownloadManifestMember], tuple[Any, int, str]]
     _limiter: ConcurrencyLimiter
     _invalidate_representation: Callable[[], None]
+
+    @property
+    def snapshot(self) -> str:
+        """Expose the immutable member validator used by direct delivery."""
+        return self._persisted_member.snapshot
+
+    def close(self) -> None:
+        """Keep the common verified lease API free of retained descriptors.
+
+        Every block opens and closes its mapped descriptor in the worker, so a
+        response cancellation has no long-lived source handle to release.
+        """
+        return None
 
     async def iter_verified_chunks(
         self, start: int, length: int
@@ -189,18 +203,26 @@ def _read_verified_archive_block(
 
 def _intersecting_archive_blocks(
     persisted_member: DownloadManifestMember, start: int, length: int
-) -> list[tuple[DownloadManifestBlockDigest, int, int]]:
+) -> list[
+    tuple[DownloadSourceVersionBlockDigest | DownloadManifestBlockDigest, int, int]
+]:
     _validate_range(start, length, persisted_member.size_bytes)
     if length == 0:
         return []
     expected_count = (
         persisted_member.size_bytes + DOWNLOAD_MANIFEST_BLOCK_SIZE_BYTES - 1
     ) // DOWNLOAD_MANIFEST_BLOCK_SIZE_BYTES
-    blocks = persisted_member.block_digests
+    blocks = (
+        persisted_member.source_version.block_digests
+        if persisted_member.source_version is not None
+        else persisted_member.block_digests
+    )
     if len(blocks) != expected_count:
         raise ArchiveManifestSourceChanged("manifest archive block index is incomplete")
     last = start + length
-    result: list[tuple[DownloadManifestBlockDigest, int, int]] = []
+    result: list[
+        tuple[DownloadSourceVersionBlockDigest | DownloadManifestBlockDigest, int, int]
+    ] = []
     for ordinal, block in enumerate(blocks):
         block_start = ordinal * DOWNLOAD_MANIFEST_BLOCK_SIZE_BYTES
         expected_length = min(

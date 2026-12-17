@@ -7,18 +7,18 @@ import type { RomOwnedMediaPlacementSchema } from './RomOwnedMediaPlacementSchem
 import type { RomOwnedMediaRole } from './RomOwnedMediaRole';
 import type { RomOwnedMediaState } from './RomOwnedMediaState';
 export type RomOwnedMediaSchema = {
-    id: number;
-    origin: RomOwnedMediaOrigin;
-    role: RomOwnedMediaRole;
-    state: RomOwnedMediaState;
+    created_at: string;
     display_label: string;
-    mime_type: string;
-    owned_path: (string | null);
-    provider: (string | null);
-    provider_media_id: (string | null);
     focus_x?: (number | null);
     focus_y?: (number | null);
+    id: number;
+    mime_type: string;
+    origin: RomOwnedMediaOrigin;
+    owned_path: (string | null);
     placements?: Array<RomOwnedMediaPlacementSchema>;
-    created_at: string;
+    provider: (string | null);
+    provider_media_id: (string | null);
+    role: RomOwnedMediaRole;
+    state: RomOwnedMediaState;
     updated_at: string;
 };

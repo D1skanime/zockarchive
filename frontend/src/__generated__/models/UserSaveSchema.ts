@@ -9,30 +9,30 @@ import type { ScreenshotSchema } from './ScreenshotSchema';
  * Community) view. Mirrors UserScreenshotSchema.
  */
 export type UserSaveSchema = {
-    id: number;
-    user_id: number;
-    file_name: string;
-    file_name_no_tags: string;
-    file_name_no_ext: string;
+    content_hash?: (string | null);
+    created_at: string;
+    device_syncs?: Array<DeviceSyncSchema>;
+    download_path: string;
+    emulator: (string | null);
     file_extension: string;
+    file_name: string;
+    file_name_no_ext: string;
+    file_name_no_tags: string;
     file_path: string;
     file_size_bytes: number;
     full_path: string;
-    download_path: string;
-    missing_from_fs: boolean;
-    created_at: string;
-    updated_at: string;
-    rom_id: (number | null);
-    retained_catalog_id?: (number | null);
-    emulator: (string | null);
-    slot?: (string | null);
-    content_hash?: (string | null);
+    id: number;
     is_public?: boolean;
-    screenshot: (ScreenshotSchema | null);
+    missing_from_fs: boolean;
     origin_device_id?: (string | null);
-    device_syncs?: Array<DeviceSyncSchema>;
-    username: string;
+    retained_catalog_id?: (number | null);
+    rom_id: (number | null);
+    screenshot: (ScreenshotSchema | null);
+    slot?: (string | null);
+    updated_at: string;
     user_avatar_path?: string;
+    user_id: number;
     user_updated_at?: (string | null);
+    username: string;
 };
 

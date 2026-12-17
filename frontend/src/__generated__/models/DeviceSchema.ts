@@ -4,21 +4,21 @@
 /* eslint-disable */
 import type { SyncMode } from './SyncMode';
 export type DeviceSchema = {
+    client: (string | null);
+    client_device_identifier: (string | null);
+    client_version: (string | null);
+    created_at: string;
+    hostname: (string | null);
     id: string;
-    user_id: number;
+    ip_address: (string | null);
+    last_seen: (string | null);
+    mac_address: (string | null);
     name: (string | null);
     platform: (string | null);
-    client: (string | null);
-    client_version: (string | null);
-    ip_address: (string | null);
-    mac_address: (string | null);
-    hostname: (string | null);
-    client_device_identifier: (string | null);
-    sync_mode: SyncMode;
-    sync_enabled: boolean;
     sync_config: (Record<string, any> | null);
-    last_seen: (string | null);
-    created_at: string;
+    sync_enabled: boolean;
+    sync_mode: SyncMode;
     updated_at: string;
+    user_id: number;
 };
 

@@ -3,7 +3,7 @@
 /* tslint:disable */
 /* eslint-disable */
 export type PcComponentManualSchema = {
-    manual_path: (string | null);
     expected_version: string;
+    manual_path: (string | null);
 };
 

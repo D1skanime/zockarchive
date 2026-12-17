@@ -278,9 +278,25 @@ conflicts.
   for every source read, then recheck visibility, source identity, snapshot
   evidence, and safe relative-path resolution. The browser cannot supply a
   source-library path or enumerate persisted member rows.
-- `GET /api/download-manifests/{manifest_id}/attachment` reuses the same
+- `GET /api/download-manifests/{manifest_id}/files/{member_id}` is the native
+  standard-download representation for exactly one persisted original file.
+  The path is stable while its manifest remains valid, but every request still
+  passes the ordinary session, scope, ownership and ROM-visibility checks. It
+  contains no bearer credential or source path. The member's captured snapshot
+  is its quoted strong ETag, so a matching `If-Range` can receive one bounded
+  `206` response and a nonmatching or weak validator receives the current full
+  `200` representation. `If-Match` is evaluated before a source descriptor is
+  opened, while malformed or unsatisfiable single ranges return `416` with a
+  `Content-Range` size. The endpoint emits `Accept-Ranges: bytes`, exact
+  `Content-Length`, original attachment filename and `Content-Range` using
+  Python integers, including values larger than 4 GiB. Source identity changes
+  fail closed as a path-free precondition failure; no old and new source bytes
+  are combined. Each emitted interval remains bounded by the persisted block
+  verifier and is not rehashed in full before a retry or resume.
+- `GET /api/download-manifests/{manifest_id}/attachment` retains the same
   authorization, visibility, mapping-bound source preflight and safe persisted
-  member destinations to deliver one standard browser ZIP64 attachment. Creating
+  member destinations for the separate ZIP64 attachment compatibility path. It
+  is not the native standard-original download route. Creating
   a previously uncaptured manifest is one synchronous, authorized complete source
   pass in the existing request path. That preparation records SHA-256, CRC32 and
   4 MiB block digests from the same bytes, and it completes before a ready
@@ -523,6 +539,16 @@ replacement for the scan type gate. Detail responses and shared-manifest
 requests consume complete evidence within the same authorized manifest chain;
 they neither scan, hash, nor estimate for additional platforms. It is not
 projected as a PC component or eligible for PC metadata/media workflows. A
+ready whole-folder download projects only its neutral folder inventory to the
+client. The parallel base, extra and other PC classification components remain
+catalog metadata, but never duplicate an original member in native manifest
+selection or transfer accounting. Windows catalog discovery retains `.nfo`
+companions in the ordinary file projection as well, so the Files and Download
+views describe the same scanned source set.
+The Windows quick-inventory fingerprint includes the file-projection revision.
+When companion-file projection changes, an otherwise unchanged mapped source is
+reconciled once through the regular scan write fence instead of reusing a
+baseline whose catalog rows predate that projection.
 top-level `OST`/`Soundtrack` folder is intentionally projected both as local
 soundtrack media and as an `extra` component: the former powers the Media player,
 while the latter gives the ordinary, manifest-authorized download flow a
@@ -946,3 +972,31 @@ The resource handler delegates retained-cover resolution and original-source
 suppression to `handler/filesystem/cover_lookup.py`. It invokes the original
 handler instance, preserving its storage capabilities and size-specific path
 lookup. This keeps both legacy modules below their pre-change line counts.
+
+### Immutable download orders
+
+Source-version evidence owns the full-file SHA-256 and block digests.
+Preparation captures that evidence once and publishes it atomically without a
+long-running database transaction. Manifest orders reference immutable evidence
+through opaque entries, ranges and safe destinations. Delivery rechecks
+manifest ownership, ROM visibility, source binding and each evidence block
+before returning bytes; a mismatch makes the manifest stale.
+
+`download_orders` is a user-scoped execution projection. Short entry locks are
+the only cross-tab start claim. Attempt observations, durable facts and verified
+facts remain separate, so retries cannot inflate completed totals. Browser
+handles and local paths never cross the API boundary. An active claim remains
+exclusive while its attempt records recent server-side activity. A claim that
+passes the bounded inactivity window closes as a stale failed attempt and is
+released atomically for the next sequence, without changing durable or
+verified facts. Order response queries eagerly materialize the ROM, immutable
+manifest plan, entries and attempts before their repository transaction
+closes. This makes creation, reuse, listing and post-attempt responses stable
+without extending a database session into the API layer.
+
+Order-entry responses identify their plan entry with the manifest plan's public
+UUID, never the internal foreign key. The frontend correlates that UUID with
+the immutable manifest and uses the accompanying member public UUID to select
+the native original-file URL. Persisted orders retain their internal
+relationships, so existing orders resolve through the same public contract
+without a data migration.

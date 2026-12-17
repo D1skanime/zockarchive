@@ -4,6 +4,12 @@ from fastapi import HTTPException, Query, Request, status
 
 from decorators.auth import protected_route
 from endpoints.responses.download_transfer import (
+    DownloadOrderAttemptResponse,
+    DownloadOrderCreateRequest,
+    DownloadOrderEntryResponse,
+    DownloadOrderFinishRequest,
+    DownloadOrderObservationRequest,
+    DownloadOrderResponse,
     DownloadTransferCreateRequest,
     DownloadTransferEventResponse,
     DownloadTransferItemResponse,
@@ -13,7 +19,7 @@ from endpoints.responses.download_transfer import (
 from handler.auth.constants import Scope
 from handler.auth.dependencies import assert_rom_visible, get_permissions
 from handler.database import db_download_manifest_handler, db_download_transfer_handler
-from models.download_transfer import DownloadTransferMode
+from models.download_transfer import DownloadOrderAttemptStatus, DownloadTransferMode
 from utils.router import APIRouter
 
 router = APIRouter(prefix="/download-transfer-sessions", tags=["downloads"])
@@ -101,6 +107,196 @@ def _load_visible(request: Request, transfer_id: str):
         _not_found()
     assert_rom_visible(request, transfer.rom, not_found_detail=_NOT_FOUND)
     return transfer
+
+
+def _serialize_order(order) -> DownloadOrderResponse:
+    plan_entries = {entry.id: entry for entry in order.manifest.order.entries}
+    part_counts: dict[str, int] = {}
+    for plan_entry in plan_entries.values():
+        if plan_entry.kind.value == "transfer_part":
+            part_counts[plan_entry.destination] = (
+                part_counts.get(plan_entry.destination, 0) + 1
+            )
+
+    def entry_response(entry) -> DownloadOrderEntryResponse:
+        plan_entry = plan_entries[entry.plan_entry_id]
+        attempts = [
+            DownloadOrderAttemptResponse(
+                id=attempt.id,
+                sequence=attempt.sequence,
+                status=attempt.status.value,
+                observed_bytes=attempt.observed_bytes,
+                error_code=attempt.error_code,
+                ended_at=attempt.ended_at,
+            )
+            for attempt in entry.attempts
+        ]
+        active_attempt = next(
+            (attempt for attempt in reversed(attempts) if attempt.status == "active"),
+            None,
+        )
+        latest_attempt = active_attempt or (attempts[-1] if attempts else None)
+        return DownloadOrderEntryResponse(
+            id=entry.id,
+            plan_entry_id=plan_entry.public_id,
+            ordinal=entry.ordinal,
+            destination=plan_entry.destination,
+            kind=plan_entry.kind.value,
+            part_ordinal=(
+                entry.ordinal + 1 if plan_entry.kind.value == "transfer_part" else None
+            ),
+            part_count=part_counts.get(plan_entry.destination),
+            expected_bytes=entry.expected_bytes,
+            status=entry.status.value,
+            observed_bytes=latest_attempt.observed_bytes if latest_attempt else 0,
+            durable_bytes=entry.durable_bytes,
+            verified_bytes=entry.verified_bytes,
+            error_code=latest_attempt.error_code if latest_attempt else None,
+            attempts=attempts,
+        )
+
+    return DownloadOrderResponse(
+        id=order.id,
+        manifest_id=order.manifest_id,
+        rom_id=order.rom_id,
+        rom_name=order.rom.fs_name,
+        mode=order.mode.value,
+        status=order.status.value,
+        entries=[entry_response(entry) for entry in order.entries],
+    )
+
+
+def _load_order_visible(request: Request, order_id: str):
+    order = db_download_transfer_handler.get_order(order_id, request.user.id)
+    if order is None:
+        _not_found()
+    assert_rom_visible(request, order.rom, not_found_detail=_NOT_FOUND)
+    return order
+
+
+@protected_route(router.post, "/orders", [Scope.ROMS_READ])
+async def create_or_get_download_order(
+    request: Request, payload: DownloadOrderCreateRequest
+) -> DownloadOrderResponse:
+    manifest = db_download_manifest_handler.get_manifest(
+        payload.manifest_id, request.user.id
+    )
+    if manifest is None:
+        _not_found()
+    assert_rom_visible(request, manifest.rom, not_found_detail=_NOT_FOUND)
+    try:
+        order = db_download_transfer_handler.create_or_get_order(
+            request.user.id, payload.manifest_id, DownloadTransferMode(payload.mode)
+        )
+    except ValueError as exc:
+        raise _conflict(exc) from exc
+    return _serialize_order(order)
+
+
+@protected_route(router.get, "/orders", [Scope.ROMS_READ])
+async def list_download_orders(request: Request) -> list[DownloadOrderResponse]:
+    permissions = get_permissions(request)
+    return [
+        _serialize_order(order)
+        for order in db_download_transfer_handler.get_orders(request.user.id)
+        if order.rom.id not in permissions.hidden_rom_ids
+        and order.rom.platform_id not in permissions.hidden_platform_ids
+    ]
+
+
+@protected_route(
+    router.delete, "/orders", [Scope.ROMS_READ], status_code=status.HTTP_204_NO_CONTENT
+)
+async def clear_download_order_history(
+    request: Request,
+    rom_id: Annotated[int | None, Query(gt=0)] = None,
+) -> None:
+    """Dismiss only inactive order history; source and browser files remain intact."""
+    db_download_transfer_handler.dismiss_inactive_orders(request.user.id, rom_id=rom_id)
+
+
+@protected_route(router.get, "/orders/{order_id}", [Scope.ROMS_READ])
+async def get_download_order(request: Request, order_id: str) -> DownloadOrderResponse:
+    return _serialize_order(_load_order_visible(request, order_id))
+
+
+@protected_route(
+    router.post, "/orders/{order_id}/entries/{entry_id}/claim", [Scope.ROMS_READ]
+)
+async def claim_download_order_entry(
+    request: Request, order_id: str, entry_id: str
+) -> DownloadOrderAttemptResponse:
+    _load_order_visible(request, order_id)
+    try:
+        attempt = db_download_transfer_handler.claim_order_entry(
+            order_id, entry_id, request.user.id
+        )
+    except ValueError as exc:
+        raise _conflict(exc) from exc
+    return DownloadOrderAttemptResponse(
+        id=attempt.id,
+        sequence=attempt.sequence,
+        status=attempt.status.value,
+        observed_bytes=attempt.observed_bytes,
+        error_code=attempt.error_code,
+        ended_at=attempt.ended_at,
+    )
+
+
+@protected_route(
+    router.post,
+    "/orders/{order_id}/entries/{entry_id}/attempts/{attempt_id}/observe",
+    [Scope.ROMS_READ],
+)
+async def observe_download_order_attempt(
+    request: Request,
+    order_id: str,
+    entry_id: str,
+    attempt_id: str,
+    payload: DownloadOrderObservationRequest,
+) -> DownloadOrderAttemptResponse:
+    try:
+        attempt = db_download_transfer_handler.observe_order_attempt(
+            order_id, entry_id, attempt_id, request.user.id, payload.observed_bytes
+        )
+    except ValueError as exc:
+        raise _conflict(exc) from exc
+    return DownloadOrderAttemptResponse(
+        id=attempt.id,
+        sequence=attempt.sequence,
+        status=attempt.status.value,
+        observed_bytes=attempt.observed_bytes,
+        error_code=attempt.error_code,
+        ended_at=attempt.ended_at,
+    )
+
+
+@protected_route(
+    router.post,
+    "/orders/{order_id}/entries/{entry_id}/attempts/{attempt_id}/finish",
+    [Scope.ROMS_READ],
+)
+async def finish_download_order_attempt(
+    request: Request,
+    order_id: str,
+    entry_id: str,
+    attempt_id: str,
+    payload: DownloadOrderFinishRequest,
+) -> DownloadOrderResponse:
+    try:
+        db_download_transfer_handler.finish_order_attempt(
+            order_id,
+            entry_id,
+            attempt_id,
+            request.user.id,
+            DownloadOrderAttemptStatus(payload.outcome),
+            payload.durable,
+            payload.verified,
+            payload.error_code,
+        )
+    except ValueError as exc:
+        raise _conflict(exc) from exc
+    return _serialize_order(_load_order_visible(request, order_id))
 
 
 @protected_route(

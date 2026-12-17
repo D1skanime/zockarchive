@@ -487,11 +487,12 @@ per-file game-download flow. SaveDataTab uploads, lists, deletes, downloads,
 and changes visibility for saves and states through save.ts and state.ts.
 DownloadSelectionDialog shows selected safe relative paths and their selected
 size without relabeling a partial selection as complete. It creates the
-existing bounded manifest only from opaque selected IDs. In standard mode,
-useBrowserDownloadQueue uses the backend-owned `standard_delivery.source_kind`:
-a true one-member file source uses its existing authorized file URL, while any
-folder source uses the generated attachment ZIP even for one selected member
-so its relative destination is retained. Multiple members likewise use one ZIP
+bounded manifest only from opaque selected IDs. In standard mode,
+useBrowserDownloadQueue hands every immutable `archive_member` or
+`original_companion` entry to the browser separately through its authorized,
+version-bound original-file URL. It never packages members into an attachment
+or exposes raw transfer parts or reconstruction instructions. A browser cannot
+guarantee that a source-relative subdirectory is recreated at the destination.
 attachment. Browser completion and checksum verification remain unobservable.
 Enhanced mode keeps the File System Access capability check, per-member
 transfer sessions, destination-preserving writes, progress, cancellation,
@@ -507,6 +508,17 @@ without complete size evidence remain on their established ordinary download
 path. Metadata lookup and local-media review remain in their dedicated
 metadata and media panels, not in Game Download. downloadHash.worker.ts keeps
 hashing off the main thread.
+
+`AppLayout` hydrates the durable download-order store once for the signed-in
+user. `DownloadOverview` is the single projection for both `/downloads` and
+game details, while `useBrowserDownloadQueue` claims and hands off one selected
+original file at a time. The projection distinguishes a browser handoff, a
+server-observed send, stale state and failure from local completion. It never
+turns repeated server attempts into local byte progress, verified storage or a
+browser-controllable pause/cancel operation. A retry is always scoped to the
+affected original file. Persisted enhanced records remain compatibility-only;
+they are shown as requiring their former capability rather than offered as a
+standard alternative.
 
 Standard folder-download attachments are streamed ZIP64 files. They preserve the
 persisted manifest's relative paths, including a single selected folder member,
@@ -795,6 +807,21 @@ vitest.config.ts uses happy-dom, globals, vitest.setup.ts, Vuetify inlining, and
 The rebranding browser gate composes the existing disposable setup, scan and login fixtures with the real API and worker. It checks branded auth/navigation/about surfaces in both themes across every responsive boundary, plus actual invitation registration and protected mapped-file bytes. The shared static-preview helper and existing project-brand suite separately cover synthetic gamepad activation, semantic brand text and source/release links on built output. Synthetic input does not prove physical controller acceptance. The populated production proof separately checks the actual local EmulatorJS loader and runtime against an owned generated cartridge.
 
 ### Original cover removal and animated uploads
+
+### Download-order lifecycle
+
+`AppLayout` owns one authenticated download-order lifecycle. It hydrates the
+Pinia store once per user, clears it on logout and resynchronizes canonical
+server orders after reconnect. Game detail and `/downloads` only project that
+store, so navigation never creates a second controller or start claim.
+
+The UI separates server observation and browser handoff from local browser
+facts. Native downloads end at an honest handoff boundary, so reloads do not
+leave a zero-byte entry falsely shown as actively downloading. The order claim
+is closed as retryable with the browser outcome explicitly unknown. Existing
+enhanced records remain visible for compatibility but receive no new controls
+or workflow. The wrapper does not change the browser's native-download
+persistence boundary.
 
 The shared `PcCoverMediaTab` offers deletion for retained parent-ROM source
 covers as well as owned candidates. Original-source removal uses the versioned

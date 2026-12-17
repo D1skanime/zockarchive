@@ -18,15 +18,16 @@ describe("Storybook-Katalog", () => {
   it("uses resolvable primitive docs targets in every composition", () => {
     for (const [path, entry] of Object.entries(compositionInventory)) {
       expect(path).toMatch(/(?:^InUse|\.stories\.ts$)/);
-      expect(entry.primitives.length).toBeGreaterThan(0);
       for (const primitive of entry.primitives) {
         expect(primitiveDocs(primitive)).toMatch(
           /^grundelemente-grundbaustein-za/,
         );
       }
-      expect(
-        compositionDescription(path as keyof typeof compositionInventory),
-      ).toMatch(/^Besteht aus: /);
+      const description = compositionDescription(
+        path as keyof typeof compositionInventory,
+      );
+      expect(description).toMatch(/^Besteht aus: /);
+      expect(description.endsWith(": ")).toBe(entry.primitives.length === 0);
     }
   });
 

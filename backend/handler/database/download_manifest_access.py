@@ -11,8 +11,12 @@ from models.download_manifest import (
     DownloadManifest,
     DownloadManifestComponent,
     DownloadManifestMember,
+    DownloadManifestOrder,
+    DownloadManifestPlanEntry,
+    DownloadManifestPlanEntryKind,
     DownloadManifestStatus,
 )
+from models.download_source_version import DownloadSourceVersion
 from models.rom import RomComponent
 from utils.datetime import to_utc
 
@@ -52,3 +56,55 @@ def transfer_manifest_member(
     ) >= to_utc(manifest.expires_at):
         manifest.status = DownloadManifestStatus.EXPIRED
     return member
+
+
+def transfer_manifest_plan_entry(
+    session: Session,
+    manifest_id: str,
+    user_id: int,
+    public_id: str,
+) -> DownloadManifestPlanEntry | None:
+    """Load one user-owned original or raw part without exposing its source path."""
+    entry = session.scalar(
+        select(DownloadManifestPlanEntry)
+        .join(DownloadManifestPlanEntry.order)
+        .options(
+            joinedload(DownloadManifestPlanEntry.order).joinedload(
+                DownloadManifestOrder.manifest
+            ),
+            joinedload(DownloadManifestPlanEntry.member).joinedload(
+                DownloadManifestMember.manifest_member
+            ),
+            joinedload(DownloadManifestPlanEntry.member)
+            .joinedload(DownloadManifestMember.component)
+            .joinedload(DownloadManifestComponent.component)
+            .joinedload(RomComponent.rom),
+            joinedload(DownloadManifestPlanEntry.member)
+            .joinedload(DownloadManifestMember.component)
+            .joinedload(DownloadManifestComponent.manifest)
+            .joinedload(DownloadManifest.rom),
+            joinedload(DownloadManifestPlanEntry.source_version).selectinload(
+                DownloadSourceVersion.block_digests
+            ),
+        )
+        .where(
+            DownloadManifest.id == manifest_id,
+            DownloadManifest.user_id == user_id,
+            DownloadManifestPlanEntry.public_id == public_id,
+            DownloadManifestPlanEntry.kind.in_(
+                (
+                    DownloadManifestPlanEntryKind.ARCHIVE_MEMBER,
+                    DownloadManifestPlanEntryKind.ORIGINAL_COMPANION,
+                    DownloadManifestPlanEntryKind.TRANSFER_PART,
+                )
+            ),
+        )
+    )
+    if entry is None:
+        return None
+    manifest = entry.order.manifest
+    if manifest.status is DownloadManifestStatus.VALID and datetime.now(
+        timezone.utc
+    ) >= to_utc(manifest.expires_at):
+        manifest.status = DownloadManifestStatus.EXPIRED
+    return entry

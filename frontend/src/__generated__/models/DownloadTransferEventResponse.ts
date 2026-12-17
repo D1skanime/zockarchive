@@ -3,10 +3,10 @@
 /* tslint:disable */
 /* eslint-disable */
 export type DownloadTransferEventResponse = {
-    ordinal: number;
+    error_code: (string | null);
     event_type: string;
     observed_bytes: number;
-    error_code: (string | null);
     occurred_at: string;
+    ordinal: number;
 };
 

@@ -6,9 +6,9 @@
  * A single backend log line streamed to the admin log viewer.
  */
 export type LogEntrySchema = {
-    ts: number;
     level: string;
-    module: string;
     message: string;
+    module: string;
+    ts: number;
 };
 

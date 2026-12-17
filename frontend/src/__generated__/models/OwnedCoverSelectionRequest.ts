@@ -6,7 +6,7 @@
  * Versioned selection of an existing owner-scoped cover candidate.
  */
 export type OwnedCoverSelectionRequest = {
-    media_id: number;
     expected_version: string;
+    media_id: number;
 };
 

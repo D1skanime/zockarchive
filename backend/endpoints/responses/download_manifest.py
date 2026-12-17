@@ -64,6 +64,9 @@ class DownloadManifestMemberSchema(BaseModel):
     size: int = Field(ge=0)
     sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     snapshot: str = Field(pattern=r'^".+"$')
+    source_version_id: str | None = Field(default=None, pattern=r"^[0-9a-f-]{36}$")
+    evidence_status: str = Field(pattern=r"^(ready|legacy)$")
+    prepared_bytes: int = Field(ge=0)
     download: str = Field(
         pattern=r"^/api/download-manifests/[0-9a-f-]{36}/files/[0-9a-f-]{36}$"
     )

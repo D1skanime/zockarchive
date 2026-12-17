@@ -1,4 +1,3 @@
-import { storeToRefs } from "pinia";
 import {
   createRouter,
   createWebHistory,
@@ -6,78 +5,19 @@ import {
   type RouteLocationGeneric,
 } from "vue-router";
 import i18n from "@/locales";
-import { startViewTransition } from "@/plugins/transition";
 import romApi from "@/services/api/rom";
-import storeAuth from "@/stores/auth";
-import storeHeartbeat from "@/stores/heartbeat";
 import storeRoms from "@/stores/roms";
-import type { User } from "@/stores/users";
-import { resolveSetupRoute } from "@/v2/composables/useSetupRouteGuard";
 import { PROJECT_NAME } from "@/v2/config/project";
 import { v2Layouts, v2RouteComponents } from "@/v2/router/routes";
+import { ROUTES, parseSafeRouteId } from "./routerIdentity";
+import { installNavigationGuards } from "./routerNavigation";
 
-export const ROUTES = {
-  SETUP: "setup",
-  LOGIN: "login",
-  RESET_PASSWORD: "reset-password",
-  REGISTER: "register",
-  MAIN: "main",
-  HOME: "home",
-  SEARCH: "search",
-  PLATFORM: "platform",
-  PLATFORM_STORAGE_MAPPING: "platform-storage-mapping",
-  COLLECTION: "collection",
-  VIRTUAL_COLLECTION: "virtual-collection",
-  SMART_COLLECTION: "smart-collection",
-  ROM: "rom",
-  PC_DLC: "pc-dlc",
-  EMULATORJS: "emulatorjs",
-  RUFFLE: "ruffle",
-  STREAM: "stream",
-  SCAN: "scan",
-  UPLOAD: "upload",
-  ACTIVITY: "activity",
-  USER_PROFILE: "user-profile",
-  USER_INTERFACE: "user-interface",
-  LIBRARY_MANAGEMENT: "library-management",
-  SCAN_SETTINGS: "scan-settings",
-  METADATA_SOURCES: "metadata-sources",
-  CLIENT_API_TOKENS: "client-api-tokens",
-  ADMINISTRATION: "administration",
-  SERVER_STATS: "server-stats",
-  LOGS: "logs",
-  PAIR: "pair",
-  PAIR_DEVICE: "pair-device",
-  APRIL_FOOLS: "april-fools",
-  CONSOLE_HOME: "console-home",
-  CONSOLE_PLATFORM: "console-platform",
-  CONSOLE_COLLECTION: "console-collection",
-  CONSOLE_SMART_COLLECTION: "console-smart-collection",
-  CONSOLE_VIRTUAL_COLLECTION: "console-virtual-collection",
-  CONSOLE_ROM: "console-rom",
-  CONSOLE_PLAY: "console-play",
-  // V2-only routes (no v1 equivalent — v1 uses its drawer for these).
-  PLATFORMS_INDEX: "platforms-index",
-  COLLECTIONS_INDEX: "collections-index",
-  CONTROLLER_DEBUG: "controller-debug",
-  NOT_FOUND: "404",
-} as const;
-
+export { ROUTES, parseSafeRouteId } from "./routerIdentity";
+export { isAuthExemptRoute } from "./routerNavigation";
 function v2For(routeName: string) {
   const component = v2RouteComponents[routeName];
   if (!component) throw new Error("Missing v2 route component: " + routeName);
   return component;
-}
-
-const DECIMAL_ROUTE_PARAM = /^(?:0|[1-9]\d*)$/;
-
-export function parseSafeRouteId(value: unknown): number | null {
-  if (typeof value !== "string" || !DECIMAL_ROUTE_PARAM.test(value)) {
-    return null;
-  }
-
-  const id = Number(value);
-  return Number.isSafeInteger(id) ? id : null;
 }
 const routes = [
   {
@@ -114,11 +54,11 @@ const routes = [
     children: [
       {
         path: "",
-        name: ROUTES.RESET_PASSWORD,
+        name: ROUTES.PASSWORD_RESET,
         meta: {
           title: i18n.global.t("login.reset-password"),
         },
-        component: v2For(ROUTES.RESET_PASSWORD),
+        component: v2For(ROUTES.PASSWORD_RESET),
       },
     ],
   },
@@ -159,6 +99,12 @@ const routes = [
           title: i18n.global.t("common.search"),
         },
         component: v2For(ROUTES.SEARCH),
+      },
+      {
+        path: "downloads",
+        name: ROUTES.DOWNLOADS,
+        meta: { title: i18n.global.t("rom.game-downloads") },
+        component: v2For(ROUTES.DOWNLOADS),
       },
 
       {
@@ -486,148 +432,14 @@ const routes = [
     ],
   },
 ];
-
-interface RoutePermissions {
-  path: string;
-  requiredScopes: string[];
-}
-
 const router = createRouter({
   history: createWebHistory(process.env.BASE_URL),
   routes,
   scrollBehavior(to, from, savedPosition) {
-    // popstate (back/forward) — restore the saved offset.
     if (savedPosition) return savedPosition;
-    // Same path → only query/hash changed (e.g., the v2 GameDetails
-    // tab/subtab params, gallery filter syncs). The user's view should
-    // stay where it is; scrolling to top would make the URL update
-    // visible as a UX jump.
     if (to.path === from.path) return false;
-    // Genuine route change — start fresh from the top.
     return { left: 0, top: 0 };
   },
 });
-
-const routePermissions: RoutePermissions[] = [
-  { path: ROUTES.CLIENT_API_TOKENS, requiredScopes: ["me.write"] },
-  { path: ROUTES.SCAN, requiredScopes: ["platforms.write"] },
-  { path: ROUTES.UPLOAD, requiredScopes: ["roms.write"] },
-  { path: ROUTES.LIBRARY_MANAGEMENT, requiredScopes: ["platforms.write"] },
-  { path: ROUTES.SCAN_SETTINGS, requiredScopes: ["platforms.write"] },
-  { path: ROUTES.ADMINISTRATION, requiredScopes: ["users.write"] },
-  { path: ROUTES.LOGS, requiredScopes: ["logs.read"] },
-];
-
-const authExemptRoutes = [
-  ROUTES.LOGIN,
-  ROUTES.SETUP,
-  ROUTES.RESET_PASSWORD,
-  ROUTES.REGISTER,
-  ROUTES.PAIR,
-] as const;
-
-type AuthExemptRoute = (typeof authExemptRoutes)[number];
-
-export function isAuthExemptRoute(route: string): route is AuthExemptRoute {
-  return (authExemptRoutes as readonly string[]).includes(route);
-}
-
-function checkRoutePermissions(route: string, user: User | null): boolean {
-  // No checks needed for login and setup pages
-  if (isAuthExemptRoute(route)) {
-    return true;
-  }
-
-  // No user, no access
-  if (!user) return false;
-
-  // Check if route has permissions requirements
-  const routeConfig = routePermissions.find((config) => config.path === route);
-  if (!routeConfig) return true;
-
-  // Check if user has required scopes
-  return routeConfig.requiredScopes.every((scope) =>
-    user.oauth_scopes.includes(scope),
-  );
-}
-
-router.beforeEach(async (to, _from, next) => {
-  const heartbeat = storeHeartbeat();
-  const auth = storeAuth();
-  const { user } = storeToRefs(auth);
-  const currentRoute = to.name?.toString();
-
-  try {
-    // Backend unreachable/broken — we can't trust the setup/auth state, and
-    // bouncing to /login would just strand the user on a page that can't work
-    // either. Let them stay on (and navigate within) whatever the cached state
-    // allows; the offline notice explains it and the connection layer
-    // re-routes correctly once the backend answers again.
-    if (!heartbeat.connected) {
-      document.title = to.meta.title
-        ? i18n.global.t(to.meta.title as string)
-        : PROJECT_NAME;
-      return next();
-    }
-
-    const setupRedirect = await resolveSetupRoute({
-      route: currentRoute,
-      fullPath: to.fullPath,
-      connected: heartbeat.connected,
-      showWizard: heartbeat.value.SYSTEM.SHOW_SETUP_WIZARD,
-      user: user.value,
-    });
-    if (setupRedirect) return next(setupRedirect);
-
-    // Handle authentication — unauth'd users visiting a non-exempt route
-    // land on /login. Without this branch, they fall through to the
-    // permission check below, fail it, get redirected to the catch-all 404
-    // (which matches /), and the guard re-runs forever.
-    if (!user.value && (!currentRoute || !isAuthExemptRoute(currentRoute))) {
-      return next({
-        name: ROUTES.LOGIN,
-        query: {
-          next: to.query.next ?? to.fullPath,
-        },
-      });
-    }
-
-    // Check permissions
-    if (currentRoute && !checkRoutePermissions(currentRoute, user.value)) {
-      return next({ name: ROUTES.NOT_FOUND });
-    }
-
-    // The logs viewer can be turned off entirely via DISABLE_LOGS_VIEWER; the
-    // backend endpoint/stream are then gone, so direct navigation must 404 too.
-    if (
-      currentRoute === ROUTES.LOGS &&
-      heartbeat.value.FRONTEND.DISABLE_LOGS_VIEWER
-    ) {
-      return next({ name: ROUTES.NOT_FOUND });
-    }
-
-    if (to.meta.title) {
-      document.title = i18n.global.t(to.meta.title as string);
-    } else {
-      document.title = PROJECT_NAME;
-    }
-    next();
-  } catch (error) {
-    console.error("Navigation guard error:", error);
-    document.title = PROJECT_NAME;
-    next({ name: ROUTES.LOGIN });
-  }
-});
-
-router.beforeResolve(async (to, from) => {
-  // Query/hash-only changes (same path — e.g. the v2 GameDetails `?tab=`
-  // param) aren't a real view change. Running a view transition would
-  // snapshot every `view-transition-name` element (like the details cover)
-  // into the browser's top layer for the crossfade, briefly floating it over
-  // the fixed navbar. Skip them — matching `scrollBehavior` above.
-  if (to.path === from.path) return;
-  const viewTransition = startViewTransition();
-  await viewTransition.captured;
-});
-
+installNavigationGuards(router);
 export default router;

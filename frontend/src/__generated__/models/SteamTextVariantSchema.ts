@@ -3,10 +3,10 @@
 /* tslint:disable */
 /* eslint-disable */
 export type SteamTextVariantSchema = {
-    source_language: string;
-    requested_language?: (string | null);
     language_evidence?: (string | null);
     name?: (string | null);
+    requested_language?: (string | null);
+    source_language: string;
     summary?: (string | null);
 };
 

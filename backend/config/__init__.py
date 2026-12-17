@@ -75,6 +75,15 @@ DOWNLOAD_MANIFEST_TRANSFER_MAX_CONCURRENCY: Final[int] = max(
     1, safe_int(_get_env("DOWNLOAD_MANIFEST_TRANSFER_MAX_CONCURRENCY"), 2)
 )
 
+# Large independent originals use stable raw ranges. Archive-set members always
+# retain their original files and are never repartitioned by this policy.
+DOWNLOAD_MANIFEST_RAW_PART_THRESHOLD_BYTES: Final[int] = max(
+    1, safe_int(_get_env("DOWNLOAD_MANIFEST_RAW_PART_THRESHOLD_BYTES"), 4 * 1024**3)
+)
+DOWNLOAD_MANIFEST_RAW_PART_SIZE_BYTES: Final[int] = max(
+    1, safe_int(_get_env("DOWNLOAD_MANIFEST_RAW_PART_SIZE_BYTES"), 1024**3)
+)
+
 # DATABASE
 DB_HOST: Final[str | None] = _get_env("DB_HOST")
 DB_PORT: Final[int] = safe_int(_get_env("DB_PORT"), 3306)

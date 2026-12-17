@@ -3,8 +3,8 @@
 /* tslint:disable */
 /* eslint-disable */
 export type CatalogRemovalErrorSchema = {
-    rom_id: number;
     code: string;
     message: string;
+    rom_id: number;
 };
 

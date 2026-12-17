@@ -5,14 +5,14 @@
 import type { GrantSchemaIO } from './GrantSchemaIO';
 import type { HiddenEntitySchema } from './HiddenEntitySchema';
 export type PermissionGroupSchema = {
-    id: number;
-    name: string;
+    color: (string | null);
     description: string;
+    grants: Array<GrantSchemaIO>;
+    hidden?: Array<HiddenEntitySchema>;
+    id: number;
     is_default: boolean;
     is_system: boolean;
-    color: (string | null);
-    grants: Array<GrantSchemaIO>;
     member_count: number;
-    hidden?: Array<HiddenEntitySchema>;
+    name: string;
 };
 

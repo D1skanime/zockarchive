@@ -4,7 +4,7 @@
 /* eslint-disable */
 export type UserCollectionSchema = {
     id: number;
-    name: string;
     is_smart?: boolean;
+    name: string;
 };
 

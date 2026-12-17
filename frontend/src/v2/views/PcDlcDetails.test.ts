@@ -34,6 +34,13 @@ let currentRom: Pick<DetailedRomSchema, "id" | "name" | "components"> | null =
 vi.mock("@/v2/composables/useSnackbar", () => ({
   useSnackbar: () => ({ error: vi.fn() }),
 }));
+vi.mock("@/v2/composables/useBrowserDownloadQueue/localJournal", () => ({
+  getCommittedPart: vi.fn().mockResolvedValue(null),
+  getOrderRoot: vi.fn().mockResolvedValue(null),
+  recordCommittedPart: vi.fn().mockResolvedValue(undefined),
+  removeCommittedPart: vi.fn().mockResolvedValue(undefined),
+  saveOrderRoot: vi.fn().mockResolvedValue(undefined),
+}));
 
 const route = {
   params: { rom: "1", component: "2" } as Record<string, unknown>,

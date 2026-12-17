@@ -1,5 +1,9 @@
+import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { DownloadManifestResponse } from "@/__generated__";
+import type {
+  DownloadManifestResponse,
+  DownloadOrderResponse,
+} from "@/__generated__";
 import {
   getEnhancedDirectoryPicker,
   getAttributedDownloadUrl,
@@ -11,31 +15,45 @@ import {
 
 const {
   getConfig,
-  createSession,
-  observe,
-  getSession,
-  cancelSession,
+  createOrder,
+  claimAttempt,
+  observeAttempt,
+  finishAttempt,
+  nativeHandoff,
   getManifest,
 } = vi.hoisted(() => ({
   getConfig: vi.fn(),
-  createSession: vi.fn(),
-  observe: vi.fn(),
-  getSession: vi.fn(),
-  cancelSession: vi.fn(),
+  createOrder: vi.fn(),
+  claimAttempt: vi.fn(),
+  observeAttempt: vi.fn(),
+  finishAttempt: vi.fn(),
+  nativeHandoff: vi.fn(),
   getManifest: vi.fn(),
 }));
 
-vi.mock("@/services/api", () => ({ default: { get: getManifest } }));
-vi.mock("@/services/api/config", () => ({
+vi.mock("@/v2/data/adapters/legacy/services/api", () => ({
+  default: { get: getManifest },
+}));
+vi.mock("@/v2/data/adapters/legacy/services/api/config", () => ({
   default: { getBrowserDownloadQueueConfig: getConfig },
 }));
-vi.mock("@/services/api/downloadTransfers", () => ({
-  default: {
-    create: createSession,
-    observe,
-    get: getSession,
-    cancel: cancelSession,
-  },
+vi.mock("@/v2/stores/downloadOrders", () => ({
+  useDownloadOrdersStore: () => ({
+    create: createOrder,
+    claimAttempt,
+    observe: observeAttempt,
+    finish: finishAttempt,
+  }),
+}));
+vi.mock("./nativeHandoff", () => ({
+  handOffNativeDownload: nativeHandoff,
+}));
+vi.mock("./localJournal", () => ({
+  getCommittedPart: vi.fn().mockResolvedValue(null),
+  getOrderRoot: vi.fn().mockResolvedValue(null),
+  recordCommittedPart: vi.fn().mockResolvedValue(undefined),
+  removeCommittedPart: vi.fn().mockResolvedValue(undefined),
+  saveOrderRoot: vi.fn().mockResolvedValue(undefined),
 }));
 
 const manifest = {
@@ -50,12 +68,57 @@ const manifest = {
     sha256: "a".repeat(64),
     snapshot: "snapshot",
     download: `https://example.invalid/${fileId}`,
+    evidence_status: "ready",
+    prepared_bytes: 1,
   })),
   standard_delivery: {
     download: "https://example.invalid/manifest-a/attachment",
     source_kind: "folder",
   },
+  transfer_plan: {
+    id: "plan-a",
+    revision: "original-file-v2",
+    entries: ["a", "b", "c"].map((fileId, ordinal) => ({
+      entry_id: `entry-${fileId}`,
+      member_id: fileId,
+      destination: `files/${fileId}.bin`,
+      byte_offset: 0,
+      byte_length: 1,
+      evidence_sha256: "a".repeat(64),
+      kind: "original_companion" as const,
+      ordinal,
+      source_version_id: `source-${fileId}`,
+      download: `https://example.invalid/${fileId}`,
+    })),
+  },
 } satisfies DownloadManifestResponse;
+
+function standardOrder(): DownloadOrderResponse {
+  return {
+    id: "order-a",
+    manifest_id: manifest.id,
+    rom_id: 25,
+    rom_name: "Diablo IV",
+    mode: "standard",
+    status: "active",
+    entries: manifest.transfer_plan!.entries.map((entry) => ({
+      id: `order-${entry.entry_id}`,
+      plan_entry_id: entry.entry_id,
+      ordinal: entry.ordinal,
+      destination: entry.destination,
+      kind: entry.kind,
+      part_ordinal: null,
+      part_count: null,
+      expected_bytes: entry.byte_length,
+      status: "queued",
+      observed_bytes: 0,
+      durable_bytes: 0,
+      verified_bytes: 0,
+      error_code: null,
+      attempts: [],
+    })),
+  };
+}
 
 describe("enhanced browser download protocol", () => {
   it("times out only after an uninterrupted period without activity", () => {
@@ -146,55 +209,54 @@ describe("enhanced browser download protocol", () => {
 describe("useBrowserDownloadQueue standard mode", () => {
   beforeEach(() => {
     getConfig.mockReset();
-    createSession.mockReset();
-    observe.mockReset();
-    getSession.mockReset();
-    cancelSession.mockReset();
+    createOrder.mockReset();
+    claimAttempt.mockReset();
+    observeAttempt.mockReset();
+    finishAttempt.mockReset();
+    nativeHandoff.mockReset();
     getManifest.mockReset();
+    setActivePinia(createPinia());
     getConfig.mockResolvedValue({
       data: { browser_download_queue_concurrency: 2 },
     });
-    createSession.mockResolvedValue({
-      data: {
-        id: "session-a",
-        items: [
-          { id: 1, manifest_member_id: "a" },
-          { id: 2, manifest_member_id: "b" },
-          { id: 3, manifest_member_id: "c" },
-        ],
-      },
+    createOrder.mockResolvedValue({
+      id: "order-a",
+      entries: manifest.transfer_plan!.entries.map((entry) => ({
+        id: `order-${entry.entry_id}`,
+        plan_entry_id: entry.entry_id,
+      })),
     });
-    observe.mockResolvedValue({ data: {} });
+    claimAttempt.mockResolvedValue({ id: "attempt-a" });
+    observeAttempt.mockResolvedValue(undefined);
+    finishAttempt.mockResolvedValue(undefined);
+    getManifest.mockResolvedValue({ data: manifest });
+    const queue = useBrowserDownloadQueue();
+    queue.items.value = [];
+    queue.sessionId.value = null;
   });
 
   it("hands off one authorized attachment for multiple folder members", async () => {
-    const assign = vi
-      .spyOn(window.location, "assign")
-      .mockImplementation(() => {});
-
     const queue = useBrowserDownloadQueue();
     await expect(queue.start(manifest)).resolves.toBe(true);
 
-    expect(assign).toHaveBeenCalledOnce();
-    expect(assign).toHaveBeenCalledWith(manifest.standard_delivery!.download);
+    expect(nativeHandoff).toHaveBeenCalledTimes(3);
     expect(queue.items.value.map((item) => item.status)).toEqual([
-      "handed_to_browser",
-      "handed_to_browser",
-      "handed_to_browser",
+      "browser_outcome_unknown",
+      "browser_outcome_unknown",
+      "browser_outcome_unknown",
     ]);
-    expect(createSession).not.toHaveBeenCalled();
-    expect(observe).not.toHaveBeenCalled();
-    assign.mockRestore();
+    expect(createOrder).toHaveBeenCalledWith(manifest.id, "standard");
   });
 
   it("hands a genuine single-file source to its original member endpoint", async () => {
-    const assign = vi
-      .spyOn(window.location, "assign")
-      .mockImplementation(() => {});
     const queue = useBrowserDownloadQueue();
     const singleFileManifest = {
       ...manifest,
       members: [manifest.members[0]],
+      transfer_plan: {
+        ...manifest.transfer_plan!,
+        entries: [manifest.transfer_plan!.entries[0]],
+      },
       standard_delivery: {
         ...manifest.standard_delivery!,
         source_kind: "file" as const,
@@ -203,70 +265,79 @@ describe("useBrowserDownloadQueue standard mode", () => {
 
     await expect(queue.start(singleFileManifest)).resolves.toBe(true);
 
-    expect(assign).toHaveBeenCalledWith(manifest.members[0].download);
+    expect(nativeHandoff).toHaveBeenCalledWith(
+      singleFileManifest.transfer_plan!.entries[0],
+    );
     expect(queue.items.value).toHaveLength(1);
-    expect(queue.items.value[0].status).toBe("handed_to_browser");
-    assign.mockRestore();
+    expect(queue.items.value[0].status).toBe("browser_outcome_unknown");
   });
 
   it("keeps a genuine single-file source direct when no attachment is offered", async () => {
-    const assign = vi
-      .spyOn(window.location, "assign")
-      .mockImplementation(() => {});
     const queue = useBrowserDownloadQueue();
     const singleFileManifest = {
       ...manifest,
       members: [manifest.members[0]],
+      transfer_plan: {
+        ...manifest.transfer_plan!,
+        entries: [manifest.transfer_plan!.entries[0]],
+      },
       standard_delivery: null,
     } satisfies DownloadManifestResponse;
 
     await expect(queue.start(singleFileManifest)).resolves.toBe(true);
 
-    expect(assign).toHaveBeenCalledWith(manifest.members[0].download);
+    expect(nativeHandoff).toHaveBeenCalledWith(
+      singleFileManifest.transfer_plan!.entries[0],
+    );
     expect(queue.items.value).toEqual([
       expect.objectContaining({
-        file_id: manifest.members[0].file_id,
-        status: "handed_to_browser",
+        file_id: singleFileManifest.transfer_plan!.entries[0].entry_id,
+        status: "browser_outcome_unknown",
       }),
     ]);
-    expect(createSession).not.toHaveBeenCalled();
-    assign.mockRestore();
+    expect(createOrder).toHaveBeenCalledWith(manifest.id, "standard");
   });
 
   it("archives one selected member from a folder source to retain its path", async () => {
-    const assign = vi
-      .spyOn(window.location, "assign")
-      .mockImplementation(() => {});
     const queue = useBrowserDownloadQueue();
     const folderMemberManifest = {
       ...manifest,
       members: [manifest.members[0]],
+      transfer_plan: {
+        ...manifest.transfer_plan!,
+        entries: [manifest.transfer_plan!.entries[0]],
+      },
     } satisfies DownloadManifestResponse;
 
     await expect(queue.start(folderMemberManifest)).resolves.toBe(true);
 
-    expect(assign).toHaveBeenCalledWith(manifest.standard_delivery!.download);
+    expect(nativeHandoff).toHaveBeenCalledWith(
+      folderMemberManifest.transfer_plan!.entries[0],
+    );
     expect(queue.items.value).toHaveLength(1);
     expect(queue.items.value[0].destination).toBe("files/a.bin");
-    assign.mockRestore();
   });
 
   it("does not start an empty selection", async () => {
-    const assign = vi
-      .spyOn(window.location, "assign")
-      .mockImplementation(() => {});
     const queue = useBrowserDownloadQueue();
 
-    await expect(queue.start({ ...manifest, members: [] })).resolves.toBe(
-      false,
-    );
+    await expect(
+      queue.start({
+        ...manifest,
+        members: [],
+        transfer_plan: {
+          id: "plan-empty",
+          revision: "original-file-v2",
+          entries: [],
+        },
+      }),
+    ).resolves.toBe(false);
 
-    expect(assign).not.toHaveBeenCalled();
+    expect(nativeHandoff).not.toHaveBeenCalled();
     expect(queue.items.value).toEqual([]);
-    assign.mockRestore();
   });
 
-  it("does not start a parallel manifest while a shared queue is active", async () => {
+  it("creates a fresh order instead of treating stale local rows as active", async () => {
     const queue = useBrowserDownloadQueue();
     queue.sessionId.value = "active-session";
     queue.items.value = [
@@ -276,25 +347,63 @@ describe("useBrowserDownloadQueue standard mode", () => {
       },
     ];
 
-    await expect(queue.start(manifest)).resolves.toBe(false);
+    await expect(queue.start(manifest)).resolves.toBe(true);
 
-    expect(getConfig).not.toHaveBeenCalled();
-    expect(createSession).not.toHaveBeenCalled();
-    expect(queue.sessionId.value).toBe("active-session");
-    expect(queue.items.value[0].status).toBe("queued");
+    expect(createOrder).toHaveBeenCalledWith(manifest.id, "standard");
+    expect(queue.sessionId.value).toBe("order-a");
   });
 
-  it("refuses an attachment-less compatibility response without changing queue state", async () => {
+  it("starts originals from the transfer plan without a legacy attachment", async () => {
     const queue = useBrowserDownloadQueue();
 
     await expect(
       queue.start({ ...manifest, standard_delivery: null }),
-    ).resolves.toBe(false);
+    ).resolves.toBe(true);
 
     expect(queue.starting.value).toBe(false);
-    expect(queue.sessionId.value).toBeNull();
-    expect(queue.items.value).toEqual([]);
-    expect(createSession).not.toHaveBeenCalled();
+    expect(queue.sessionId.value).toBe("order-a");
+    expect(nativeHandoff).toHaveBeenCalledTimes(3);
+  });
+
+  it("retries a selected original through its public order entry before native handoff", async () => {
+    const queue = useBrowserDownloadQueue();
+    const order = standardOrder();
+
+    await expect(queue.retryOrderEntry(order, order.entries[1])).resolves.toBe(
+      true,
+    );
+    await vi.waitFor(() =>
+      expect(claimAttempt).toHaveBeenCalledWith(order.id, order.entries[1].id),
+    );
+
+    expect(getManifest).toHaveBeenCalledWith(
+      `/download-manifests/${manifest.id}`,
+    );
+    expect(nativeHandoff).toHaveBeenCalledWith(
+      manifest.transfer_plan!.entries[1],
+    );
+    expect(queue.items.value).toEqual([
+      expect.objectContaining({
+        file_id: manifest.transfer_plan!.entries[1].entry_id,
+        orderEntryId: order.entries[1].id,
+        status: "browser_outcome_unknown",
+      }),
+    ]);
+  });
+
+  it("propagates a stale manifest error before claiming or handing off a retry", async () => {
+    const queue = useBrowserDownloadQueue();
+    const order = standardOrder();
+    const stale = { response: { status: 409 } };
+    getManifest.mockRejectedValue(stale);
+
+    await expect(queue.retryOrderEntry(order, order.entries[0])).rejects.toBe(
+      stale,
+    );
+
+    expect(claimAttempt).not.toHaveBeenCalled();
+    expect(nativeHandoff).not.toHaveBeenCalled();
+    expect(queue.starting.value).toBe(false);
   });
 
   it("forgets a completed session when its final local row is cleared", () => {
@@ -310,7 +419,7 @@ describe("useBrowserDownloadQueue standard mode", () => {
     queue.clearTerminal(["a"]);
 
     expect(queue.items.value).toEqual([]);
-    expect(queue.sessionId.value).toBeNull();
+    expect(queue.sessionId.value).toBe("completed-session");
   });
 
   it("journals cancellation of an item before it begins downloading", async () => {
@@ -328,76 +437,34 @@ describe("useBrowserDownloadQueue standard mode", () => {
     await queue.cancel("a");
 
     expect(queue.items.value[0].status).toBe("cancelled");
-    expect(observe).toHaveBeenCalledWith("session-a", 1, {
-      event_type: "cancel",
-      observed_bytes: 0,
-    });
+    expect(observeAttempt).not.toHaveBeenCalled();
   });
 
-  it("keeps the previous session untouched when its manifest has expired", async () => {
-    const picker = vi.fn().mockResolvedValue({
-      queryPermission: vi.fn().mockResolvedValue("granted"),
-      requestPermission: vi.fn(),
-    });
-    Object.assign(window, { showDirectoryPicker: picker });
-    getSession.mockResolvedValue({
-      data: { mode: "enhanced", status: "active" },
-    });
-    getManifest.mockRejectedValue(new Error("manifest_expired"));
-
+  it("does not resume an enhanced order without its persisted directory", async () => {
     const queue = useBrowserDownloadQueue();
 
     await expect(
       queue.resumeSession("previous-session", "member-a"),
-    ).rejects.toThrow("manifest_expired");
-    expect(cancelSession).not.toHaveBeenCalled();
-
-    delete (window as Window & { showDirectoryPicker?: unknown })
-      .showDirectoryPicker;
+    ).resolves.toBe(false);
   });
 
-  it("writes nested files without requesting permission on child directories", async () => {
+  it("requires granted root permission before enhanced work begins", async () => {
     const requestPermission = vi
       .fn()
       .mockRejectedValue(
         new DOMException("User activation expired", "NotAllowedError"),
       );
-    const file = {
-      getFile: vi.fn().mockResolvedValue(new File([], "a.bin")),
-    } as unknown as FileSystemFileHandle;
-    const child = {
+    const root = {
       queryPermission: vi.fn().mockResolvedValue("prompt"),
       requestPermission,
-      getFileHandle: vi.fn().mockResolvedValue(file),
     } as unknown as FileSystemDirectoryHandle;
-    const root = {
-      getDirectoryHandle: vi.fn().mockResolvedValue(child),
-    } as unknown as FileSystemDirectoryHandle;
-    createSession.mockResolvedValue({
-      data: {
-        id: "session-nested",
-        items: [{ id: 1, manifest_member_id: "nested" }],
-      },
-    });
-    const nestedManifest = {
-      ...manifest,
-      members: [
-        {
-          file_id: "nested",
-          destination: "files/a.bin",
-          size: 0,
-          sha256:
-            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-          snapshot: "snapshot",
-          download: "https://example.invalid/nested",
-        },
-      ],
-    } satisfies DownloadManifestResponse;
 
     const queue = useBrowserDownloadQueue();
-    await expect(queue.startEnhanced(nestedManifest, root)).resolves.toBe(true);
+    await expect(queue.startEnhanced(manifest, root)).rejects.toThrow(
+      "enhanced_directory_permission_required",
+    );
 
     expect(requestPermission).not.toHaveBeenCalled();
-    expect(queue.items.value[0].status).toBe("verified");
+    expect(createOrder).not.toHaveBeenCalled();
   });
 });

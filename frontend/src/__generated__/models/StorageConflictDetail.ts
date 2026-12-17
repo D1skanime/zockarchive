@@ -5,9 +5,9 @@
 import type { StorageConflictErrorCode } from './StorageConflictErrorCode';
 export type StorageConflictDetail = {
     code: StorageConflictErrorCode;
+    current_version?: (number | null);
+    mapping_id?: (number | null);
     message: string;
     platform_id?: (number | null);
-    mapping_id?: (number | null);
-    current_version?: (number | null);
 };
 

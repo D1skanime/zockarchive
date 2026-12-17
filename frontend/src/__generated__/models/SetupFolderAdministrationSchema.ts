@@ -6,14 +6,14 @@
  * A discovered direct folder with its persisted setup disposition.
  */
 export type SetupFolderAdministrationSchema = {
-    name: string;
-    relative_path: string;
     association: 'known' | 'unknown';
-    suggested_platform?: (string | null);
-    excluded?: boolean;
     disposition: 'platform' | 'excluded';
-    platform_slug?: (string | null);
+    excluded?: boolean;
     mapping_id?: (number | null);
+    name: string;
     pending_assignment?: boolean;
+    platform_slug?: (string | null);
+    relative_path: string;
+    suggested_platform?: (string | null);
 };
 

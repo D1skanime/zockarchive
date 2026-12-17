@@ -135,7 +135,9 @@ async def get_rom_files(
         ):
             f_rom_dir = Path(f_path, scan_name)
             file_name_lower = file_name.lower()
-            if file_name_lower.endswith(".nfo") or any(
+            if (
+                file_name_lower.endswith(".nfo") and rom.platform_slug != UPS.WIN
+            ) or any(
                 file_name_lower.endswith("." + ext)
                 for ext in cnfg.EXCLUDED_MULTI_PARTS_EXT
             ):

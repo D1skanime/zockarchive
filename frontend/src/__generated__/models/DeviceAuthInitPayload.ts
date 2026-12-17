@@ -3,11 +3,11 @@
 /* tslint:disable */
 /* eslint-disable */
 export type DeviceAuthInitPayload = {
-    client_device_identifier: string;
-    name: string;
     client: string;
-    platform?: (string | null);
+    client_device_identifier: string;
     client_version?: (string | null);
+    name: string;
+    platform?: (string | null);
     requested_scopes: Array<string>;
 };
 

@@ -7,24 +7,24 @@
  * community (My / Community) view. Mirrors UserNoteSchema.
  */
 export type UserScreenshotSchema = {
-    id: number;
-    user_id: number;
-    file_name: string;
-    file_name_no_tags: string;
-    file_name_no_ext: string;
+    created_at: string;
+    download_path: string;
     file_extension: string;
+    file_name: string;
+    file_name_no_ext: string;
+    file_name_no_tags: string;
     file_path: string;
     file_size_bytes: number;
     full_path: string;
-    download_path: string;
-    missing_from_fs: boolean;
-    created_at: string;
-    updated_at: string;
-    rom_id: number;
+    id: number;
     is_gallery?: boolean;
     is_public?: boolean;
-    username: string;
+    missing_from_fs: boolean;
+    rom_id: number;
+    updated_at: string;
     user_avatar_path?: string;
+    user_id: number;
     user_updated_at?: (string | null);
+    username: string;
 };
 

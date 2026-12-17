@@ -3,22 +3,22 @@
 /* tslint:disable */
 /* eslint-disable */
 export type SaveBackupSchema = {
-    id: number;
-    backup_id: string;
-    rom_id: number;
-    backup_name: string;
     archive_name: string;
-    source_folder: string;
-    restore_path: string;
-    platform: string;
-    file_count: number;
-    total_size_bytes: number;
     archive_size_bytes: number;
-    sha256: string;
-    status: string;
-    manifest: Array<Record<string, any>>;
-    download_path: string;
+    backup_id: string;
+    backup_name: string;
     created_at: string;
+    download_path: string;
+    file_count: number;
+    id: number;
+    manifest: Array<Record<string, any>>;
+    platform: string;
+    restore_path: string;
+    rom_id: number;
+    sha256: string;
+    source_folder: string;
+    status: string;
+    total_size_bytes: number;
     updated_at: string;
 };
 

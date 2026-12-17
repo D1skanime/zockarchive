@@ -20,7 +20,6 @@ from handler.download_manifest_evidence_contract import (
 from models.download_manifest import (
     DownloadManifest,
     DownloadManifestArchiveEntry,
-    DownloadManifestBlockDigest,
     DownloadManifestMember,
 )
 from utils.deterministic_zip64 import (
@@ -93,15 +92,6 @@ def persist_archive_representation(
                 central_directory_length=len(entry_layout.central_record),
             )
         )
-        for block in evidence.block_digests:
-            session.add(
-                DownloadManifestBlockDigest(
-                    download_manifest_member_id=pending_member.id,
-                    ordinal=block.ordinal,
-                    byte_length=block.byte_length,
-                    sha256=block.sha256,
-                )
-            )
     return True
 
 

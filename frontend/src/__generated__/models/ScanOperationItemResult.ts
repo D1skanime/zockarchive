@@ -6,18 +6,18 @@ import type { ScanInventoryFacts } from './ScanInventoryFacts';
 import type { ScanOperationPlatform } from './ScanOperationPlatform';
 import type { ScanProviderFacts } from './ScanProviderFacts';
 export type ScanOperationItemResult = {
-    id: number;
-    target_key: string;
-    mapping_id: number;
-    expected_revision: number;
-    relative_path: string;
-    provider: string;
-    outcome: 'indexed' | 'completed' | 'warning' | 'failed' | 'skipped';
-    result?: 'unidentified' | 'failed' | 'warning' | 'completed' | 'indexed' | 'skipped';
-    cause_code?: (string | null);
     attempt_id: string;
-    platform?: (ScanOperationPlatform | null);
+    cause_code?: (string | null);
+    expected_revision: number;
+    id: number;
     inventory?: (ScanInventoryFacts | null);
+    mapping_id: number;
+    outcome: 'indexed' | 'completed' | 'warning' | 'failed' | 'skipped';
+    platform?: (ScanOperationPlatform | null);
+    provider: string;
     provider_execution?: (ScanProviderFacts | null);
+    relative_path: string;
+    result?: 'unidentified' | 'failed' | 'warning' | 'completed' | 'indexed' | 'skipped';
+    target_key: string;
 };
 

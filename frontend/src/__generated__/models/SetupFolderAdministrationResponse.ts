@@ -8,8 +8,8 @@ import type { SetupPlatformOptionSchema } from './SetupPlatformOptionSchema';
  * Administrative projection of the setup folder assignment authority.
  */
 export type SetupFolderAdministrationResponse = {
-    root_label: string;
     folders: Array<SetupFolderAdministrationSchema>;
     platform_options: Array<SetupPlatformOptionSchema>;
+    root_label: string;
 };
 

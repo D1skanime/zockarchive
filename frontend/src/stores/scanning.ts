@@ -38,6 +38,13 @@ export default defineStore("scanning", {
         scanned_roms: 0,
         new_roms: 0,
         identified_roms: 0,
+        owned_content_proof_timeouts: 0,
+        provider_media_added: 0,
+        provider_media_duplicate: 0,
+        provider_media_missing_association: 0,
+        provider_media_present: 0,
+        provider_media_provider_failure: 0,
+        provider_media_suppressed: 0,
         scanned_firmware: 0,
         new_firmware: 0,
       };

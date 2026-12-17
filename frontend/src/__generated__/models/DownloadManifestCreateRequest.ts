@@ -3,10 +3,10 @@
 /* tslint:disable */
 /* eslint-disable */
 export type DownloadManifestCreateRequest = {
-    component_ids?: (Array<number> | null);
     archive_set_id?: (number | null);
+    component_ids?: (Array<number> | null);
+    prepare_only?: boolean;
     selected_member_ids?: (Array<number> | null);
     whole_folder?: (boolean | null);
-    prepare_only?: boolean;
 };
 

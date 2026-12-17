@@ -19,6 +19,13 @@ vi.mock("pinia", async (importOriginal) => ({
 vi.mock("@/v2/composables/useCan", () => ({
   useCan: () => permissionState,
 }));
+vi.mock("@/v2/composables/useBrowserDownloadQueue/localJournal", () => ({
+  getCommittedPart: vi.fn().mockResolvedValue(null),
+  getOrderRoot: vi.fn().mockResolvedValue(null),
+  recordCommittedPart: vi.fn().mockResolvedValue(undefined),
+  removeCommittedPart: vi.fn().mockResolvedValue(undefined),
+  saveOrderRoot: vi.fn().mockResolvedValue(undefined),
+}));
 
 vi.mock("vue-router", async (importOriginal) => ({
   ...(await importOriginal<typeof import("vue-router")>()),

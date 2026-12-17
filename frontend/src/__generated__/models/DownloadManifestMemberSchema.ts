@@ -3,11 +3,14 @@
 /* tslint:disable */
 /* eslint-disable */
 export type DownloadManifestMemberSchema = {
-    file_id: string;
     destination: string;
-    size: number;
-    sha256: string;
-    snapshot: string;
     download: string;
+    evidence_status: string;
+    file_id: string;
+    prepared_bytes: number;
+    sha256: string;
+    size: number;
+    snapshot: string;
+    source_version_id?: (string | null);
 };
 

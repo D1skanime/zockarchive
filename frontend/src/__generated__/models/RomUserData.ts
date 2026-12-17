@@ -5,33 +5,33 @@
 import type { RomUserStatus } from './RomUserStatus';
 export type RomUserData = {
     /**
-     * Whether this rom is the main sibling.
-     */
-    is_main_sibling?: (boolean | null);
-    /**
      * Whether this rom is in the backlog.
      */
     backlogged?: (boolean | null);
     /**
-     * Whether this rom is currently being played.
+     * User completion percentage for this rom (0-100).
      */
-    now_playing?: (boolean | null);
-    /**
-     * Whether this rom is hidden.
-     */
-    hidden?: (boolean | null);
-    /**
-     * User rating for this rom (0-10).
-     */
-    rating?: (number | null);
+    completion?: (number | null);
     /**
      * User difficulty rating for this rom (0-10).
      */
     difficulty?: (number | null);
     /**
-     * User completion percentage for this rom (0-100).
+     * Whether this rom is hidden.
      */
-    completion?: (number | null);
+    hidden?: (boolean | null);
+    /**
+     * Whether this rom is the main sibling.
+     */
+    is_main_sibling?: (boolean | null);
+    /**
+     * Whether this rom is currently being played.
+     */
+    now_playing?: (boolean | null);
+    /**
+     * User rating for this rom (0-10).
+     */
+    rating?: (number | null);
     /**
      * User play status for this rom.
      */

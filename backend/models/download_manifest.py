@@ -20,8 +20,26 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
 
 from models.base import BaseModel
+from models.download_manifest_order import (
+    DownloadManifestOrder,
+    DownloadManifestPlanEntry,
+    DownloadManifestPlanEntryKind,
+)
+
+__all__ = [
+    "DownloadManifest",
+    "DownloadManifestArchiveEntry",
+    "DownloadManifestBlockDigest",
+    "DownloadManifestComponent",
+    "DownloadManifestMember",
+    "DownloadManifestOrder",
+    "DownloadManifestPlanEntry",
+    "DownloadManifestPlanEntryKind",
+    "DownloadManifestStatus",
+]
 
 if TYPE_CHECKING:
+    from models.download_source_version import DownloadSourceVersion
     from models.rom import Rom, RomComponent, RomComponentManifestMember
     from models.user import User
 
@@ -95,6 +113,12 @@ class DownloadManifest(BaseModel):
         cascade="all, delete-orphan",
         lazy="selectin",
         order_by="DownloadManifestArchiveEntry.ordinal",
+    )
+    order: Mapped[DownloadManifestOrder | None] = relationship(
+        back_populates="manifest",
+        cascade="all, delete-orphan",
+        lazy="selectin",
+        uselist=False,
     )
 
 
@@ -188,6 +212,9 @@ class DownloadManifestMember(BaseModel):
     manifest_member_id: Mapped[int] = mapped_column(
         ForeignKey("rom_component_manifest_members.id", ondelete="RESTRICT")
     )
+    source_version_id: Mapped[str | None] = mapped_column(
+        ForeignKey("download_source_versions.id", ondelete="RESTRICT"), nullable=True
+    )
     component_id: Mapped[int] = mapped_column(Integer, nullable=False)
     destination: Mapped[str] = mapped_column(String(length=700), nullable=False)
     size_bytes: Mapped[int] = mapped_column(BigInteger, nullable=False)
@@ -199,6 +226,7 @@ class DownloadManifestMember(BaseModel):
     immutable_generation: Mapped[str | None] = mapped_column(
         String(length=512), nullable=True
     )
+    source_version: Mapped[DownloadSourceVersion | None] = relationship(lazy="joined")
 
     component: Mapped[DownloadManifestComponent] = relationship(
         back_populates="members",

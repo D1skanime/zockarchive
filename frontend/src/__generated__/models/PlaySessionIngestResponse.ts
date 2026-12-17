@@ -4,8 +4,8 @@
 /* eslint-disable */
 import type { PlaySessionIngestResult } from './PlaySessionIngestResult';
 export type PlaySessionIngestResponse = {
-    results: Array<PlaySessionIngestResult>;
     created_count: number;
+    results: Array<PlaySessionIngestResult>;
     skipped_count: number;
 };
 
