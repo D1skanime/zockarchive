@@ -24,6 +24,7 @@ const dismissibleEntryStatuses = new Set([
   "verified",
   "cancelled",
 ]);
+const nativeBrowserOutcomeUnknown = "native_browser_outcome_unknown";
 
 const orders = computed(() =>
   Object.values(ordersStore.orders).filter(
@@ -129,7 +130,11 @@ async function clearHistory() {
 function canDismissEntry(
   entry: (typeof orders.value)[number]["entries"][number],
 ) {
-  return dismissibleEntryStatuses.has(entry.status);
+  return (
+    dismissibleEntryStatuses.has(entry.status) ||
+    (entry.status === "failed" &&
+      entry.error_code === nativeBrowserOutcomeUnknown)
+  );
 }
 
 async function dismissEntry(
