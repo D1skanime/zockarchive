@@ -19,6 +19,11 @@ const clearingHistory = ref(false);
 const dismissingEntries = ref(new Set<string>());
 type RetryFailure = "stale" | "failed";
 const retryFailures = ref<Record<string, RetryFailure>>({});
+const dismissibleEntryStatuses = new Set([
+  "completed",
+  "verified",
+  "cancelled",
+]);
 
 const orders = computed(() =>
   Object.values(ordersStore.orders).filter(
@@ -124,7 +129,7 @@ async function clearHistory() {
 function canDismissEntry(
   entry: (typeof orders.value)[number]["entries"][number],
 ) {
-  return entry.status !== "active";
+  return dismissibleEntryStatuses.has(entry.status);
 }
 
 async function dismissEntry(

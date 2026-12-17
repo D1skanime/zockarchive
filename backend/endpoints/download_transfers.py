@@ -167,7 +167,7 @@ async def get_download_order(request: Request, order_id: str) -> DownloadOrderRe
 async def dismiss_download_order_entry(
     request: Request, order_id: str, entry_id: str
 ) -> None:
-    """Hide one inactive history entry without changing source or browser files."""
+    """Hide one terminal history entry without changing source or browser files."""
     load_visible_download_order(request, order_id)
     try:
         dismissed = db_download_transfer_handler.dismiss_inactive_order_entry(

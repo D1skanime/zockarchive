@@ -2046,6 +2046,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261217-gff | Restrict individual download-entry removal to terminal history states | 2026-12-17 | this commit | [Terminal download-entry dismissal](./quick/261217-gff-terminal-order-entry-dismissal/) |
 | 261217-g46 | Reduce download-transfer endpoint below the 450-line quality gate without changing routes or behavior | 2026-12-17 | this commit | [Download transfer endpoint line-limit repair](./quick/261217-g46-quality-gate-runde-1-download-transfers-/) |
 | 261217-0og | Reconcile Gate22 frontend and pytest test identifiers for job 261214-67de | 2026-12-17 | this commit | [Gate22 test-ID reconciliation](./quick/261217-0og-gate22-test-id-reconciliation/) |
 | 261216-l7t | Add accepted standard-download behavior tests for job 261214-67de | 2026-12-16 | this commit | [Accepted standard-download tests](./quick/261216-l7t-accepted-standarddownload-tests/) |

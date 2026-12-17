@@ -994,12 +994,13 @@ manifest plan, entries and attempts before their repository transaction
 closes. This makes creation, reuse, listing and post-attempt responses stable
 without extending a database session into the API layer.
 
-An owner may dismiss an inactive individual order entry from history. This only
+An owner may dismiss an individual terminal order entry from history. This only
 sets retained visibility metadata: it neither deletes immutable source evidence
-nor contacts a browser download. The entry lock rejects an active server-side
-claim, and the parent order is hidden only after every one of its entries is
-dismissed. The existing order-wide clear operation uses the same retained
-visibility boundary and likewise leaves active claims visible.
+nor contacts a browser download. Queued, active and retryable failed entries
+remain in an active order so the immutable plan can be resumed. The parent order
+is hidden only after every one of its entries is dismissed. The existing
+order-wide clear operation uses the same retained visibility boundary and
+likewise leaves active claims visible.
 
 Order-entry responses identify their plan entry with the manifest plan's public
 UUID, never the internal foreign key. The frontend correlates that UUID with

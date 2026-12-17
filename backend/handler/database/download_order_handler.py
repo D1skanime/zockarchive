@@ -248,8 +248,8 @@ class DownloadOrderHandlerMixin:
         )
         if entry is None:
             return False
-        if entry.status is DownloadOrderEntryStatus.ACTIVE:
-            raise ValueError("active order entry cannot be dismissed")
+        if entry.status not in _ORDER_TERMINAL_ENTRY_STATUSES:
+            raise ValueError("only terminal order entries can be dismissed")
         entry.dismissed_at = datetime.now(UTC)
         if all(candidate.dismissed_at is not None for candidate in order.entries):
             order.dismissed_at = entry.dismissed_at
