@@ -18,6 +18,14 @@ progress:
 
 ## Accumulated Context
 
+### Quick task 261218-m45 Extract ROM file manifest helpers (2026-12-18)
+
+The route-local catalog path and manual-classification predicates now live in
+the focused `endpoints/roms/file_manifest.py` helper. The authorized category
+mutation and inline-document route retain their behavior while `files.py` is
+back below the 450-line limit. Backend compilation and whitespace checks pass;
+no tests ran before Live-UAT.
+
 ### Quick task 261218-lwp Handbook projection and queue accessibility (2026-12-18)
 
 Files and Media now derive their catalog path with the same mapping-aware,

@@ -1,7 +1,6 @@
 import os
 import stat as stat_lib
 from collections.abc import Iterator
-from pathlib import PurePath
 from typing import Annotated
 from urllib.parse import quote
 
@@ -14,6 +13,10 @@ from pydantic import BaseModel
 from config import DISABLE_DOWNLOAD_ENDPOINT_AUTH
 from decorators.auth import protected_route
 from endpoints.responses.rom import RomFileSchema
+from endpoints.roms.file_manifest import (
+    catalog_file_manifest_path,
+    is_catalog_manual,
+)
 from endpoints.storage_policy import authorize_api_storage_operation
 from exceptions.endpoint_exceptions import RomNotFoundInDatabaseException
 from exceptions.storage_exceptions import MissingPlatformStorageMappingError
@@ -222,30 +225,6 @@ async def get_romfile(
     return RomFileSchema.model_validate(file)
 
 
-def _rom_relative_file_path(rom, file) -> str:
-    """Return the manifest path for a catalogued file without path guessing."""
-    file_path = PurePath(file.full_path)
-    # Legacy catalog rows can retain a platform-prefixed ``Rom.full_path``
-    # while their files are stored beneath ``fs_name`` alone. The scanner
-    # persists manifest members relative to the game directory in both cases.
-    for root in (PurePath(rom.full_path), PurePath(rom.fs_name)):
-        if file_path.parts[: len(root.parts)] == root.parts:
-            return PurePath(*file_path.parts[len(root.parts) :]).as_posix()
-    return file.file_name
-
-
-def _is_catalog_manual(rom, file) -> bool:
-    """Return whether a persisted member override exposes a document as a manual."""
-    relative_path = _rom_relative_file_path(rom, file)
-    return any(
-        member.relative_path == relative_path
-        and member.download_category == DownloadCategory.MANUAL
-        for component in rom.components
-        for member in component.manifest_members
-        if not member.missing_from_fs
-    )
-
-
 @protected_route(
     router.put,
     "/{rom_id}/files/{file_id}/download-category",
@@ -271,7 +250,7 @@ async def set_rom_file_download_category(
 
     member = db_rom_handler.set_manifest_member_download_category(
         rom.id,
-        _rom_relative_file_path(rom, rom_file),
+        catalog_file_manifest_path(rom, rom_file),
         payload.category,
     )
     if member is None:
@@ -336,7 +315,7 @@ async def get_romfile_content(
         media_type = guess_audio_media_type(file.file_name)
         disposition = "inline"
     elif (
-        file.category == RomFileCategory.MANUAL or _is_catalog_manual(rom, file)
+        file.category == RomFileCategory.MANUAL or is_catalog_manual(rom, file)
     ) and is_allowed_document_file(file.file_name):
         # Only manuals are served inline as documents so the in-page viewer can
         # render them; a game/extra file that happens to end in .pdf/.md still
