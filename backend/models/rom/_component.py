@@ -37,6 +37,7 @@ from models.rom._shared import (
 from utils.database import CustomJSON
 
 if TYPE_CHECKING:
+    from models.download_source_version import DownloadSourceVersion
     from models.rom._aggregate import Rom
     from models.user import User
 
@@ -191,6 +192,9 @@ class RomComponentManifestMember(BaseModel):
     )
 
     component: Mapped[RomComponent] = relationship(back_populates="manifest_members")
+    source_versions: Mapped[list["DownloadSourceVersion"]] = relationship(
+        back_populates="manifest_member", lazy="selectin"
+    )
 
     @property
     def download_category(self) -> DownloadCategory:
