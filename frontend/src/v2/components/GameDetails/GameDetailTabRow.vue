@@ -25,7 +25,6 @@ const { detailStacked, detailNeighbourText } = useBreakpoint();
           class="r-v2-det-tab-row__tabs"
           @update:model-value="emit('update:modelValue', $event)"
         />
-        <span class="r-v2-det-tab-row__fade" aria-hidden="true" />
       </div>
       <PrevNextNav
         v-if="detailNeighbourText"
@@ -67,20 +66,11 @@ const { detailStacked, detailNeighbourText } = useBreakpoint();
   border-bottom: 1px solid var(--r-color-border);
 }
 .r-v2-det-tab-row__rail {
-  position: relative;
   flex: 1 1 auto;
   min-width: 0;
 }
 .r-v2-det-tab-row__tabs {
   min-width: 0;
-}
-.r-v2-det-tab-row__fade {
-  position: absolute;
-  inset-block: 0;
-  inset-inline-end: 0;
-  inline-size: var(--r-det-tab-fade-w, var(--r-space-8));
-  pointer-events: none;
-  background: linear-gradient(to right, transparent, var(--r-color-bg));
 }
 .r-v2-det-tab-row__neighbours {
   padding-bottom: calc(var(--r-space-2) * var(--r-det-scale, 1));

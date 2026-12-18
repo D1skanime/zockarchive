@@ -344,7 +344,7 @@ frontend/src/v2/components/GameDetails/PcComponents.vue.
 
 **Storage descriptors and grants:** Composition-owned immutable descriptors authorize operations before path opening. See backend/handler/filesystem/storage_composition.py, storage_access.py and storage_policy.py.
 
-**Mapped PC downloads:** `endpoints/roms/files.py` resolves a catalog file against the platform-owned storage mapping before opening it. PC file rows are game-relative, so the resolver prefixes the ROM filesystem path for both ordinary game members and local `OST`/Soundtrack media; it then opens only the mapping-relative suffix through the existing descriptor and permission boundary.
+**Mapped PC downloads:** `endpoints/roms/files.py` resolves a catalog file against the platform-owned storage mapping before opening it. PC file rows are game-relative, so the resolver prefixes the ROM filesystem path for both ordinary game members and local `OST`/Soundtrack media; it then opens only the mapping-relative suffix through the existing descriptor and permission boundary. The category-mutation route derives a manifest-member path from either the full mapped ROM path or the catalog's game-directory path, so legacy catalog rows and current scans share one manual-classification contract without reading or changing source bytes.
 
 **Provider normalization:** Typed adapter, provider handler, merge/priority policy and response schema preserve raw evidence while exposing common/localized fields. TheGamesDB and Hasheous platform maps use typed loaders in `za_tgdb_platforms.py` and `za_hasheous_platforms.py` over adjacent JSON data resources; their handlers retain the public typed API. See backend/handler/metadata/steam_merge.py, rom_media.py and backend/models/rom/.
 

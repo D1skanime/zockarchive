@@ -263,35 +263,40 @@ function start() {
           {{ t("rom.download-reconstruction-guidance") }}
         </p>
         <template v-if="preparedSelection">
-          <ZACollapsible
+          <div
             v-for="group in preparedSelection.groups"
             :key="group.category"
-            :model-value="expandedCategories.includes(group.category)"
-            :title="`${t(groupLabels[group.category])} · ${selectedGroupMemberCount(group.category)} / ${group.member_count} · ${formatBytes(group.total_size_bytes)}`"
-            :data-testid="`download-group-${group.category}`"
-            @update:model-value="setCategoryExpanded(group.category, $event)"
+            class="download-selection__group"
           >
-            <div class="download-selection__members">
-              <ZACheckbox
-                :model-value="groupIsSelected(group.category)"
-                :indeterminate="groupIsIndeterminate(group.category)"
-                :label="t('rom.download-all')"
-                :disabled="groupMemberIds(group.category).length === 0"
-                @update:model-value="setGroupSelected(group.category, $event)"
-              />
-              <ZACheckbox
-                v-for="member in group.members"
-                :key="member.id"
-                :model-value="selectedMemberIds.includes(member.id)"
-                :disabled="member.preparation_state !== 'ready'"
-                :label="`${member.name} (${formatBytes(member.size_bytes)})`"
-                :subtitle="preparationLabel(member)"
-                @update:model-value="
-                  setPreparedMemberSelected(member.id, $event)
-                "
-              />
-            </div>
-          </ZACollapsible>
+            <ZACheckbox
+              bare
+              :model-value="groupIsSelected(group.category)"
+              :indeterminate="groupIsIndeterminate(group.category)"
+              :aria-label="t('rom.download-all')"
+              :disabled="groupMemberIds(group.category).length === 0"
+              @update:model-value="setGroupSelected(group.category, $event)"
+            />
+            <ZACollapsible
+              :model-value="expandedCategories.includes(group.category)"
+              :title="`${t(groupLabels[group.category])} · ${selectedGroupMemberCount(group.category)} / ${group.member_count} · ${formatBytes(group.total_size_bytes)}`"
+              :data-testid="`download-group-${group.category}`"
+              @update:model-value="setCategoryExpanded(group.category, $event)"
+            >
+              <div class="download-selection__members">
+                <ZACheckbox
+                  v-for="member in group.members"
+                  :key="member.id"
+                  :model-value="selectedMemberIds.includes(member.id)"
+                  :disabled="member.preparation_state !== 'ready'"
+                  :label="`${member.name} (${formatBytes(member.size_bytes)})`"
+                  :subtitle="preparationLabel(member)"
+                  @update:model-value="
+                    setPreparedMemberSelected(member.id, $event)
+                  "
+                />
+              </div>
+            </ZACollapsible>
+          </div>
         </template>
         <template v-else>
           <DownloadModeSelector />
@@ -381,7 +386,7 @@ function start() {
         t("common.cancel")
       }}</ZABtn
       ><ZABtn :disabled="selectionInvalid" @click="start">{{
-        t("rom.download-start")
+        t("rom.download-add-to-queue")
       }}</ZABtn></template
     >
   </ZADialog>
@@ -390,10 +395,21 @@ function start() {
 .download-selection,
 .download-selection__files,
 .download-selection__members,
-.download-selection__component {
+.download-selection__component,
+.download-selection__group {
   display: flex;
   flex-direction: column;
   gap: var(--r-space-2);
+}
+.download-selection__group {
+  position: relative;
+  padding-inline-start: calc(var(--r-touch-target) + var(--r-space-2));
+}
+.download-selection__group > .r-checkbox-wrap {
+  position: absolute;
+  inset-block-start: var(--r-space-4);
+  inset-inline-start: var(--r-space-3);
+  z-index: 1;
 }
 .download-selection {
   gap: var(--r-space-3);

@@ -18,6 +18,18 @@ progress:
 
 ## Accumulated Context
 
+### Quick task 261218-l1u Second Live-UAT remediation (2026-12-18)
+
+The catalog-manual resolver now accepts both scanner path shapes and resolves
+fixture ROM 7073 file 169 to the persisted `Extra/Reference.pdf` member path.
+Manual category changes leave original source bytes intact. Prepared group
+checkboxes are directly available while collapsed, the queue action is explicit,
+and the global queue is linked from the navigation and account menu. Queue rows
+include the prepared category and one honest handoff state; the mismatched tab
+fade is gone. Backend compilation, typecheck, build, locale parity/sorting and
+whitespace checks pass. Root owns the authenticated follow-up UAT; no accepted
+result is asserted.
+
 ### Quick task 261218-k09 Live-UAT remediation (2026-12-18)
 
 ROM `7073` now supplies the synthetic eight-group download fixture in the

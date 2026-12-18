@@ -35,6 +35,16 @@ const STATUS_KEYS: Record<string, string> = {
   cancelled: "rom.download-cancelled",
   failed: "rom.download-failed",
 };
+const CATEGORY_KEYS: Record<string, string> = {
+  main_game: "rom.pc-base-game",
+  updates_patches: "rom.pc-updates",
+  dlcs: "rom.category-dlc",
+  expansions: "rom.download-group-expansions",
+  soundtrack: "rom.soundtrack",
+  manual: "rom.manual",
+  artbook_extras: "rom.download-group-artbook-extras",
+  unassigned: "rom.pc-needs-classification",
+};
 
 const orders = computed(() =>
   Object.values(ordersStore.orders).filter(
@@ -90,6 +100,12 @@ function statusText(entry: (typeof orders.value)[number]["entries"][number]) {
     return t("rom.download-handed-to-browser");
   }
   return t(STATUS_KEYS[entry.status] ?? "rom.download-failed");
+}
+
+function categoryText(entry: (typeof orders.value)[number]["entries"][number]) {
+  return t(
+    CATEGORY_KEYS[entry.download_category] ?? "rom.pc-needs-classification",
+  );
 }
 
 function retryFailureText(entryId: string) {
@@ -254,7 +270,7 @@ async function dismissEntry(
       v-if="clearableOrders.length"
       class="download-overview__clear"
       size="small"
-      variant="outlined"
+      variant="text"
       :loading="clearingHistory"
       @click="clearHistory"
     >
@@ -269,22 +285,26 @@ async function dismissEntry(
         <ZABtn
           variant="text"
           :aria-expanded="gameIsExpanded(group.romId)"
+          :append-icon="
+            gameIsExpanded(group.romId) ? 'mdi-chevron-up' : 'mdi-chevron-down'
+          "
           @click="toggleGame(group.romId)"
         >
           {{ group.romName }}
         </ZABtn>
         <span>
-          {{ group.entryCount }} · {{ formatBytes(group.totalBytes) }}
+          {{ group.entryCount }} {{ t("rom.files") }} ·
+          {{ formatBytes(group.totalBytes) }}
         </span>
         <ZABtn
           v-if="group.removable"
           size="small"
           variant="text"
+          icon="mdi-delete-outline"
+          :tooltip="t('rom.download-remove-all')"
           :loading="dismissingGames.has(group.romId)"
           @click="dismissGame(group)"
-        >
-          {{ t("rom.download-remove-all") }}
-        </ZABtn>
+        />
       </div>
       <ul v-if="gameIsExpanded(group.romId)" class="download-overview__entries">
         <li
@@ -299,6 +319,7 @@ async function dismissEntry(
             <span>{{ formatBytes(item.entry.expected_bytes) }}</span>
           </div>
           <div class="download-overview__entry-status">
+            <ZATag :text="categoryText(item.entry)" />
             <ZATag :text="statusText(item.entry)" />
           </div>
           <ZAAlert

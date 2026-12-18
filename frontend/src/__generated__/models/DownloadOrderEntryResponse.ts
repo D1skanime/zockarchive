@@ -5,6 +5,7 @@
 import type { DownloadOrderAttemptResponse } from './DownloadOrderAttemptResponse';
 export type DownloadOrderEntryResponse = {
     attempts: Array<DownloadOrderAttemptResponse>;
+    download_category: string;
     destination: string;
     durable_bytes: number;
     error_code: (string | null);

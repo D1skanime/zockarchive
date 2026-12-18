@@ -270,7 +270,9 @@ export function useFilesTabNavigation({
       });
       await refresh?.();
     } catch {
-      snackbar.error(t("common.error"), { icon: "mdi-close-circle" });
+      snackbar.error(t("rom.manual-assignment-failed"), {
+        icon: "mdi-close-circle",
+      });
     } finally {
       markingManualFileId.value = null;
     }
