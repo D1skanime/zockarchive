@@ -1,5 +1,15 @@
 # mypy: disable-error-code="name-defined"
 # ruff: noqa: F403, F405
+from fastapi import BackgroundTasks
+
+from handler.database import db_download_manifest_handler
+from handler.database.download_preparation_backfill import (
+    backfill_download_preparation_classification,
+)
+from handler.database.download_source_evidence_preparation import (
+    prepare_scanned_source_evidence,
+)
+
 from .base import *
 from .base import _close_zip_sources, _resolve_capability_cached_zip
 from .files import _mapped_http_error
@@ -318,8 +328,9 @@ def get_rom_simple(
 def get_rom(
     request: Request,
     id: Annotated[int, PathVar(description="Rom internal id.", ge=1)],
+    background_tasks: BackgroundTasks,
 ) -> DetailedRomSchema:
-    """Retrieve a rom by ID."""
+    """Retrieve a ROM and continue any legacy download preparation off-request."""
 
     rom = db_rom_handler.get_rom(id)
 
@@ -327,5 +338,15 @@ def get_rom(
         raise RomNotFoundInDatabaseException(id)
 
     assert_rom_visible(request, rom)
+
+    if backfill_download_preparation_classification(rom.id):
+        rom = db_rom_handler.get_rom(id)
+        if rom is None:
+            raise RomNotFoundInDatabaseException(id)
+    # Evidence is intentionally deferred until after the detail response.
+    # Opening the selection dialog only consumes the resulting persisted state.
+    background_tasks.add_task(
+        prepare_scanned_source_evidence, db_download_manifest_handler, rom.id
+    )
 
     return DetailedRomSchema.from_orm_with_request(rom, request)

@@ -249,6 +249,7 @@ function start() {
   <ZADialog
     :model-value="modelValue"
     icon="mdi-download"
+    width="860"
     scroll-content
     @update:model-value="emit('update:modelValue', $event)"
   >

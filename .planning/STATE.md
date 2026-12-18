@@ -18,6 +18,19 @@ progress:
 
 ## Accumulated Context
 
+### Quick task 261218-mal ROM24 preparation backfill and dialog width (2026-12-18)
+
+Persisted legacy component manifests are reclassified with the existing
+scanner-owned rules when a permitted ROM detail response is read, without
+opening source files or touching manual overrides. The established
+source-evidence lifecycle then runs as a response background task and claims
+only missing or failed current bindings, so ready evidence remains reusable and
+the download click does not start preparation. The download-selection dialog
+now has a local 860px desktop width while its established mobile behavior
+remains unchanged. Backend compilation, scoped Trunk, frontend typecheck and
+production build pass. Root owns the next authenticated Live-UAT; no accepted
+result is asserted.
+
 ### Quick task 261218-m64 Restore ROM file path import (2026-12-18)
 
 The manifest-helper extraction had removed `PurePath` although the route's
