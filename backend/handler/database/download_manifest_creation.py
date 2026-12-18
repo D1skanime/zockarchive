@@ -40,7 +40,6 @@ from .download_manifest_preflight import (
     preflight_archive_manifest_members,
     preflight_manifest_members,
 )
-from .download_source_evidence_preparation import prepare_source_evidence
 
 ELIGIBLE_COMPONENT_KINDS = frozenset(
     {
@@ -82,13 +81,12 @@ class DBDownloadManifestsHandler(DownloadManifestAccessMixin, DBBaseHandler):
         whole_folder: bool = False,
         session: Session = None,  # type: ignore
     ) -> DownloadManifest:
-        """Prepare selected immutable sources before a short manifest write.
+        """Create a manifest from evidence prepared by the scan lifecycle.
 
-        Source reads deliberately occur between short claim and publication
-        transactions. A personal manifest is therefore only an authorized
-        reference to already-ready source evidence.
+        A personal manifest only references ready source evidence.  It never
+        hashes library files, so opening or confirming the selection has no
+        hidden full-preparation pass.
         """
-        prepare_source_evidence(self, rom_id)
         return self._create_manifest(
             user_id,
             rom_id,

@@ -175,7 +175,10 @@ class RomsDownloadManifestMixin:
         return await get_folder_download_component(self, rom, inventory)
 
     async def get_pc_components(
-        self, rom: Rom, inventory: InventoryEvidence | None = None
+        self,
+        rom: Rom,
+        inventory: InventoryEvidence | None = None,
+        reusable_hashes: dict[tuple[str, str], str] | None = None,
     ) -> list[RomComponent]:
         return await get_pc_components(
             rom,
@@ -183,4 +186,5 @@ class RomsDownloadManifestMixin:
             get_inventory=self.get_folder_inventory,
             inventory_access=self._pc_inventory_access,
             game_path=self._pc_game_path(rom),
+            reusable_hashes=reusable_hashes,
         )

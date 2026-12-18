@@ -123,6 +123,7 @@ async def get_pc_components(
     get_inventory: Callable[[Rom], Any],
     inventory_access: Callable[[StorageOperation, str], Any],
     game_path: str,
+    reusable_hashes: dict[tuple[str, str], str] | None = None,
 ) -> list[RomComponent]:
     """Build component manifests from complete, stable inventory evidence."""
     evidence = inventory if inventory is not None else await get_inventory(rom)
@@ -136,28 +137,32 @@ async def get_pc_components(
             members: list[RomComponentManifestMember] = []
             for entry in group.members:
                 check_worker_boundary()
-                file_path = f"{game_path}/{entry.relative_path}"
-                with inventory_access(StorageOperation.HASH, file_path) as source:
-                    before = os.fstat(source.fileno())
-                    if (
-                        before.st_size,
-                        before.st_mtime_ns,
-                        before.st_ctime_ns,
-                        before.st_dev,
-                        before.st_ino,
-                    ) != (
-                        entry.size,
-                        entry.mtime_ns,
-                        entry.ctime_ns,
-                        entry.device,
-                        entry.inode,
-                    ):
-                        raise InventoryIncomplete("unstable_file")
-                    sha256 = source.hash("sha256")
-                    if directory_signature(before) != directory_signature(
-                        os.fstat(source.fileno())
-                    ):
-                        raise InventoryIncomplete("unstable_file")
+                sha256 = (reusable_hashes or {}).get(
+                    (group.relative_path, entry.relative_path)
+                )
+                if sha256 is None:
+                    file_path = f"{game_path}/{entry.relative_path}"
+                    with inventory_access(StorageOperation.HASH, file_path) as source:
+                        before = os.fstat(source.fileno())
+                        if (
+                            before.st_size,
+                            before.st_mtime_ns,
+                            before.st_ctime_ns,
+                            before.st_dev,
+                            before.st_ino,
+                        ) != (
+                            entry.size,
+                            entry.mtime_ns,
+                            entry.ctime_ns,
+                            entry.device,
+                            entry.inode,
+                        ):
+                            raise InventoryIncomplete("unstable_file")
+                        sha256 = source.hash("sha256")
+                        if directory_signature(before) != directory_signature(
+                            os.fstat(source.fileno())
+                        ):
+                            raise InventoryIncomplete("unstable_file")
                 members.append(
                     RomComponentManifestMember(
                         relative_path=entry.relative_path,

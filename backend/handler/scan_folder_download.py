@@ -1,7 +1,13 @@
 """Folder-download reconciliation at the authorized shared-download boundary."""
 
+import asyncio
+
 from exceptions.storage_read import MappedReadError
-from handler.database import db_rom_handler
+from handler.database import db_download_manifest_handler, db_rom_handler
+from handler.database.download_source_evidence_preparation import (
+    prepare_scanned_source_evidence,
+    reusable_folder_member_hashes,
+)
 from handler.filesystem import get_fs_rom_handler
 from handler.filesystem.folder_download import (
     SHARED_DOWNLOAD_MINIMUM_SIZE_BYTES,
@@ -53,7 +59,12 @@ def _is_shared_download_inventory_eligible(rom: Rom, *, platform_slug: str) -> b
 async def reconcile_shared_download_inventory(rom: Rom, resource_storage) -> None:
     """Replace manifest membership only after its source inventory is verified."""
     try:
-        folder_component = await build_ps3_download_component(get_fs_rom_handler(), rom)
+        handler = get_fs_rom_handler()
+        inventory = await handler.get_folder_inventory(rom)
+        reusable_hashes = reusable_folder_member_hashes(rom.id, inventory.observations)
+        folder_component = await build_ps3_download_component(
+            handler, rom, inventory, reusable_hashes
+        )
     except (InventoryIncomplete, MappedReadError, OSError, ValueError) as exc:
         log.warning(
             "Folder download inventory unavailable for %s: %s",
@@ -80,6 +91,9 @@ async def reconcile_shared_download_inventory(rom: Rom, resource_storage) -> Non
                 session=session,
             )
         )
+    await asyncio.to_thread(
+        prepare_scanned_source_evidence, db_download_manifest_handler, rom.id
+    )
 
 
 async def reconcile_scanned_shared_download_inventory(
@@ -125,10 +139,17 @@ async def prepare_shared_download_inventory(rom: Rom, mapped_handler) -> None:
     never selects a storage path and publishes only the builder's verified
     FOLDER component through the normal component reconciliation transaction.
     """
-    folder_component = await build_shared_download_component(mapped_handler, rom)
+    inventory = await mapped_handler.get_folder_inventory(rom)
+    reusable_hashes = reusable_folder_member_hashes(rom.id, inventory.observations)
+    folder_component = await build_shared_download_component(
+        mapped_handler, rom, inventory, reusable_hashes
+    )
     retained_components = [
         component
         for component in rom.components
         if component.kind is not RomComponentKind.FOLDER
     ]
     db_rom_handler.sync_rom_components(rom.id, [*retained_components, folder_component])
+    await asyncio.to_thread(
+        prepare_scanned_source_evidence, db_download_manifest_handler, rom.id
+    )

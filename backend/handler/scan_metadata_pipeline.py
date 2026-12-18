@@ -6,7 +6,11 @@ from typing import Any
 import socketio  # type: ignore
 
 from endpoints.responses.rom import SimpleRomSchema
-from handler.database import db_rom_handler
+from handler.database import db_download_manifest_handler, db_rom_handler
+from handler.database.download_source_evidence_preparation import (
+    prepare_scanned_source_evidence,
+    reusable_component_member_hashes,
+)
 from handler.database.scan_write_fence import (
     require_scan_write_context,
 )
@@ -149,7 +153,13 @@ async def scan_rom(
         and fs_rom["nested"]
     ):
         try:
-            pc_components = await get_fs_rom_handler().get_pc_components(_added_rom)
+            inventory = await get_fs_rom_handler().get_pc_inventory(_added_rom)
+            reusable_hashes = reusable_component_member_hashes(
+                _added_rom.id, inventory.observations
+            )
+            pc_components = await get_fs_rom_handler().get_pc_components(
+                _added_rom, inventory=inventory, reusable_hashes=reusable_hashes
+            )
             unresolved_count = 0
             for component in pc_components:
                 if (
@@ -171,6 +181,11 @@ async def scan_rom(
                 )
             # Link only the cached exact IGDB relation before provider refresh clears metadata.
             auto_link_pc_dlc_components(rom, synced_components)
+            await asyncio.to_thread(
+                prepare_scanned_source_evidence,
+                db_download_manifest_handler,
+                _added_rom.id,
+            )
             if (rom := db_rom_handler.get_rom(rom.id)) is None:
                 raise ValueError("scan_media_catalog_missing")
         except (OSError, ValueError) as exc:

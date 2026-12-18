@@ -3,6 +3,7 @@
 import asyncio
 import os
 import stat
+from collections.abc import Mapping
 from pathlib import PurePosixPath
 
 from handler.filesystem.download_classification import classify_download_component
@@ -27,9 +28,12 @@ def has_shared_download_single_file(rom: Rom) -> bool:
 
 
 async def build_folder_download_component(
-    handler, rom, inventory: InventoryEvidence | None
+    handler,
+    rom,
+    inventory: InventoryEvidence | None,
+    reusable_hashes: Mapping[str, str] | None = None,
 ) -> RomComponent:
-    """Hash stable inventory entries into one neutral manifest component."""
+    """Hash only unproven inventory entries into one neutral manifest component."""
     evidence = inventory or await handler.get_folder_inventory(rom)
     if not evidence.complete:
         raise InventoryIncomplete(evidence.reason or "incomplete_evidence")
@@ -53,29 +57,31 @@ async def build_folder_download_component(
                 or any(part in {"", "."} for part in path.parts)
             ):
                 raise InventoryIncomplete("invalid_relative_path")
-            with open_access(
-                StorageOperation.HASH, f"{rom_path}/{entry.relative_path}"
-            ) as source:
-                before = os.fstat(source.fileno())
-                if (
-                    before.st_size,
-                    before.st_mtime_ns,
-                    before.st_ctime_ns,
-                    before.st_dev,
-                    before.st_ino,
-                ) != (
-                    entry.size,
-                    entry.mtime_ns,
-                    entry.ctime_ns,
-                    entry.device,
-                    entry.inode,
-                ):
-                    raise InventoryIncomplete("unstable_file")
-                sha256 = source.hash("sha256")
-                if directory_signature(before) != directory_signature(
-                    os.fstat(source.fileno())
-                ):
-                    raise InventoryIncomplete("unstable_file")
+            sha256 = (reusable_hashes or {}).get(entry.relative_path)
+            if sha256 is None:
+                with open_access(
+                    StorageOperation.HASH, f"{rom_path}/{entry.relative_path}"
+                ) as source:
+                    before = os.fstat(source.fileno())
+                    if (
+                        before.st_size,
+                        before.st_mtime_ns,
+                        before.st_ctime_ns,
+                        before.st_dev,
+                        before.st_ino,
+                    ) != (
+                        entry.size,
+                        entry.mtime_ns,
+                        entry.ctime_ns,
+                        entry.device,
+                        entry.inode,
+                    ):
+                        raise InventoryIncomplete("unstable_file")
+                    sha256 = source.hash("sha256")
+                    if directory_signature(before) != directory_signature(
+                        os.fstat(source.fileno())
+                    ):
+                        raise InventoryIncomplete("unstable_file")
             verified_members.append(
                 RomComponentManifestMember(
                     relative_path=entry.relative_path,
@@ -123,8 +129,15 @@ async def build_single_file_download_component(handler, rom: Rom) -> RomComponen
     return await asyncio.to_thread(build)
 
 
-async def build_shared_download_component(handler, rom: Rom) -> RomComponent:
+async def build_shared_download_component(
+    handler,
+    rom: Rom,
+    inventory: InventoryEvidence | None = None,
+    reusable_hashes: Mapping[str, str] | None = None,
+) -> RomComponent:
     """Use one neutral group for an authorized directory or single-file source."""
     if has_shared_download_single_file(rom):
         return await build_single_file_download_component(handler, rom)
-    return await build_folder_download_component(handler, rom, inventory=None)
+    return await build_folder_download_component(
+        handler, rom, inventory=inventory, reusable_hashes=reusable_hashes
+    )

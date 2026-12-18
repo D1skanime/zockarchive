@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import stat
 
 import socketio  # type: ignore
@@ -11,8 +12,11 @@ from endpoints.sockets.scan_media import _emit_scanning_rom
 from endpoints.sockets.scan_rom_identification_media import publish_identified_rom_media
 from endpoints.sockets.scan_runtime import STOP_SCAN_FLAG, ScanStats
 from exceptions.storage_exceptions import StorageResolutionError
-from handler.database import db_rom_handler
+from handler.database import db_download_manifest_handler, db_rom_handler
 from handler.database.catalog_lifecycle_handler import CatalogLifecycleHandler
+from handler.database.download_source_evidence_preparation import (
+    prepare_scanned_source_evidence,
+)
 from handler.database.rom_source_identity_handler import (
     SourceDirectoryIdentity,
     persist_completed_identity,
@@ -322,6 +326,11 @@ async def _identify_rom(
                 from handler.scan_handler import auto_link_pc_dlc_components
 
                 auto_link_pc_dlc_components(rom, synced_components)
+                await asyncio.to_thread(
+                    prepare_scanned_source_evidence,
+                    db_download_manifest_handler,
+                    _added_rom.id,
+                )
             else:
                 synced = unit.publish_and_associate(
                     lambda session: db_rom_handler.sync_rom_files(
