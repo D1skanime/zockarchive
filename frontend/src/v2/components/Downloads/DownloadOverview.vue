@@ -17,6 +17,8 @@ const confirm = useConfirm();
 const retrying = ref(new Set<string>());
 const clearingHistory = ref(false);
 const dismissingEntries = ref(new Set<string>());
+const dismissingGames = ref(new Set<number>());
+const expandedGames = ref(new Set<number>());
 type RetryFailure = "stale" | "failed";
 const retryFailures = ref<Record<string, RetryFailure>>({});
 const dismissibleEntryStatuses = new Set([
@@ -37,21 +39,50 @@ const clearableOrders = computed(() =>
   ),
 );
 
-function statusText(
-  order: (typeof orders.value)[number],
-  entry: (typeof orders.value)[number]["entries"][number],
-) {
-  const retryFailure = retryFailures.value[entry.id];
-  if (retryFailure === "stale") return t("rom.download-stale");
-  if (retryFailure === "failed") return t("rom.download-failed");
-  if (order.mode === "enhanced") return t("rom.download-enhanced-dormant");
+const gameGroups = computed(() => {
+  const groups = new Map<
+    number,
+    {
+      romId: number;
+      romName: string;
+      entries: {
+        order: (typeof orders.value)[number];
+        entry: (typeof orders.value)[number]["entries"][number];
+      }[];
+      entryCount: number;
+      totalBytes: number;
+      removable: boolean;
+    }
+  >();
+  for (const order of orders.value) {
+    const group = groups.get(order.rom_id) ?? {
+      romId: order.rom_id,
+      romName: order.rom_name,
+      entries: [],
+      entryCount: 0,
+      totalBytes: 0,
+      removable: true,
+    };
+    group.entries.push(...order.entries.map((entry) => ({ order, entry })));
+    group.entryCount += order.entries.length;
+    group.totalBytes += order.entries.reduce(
+      (total, entry) => total + entry.expected_bytes,
+      0,
+    );
+    group.removable &&= order.entries.every(
+      (entry) => entry.status !== "active",
+    );
+    groups.set(order.rom_id, group);
+  }
+  return [...groups.values()];
+});
+
+function statusText(entry: (typeof orders.value)[number]["entries"][number]) {
   if (entry.error_code === "native_browser_outcome_unknown") {
     return t("rom.download-handed-to-browser");
   }
-  if (entry.error_code === "stale_order_claim") return t("rom.download-stale");
-  if (entry.observed_bytes > 0) return t("rom.download-served");
   if (entry.status === "active") return t("rom.download-handed-to-browser");
-  return t(`rom.download-${entry.status}`);
+  return t("rom.download-ready");
 }
 
 function retryFailureText(entryId: string) {
@@ -127,6 +158,42 @@ async function clearHistory() {
   }
 }
 
+function gameIsExpanded(romId: number) {
+  return expandedGames.value.has(romId);
+}
+
+function toggleGame(romId: number) {
+  const next = new Set(expandedGames.value);
+  if (next.has(romId)) next.delete(romId);
+  else next.add(romId);
+  expandedGames.value = next;
+}
+
+async function dismissGame(group: (typeof gameGroups.value)[number]) {
+  if (!group.removable || dismissingGames.value.has(group.romId)) return;
+  const accepted = await confirm({
+    title: t("rom.download-clear-history-title"),
+    body: t("rom.download-clear-history-body"),
+    confirmText: t("rom.download-clear-history-confirm"),
+    cancelText: t("rom.download-clear-history-keep"),
+    tone: "warning",
+  });
+  if (!accepted) return;
+  dismissingGames.value = new Set([...dismissingGames.value, group.romId]);
+  try {
+    await ordersStore.dismissGameHistory(group.romId);
+  } catch (error) {
+    console.error(
+      "[ZockArchive] Could not dismiss game download history",
+      error,
+    );
+  } finally {
+    const pending = new Set(dismissingGames.value);
+    pending.delete(group.romId);
+    dismissingGames.value = pending;
+  }
+}
+
 function canDismissEntry(
   entry: (typeof orders.value)[number]["entries"][number],
 ) {
@@ -168,13 +235,13 @@ async function dismissEntry(
 <template>
   <section class="download-overview">
     <ZAAlert v-if="ordersStore.syncing" type="info">
-      {{ t("rom.download-state-downloading") }}
+      {{ t("rom.download-history-loading") }}
     </ZAAlert>
     <ZAAlert v-if="ordersStore.syncError" type="warning">
       {{ t("rom.download-failed-description") }}
     </ZAAlert>
     <ZAAlert v-else-if="orders.length === 0" type="info">
-      {{ t("rom.download-no-complete-set") }}
+      {{ t("rom.download-history-empty") }}
     </ZAAlert>
     <ZABtn
       v-if="clearableOrders.length"
@@ -187,68 +254,76 @@ async function dismissEntry(
       {{ t("rom.download-clear-history") }}
     </ZABtn>
     <article
-      v-for="order in orders"
-      :key="order.id"
+      v-for="group in gameGroups"
+      :key="group.romId"
       class="download-overview__order"
     >
       <div class="download-overview__heading">
-        <strong>{{ order.rom_name }}</strong>
+        <ZABtn
+          variant="text"
+          :aria-expanded="gameIsExpanded(group.romId)"
+          @click="toggleGame(group.romId)"
+        >
+          {{ group.romName }}
+        </ZABtn>
+        <span>
+          {{ group.entryCount }} · {{ formatBytes(group.totalBytes) }}
+        </span>
+        <ZABtn
+          v-if="group.removable"
+          size="small"
+          variant="text"
+          :loading="dismissingGames.has(group.romId)"
+          @click="dismissGame(group)"
+        >
+          {{ t("rom.download-remove-all") }}
+        </ZABtn>
       </div>
-      <ZAAlert v-if="order.mode === 'standard'" type="info">
-        {{ t("rom.download-standard-description") }}
-      </ZAAlert>
-      <ul class="download-overview__entries">
+      <ul v-if="gameIsExpanded(group.romId)" class="download-overview__entries">
         <li
-          v-for="entry in order.entries"
-          :key="entry.id"
+          v-for="item in group.entries"
+          :key="item.entry.id"
           class="download-overview__entry"
         >
           <div class="download-overview__entry-main">
             <span class="download-overview__destination">{{
-              entry.destination
+              item.entry.destination
             }}</span>
-            <span>{{ formatBytes(entry.expected_bytes) }}</span>
+            <span>{{ formatBytes(item.entry.expected_bytes) }}</span>
           </div>
           <div class="download-overview__entry-status">
-            <ZATag :text="statusText(order, entry)" />
-            <span v-if="entry.observed_bytes > 0">
-              {{ t("rom.download-served") }}:
-              {{ formatBytes(entry.observed_bytes) }}
-            </span>
-            <span v-if="entry.error_code === 'stale_order_claim'">
-              {{ t("rom.download-stale") }}
-            </span>
+            <ZATag :text="statusText(item.entry)" />
           </div>
           <ZAAlert
-            v-if="retryFailures[entry.id]"
+            v-if="retryFailures[item.entry.id]"
             class="download-overview__retry-error"
             type="warning"
           >
-            {{ retryFailureText(entry.id) }}
+            {{ retryFailureText(item.entry.id) }}
             <ZABtn
-              v-if="retryFailures[entry.id] === 'stale'"
+              v-if="retryFailures[item.entry.id] === 'stale'"
               size="small"
-              :to="prepareDownloadRoute(order)"
+              :to="prepareDownloadRoute(item.order)"
             >
               {{ t("rom.download-prepare-again") }}
             </ZABtn>
           </ZAAlert>
           <ZABtn
-            v-if="canRetry(order, entry.status, entry.id)"
+            v-if="canRetry(item.order, item.entry.status, item.entry.id)"
             class="download-overview__retry"
             size="small"
-            :loading="retrying.has(entry.id)"
-            @click="retry(order, entry)"
+            :loading="retrying.has(item.entry.id)"
+            @click="retry(item.order, item.entry)"
           >
             {{ t("rom.download-start") }}
           </ZABtn>
           <ZABtn
-            v-if="canDismissEntry(entry)"
+            v-if="canDismissEntry(item.entry)"
             class="download-overview__dismiss"
             size="small"
             variant="text"
-            :loading="dismissingEntries.has(entry.id)"
-            @click="dismissEntry(order, entry)"
+            :loading="dismissingEntries.has(item.entry.id)"
+            @click="dismissEntry(item.order, item.entry)"
           >
             {{ t("rom.download-remove-entry") }}
           </ZABtn>

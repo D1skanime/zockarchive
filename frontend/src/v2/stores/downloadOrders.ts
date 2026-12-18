@@ -61,6 +61,11 @@ export const useDownloadOrdersStore = defineStore("downloadOrders", {
       );
       this.syncError = false;
     },
+    async dismissGameHistory(romId: number): Promise<void> {
+      // The server owns dismissal so clearing a game never touches source files
+      // or native downloads already handed to the browser.
+      await this.clearHistory(romId);
+    },
     async dismissEntry(orderId: string, entryId: string): Promise<void> {
       await dismissDownloadOrderEntry(orderId, entryId);
       const orders = await getDownloadOrders();

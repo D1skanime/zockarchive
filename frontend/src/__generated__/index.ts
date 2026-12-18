@@ -85,6 +85,7 @@ export type { DownloadArchiveSetMemberRequest } from './models/DownloadArchiveSe
 export type { DownloadArchiveSetMemberResponse } from './models/DownloadArchiveSetMemberResponse';
 export type { DownloadArchiveSetRequest } from './models/DownloadArchiveSetRequest';
 export type { DownloadArchiveSetResponse } from './models/DownloadArchiveSetResponse';
+export type { DownloadCategory } from './models/DownloadCategory';
 export type { DownloadManifestAttachmentSchema } from './models/DownloadManifestAttachmentSchema';
 export type { DownloadManifestComponentSchema } from './models/DownloadManifestComponentSchema';
 export type { DownloadManifestCreateRequest } from './models/DownloadManifestCreateRequest';
