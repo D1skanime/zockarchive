@@ -2,10 +2,10 @@
 gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
-status: pending_regression
-stopped_at: Live-UAT freigegeben; gezielte Post-UAT-Tests abgeschlossen, awaiting ki-run regression
-last_updated: "2026-12-17T00:37:00Z"
-last_activity: 2026-12-16
+status: in_progress
+stopped_at: Root Live-UAT accepted; post-UAT targeted behavior tests complete, awaiting ki-run regression
+last_updated: "2026-12-17T14:10:00Z"
+last_activity: 2026-12-17
 progress:
   total_phases: 74
   completed_phases: 63
@@ -17,6 +17,21 @@ progress:
 # Project State
 
 ## Accumulated Context
+
+### Phase 76 Downloadstatus und einzelne Historieneinträge (2026-12-17)
+
+Phase 76 extends the existing user-scoped download-order retention model with
+an entry-level `dismissed_at` marker. Only a non-active owner entry can be
+hidden; a current server claim remains protected, an already hidden entry
+cannot be claimed again, and the parent order is hidden only after every entry
+is hidden. The shared `DownloadOverview` is still the sole game/global
+projection and now presents browser handoff per file, without a duplicate
+single-order tag. It resynchronizes the canonical server list after an entry
+dismissal. Original source files, browser files and audit rows remain intact.
+Typecheck, build, scoped Trunk and Python compilation pass. No tests, browser
+automation, deployment, external provider access or product-data mutation ran
+before Root UAT. `alembic heads` was not available without the runtime secret,
+which was intentionally not read or supplied.
 
 ### Quick task 261217-0og Gate 22 test-ID reconciliation (2026-12-17)
 
@@ -189,6 +204,9 @@ kein Test oder Browserlauf wurde vor Root-UAT gestartet.
 
 ### Roadmap Evolution
 
+- Phase 76 added: ZA: Downloadstatus entdoppeln und einzelne Historieneinträge
+  entfernen. It is assigned to ki-run job 261217-c206 and follows the accepted
+  standard-download history lifecycle without expanding the download architecture.
 - Phase 75 added: ZA standard download of unchanged original files with HTTP resume and truthful status, assigned to ki-run job 261214-67de. This follow-up reuses selected foundations from the unaccepted Phase 74 branch without rerunning or retroactively accepting that phase.
 - Phase 73 added: ZA: Übersicht-Metadaten nach freigegebenem Entwurf klar gruppieren. It is an independent Overview-only follow-up and does not depend on the deferred scanner phases.
 
@@ -2028,6 +2046,11 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261217-u2l | Diagnose the frontend Vitest JSON success and exit-code mismatch without rerunning the full suite | 2026-12-17 | this commit | [Vitest exit diagnosis](./quick/261217-u2l-vitest-exit-diagnosis/) |
+| 261217-jl5 | Add post-UAT tests for individual download-history removal and safe manifest reuse | 2026-12-17 | this commit | [Accepted download-history tests](./quick/261217-jl5-download-history-uat-tests/) |
+| 261217-j22 | Allow safe removal of native-browser handoff history without breaking a later manifest restart | 2026-12-17 | this commit | [Native-handoff history dismissal](./quick/261217-j22-native-handoff-history-dismissal/) |
+| 261217-gff | Restrict individual download-entry removal to terminal history states | 2026-12-17 | this commit | [Terminal download-entry dismissal](./quick/261217-gff-terminal-order-entry-dismissal/) |
+| 261217-g46 | Reduce download-transfer endpoint below the 450-line quality gate without changing routes or behavior | 2026-12-17 | this commit | [Download transfer endpoint line-limit repair](./quick/261217-g46-quality-gate-runde-1-download-transfers-/) |
 | 261217-0og | Reconcile Gate22 frontend and pytest test identifiers for job 261214-67de | 2026-12-17 | this commit | [Gate22 test-ID reconciliation](./quick/261217-0og-gate22-test-id-reconciliation/) |
 | 261216-l7t | Add accepted standard-download behavior tests for job 261214-67de | 2026-12-16 | this commit | [Accepted standard-download tests](./quick/261216-l7t-accepted-standarddownload-tests/) |
 | 261216-ko1 | Repair Gate20 standard-download contracts, locale parity, and evidence identity handling for job 261214-67de | 2026-12-16 | this commit | [Gate20 targeted validation](./quick/261216-ko1-gate20-targeted-validation/) |

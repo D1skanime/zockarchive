@@ -291,7 +291,7 @@ class DownloadOrder(BaseModel):
 
 
 class DownloadOrderEntry(BaseModel):
-    """Current durable state for one immutable manifest-plan entry."""
+    """Current durable state and retained visibility for one manifest-plan entry."""
 
     __tablename__ = "download_order_entries"
     __table_args__ = (
@@ -335,6 +335,7 @@ class DownloadOrderEntry(BaseModel):
     durable_bytes: Mapped[int] = mapped_column(BigInteger, default=0, nullable=False)
     verified_bytes: Mapped[int] = mapped_column(BigInteger, default=0, nullable=False)
     claim_token: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    dismissed_at: Mapped[datetime | None] = mapped_column(nullable=True)
     order: Mapped[DownloadOrder] = relationship(back_populates="entries")
     attempts: Mapped[list[DownloadOrderAttempt]] = relationship(
         back_populates="entry",

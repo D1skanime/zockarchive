@@ -58,6 +58,21 @@ _ORDER_TERMINAL_ENTRY_STATUSES = {
     DownloadOrderEntryStatus.VERIFIED,
     DownloadOrderEntryStatus.CANCELLED,
 }
+_NATIVE_BROWSER_OUTCOME_UNKNOWN = "native_browser_outcome_unknown"
+
+
+def _is_native_handoff_history_entry(entry: DownloadOrderEntry) -> bool:
+    """Identify a closed browser handoff without inferring local completion."""
+    if entry.status is not DownloadOrderEntryStatus.FAILED or entry.claim_token:
+        return False
+    latest_attempt = max(
+        entry.attempts, key=lambda attempt: attempt.sequence, default=None
+    )
+    return (
+        latest_attempt is not None
+        and latest_attempt.status is DownloadOrderAttemptStatus.FAILED
+        and latest_attempt.error_code == _NATIVE_BROWSER_OUTCOME_UNKNOWN
+    )
 
 
 class DownloadOrderHandlerMixin:
@@ -111,7 +126,7 @@ class DownloadOrderHandlerMixin:
         mode: DownloadTransferMode,
         session: Session = None,  # type: ignore
     ) -> DownloadOrder:
-        """Return one active order for a manifest mode without rebuilding its plan."""
+        """Return one active order whose visible entries still cover its manifest plan."""
         manifest = session.scalar(
             select(DownloadManifest)
             .where(
@@ -137,6 +152,10 @@ class DownloadOrderHandlerMixin:
         if existing is not None:
             response_order = self._load_response_order(session, existing.id, user_id)
             assert response_order is not None
+            # A new start deliberately reuses this order, so restore entries hidden
+            # from history and keep the manifest-to-order mapping total.
+            for entry in response_order.entries:
+                entry.dismissed_at = None
             return response_order
         plan_entries = [
             entry
@@ -217,6 +236,52 @@ class DownloadOrderHandlerMixin:
         return dismissed
 
     @begin_session
+    def dismiss_inactive_order_entry(
+        self,
+        order_id: str,
+        entry_id: str,
+        user_id: int,
+        session: Session = None,  # type: ignore
+    ) -> bool:
+        """Hide one retained entry without interrupting a live server claim."""
+        order = session.scalar(
+            select(DownloadOrder)
+            .options(
+                selectinload(DownloadOrder.entries).selectinload(
+                    DownloadOrderEntry.attempts
+                )
+            )
+            .where(
+                DownloadOrder.id == order_id,
+                DownloadOrder.user_id == user_id,
+                DownloadOrder.dismissed_at.is_(None),
+            )
+            .with_for_update(of=DownloadOrder)
+        )
+        if order is None:
+            return False
+        entry = session.scalar(
+            select(DownloadOrderEntry)
+            .where(
+                DownloadOrderEntry.id == entry_id,
+                DownloadOrderEntry.order_id == order.id,
+                DownloadOrderEntry.dismissed_at.is_(None),
+            )
+            .with_for_update(of=DownloadOrderEntry)
+        )
+        if entry is None:
+            return False
+        if (
+            entry.status not in _ORDER_TERMINAL_ENTRY_STATUSES
+            and not _is_native_handoff_history_entry(entry)
+        ):
+            raise ValueError("order entry is not dismissible history")
+        entry.dismissed_at = datetime.now(UTC)
+        if all(candidate.dismissed_at is not None for candidate in order.entries):
+            order.dismissed_at = entry.dismissed_at
+        return True
+
+    @begin_session
     def claim_order_entry(
         self,
         order_id: str,
@@ -233,6 +298,7 @@ class DownloadOrderHandlerMixin:
                 DownloadOrderEntry.order_id == order_id,
                 DownloadOrder.user_id == user_id,
                 DownloadOrder.status == DownloadOrderStatus.ACTIVE,
+                DownloadOrderEntry.dismissed_at.is_(None),
             )
             .with_for_update(of=DownloadOrderEntry)
         )

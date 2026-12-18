@@ -48,6 +48,12 @@ ausgeblendeten Aufträge bleiben auditierbar gespeichert, erscheinen aber auch
 nach einem Neuladen nicht erneut in der Übersicht. Ein später neu gestarteter
 Download erhält einen neuen regulären Auftrag.
 
+Ein einzelner abgeschlossener oder anderweitig inaktiver Dateieintrag kann
+ebenso aus der Historie ausgeblendet werden. Auch dies löscht keine
+Originaldatei, keine Browserdatei und keinen Auditdatensatz. Solange für einen
+Eintrag ein aktiver serverseitiger Claim besteht, bleibt die Aktion gesperrt:
+ZockArchive bricht dadurch keinen nativen Browserdownload ab.
+
 ## Isolierte Standarddownload-UAT
 
 Die Root-UAT verwendet ausschließlich eine getrennte, synthetische Quelle mit

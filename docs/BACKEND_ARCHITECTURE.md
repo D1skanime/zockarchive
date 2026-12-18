@@ -994,9 +994,26 @@ manifest plan, entries and attempts before their repository transaction
 closes. This makes creation, reuse, listing and post-attempt responses stable
 without extending a database session into the API layer.
 
+An owner may dismiss an individual terminal order entry from history. A closed
+native-browser handoff is also dismissible when its recorded outcome is unknown:
+this hides the server-side handoff without asserting that the local browser file
+completed. This only sets retained visibility metadata: it neither deletes
+immutable source evidence nor contacts a browser download. Queued, active and
+ordinary retryable failed entries remain in an active order so the immutable plan
+can be resumed. Starting that manifest again restores any history-hidden entries
+in its reused active order, preserving a complete manifest-to-order mapping. The
+parent order is hidden only after every one of its entries is dismissed. The
+existing order-wide clear operation uses the same retained visibility boundary
+and likewise leaves active claims visible.
+
 Order-entry responses identify their plan entry with the manifest plan's public
 UUID, never the internal foreign key. The frontend correlates that UUID with
 the immutable manifest and uses the accompanying member public UUID to select
 the native original-file URL. Persisted orders retain their internal
 relationships, so existing orders resolve through the same public contract
 without a data migration.
+
+`endpoints/download_order_serialization.py` owns that order response projection
+and the owner-plus-ROM-visibility lookup used by the order routes. The router
+keeps mutation and HTTP coordination only, so visibility and dismissed-entry
+filtering remain one reusable endpoint boundary.
