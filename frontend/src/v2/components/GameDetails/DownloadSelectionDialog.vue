@@ -52,7 +52,6 @@ export type DownloadArchiveSet = {
     required: boolean;
   }>;
 };
-
 const props = defineProps<{
   modelValue: boolean;
   components: PcComponentSchema[];
@@ -60,6 +59,8 @@ const props = defineProps<{
   preparedSelection?: PreparedDownloadSelection;
   archiveSets?: DownloadArchiveSet[];
   romFileName?: string;
+  romName?: string;
+  platformName?: string;
 }>();
 const emit = defineEmits<{
   (e: "update:modelValue", value: boolean): void;
@@ -253,12 +254,22 @@ function start() {
     scroll-content
     @update:model-value="emit('update:modelValue', $event)"
   >
-    <template #header>{{ t("rom.download-game") }}</template>
+    <template #header>
+      <span class="download-selection__dialog-title">
+        <span>{{ t("rom.download-game") }}</span>
+        <span v-if="romName" class="download-selection__dialog-rom">{{
+          romName
+        }}</span>
+        <span v-if="platformName" class="download-selection__dialog-rom">{{
+          platformName
+        }}</span>
+      </span>
+    </template>
     <template #content>
       <div class="download-selection">
         <p v-if="preparedSelection" class="download-selection__summary">
-          {{ selectedMembers.length }} / {{ preparedSelection.member_count }}
-          {{ t("rom.files") }} · {{ formatBytes(selectedPreparedBytes) }}
+          {{ preparedSelection.member_count }} {{ t("rom.files") }} ·
+          {{ formatBytes(preparedSelection.total_size_bytes) }}
         </p>
         <p v-if="preparedSelection?.structure_bound_main_game" role="status">
           {{ t("rom.download-reconstruction-guidance") }}
@@ -386,6 +397,9 @@ function start() {
       ><ZABtn variant="text" @click="emit('update:modelValue', false)">{{
         t("common.cancel")
       }}</ZABtn
+      ><span v-if="preparedSelection" class="download-selection__footer-total"
+        >{{ selectedMembers.length }} {{ t("rom.files") }} ·
+        {{ formatBytes(selectedPreparedBytes) }}</span
       ><ZABtn :disabled="selectionInvalid" @click="start">{{
         t("rom.download-add-to-queue")
       }}</ZABtn></template
@@ -401,6 +415,17 @@ function start() {
   display: flex;
   flex-direction: column;
   gap: var(--r-space-2);
+}
+.download-selection__dialog-title,
+.download-selection__footer-total {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--r-space-2);
+}
+.download-selection__dialog-rom,
+.download-selection__footer-total {
+  color: var(--r-color-fg-muted);
+  font-size: var(--r-font-size-sm);
 }
 .download-selection__group {
   position: relative;

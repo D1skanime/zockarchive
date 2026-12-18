@@ -342,6 +342,7 @@ const tabs = computed<ZATabNavItem[]>(() => [
                   :archive-sets-state="archiveSetsState"
                   :refresh="refreshDownloadDetails"
                   :parent-name="currentRom.name ?? currentRom.fs_name_no_tags"
+                  :platform-name="currentRom.platform_display_name"
                   :rom-file-name="currentRom.fs_name"
                 />
               </template>

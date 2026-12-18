@@ -30,6 +30,7 @@ const props = defineProps<{
   folderDownload?: FolderDownloadCapabilitySchema;
   romId: number;
   parentName?: string;
+  platformName?: string;
   romFileName?: string;
   preparedSelection?: PreparedDownloadSelection;
   archiveSets?: DownloadArchiveSet[];
@@ -264,6 +265,8 @@ const groupedComponents = computed(() =>
       :prepared-selection="preparedSelection"
       :archive-sets="archiveSets"
       :rom-file-name="romFileName"
+      :rom-name="parentName"
+      :platform-name="platformName"
       @start="startDownload"
     />
     <DownloadManager :rom-id="romId" />

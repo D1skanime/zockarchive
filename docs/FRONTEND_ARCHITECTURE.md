@@ -518,7 +518,10 @@ hashing off the main thread.
 `AppLayout` hydrates the durable download-order store once for the signed-in
 user. `DownloadOverview` is the single projection for both `/downloads` and
 game details, while `useBrowserDownloadQueue` claims and hands off one selected
-original file at a time. The projection distinguishes a browser handoff, a
+original file at a time. It composes the queue from `ZACard`, `ZACollapsible`,
+`ZAList`, `ZAListItem`, `ZATag`, `ZAAvatar`, `ZAIcon`, and `ZABtn`: its bounded
+game cards use the persisted platform display name and initials only when no
+existing cover is part of the order contract. The projection distinguishes a browser handoff, a
 server-observed send, stale state and failure from local completion. It never
 turns repeated server attempts into local byte progress, verified storage or a
 browser-controllable pause/cancel operation. A retry is always scoped to the

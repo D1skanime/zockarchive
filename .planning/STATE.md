@@ -18,6 +18,19 @@ progress:
 
 ## Accumulated Context
 
+### Quick task 261218-n6v Approved download queue and selection UI (2026-12-18)
+
+The persistent download overview now uses bounded compact game cards assembled
+from global ZA primitives, showing the platform already persisted with the
+order and an initials fallback rather than inventing artwork. Entries retain
+their category, relative directory, size and truthful browser-handoff state,
+with the existing retry and history actions. The selection dialog has the game
+and platform context plus source and selected totals while preserving collapsed
+group selection. ROM24 still reuses the scanner classifier before its existing
+background evidence lifecycle, so category is never conflated with readiness.
+Backend compilation, focused Trunk, frontend typecheck and production build
+pass. Root owns the next authenticated Live-UAT; no accepted result is asserted.
+
 ### Quick task 261218-mal ROM24 preparation backfill and dialog width (2026-12-18)
 
 Persisted legacy component manifests are reclassified with the existing

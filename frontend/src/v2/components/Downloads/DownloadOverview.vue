@@ -1,14 +1,41 @@
 <script setup lang="ts">
-import { ZAAlert, ZABtn, ZATag } from "@v2/lib";
+import {
+  ZAAlert,
+  ZAAvatar,
+  ZABtn,
+  ZACard,
+  ZACollapsible,
+  ZAIcon,
+  ZAList,
+  ZAListItem,
+  ZATag,
+} from "@v2/lib";
 import { isAxiosError } from "axios";
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
+import type { DownloadOrderResponse } from "@/__generated__";
 import { ROUTES } from "@/plugins/router";
 import { formatBytes } from "@/utils";
 import { useBrowserDownloadQueue } from "@/v2/composables/useBrowserDownloadQueue";
 import { useConfirm } from "@/v2/composables/useConfirm";
 import { useDownloadOrdersStore } from "@/v2/stores/downloadOrders";
+import {
+  entryDirectory,
+  entryFilename,
+  gameInitials,
+} from "./downloadOverviewPresentation";
 
+type QueueOrder = DownloadOrderResponse & { platform_name?: string };
+type QueueEntry = QueueOrder["entries"][number];
+type Group = {
+  romId: number;
+  romName: string;
+  platformName?: string;
+  entries: { order: QueueOrder; entry: QueueEntry }[];
+  entryCount: number;
+  totalBytes: number;
+  removable: boolean;
+};
 const props = defineProps<{ romId?: number }>();
 const { t } = useI18n();
 const ordersStore = useDownloadOrdersStore();
@@ -19,15 +46,10 @@ const clearingHistory = ref(false);
 const dismissingEntries = ref(new Set<string>());
 const dismissingGames = ref(new Set<number>());
 const expandedGames = ref(new Set<number>());
-type RetryFailure = "stale" | "failed";
-const retryFailures = ref<Record<string, RetryFailure>>({});
-const dismissibleEntryStatuses = new Set([
-  "completed",
-  "verified",
-  "cancelled",
-]);
-const nativeBrowserOutcomeUnknown = "native_browser_outcome_unknown";
-const STATUS_KEYS: Record<string, string> = {
+const retryFailures = ref<Record<string, "stale" | "failed">>({});
+const dismissibleStatuses = new Set(["completed", "verified", "cancelled"]);
+const nativeOutcomeUnknown = "native_browser_outcome_unknown";
+const statusKeys: Record<string, string> = {
   queued: "rom.download-ready",
   active: "rom.download-handed-to-browser",
   completed: "rom.download-handed-to-browser",
@@ -35,7 +57,7 @@ const STATUS_KEYS: Record<string, string> = {
   cancelled: "rom.download-cancelled",
   failed: "rom.download-failed",
 };
-const CATEGORY_KEYS: Record<string, string> = {
+const categoryKeys: Record<string, string> = {
   main_game: "rom.pc-base-game",
   updates_patches: "rom.pc-updates",
   dlcs: "rom.category-dlc",
@@ -45,37 +67,27 @@ const CATEGORY_KEYS: Record<string, string> = {
   artbook_extras: "rom.download-group-artbook-extras",
   unassigned: "rom.download-group-unassigned",
 };
-
-const orders = computed(() =>
-  Object.values(ordersStore.orders).filter(
-    (order) => props.romId === undefined || order.rom_id === props.romId,
-  ),
+const orders = computed(
+  () =>
+    Object.values(ordersStore.orders).filter(
+      (order) => props.romId === undefined || order.rom_id === props.romId,
+    ) as QueueOrder[],
+);
+const entryCount = computed(() =>
+  orders.value.reduce((total, order) => total + order.entries.length, 0),
 );
 const clearableOrders = computed(() =>
   orders.value.filter((order) =>
     order.entries.every((entry) => entry.status !== "active"),
   ),
 );
-
 const gameGroups = computed(() => {
-  const groups = new Map<
-    number,
-    {
-      romId: number;
-      romName: string;
-      entries: {
-        order: (typeof orders.value)[number];
-        entry: (typeof orders.value)[number]["entries"][number];
-      }[];
-      entryCount: number;
-      totalBytes: number;
-      removable: boolean;
-    }
-  >();
+  const groups = new Map<number, Group>();
   for (const order of orders.value) {
     const group = groups.get(order.rom_id) ?? {
       romId: order.rom_id,
       romName: order.rom_name,
+      platformName: order.platform_name,
       entries: [],
       entryCount: 0,
       totalBytes: 0,
@@ -94,50 +106,51 @@ const gameGroups = computed(() => {
   }
   return [...groups.values()];
 });
-
-function statusText(entry: (typeof orders.value)[number]["entries"][number]) {
-  if (entry.error_code === "native_browser_outcome_unknown") {
-    return t("rom.download-handed-to-browser");
-  }
-  return t(STATUS_KEYS[entry.status] ?? "rom.download-failed");
-}
-
-function categoryText(entry: (typeof orders.value)[number]["entries"][number]) {
+function statusText(entry: QueueEntry) {
   return t(
-    CATEGORY_KEYS[entry.download_category] ?? "rom.download-group-unassigned",
+    entry.error_code === nativeOutcomeUnknown
+      ? "rom.download-handed-to-browser"
+      : (statusKeys[entry.status] ?? "rom.download-failed"),
   );
 }
-
-function retryFailureText(entryId: string) {
-  return retryFailures.value[entryId] === "stale"
-    ? t("rom.download-manifest-unavailable")
-    : t("rom.download-handoff-failed");
+function categoryText(entry: QueueEntry) {
+  return t(
+    categoryKeys[entry.download_category] ?? "rom.download-group-unassigned",
+  );
 }
-
-function canRetry(
-  order: (typeof orders.value)[number],
-  status: string,
-  entryId: string,
-) {
+function canDismiss(entry: QueueEntry) {
   return (
-    retryFailures.value[entryId] !== "stale" &&
-    order.mode === "standard" &&
-    ["queued", "active", "failed"].includes(status)
+    dismissibleStatuses.has(entry.status) ||
+    (entry.status === "failed" && entry.error_code === nativeOutcomeUnknown)
   );
 }
-
-function prepareDownloadRoute(order: (typeof orders.value)[number]) {
+function canRetry(order: QueueOrder, entry: QueueEntry) {
+  return (
+    retryFailures.value[entry.id] !== "stale" &&
+    order.mode === "standard" &&
+    ["queued", "active", "failed"].includes(entry.status)
+  );
+}
+function toggleGame(romId: number) {
+  const next = new Set(expandedGames.value);
+  next.has(romId) ? next.delete(romId) : next.add(romId);
+  expandedGames.value = next;
+}
+function retryFailureText(entryId: string) {
+  return t(
+    retryFailures.value[entryId] === "stale"
+      ? "rom.download-manifest-unavailable"
+      : "rom.download-handoff-failed",
+  );
+}
+function prepareDownloadRoute(order: QueueOrder) {
   return {
     name: ROUTES.ROM,
     params: { rom: order.rom_id },
     query: { tab: "pc-components" },
   };
 }
-
-async function retry(
-  order: (typeof orders.value)[number],
-  entry: (typeof orders.value)[number]["entries"][number],
-) {
+async function retry(order: QueueOrder, entry: QueueEntry) {
   if (retrying.value.has(entry.id)) return;
   const failures = { ...retryFailures.value };
   delete failures[entry.id];
@@ -160,17 +173,22 @@ async function retry(
     retrying.value = pending;
   }
 }
-
-async function clearHistory() {
-  if (!clearableOrders.value.length || clearingHistory.value) return;
-  const accepted = await confirm({
+async function confirmHistory() {
+  return confirm({
     title: t("rom.download-clear-history-title"),
     body: t("rom.download-clear-history-body"),
     confirmText: t("rom.download-clear-history-confirm"),
     cancelText: t("rom.download-clear-history-keep"),
     tone: "warning",
   });
-  if (!accepted) return;
+}
+async function clearHistory() {
+  if (
+    !clearableOrders.value.length ||
+    clearingHistory.value ||
+    !(await confirmHistory())
+  )
+    return;
   clearingHistory.value = true;
   try {
     await ordersStore.clearHistory(props.romId);
@@ -180,28 +198,13 @@ async function clearHistory() {
     clearingHistory.value = false;
   }
 }
-
-function gameIsExpanded(romId: number) {
-  return expandedGames.value.has(romId);
-}
-
-function toggleGame(romId: number) {
-  const next = new Set(expandedGames.value);
-  if (next.has(romId)) next.delete(romId);
-  else next.add(romId);
-  expandedGames.value = next;
-}
-
-async function dismissGame(group: (typeof gameGroups.value)[number]) {
-  if (!group.removable || dismissingGames.value.has(group.romId)) return;
-  const accepted = await confirm({
-    title: t("rom.download-clear-history-title"),
-    body: t("rom.download-clear-history-body"),
-    confirmText: t("rom.download-clear-history-confirm"),
-    cancelText: t("rom.download-clear-history-keep"),
-    tone: "warning",
-  });
-  if (!accepted) return;
+async function dismissGame(group: Group) {
+  if (
+    !group.removable ||
+    dismissingGames.value.has(group.romId) ||
+    !(await confirmHistory())
+  )
+    return;
   dismissingGames.value = new Set([...dismissingGames.value, group.romId]);
   try {
     await ordersStore.dismissGameHistory(group.romId);
@@ -216,22 +219,8 @@ async function dismissGame(group: (typeof gameGroups.value)[number]) {
     dismissingGames.value = pending;
   }
 }
-
-function canDismissEntry(
-  entry: (typeof orders.value)[number]["entries"][number],
-) {
-  return (
-    dismissibleEntryStatuses.has(entry.status) ||
-    (entry.status === "failed" &&
-      entry.error_code === nativeBrowserOutcomeUnknown)
-  );
-}
-
-async function dismissEntry(
-  order: (typeof orders.value)[number],
-  entry: (typeof orders.value)[number]["entries"][number],
-) {
-  if (!canDismissEntry(entry) || dismissingEntries.value.has(entry.id)) return;
+async function dismissEntry(order: QueueOrder, entry: QueueEntry) {
+  if (!canDismiss(entry) || dismissingEntries.value.has(entry.id)) return;
   const accepted = await confirm({
     title: t("rom.download-remove-entry"),
     confirmText: t("rom.download-remove-entry"),
@@ -257,110 +246,125 @@ async function dismissEntry(
 
 <template>
   <section class="download-overview">
-    <ZAAlert v-if="ordersStore.syncing" type="info">
-      {{ t("rom.download-history-loading") }}
-    </ZAAlert>
-    <ZAAlert v-if="ordersStore.syncError" type="warning">
-      {{ t("rom.download-failed-description") }}
-    </ZAAlert>
-    <ZAAlert v-else-if="orders.length === 0" type="info">
-      {{ t("rom.download-history-empty") }}
-    </ZAAlert>
-    <ZABtn
-      v-if="clearableOrders.length"
-      class="download-overview__clear"
-      size="small"
-      variant="text"
-      :loading="clearingHistory"
-      @click="clearHistory"
-    >
-      {{ t("rom.download-clear-history") }}
-    </ZABtn>
-    <article
+    <header class="download-overview__top">
+      <div>
+        <h1>{{ t("common.download") }}</h1>
+        <p>{{ gameGroups.length }} · {{ entryCount }} {{ t("rom.files") }}</p>
+      </div>
+      <ZABtn
+        v-if="clearableOrders.length"
+        size="small"
+        variant="text"
+        :loading="clearingHistory"
+        @click="clearHistory"
+        >{{ t("rom.download-clear-history") }}</ZABtn
+      >
+    </header>
+    <ZAAlert v-if="ordersStore.syncing" type="info">{{
+      t("rom.download-history-loading")
+    }}</ZAAlert>
+    <ZAAlert v-if="ordersStore.syncError" type="warning">{{
+      t("rom.download-failed-description")
+    }}</ZAAlert>
+    <ZAAlert v-else-if="orders.length === 0" type="info">{{
+      t("rom.download-history-empty")
+    }}</ZAAlert>
+    <ZACard
       v-for="group in gameGroups"
       :key="group.romId"
-      class="download-overview__order"
-    >
-      <div class="download-overview__heading">
-        <ZABtn
-          variant="text"
-          :aria-expanded="gameIsExpanded(group.romId)"
-          :append-icon="
-            gameIsExpanded(group.romId) ? 'mdi-chevron-up' : 'mdi-chevron-down'
-          "
-          @click="toggleGame(group.romId)"
-        >
-          {{ group.romName }}
-        </ZABtn>
-        <span class="download-overview__summary">
-          <span>{{ group.entryCount }} {{ t("rom.files") }} ·</span>
-          <span class="download-overview__size">{{
-            formatBytes(group.totalBytes)
-          }}</span>
-        </span>
-        <ZABtn
+      class="download-overview__card"
+      ><div class="download-overview__card-head">
+        <ZACollapsible
+          :model-value="expandedGames.has(group.romId)"
+          @update:model-value="toggleGame(group.romId)"
+          ><template #header
+            ><ZAAvatar
+              size="large"
+              rounded="md"
+              variant="translucent"
+              color="primary"
+              >{{ gameInitials(group.romName) }}</ZAAvatar
+            ><span class="download-overview__game"
+              ><strong>{{ group.romName }}</strong
+              ><span
+                >{{ group.platformName }} · {{ group.entryCount }}
+                {{ t("rom.files") }} ·
+                <span class="download-overview__nowrap">{{
+                  formatBytes(group.totalBytes)
+                }}</span></span
+              ></span
+            ></template
+          ><ZAList density="comfortable" class="download-overview__entries"
+            ><ZAListItem v-for="item in group.entries" :key="item.entry.id"
+              ><template #prepend
+                ><ZAIcon
+                  :icon="
+                    item.entry.download_category === 'manual'
+                      ? 'mdi-file-document-outline'
+                      : item.entry.download_category === 'soundtrack'
+                        ? 'mdi-music-note'
+                        : 'mdi-file-outline'
+                  " /></template
+              ><template #title
+                ><span class="download-overview__file"
+                  ><span>{{ entryFilename(item.entry.destination) }}</span
+                  ><ZATag
+                    size="x-small"
+                    :text="categoryText(item.entry)" /></span></template
+              ><template #subtitle
+                ><span
+                  >{{ entryDirectory(item.entry.destination) }} ·
+                  <span class="download-overview__nowrap">{{
+                    formatBytes(item.entry.expected_bytes)
+                  }}</span></span
+                ><span class="download-overview__state"
+                  ><ZAIcon size="x-small" icon="mdi-information-outline" />{{
+                    statusText(item.entry)
+                  }}</span
+                ></template
+              ><template #append
+                ><span class="download-overview__actions"
+                  ><ZABtn
+                    v-if="canRetry(item.order, item.entry)"
+                    icon="mdi-download"
+                    size="small"
+                    variant="text"
+                    :tooltip="t('rom.download-start')"
+                    :aria-label="t('rom.download-start')"
+                    :loading="retrying.has(item.entry.id)"
+                    @click="retry(item.order, item.entry)" /><ZABtn
+                    v-if="canDismiss(item.entry)"
+                    icon="mdi-delete-outline"
+                    size="small"
+                    variant="text"
+                    :tooltip="t('rom.download-remove-entry')"
+                    :aria-label="t('rom.download-remove-entry')"
+                    :loading="dismissingEntries.has(item.entry.id)"
+                    @click="
+                      dismissEntry(item.order, item.entry)
+                    " /></span></template
+              ><ZAAlert v-if="retryFailures[item.entry.id]" type="warning"
+                >{{ retryFailureText(item.entry.id) }}
+                <ZABtn
+                  v-if="retryFailures[item.entry.id] === 'stale'"
+                  size="small"
+                  :to="prepareDownloadRoute(item.order)"
+                  >{{ t("rom.download-prepare-again") }}</ZABtn
+                ></ZAAlert
+              ></ZAListItem
+            ></ZAList
+          ></ZACollapsible
+        ><ZABtn
           v-if="group.removable"
+          icon="mdi-delete-outline"
           size="small"
           variant="text"
-          icon="mdi-delete-outline"
           :tooltip="t('rom.download-remove-all')"
           :aria-label="t('rom.download-remove-all')"
           :loading="dismissingGames.has(group.romId)"
           @click="dismissGame(group)"
-        />
-      </div>
-      <ul v-if="gameIsExpanded(group.romId)" class="download-overview__entries">
-        <li
-          v-for="item in group.entries"
-          :key="item.entry.id"
-          class="download-overview__entry"
-        >
-          <div class="download-overview__entry-main">
-            <span class="download-overview__destination">{{
-              item.entry.destination
-            }}</span>
-            <span>{{ formatBytes(item.entry.expected_bytes) }}</span>
-          </div>
-          <div class="download-overview__entry-status">
-            <ZATag :text="categoryText(item.entry)" />
-            <ZATag :text="statusText(item.entry)" />
-          </div>
-          <ZAAlert
-            v-if="retryFailures[item.entry.id]"
-            class="download-overview__retry-error"
-            type="warning"
-          >
-            {{ retryFailureText(item.entry.id) }}
-            <ZABtn
-              v-if="retryFailures[item.entry.id] === 'stale'"
-              size="small"
-              :to="prepareDownloadRoute(item.order)"
-            >
-              {{ t("rom.download-prepare-again") }}
-            </ZABtn>
-          </ZAAlert>
-          <ZABtn
-            v-if="canRetry(item.order, item.entry.status, item.entry.id)"
-            class="download-overview__retry"
-            size="small"
-            :loading="retrying.has(item.entry.id)"
-            @click="retry(item.order, item.entry)"
-          >
-            {{ t("rom.download-start") }}
-          </ZABtn>
-          <ZABtn
-            v-if="canDismissEntry(item.entry)"
-            class="download-overview__dismiss"
-            size="small"
-            variant="text"
-            :loading="dismissingEntries.has(item.entry.id)"
-            @click="dismissEntry(item.order, item.entry)"
-          >
-            {{ t("rom.download-remove-entry") }}
-          </ZABtn>
-        </li>
-      </ul>
-    </article>
+        /></div
+    ></ZACard>
   </section>
 </template>
 
@@ -368,82 +372,76 @@ async function dismissEntry(
 .download-overview {
   display: grid;
   gap: var(--r-space-4);
-  min-width: 0;
+  width: min(100%, 1080px);
+  margin-inline: auto;
 }
-.download-overview__order {
-  display: grid;
-  gap: var(--r-space-3);
-  min-width: 0;
-  padding: var(--r-space-4);
-  border: 1px solid var(--r-color-panel-border);
-  border-radius: var(--r-radius-card);
-  background: var(--r-color-panel);
-}
-.download-overview__heading,
-.download-overview__entry,
-.download-overview__entry-main,
-.download-overview__entry-status {
+.download-overview__top,
+.download-overview__card-head,
+.download-overview__file,
+.download-overview__actions,
+.download-overview__state {
   display: flex;
-  min-width: 0;
+  align-items: center;
   gap: var(--r-space-2);
 }
-.download-overview__heading,
-.download-overview__entry-main {
-  align-items: center;
+.download-overview__top {
   justify-content: space-between;
+  flex-wrap: wrap;
 }
-.download-overview__entries {
-  display: grid;
-  gap: var(--r-space-2);
+.download-overview__top h1 {
   margin: 0;
-  padding: 0;
-  list-style: none;
+  font-size: var(--r-font-size-xl);
 }
-.download-overview__entry {
-  align-items: center;
-  flex-wrap: wrap;
-  padding-block: var(--r-space-2);
-  border-block-start: 1px solid var(--r-color-panel-border);
+.download-overview__top p,
+.download-overview__game > span,
+.download-overview__state {
+  color: var(--r-color-fg-muted);
+  font-size: var(--r-font-size-sm);
 }
-.download-overview__entry-main {
-  flex: 1 1 18rem;
+.download-overview__top p {
+  margin: var(--r-space-1) 0 0;
 }
-.download-overview__entry-status {
-  flex: 1 1 14rem;
-  flex-wrap: wrap;
-  align-items: center;
+.download-overview__card-head {
+  align-items: flex-start;
+  padding: var(--r-space-2);
 }
-.download-overview__destination {
+.download-overview__card-head > :first-child {
+  flex: 1;
   min-width: 0;
+}
+.download-overview__game {
+  display: grid;
+  min-width: 0;
+  text-align: left;
+  gap: var(--r-space-1);
+}
+.download-overview__game > strong,
+.download-overview__file > span {
   overflow-wrap: anywhere;
 }
-.download-overview__retry {
-  flex: 0 0 auto;
+.download-overview__entries {
+  margin: 0;
+  border-top: 1px solid var(--r-color-panel-border);
 }
-.download-overview__dismiss {
-  flex: 0 0 auto;
+.download-overview__file {
+  flex-wrap: wrap;
 }
-.download-overview__clear {
-  justify-self: start;
+.download-overview__state {
+  margin-top: var(--r-space-1);
 }
-.download-overview__size {
+.download-overview__actions {
+  flex-shrink: 0;
+}
+.download-overview__nowrap {
   white-space: nowrap;
 }
-html[data-bp~="xs"] .download-overview__order {
-  padding: var(--r-space-3);
+html[data-bp~="xs"] .download-overview__card-head {
+  padding: var(--r-space-1);
 }
-html[data-bp~="xs"] .download-overview__heading,
-html[data-bp~="xs"] .download-overview__entry-main {
+html[data-bp~="xs"] .download-overview__file {
   align-items: flex-start;
-  flex-direction: column;
 }
-html[data-bp~="xs"] .download-overview__entry-main,
-html[data-bp~="xs"] .download-overview__entry-status,
-html[data-bp~="xs"] .download-overview__retry,
-html[data-bp~="xs"] .download-overview__dismiss {
-  flex-basis: 100%;
-}
-html[data-bp~="xs"] .download-overview__clear {
-  justify-self: stretch;
+html[data-bp~="xs"] .download-overview__actions {
+  align-self: flex-start;
 }
 </style>

@@ -117,6 +117,7 @@ class DownloadOrderResponse(BaseModel):
     manifest_id: str
     rom_id: int
     rom_name: str
+    platform_name: str
     mode: str
     status: str
     entries: list[DownloadOrderEntryResponse]

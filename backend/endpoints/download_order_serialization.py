@@ -72,6 +72,7 @@ def serialize_download_order(order) -> DownloadOrderResponse:
         manifest_id=order.manifest_id,
         rom_id=order.rom_id,
         rom_name=order.rom.fs_name,
+        platform_name=order.rom.platform_display_name,
         mode=order.mode.value,
         status=order.status.value,
         entries=[

@@ -1024,7 +1024,9 @@ parent order is hidden only after every one of its entries is dismissed. The
 existing order-wide clear operation uses the same retained visibility boundary
 and likewise leaves active claims visible.
 
-Order-entry responses identify their plan entry with the manifest plan's public
+Order responses also include the already persisted ROM platform display name,
+so the global queue can identify its game groups without a second ROM lookup or
+any metadata fetch. Order-entry responses identify their plan entry with the manifest plan's public
 UUID, never the internal foreign key. The frontend correlates that UUID with
 the immutable manifest and uses the accompanying member public UUID to select
 the native original-file URL. Persisted orders retain their internal
