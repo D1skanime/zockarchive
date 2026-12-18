@@ -266,7 +266,7 @@ function requestDeleteManual() {
     isPrimary: entry.isPrimary,
     fileId: entry.isPrimary
       ? undefined
-      : Number(entry.id.replace(/^file-/, "")),
+      : Number(entry.id.replace(/^catalog:/, "")),
   });
 }
 

@@ -20,6 +20,7 @@ import api from "@/v2/data/adapters/legacy/services/api";
 import DownloadManager from "./DownloadManager.vue";
 import DownloadSelectionDialog, {
   type DownloadArchiveSet,
+  type PreparedDownloadSelection,
 } from "./DownloadSelectionDialog.vue";
 
 defineOptions({ inheritAttrs: false });
@@ -30,6 +31,7 @@ const props = defineProps<{
   romId: number;
   parentName?: string;
   romFileName?: string;
+  preparedSelection?: PreparedDownloadSelection;
   archiveSets?: DownloadArchiveSet[];
   archiveSetsState?: "idle" | "loading" | "ready" | "error";
   refresh?: () => Promise<void>;
@@ -259,6 +261,7 @@ const groupedComponents = computed(() =>
       v-model="showDownload"
       :components="components"
       :folder-download="folderDownload"
+      :prepared-selection="preparedSelection"
       :archive-sets="archiveSets"
       :rom-file-name="romFileName"
       @start="startDownload"

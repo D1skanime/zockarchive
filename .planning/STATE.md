@@ -18,6 +18,17 @@ progress:
 
 ## Accumulated Context
 
+### Quick task 261218-k09 Live-UAT remediation (2026-12-18)
+
+ROM `7073` now supplies the synthetic eight-group download fixture in the
+existing mapped Dev source and ROM `7074` supplies a second game for queue
+grouping. The ordinary scanner persisted their inventories without metadata
+providers. The download dialog receives its persisted selection projection,
+and catalog-manual removal clears only the durable category assignment rather
+than source bytes. Typecheck, build, locale JSON parsing and PDF validation
+pass. Browser interaction remains unperformed because this agent runtime has
+neither browser client nor authenticated session.
+
 ### Quick task 261218-gls Phase-77-Reviewreparatur (2026-12-18)
 
 Die manuelle Downloadkategorie verwendet den Pfad relativ zu `Rom.full_path`

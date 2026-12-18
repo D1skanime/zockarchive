@@ -1,5 +1,6 @@
 <script setup lang="ts">
-// DeleteManualDialog confirms removing a primary RomM-owned manual.
+// DeleteManualDialog removes either an owned primary manual or only the
+// catalog-manual assignment for an original source file.
 import { ZABtn, ZADialog, ZAIcon } from "@v2/lib";
 import axios from "axios";
 import type { Emitter } from "mitt";
@@ -21,6 +22,7 @@ const romsStore = storeRoms();
 
 const show = ref(false);
 const rom = ref<DetailedRom | null>(null);
+const catalogFileId = ref<number | null>(null);
 const deleting = ref(false);
 
 function errorMessage(err: unknown): string {
@@ -33,8 +35,9 @@ function errorMessage(err: unknown): string {
 }
 
 const handleShow = (payload: Events["showDeleteManualDialog"]) => {
-  if (!payload.isPrimary) return;
+  if (!payload.isPrimary && !Number.isSafeInteger(payload.fileId)) return;
   rom.value = payload.rom;
+  catalogFileId.value = payload.isPrimary ? null : (payload.fileId ?? null);
   show.value = true;
 };
 emitter?.on("showDeleteManualDialog", handleShow);
@@ -56,7 +59,15 @@ async function deleteManual() {
   deleting.value = true;
   const romId = rom.value.id;
   try {
-    await romApi.removeManual({ romId });
+    if (catalogFileId.value !== null) {
+      await romApi.setFileDownloadCategory({
+        romId,
+        fileId: catalogFileId.value,
+        category: null,
+      });
+    } else {
+      await romApi.removeManual({ romId });
+    }
     await refreshRom();
     snackbar.success(t("rom.manual-removed"), { icon: "mdi-check-bold" });
     closeDialog();
@@ -73,6 +84,7 @@ async function deleteManual() {
 function closeDialog() {
   show.value = false;
   rom.value = null;
+  catalogFileId.value = null;
 }
 </script>
 
@@ -84,7 +96,15 @@ function closeDialog() {
     @close="closeDialog"
   >
     <template #header>
-      <span>{{ t("rom.delete-manual-confirm-title") }}</span>
+      <span>
+        {{
+          t(
+            catalogFileId === null
+              ? "rom.delete-manual-confirm-title"
+              : "rom.manual-unassign-confirm-title",
+          )
+        }}
+      </span>
     </template>
     <template #content>
       <div class="r-v2-del-manual">
@@ -92,7 +112,13 @@ function closeDialog() {
           <ZAIcon icon="mdi-file-document-remove-outline" size="32" />
         </div>
         <p class="r-v2-del-manual__body">
-          {{ t("rom.delete-manual-confirm-body") }}
+          {{
+            t(
+              catalogFileId === null
+                ? "rom.delete-manual-confirm-body"
+                : "rom.manual-unassign-confirm-body",
+            )
+          }}
         </p>
       </div>
     </template>
@@ -109,7 +135,13 @@ function closeDialog() {
         :disabled="deleting"
         @click="deleteManual"
       >
-        {{ t("rom.delete-manual-button") }}
+        {{
+          t(
+            catalogFileId === null
+              ? "rom.delete-manual-button"
+              : "rom.manual-unassign-confirm",
+          )
+        }}
       </ZABtn>
     </template>
   </ZADialog>
