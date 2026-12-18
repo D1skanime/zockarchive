@@ -80,6 +80,7 @@ onBeforeUnmount(() => {
           variant="text"
           :to="{ name: ROUTES.DOWNLOADS }"
           :tooltip="t('rom.download-queue')"
+          :aria-label="t('rom.download-queue')"
         />
         <UserMenu />
       </div>

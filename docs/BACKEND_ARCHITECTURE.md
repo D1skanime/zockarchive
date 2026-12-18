@@ -553,7 +553,9 @@ DLCs, expansions, soundtrack, manual, artbook and extras, and unassigned. The
 classifier recognizes the known OST aliases alongside folders and uses wrapper
 paths without collapsing a whole game into a generic folder. A manual category
 can correct an ambiguous file, including a PDF as a manual, without copying the
-source; the existing media/manual projection reads that same member. Components
+source; the existing media/manual projection reads that same member through its
+manifest-relative path and the content route serves an allowed manual document
+inline. Components
 store browser readiness from known manifest markers, not byte size or member
 count. In particular, PS3 disc, PARAM.SFO, and EBOOT markers identify a
 structure-bound main game, while standalone ISO, NSP, XCI, archives, and small

@@ -18,6 +18,17 @@ progress:
 
 ## Accumulated Context
 
+### Quick task 261218-lwp Handbook projection and queue accessibility (2026-12-18)
+
+Files and Media now derive their catalog path with the same mapping-aware,
+game-relative rule as the persisted manifest, allowing a manually assigned
+catalog PDF to appear in the existing Manual viewer. The content endpoint
+serves this explicit manual projection inline while leaving the source intact.
+Queue controls have accessible icon names, unassigned is consistently named,
+and byte units cannot wrap from their values. Compilation, frontend typecheck,
+production build, locale parity/sorting and whitespace checks pass. Root owns
+the next authenticated Live-UAT; no accepted result is asserted.
+
 ### Quick task 261218-lkf Frontend-Typecheck-Fixtures (2026-12-18)
 
 Die vorhandenen Browser-Queue-Fixtures werden an das verpflichtende

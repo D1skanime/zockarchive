@@ -234,6 +234,18 @@ def _rom_relative_file_path(rom, file) -> str:
     return file.file_name
 
 
+def _is_catalog_manual(rom, file) -> bool:
+    """Return whether a persisted member override exposes a document as a manual."""
+    relative_path = _rom_relative_file_path(rom, file)
+    return any(
+        member.relative_path == relative_path
+        and member.download_category == DownloadCategory.MANUAL
+        for component in rom.components
+        for member in component.manifest_members
+        if not member.missing_from_fs
+    )
+
+
 @protected_route(
     router.put,
     "/{rom_id}/files/{file_id}/download-category",
@@ -323,9 +335,9 @@ async def get_romfile_content(
     if file.category == RomFileCategory.SOUNDTRACK:
         media_type = guess_audio_media_type(file.file_name)
         disposition = "inline"
-    elif file.category == RomFileCategory.MANUAL and is_allowed_document_file(
-        file.file_name
-    ):
+    elif (
+        file.category == RomFileCategory.MANUAL or _is_catalog_manual(rom, file)
+    ) and is_allowed_document_file(file.file_name):
         # Only manuals are served inline as documents so the in-page viewer can
         # render them; a game/extra file that happens to end in .pdf/.md still
         # downloads.

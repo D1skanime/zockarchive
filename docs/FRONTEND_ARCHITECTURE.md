@@ -269,6 +269,11 @@ PlatformsIndex.vue uses PlatformTile and list rows. Gallery/Platform.vue uses Pl
 
 ---
 
+`catalogPath.ts` keeps Files and Media projections aligned with persisted
+manifest members. It accepts both platform-prefixed catalog paths and legacy
+file paths rooted at `fs_name`, so an operator-assigned catalog manual appears
+in the existing Manual viewer without copying its original source file.
+
 The Game Download capability is server-owned: a complete persisted inventory is
 eligible at an inclusive 4 GB aggregate size or with more than 20 downloadable
 members. The selection dialog can show the persisted inventory while individual

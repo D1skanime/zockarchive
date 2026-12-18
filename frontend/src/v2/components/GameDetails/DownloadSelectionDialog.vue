@@ -170,7 +170,7 @@ const groupLabels: Record<DownloadCategory, string> = {
   soundtrack: "rom.soundtrack",
   manual: "rom.manual",
   artbook_extras: "rom.download-group-artbook-extras",
-  unassigned: "rom.pc-needs-classification",
+  unassigned: "rom.download-group-unassigned",
 };
 function preparationLabel(member: PreparedDownloadMember) {
   if (member.preparation_state === "preparing")

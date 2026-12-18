@@ -186,6 +186,7 @@
   "download-game": "Télécharger le jeu",
   "download-group-artbook-extras": "Artbook / extras",
   "download-group-expansions": "Extensions",
+  "download-group-unassigned": "Non attribué",
   "download-handed-to-browser": "Transmis au navigateur",
   "download-handoff-failed": "ZockArchive n’a pas pu transmettre le téléchargement à votre navigateur. Réessayez le téléchargement.",
   "download-history-empty": "Aucun historique de téléchargement pour le moment",

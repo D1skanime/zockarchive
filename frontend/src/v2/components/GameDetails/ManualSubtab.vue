@@ -25,6 +25,7 @@ import romApi from "@/v2/data/adapters/legacy/services/api/rom";
 import storeRoms, {
   type DetailedRom,
 } from "@/v2/data/adapters/legacy/stores/roms";
+import { catalogRelativeFilePath } from "@/v2/utils/catalogPath";
 
 const PdfViewer = defineAsyncComponent(
   () => import("@/v2/components/GameDetails/PdfViewer.vue"),
@@ -68,10 +69,7 @@ type ManualEntry = {
 const isMarkdown = (name: string) => /\.md$/i.test(name);
 
 function relativeFilePath(file: DetailedRom["files"][number]): string {
-  return (
-    file.full_path.replace(props.rom.full_path, "").replace(/^\//, "") ||
-    file.file_name
-  );
+  return catalogRelativeFilePath(props.rom, file);
 }
 
 const classifiedManualFiles = computed(() => {

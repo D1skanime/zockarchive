@@ -186,6 +186,7 @@
   "download-game": "Download game",
   "download-group-artbook-extras": "Artbook / extras",
   "download-group-expansions": "Expansions",
+  "download-group-unassigned": "Unassigned",
   "download-handed-to-browser": "Handed to browser",
   "download-handoff-failed": "ZockArchive could not hand the download to your browser. Retry the download.",
   "download-history-empty": "No download history yet",

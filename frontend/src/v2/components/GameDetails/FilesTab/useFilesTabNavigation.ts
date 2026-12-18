@@ -7,6 +7,7 @@ import type {
   RomFileSchema,
 } from "@/__generated__";
 import romApi from "@/v2/data/adapters/legacy/services/api/rom";
+import { catalogRelativeFilePath } from "@/v2/utils/catalogPath";
 
 type Translate = (key: string) => string;
 type Notify = {
@@ -53,8 +54,7 @@ export function useFilesTabNavigation({
   const markingManualFileId = ref<number | null>(null);
 
   const relativePath = (file: RomFileSchema): string =>
-    file.full_path.replace(rom.value.full_path, "").replace(/^\//, "") ||
-    file.file_name;
+    catalogRelativeFilePath(rom.value, file);
 
   const files = computed<RomFileSchema[]>(() =>
     [...(rom.value.files ?? [])].sort((a, b) =>

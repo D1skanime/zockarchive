@@ -43,7 +43,7 @@ const CATEGORY_KEYS: Record<string, string> = {
   soundtrack: "rom.soundtrack",
   manual: "rom.manual",
   artbook_extras: "rom.download-group-artbook-extras",
-  unassigned: "rom.pc-needs-classification",
+  unassigned: "rom.download-group-unassigned",
 };
 
 const orders = computed(() =>
@@ -104,7 +104,7 @@ function statusText(entry: (typeof orders.value)[number]["entries"][number]) {
 
 function categoryText(entry: (typeof orders.value)[number]["entries"][number]) {
   return t(
-    CATEGORY_KEYS[entry.download_category] ?? "rom.pc-needs-classification",
+    CATEGORY_KEYS[entry.download_category] ?? "rom.download-group-unassigned",
   );
 }
 
@@ -292,9 +292,11 @@ async function dismissEntry(
         >
           {{ group.romName }}
         </ZABtn>
-        <span>
-          {{ group.entryCount }} {{ t("rom.files") }} ·
-          {{ formatBytes(group.totalBytes) }}
+        <span class="download-overview__summary">
+          <span>{{ group.entryCount }} {{ t("rom.files") }} ·</span>
+          <span class="download-overview__size">{{
+            formatBytes(group.totalBytes)
+          }}</span>
         </span>
         <ZABtn
           v-if="group.removable"
@@ -302,6 +304,7 @@ async function dismissEntry(
           variant="text"
           icon="mdi-delete-outline"
           :tooltip="t('rom.download-remove-all')"
+          :aria-label="t('rom.download-remove-all')"
           :loading="dismissingGames.has(group.romId)"
           @click="dismissGame(group)"
         />
@@ -422,6 +425,9 @@ async function dismissEntry(
 }
 .download-overview__clear {
   justify-self: start;
+}
+.download-overview__size {
+  white-space: nowrap;
 }
 html[data-bp~="xs"] .download-overview__order {
   padding: var(--r-space-3);
