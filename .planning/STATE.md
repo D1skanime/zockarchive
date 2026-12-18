@@ -18,6 +18,17 @@ progress:
 
 ## Accumulated Context
 
+### Quick task 261218-v0d UAT real Dev PDF fixtures (2026-12-18)
+
+The actual ignored Dev-library Reference and Artwork source files were found to
+contain literal backslash-n text instead of newlines. Both exact paths now hold
+valid two-page, unencrypted PDF 1.4 documents. Canonical path, line-ending,
+file-type, and strict pypdf page parsing checks pass. No database readiness,
+category, version, or cache key was fabricated; the regular Dev scanner owns
+that metadata after the source change. The central UAT adapter is unavailable
+from the active job, so Root owns deployment and authenticated browser UAT; no
+accepted result is asserted.
+
 ### Quick task 261218-sf1 UAT Files projection, PDF fixture, and mobile footer (2026-12-18)
 
 FilesTab now makes an explicit persisted `unassigned` manifest category win
