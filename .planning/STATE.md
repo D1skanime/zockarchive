@@ -18,6 +18,15 @@ progress:
 
 ## Accumulated Context
 
+### Quick task 261218-lkf Frontend-Typecheck-Fixtures (2026-12-18)
+
+Die vorhandenen Browser-Queue-Fixtures werden an das verpflichtende
+`download_category`-Feld des generierten Download-Auftragsvertrags angepasst.
+Es handelt sich ausschließlich um typisierte Testdaten; Produktlogik und
+Testerwartungen bleiben unverändert. Der gezielte Typecheck und die
+Whitespace-Prüfung sind der Nachweis, ohne eine Testsuite vor der Live-UAT zu
+starten.
+
 ### Quick task 261218-l1u Second Live-UAT remediation (2026-12-18)
 
 The catalog-manual resolver now accepts both scanner path shapes and resolves
