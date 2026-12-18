@@ -2,10 +2,10 @@
 gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
-status: in_progress
-stopped_at: Root Live-UAT accepted; post-UAT targeted behavior tests complete, awaiting ki-run regression
-last_updated: "2026-12-17T14:10:00Z"
-last_activity: 2026-12-17
+status: awaiting_uat
+stopped_at: Phase 77 complete, awaiting Root Live-UAT
+last_updated: "2026-12-18T00:00:00Z"
+last_activity: 2026-12-18
 progress:
   total_phases: 74
   completed_phases: 63
@@ -17,6 +17,23 @@ progress:
 # Project State
 
 ## Accumulated Context
+
+### Phase 77 Download preparation, file groups and queue (2026-12-18)
+
+The scan-owned preparation lifecycle persists per-source-version readiness and
+block evidence after inventory reconciliation. It reuses ready evidence only
+when the saved identity still matches, so unchanged large files do not receive a
+new complete read when a sibling changes. Persisted detected categories,
+structural browser readiness, and optional manual category overrides are shared
+by the Files tab, the download selection, and the existing manual-media
+projection. The selection dialog starts from main-game members, permits any
+individual or partial group selection, and reports pending evidence honestly.
+The persistent download controller remains the queue owner; its two projections
+group history by game and do not assert native browser completion. Architecture
+documentation now records these boundaries. Python compilation, locale parity
+and sorting, frontend typecheck, production build, scoped Trunk, and whitespace
+checks passed. No tests, browser automation, deployment, external service, or
+product-data mutation ran before Root Live-UAT.
 
 ### Phase 76 Downloadstatus und einzelne Historieneinträge (2026-12-17)
 

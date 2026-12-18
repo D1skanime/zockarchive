@@ -327,7 +327,11 @@ const tabs = computed<ZATabNavItem[]>(() => [
                 :similar-games="visibleSimilarGames"
                 @refresh="refreshPcDetails"
               />
-              <FilesTab v-if="tab === 'files'" :rom="currentRom" />
+              <FilesTab
+                v-if="tab === 'files'"
+                :rom="currentRom"
+                :refresh="refreshPcDetails"
+              />
               <template v-if="tab === 'pc-components' && hasGameDownload">
                 <PcComponents
                   :rom-id="currentRom.id"

@@ -1835,3 +1835,25 @@ Plans:
 
 **Wave 1:** 76-01
 **Wave 2:** 76-02
+
+### Phase 77: ZA: Downloadvorbereitung, Dateigruppen und Warteschlange
+
+**Goal:** Prepare changed source files before download, classify them persistently, and expose a truthful grouped file selection and browser-download queue without creating a second scanner or transfer engine.
+**Requirements**: DL-PREP-01, DL-PREP-02, DL-CLASS-01, DL-SELECT-01, DL-QUEUE-01, DL-MANUAL-01
+**Depends on:** Phase 76
+**Plans:** 7/7 plans complete
+
+Plans:
+- [x] 77-01-PLAN.md - Persistent classification and readiness.
+- [x] 77-02-PLAN.md - Delta scan preparation.
+- [x] 77-03-PLAN.md - Prepared selection and manifest contract.
+- [x] 77-04-PLAN.md - File and manual consistency.
+- [x] 77-05-PLAN.md - Prepared selection dialog.
+- [x] 77-06-PLAN.md - Grouped queue.
+- [x] 77-07-PLAN.md - Documentation and permitted static verification.
+
+**Wave 1:** 77-01
+**Wave 2:** 77-02
+**Wave 3:** 77-03
+**Wave 4:** 77-04, 77-05, 77-06
+**Wave 5:** 77-07

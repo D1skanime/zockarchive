@@ -259,20 +259,24 @@ conflicts.
   visible and permitted ROM qualifies only with known source size at least
   4,000,000,000 bytes inclusive: a simple source uses its recorded file size,
   while a folder source requires exactly one complete neutral group and its
-  persisted member aggregate. A ready detailed response projects the same
-  verified neutral members into the existing bounded selection contract. The
-  manifest request accepts at most 4,096 unique positive opaque member IDs and
-  locks them to that ROM's one FOLDER component before it snapshots exactly the
-  selected members. Unknown, missing, stale, incomplete, or inferred
-  zero-size facts expose no capability. Detail responses read only persisted
-  facts and can mark a threshold-eligible legacy folder as `preparable`, never
-  transfer-ready. Only the protected whole-folder manifest POST, after ROM
-  visibility, may bind the current mapping revision, verify and reconcile that
-  source into neutral FOLDER members, reload the ROM, and issue the unchanged
-  user-scoped immutable manifest. It returns a bounded 409 rejection when
-  evidence is unavailable and never returns a partial folder. Below-threshold
-  sources retain their ordinary direct-download path. Absent or non-visible ROMs
-  still receive the generic manifest 404.
+  persisted member aggregate. The scan lifecycle reconciles that inventory,
+  classifies each member, and schedules
+  `download_source_evidence_preparation.prepare_scanned_source_evidence` after
+  the authorized write fence. Preparation claims only changed or missing source
+  bindings, records content and block evidence, and reuses a ready version when
+  size, timestamp, device, inode, and hash still prove the member unchanged.
+  Thus a replacement, addition, or removal changes only the affected evidence;
+  unchanged large files are not rehashed merely because another member changed.
+  A ready detailed response projects the same persisted members, readiness, and
+  category facts into the bounded selection contract. Detail reads and manifest
+  creation never start a complete source pass. The manifest request accepts at
+  most 4,096 unique positive opaque member IDs and locks them to that ROM's one
+  FOLDER component before it snapshots exactly the selected ready members.
+  Unknown, missing, stale, incomplete, or inferred zero-size facts expose no
+  ready member. It returns a bounded 409 rejection when evidence is unavailable
+  and never returns a partial folder. Below-threshold sources retain their
+  ordinary direct-download path. Absent or non-visible ROMs still receive the
+  generic manifest 404.
 - Manifest IDs and member IDs are opaque and user-scoped. Manifest capture,
   revalidation, and member streaming resolve the ROM's current mapping revision
   for every source read, then recheck visibility, source identity, snapshot
@@ -296,15 +300,12 @@ conflicts.
 - `GET /api/download-manifests/{manifest_id}/attachment` retains the same
   authorization, visibility, mapping-bound source preflight and safe persisted
   member destinations for the separate ZIP64 attachment compatibility path. It
-  is not the native standard-original download route. Creating
-  a previously uncaptured manifest is one synchronous, authorized complete source
-  pass in the existing request path. That preparation records SHA-256, CRC32 and
-  4 MiB block digests from the same bytes, and it completes before a ready
-  manifest or attachment byte exists. It is part of click-to-first-byte, not a
-  queued job, polling workflow, second downloader or ZIP cache. A steadily
-  advancing local or NAS read has no invented whole-capture deadline. Read,
-  mapping, identity or hashing failures reject the manifest rather than exposing
-  a partial ready archive.
+  is not the native standard-original download route. Manifest creation uses
+  the already prepared selected source versions and rejects pending or stale
+  evidence rather than beginning a synchronous capture. Preparation remains
+  scan-owned background work, not a queued transfer, polling workflow, second
+  downloader, or ZIP cache. Read, mapping, identity, or evidence failures reject
+  the manifest rather than exposing a partial ready archive.
 
   The persisted layout and block index define a verified logical download
   version, not an atomic mutable-storage snapshot. Capture-time SHA-256, CRC32,
@@ -547,8 +548,16 @@ companions in the ordinary file projection as well, so the Files and Download
 views describe the same scanned source set.
 Each manifest member also stores its scanner-derived download category and
 structural classification, while a nullable manual category takes precedence
-and survives later scans. Components store browser readiness from known manifest
-markers, not byte size or member count. `DownloadSourceVersion` remains the
+and survives later scans. The category set is main game, updates and patches,
+DLCs, expansions, soundtrack, manual, artbook and extras, and unassigned. The
+classifier recognizes the known OST aliases alongside folders and uses wrapper
+paths without collapsing a whole game into a generic folder. A manual category
+can correct an ambiguous file, including a PDF as a manual, without copying the
+source; the existing media/manual projection reads that same member. Components
+store browser readiness from known manifest markers, not byte size or member
+count. In particular, PS3 disc, PARAM.SFO, and EBOOT markers identify a
+structure-bound main game, while standalone ISO, NSP, XCI, archives, and small
+installer sets remain browser-ready. `DownloadSourceVersion` remains the
 separate, immutable authority for per-version evidence readiness. The pure
 `handler/filesystem/download_classification.py` classifier uses these persisted
 facts without opening sources, so download previews never trigger a full hash.
