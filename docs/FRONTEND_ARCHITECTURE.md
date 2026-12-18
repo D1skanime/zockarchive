@@ -272,10 +272,15 @@ PlatformsIndex.vue uses PlatformTile and list rows. Gallery/Platform.vue uses Pl
 `catalogPath.ts` keeps Files and Media projections aligned with persisted
 manifest members. It accepts both platform-prefixed catalog paths and legacy
 file paths rooted at `fs_name`, so an operator-assigned catalog manual appears
-in the existing Manual viewer without copying its original source file.
+in the existing Manual viewer without copying its original source file. A
+persisted `unassigned` decision takes precedence over a legacy file category
+or a `Manual/` folder: FilesTab presents that source file under
+`Nicht zugeordnet` and offers the existing manual-assignment action again.
 
 The selection dialog passes its desktop width as a numeric local primitive
 value, so the shared dialog retains its viewport-controlled mobile behavior.
+Its focused footer composite keeps the desktop summary/actions aligned and
+stacks the summary with full-width actions on extra-small viewports.
 Queue game groups use one `ZACollapsible` surface with its built-in disclosure;
 the surrounding plain card only aligns the separate group-history action.
 

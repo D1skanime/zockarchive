@@ -67,6 +67,10 @@ export function useFilesTabBrowser(t: Translate) {
       soundtracks: category.soundtrack,
       ost: category.soundtrack,
       osts: category.soundtrack,
+      unassigned: {
+        label: t("rom.download-group-unassigned"),
+        icon: "mdi-file-question-outline",
+      },
       screenshot: {
         label: t("rom.screenshots"),
         icon: "mdi-image-multiple-outline",

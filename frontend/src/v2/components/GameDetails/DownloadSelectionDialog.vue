@@ -8,6 +8,7 @@ import type {
 } from "@/__generated__";
 import { formatBytes } from "@/utils";
 import DownloadModeSelector from "./DownloadModeSelector.vue";
+import DownloadSelectionFooter from "./DownloadSelectionFooter.vue";
 import SelectedManifestMembers from "./SelectedManifestMembers.vue";
 
 export type DownloadCategory =
@@ -395,17 +396,16 @@ function start() {
         </template>
       </div>
     </template>
-    <template #footer
-      ><ZABtn variant="text" @click="emit('update:modelValue', false)">{{
-        t("common.cancel")
-      }}</ZABtn
-      ><span v-if="preparedSelection" class="download-selection__footer-total"
-        >{{ selectedMembers.length }} {{ t("rom.files") }} ·
-        {{ formatBytes(selectedPreparedBytes) }}</span
-      ><ZABtn :disabled="selectionInvalid" @click="start">{{
-        t("rom.download-add-to-queue")
-      }}</ZABtn></template
-    >
+    <template #footer>
+      <DownloadSelectionFooter
+        :disabled="selectionInvalid"
+        :selected-bytes="selectedPreparedBytes"
+        :selected-count="selectedMembers.length"
+        :show-total="Boolean(preparedSelection)"
+        @cancel="emit('update:modelValue', false)"
+        @start="start"
+      />
+    </template>
   </ZADialog>
 </template>
 <style scoped>
@@ -418,14 +418,12 @@ function start() {
   flex-direction: column;
   gap: var(--r-space-2);
 }
-.download-selection__dialog-title,
-.download-selection__footer-total {
+.download-selection__dialog-title {
   display: inline-flex;
   flex-wrap: wrap;
   gap: var(--r-space-2);
 }
-.download-selection__dialog-rom,
-.download-selection__footer-total {
+.download-selection__dialog-rom {
   color: var(--r-color-fg-muted);
   font-size: var(--r-font-size-sm);
 }

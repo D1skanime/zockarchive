@@ -21,11 +21,13 @@ import HashChip from "@/v2/components/shared/HashChip.vue";
 
 defineOptions({ inheritAttrs: false });
 
+type EffectiveFileCategory = RomFileCategory | "unassigned";
+
 const { t } = useI18n();
 
 const props = defineProps<{
   file: RomFileSchema;
-  category: RomFileCategory | null;
+  category: EffectiveFileCategory | null;
   /** Filename rendered in the row; the parent strips the folder
    *  prefix inside folder subtabs and passes the result here. */
   displayPath: string;
@@ -52,7 +54,7 @@ const emit = defineEmits<{
 // FilesTab) so this row is self-contained. The chip / icon are only
 // rendered when the parent says so, so the lookup stays cheap.
 const CATEGORY_META = computed<
-  Record<RomFileCategory, { label: string; icon: string }>
+  Record<EffectiveFileCategory, { label: string; icon: string }>
 >(() => ({
   game: { label: t("rom.category-game"), icon: "mdi-gamepad-variant-outline" },
   dlc: { label: t("rom.category-dlc"), icon: "mdi-puzzle-outline" },
@@ -74,6 +76,10 @@ const CATEGORY_META = computed<
   soundtrack: {
     label: t("rom.soundtrack"),
     icon: "mdi-music-note-outline",
+  },
+  unassigned: {
+    label: t("rom.download-group-unassigned"),
+    icon: "mdi-file-question-outline",
   },
   screenshot: {
     label: t("rom.screenshots"),

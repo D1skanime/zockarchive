@@ -14,6 +14,7 @@ type Notify = {
   error: (message: string, options: { icon: string }) => void;
 };
 type FolderMeta = Record<string, { label: string; icon: string }>;
+type EffectiveFileCategory = RomFileCategory | "unassigned";
 
 const ROOT = "__root__" as const;
 type Subtab = "all" | typeof ROOT | string;
@@ -74,13 +75,16 @@ export function useFilesTabNavigation({
     return categories;
   });
 
-  function effectiveCategory(file: RomFileSchema): RomFileCategory | null {
+  function effectiveCategory(
+    file: RomFileSchema,
+  ): EffectiveFileCategory | null {
     const category = componentCategories.value.get(relativePath(file));
     if (category === "manual") return "manual";
     if (category === "soundtrack") return "soundtrack";
     if (category === "dlcs" || category === "expansions") return "dlc";
     if (category === "updates_patches") return "update";
     if (category === "main_game") return "game";
+    if (category === "unassigned") return "unassigned";
     return file.category;
   }
 
@@ -114,6 +118,7 @@ export function useFilesTabNavigation({
   }
 
   function fileFolder(file: RomFileSchema): string {
+    if (effectiveCategory(file) === "unassigned") return "@category:unassigned";
     const category = effectiveCategory(file);
     if (category === "manual" || category === "soundtrack") {
       return `@category:${category}`;

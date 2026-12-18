@@ -18,6 +18,19 @@ progress:
 
 ## Accumulated Context
 
+### Quick task 261218-sf1 UAT Files projection, PDF fixture, and mobile footer (2026-12-18)
+
+FilesTab now makes an explicit persisted `unassigned` manifest category win
+over a legacy Manual folder or file category. The original source stays listed
+under Nicht zugeordnet and exposes the existing PDF-to-manual action for a
+later reassignment. The existing ignored Dev-library Reference and Artwork
+fixtures are valid two-page PDFs without any direct database readiness change.
+The selection footer is a focused responsive component: it preserves desktop
+alignment and stacks readable summary/actions on xs. Frontend typecheck/build,
+focused Trunk formatting, whitespace verification, and local PDF structure
+inspection pass. Root owns the next authenticated Live-UAT; no accepted result
+is asserted.
+
 ### Quick task 261218-oyx UAT dialog, evidence, manual, and queue rest points (2026-12-18)
 
 The download selection dialog now passes its local desktop width as a numeric
