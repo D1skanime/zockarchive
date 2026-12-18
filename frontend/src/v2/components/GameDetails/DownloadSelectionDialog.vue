@@ -202,6 +202,11 @@ function groupIsIndeterminate(category: DownloadCategory) {
     !groupIsSelected(category)
   );
 }
+function selectedGroupMemberCount(category: DownloadCategory) {
+  return groupMemberIds(category).filter((id) =>
+    selectedMemberIds.value.includes(id),
+  ).length;
+}
 function setGroupSelected(category: DownloadCategory, selected: boolean) {
   const ids = groupMemberIds(category);
   selectedMemberIds.value = selected
@@ -262,7 +267,7 @@ function start() {
             v-for="group in preparedSelection.groups"
             :key="group.category"
             :model-value="expandedCategories.includes(group.category)"
-            :title="`${t(groupLabels[group.category])} · ${group.member_count} · ${formatBytes(group.total_size_bytes)}`"
+            :title="`${t(groupLabels[group.category])} · ${selectedGroupMemberCount(group.category)} / ${group.member_count} · ${formatBytes(group.total_size_bytes)}`"
             :data-testid="`download-group-${group.category}`"
             @update:model-value="setCategoryExpanded(group.category, $event)"
           >
