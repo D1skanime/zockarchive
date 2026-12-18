@@ -26,8 +26,8 @@ grouping. The ordinary scanner persisted their inventories without metadata
 providers. The download dialog receives its persisted selection projection,
 and catalog-manual removal clears only the durable category assignment rather
 than source bytes. Typecheck, build, locale JSON parsing and PDF validation
-pass. Browser interaction remains unperformed because this agent runtime has
-neither browser client nor authenticated session.
+pass. Root explicitly owns the authenticated desktop/mobile click-through in
+the existing Dev session. No accepted Live-UAT result is asserted.
 
 ### Quick task 261218-gls Phase-77-Reviewreparatur (2026-12-18)
 
