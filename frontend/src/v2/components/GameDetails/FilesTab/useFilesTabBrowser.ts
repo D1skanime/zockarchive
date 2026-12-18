@@ -65,6 +65,8 @@ export function useFilesTabBrowser(t: Translate) {
       manuals: category.manual,
       soundtrack: category.soundtrack,
       soundtracks: category.soundtrack,
+      ost: category.soundtrack,
+      osts: category.soundtrack,
       screenshot: {
         label: t("rom.screenshots"),
         icon: "mdi-image-multiple-outline",

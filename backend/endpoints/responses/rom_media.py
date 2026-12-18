@@ -11,6 +11,7 @@ from endpoints.responses.pc_component_media import (  # noqa: F401
     PcComponentOwnedMediaPlacementSchema,
 )
 from models.rom import (
+    DownloadCategory,
     RomArchiveMember,
     RomComponentKind,
     RomComponentLocalMediaRole,
@@ -63,6 +64,9 @@ class PcComponentManifestMemberSchema(BaseModel):
     relative_path: str
     size_bytes: int
     sha256: str
+    # Older clients constructed this lightweight component shape without the
+    # scan projection. Detail responses always provide it for persisted members.
+    download_category: DownloadCategory | None = None
 
 
 class PcComponentLocalMediaSchema(BaseModel):

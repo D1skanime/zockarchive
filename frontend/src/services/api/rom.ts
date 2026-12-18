@@ -2,6 +2,7 @@ import type { AxiosProgressEvent } from "axios";
 import type {
   Body_update_rom_api_roms__id__put as UpdateRomInput,
   DetailedRomSchema,
+  DownloadCategory,
   ManualDescriptionRequest,
   ManualDescriptionResponse,
   ManualMetadata,
@@ -875,6 +876,20 @@ async function redownloadManual({ romId }: { romId: number }) {
   return api.post(`/roms/${romId}/manuals/redownload`);
 }
 
+async function setFileDownloadCategory({
+  romId,
+  fileId,
+  category,
+}: {
+  romId: number;
+  fileId: number;
+  category: DownloadCategory | null;
+}) {
+  return api.put(`/roms/${romId}/files/${fileId}/download-category`, {
+    category,
+  });
+}
+
 async function getSoundtrackMetadata({
   romId,
   signal,
@@ -1015,6 +1030,7 @@ export default {
   uploadManuals,
   removeManual,
   redownloadManual,
+  setFileDownloadCategory,
   getSoundtrackMetadata,
   updateUserRomProps,
   createRomNote,

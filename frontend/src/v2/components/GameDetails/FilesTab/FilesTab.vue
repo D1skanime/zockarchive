@@ -29,9 +29,12 @@ import { useRoute, useRouter } from "vue-router";
 import type {
   DetailedRomSchema,
   PcComponentSchema,
+  RomFileCategory,
   RomFileSchema,
 } from "@/__generated__";
+import { useCan } from "@/v2/composables/useCan";
 import { useSnackbar } from "@/v2/composables/useSnackbar";
+import romApi from "@/v2/data/adapters/legacy/services/api/rom";
 import FileRow from "./FileRow.vue";
 import FilesSummary from "./FilesSummary.vue";
 import { useFilesTabBrowser } from "./useFilesTabBrowser";
@@ -39,12 +42,17 @@ import { useFilesTabSelection } from "./useFilesTabSelection";
 
 defineOptions({ inheritAttrs: false });
 
-const props = defineProps<{ rom: DetailedRomSchema }>();
+const props = defineProps<{
+  rom: DetailedRomSchema;
+  refresh?: () => Promise<boolean>;
+}>();
 const { t } = useI18n();
 const snackbar = useSnackbar();
 const route = useRoute();
 const router = useRouter();
 const { folderMeta: FOLDER_META } = useFilesTabBrowser(t);
+const canEdit = useCan("rom.edit");
+const markingManualFileId = ref<number | null>(null);
 
 const ROOT = "__root__" as const;
 type Subtab = "all" | typeof ROOT | string;
@@ -65,15 +73,67 @@ function relativePath(file: RomFileSchema): string {
   );
 }
 
+const componentCategories = computed(() => {
+  const categories = new Map<string, string>();
+  for (const component of props.rom.components ?? []) {
+    for (const member of component.manifest_members) {
+      if (member.download_category) {
+        categories.set(member.relative_path, member.download_category);
+      }
+    }
+  }
+  return categories;
+});
+
+function effectiveCategory(file: RomFileSchema): RomFileCategory | null {
+  const category = componentCategories.value.get(relativePath(file));
+  if (category === "manual") return "manual";
+  if (category === "soundtrack") return "soundtrack";
+  if (category === "dlcs" || category === "expansions") return "dlc";
+  if (category === "updates_patches") return "update";
+  if (category === "main_game") return "game";
+  return file.category;
+}
+
+const wrapperDirectory = computed(() => {
+  const paths = files.value.map(relativePath);
+  const first = paths[0]?.split("/")[0];
+  if (
+    !first ||
+    paths.length < 2 ||
+    paths.some((path) => !path.startsWith(`${first}/`))
+  ) {
+    return null;
+  }
+  return paths.some((path) => {
+    const nestedFolder = path
+      .slice(first.length + 1)
+      .split("/")[0]
+      .toLowerCase();
+    return Boolean(FOLDER_META.value[nestedFolder]);
+  })
+    ? first
+    : null;
+});
+
+function navigationPath(file: RomFileSchema): string {
+  const rel = relativePath(file);
+  const wrapper = wrapperDirectory.value;
+  return wrapper && rel.startsWith(`${wrapper}/`)
+    ? rel.slice(wrapper.length + 1)
+    : rel;
+}
+
 // Path rendered in each row. Inside a folder subtab the folder name is
 // already the subtab title — strip the prefix so rows lead with the
 // filename. The full relative path stays available via `relativePath`
 // for aria-labels / hover titles.
 function displayPath(file: RomFileSchema): string {
-  if (subTab.value === "all") return relativePath(file);
+  if (subTab.value === "all") return navigationPath(file);
   const folder = fileFolder(file);
-  if (folder === ROOT) return relativePath(file);
-  const rel = relativePath(file);
+  if (folder === ROOT || folder.startsWith("@category:"))
+    return navigationPath(file);
+  const rel = navigationPath(file);
   const prefix = `${folder}/`;
   return rel.startsWith(prefix) ? rel.slice(prefix.length) : rel;
 }
@@ -82,7 +142,11 @@ function displayPath(file: RomFileSchema): string {
 // under the ROM root get the sentinel `ROOT` key so they collapse into
 // a single "Root" subtab.
 function fileFolder(file: RomFileSchema): string {
-  const rel = relativePath(file);
+  const category = effectiveCategory(file);
+  if (category === "manual" || category === "soundtrack") {
+    return `@category:${category}`;
+  }
+  const rel = navigationPath(file);
   const slash = rel.indexOf("/");
   if (slash < 0) return ROOT;
   return rel.slice(0, slash);
@@ -105,6 +169,9 @@ const filesByFolder = computed(() => {
 // generic folder icon and the raw folder name (preserving the on-disk
 // casing).
 function folderMeta(folder: string): { label: string; icon: string } | null {
+  if (folder.startsWith("@category:")) {
+    return FOLDER_META.value[folder.slice("@category:".length)] ?? null;
+  }
   return FOLDER_META.value[folder.toLowerCase()] ?? null;
 }
 
@@ -198,6 +265,31 @@ function clearComponentFilter() {
   const query = { ...route.query };
   delete query.component;
   void router.replace({ path: route.path, query });
+}
+
+function canMarkManual(file: RomFileSchema): boolean {
+  return (
+    canEdit.value &&
+    effectiveCategory(file) !== "manual" &&
+    /\.pdf$/i.test(file.file_name)
+  );
+}
+
+async function markManual(file: RomFileSchema) {
+  if (!canMarkManual(file) || markingManualFileId.value !== null) return;
+  markingManualFileId.value = file.id;
+  try {
+    await romApi.setFileDownloadCategory({
+      romId: props.rom.id,
+      fileId: file.id,
+      category: "manual",
+    });
+    await props.refresh?.();
+  } catch {
+    snackbar.error(t("common.error"), { icon: "mdi-close-circle" });
+  } finally {
+    markingManualFileId.value = null;
+  }
 }
 
 // If the currently-selected subtab no longer has files (e.g. after a
@@ -410,14 +502,18 @@ const {
           class="r-v2-asset-fade"
           :style="{ '--asset-fade-i': i }"
           :file="file"
+          :category="effectiveCategory(file)"
           :display-path="displayPath(file)"
           :relative-path="relativePath(file)"
           :selected="isSelected(file)"
           :show-row-icon="subTab === 'all'"
           :show-category-badge="subTab === 'all'"
+          :can-mark-manual="canMarkManual(file)"
+          :marking-manual="markingManualFileId === file.id"
           @toggle="toggleFile(file)"
           @download="downloadFile(file)"
           @copy-link="copyFileLink(file)"
+          @mark-manual="markManual(file)"
         />
       </ul>
     </div>

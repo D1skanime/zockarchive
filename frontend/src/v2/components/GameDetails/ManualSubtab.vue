@@ -67,6 +67,28 @@ type ManualEntry = {
 
 const isMarkdown = (name: string) => /\.md$/i.test(name);
 
+function relativeFilePath(file: DetailedRom["files"][number]): string {
+  return (
+    file.full_path.replace(props.rom.full_path, "").replace(/^\//, "") ||
+    file.file_name
+  );
+}
+
+const classifiedManualFiles = computed(() => {
+  const manualPaths = new Set(
+    (props.rom.components ?? []).flatMap((component) =>
+      component.manifest_members
+        .filter((member) => member.download_category === "manual")
+        .map((member) => member.relative_path),
+    ),
+  );
+  return (props.rom.files ?? []).filter(
+    (file) =>
+      manualPaths.has(relativeFilePath(file)) &&
+      /\.(pdf|md)$/i.test(file.file_name),
+  );
+});
+
 const manualEntries = computed<ManualEntry[]>(() => {
   const entries: ManualEntry[] = [];
   const cacheBust = encodeURIComponent(props.rom.updated_at);
@@ -77,6 +99,15 @@ const manualEntries = computed<ManualEntry[]>(() => {
       url: `${FRONTEND_RESOURCES_PATH}/${props.rom.path_manual}?v=${cacheBust}`,
       isPrimary: true,
       kind: isMarkdown(props.rom.path_manual) ? "md" : "pdf",
+    });
+  }
+  for (const file of classifiedManualFiles.value) {
+    entries.push({
+      id: `catalog:${file.id}`,
+      label: file.file_name,
+      url: `/api/roms/${file.id}/files/content/${encodeURIComponent(file.file_name)}?v=${encodeURIComponent(file.updated_at)}`,
+      isPrimary: false,
+      kind: isMarkdown(file.file_name) ? "md" : "pdf",
     });
   }
   return entries;

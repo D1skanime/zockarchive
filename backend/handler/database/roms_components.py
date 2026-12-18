@@ -18,11 +18,13 @@ from sqlalchemy.orm import Session, selectinload
 
 from decorators.database import begin_session
 from models.rom import (
+    DownloadCategory,
     Rom,
     RomComponent,
     RomComponentKind,
     RomComponentLocalMedia,
     RomComponentLocalMediaRole,
+    RomComponentManifestMember,
     RomComponentMetadata,
 )
 
@@ -34,6 +36,31 @@ class AppliedPcLocalMedia(NamedTuple):
 
 
 class RomComponentMutationMixin:
+    @begin_session
+    def set_manifest_member_download_category(
+        self,
+        rom_id: int,
+        relative_path: str,
+        category: DownloadCategory | None,
+        session: Session = None,  # type: ignore
+    ) -> RomComponentManifestMember | None:
+        """Store an operator category independently of scanner classification."""
+        member = session.scalar(
+            select(RomComponentManifestMember)
+            .join(RomComponent)
+            .where(
+                RomComponent.rom_id == rom_id,
+                RomComponentManifestMember.relative_path == relative_path,
+                ~RomComponentManifestMember.missing_from_fs,
+            )
+        )
+        if member is None:
+            return None
+        member.manual_download_category = category
+        session.flush()
+        session.refresh(member)
+        return member
+
     @begin_session
     def apply_pc_component_metadata_candidate(
         self,

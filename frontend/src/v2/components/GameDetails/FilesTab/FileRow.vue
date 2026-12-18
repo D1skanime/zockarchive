@@ -25,6 +25,7 @@ const { t } = useI18n();
 
 const props = defineProps<{
   file: RomFileSchema;
+  category: RomFileCategory | null;
   /** Filename rendered in the row; the parent strips the folder
    *  prefix inside folder subtabs and passes the result here. */
   displayPath: string;
@@ -36,12 +37,15 @@ const props = defineProps<{
   showRowIcon: boolean;
   /** Show the trailing category chip (only useful in "All files"). */
   showCategoryBadge: boolean;
+  canMarkManual: boolean;
+  markingManual: boolean;
 }>();
 
 const emit = defineEmits<{
   (e: "toggle"): void;
   (e: "download"): void;
   (e: "copyLink"): void;
+  (e: "markManual"): void;
 }>();
 
 // Shared category metadata — kept inline (instead of importing from
@@ -78,8 +82,8 @@ const CATEGORY_META = computed<
 }));
 
 const categoryMeta = computed(() => {
-  if (!props.file.category) return null;
-  return CATEGORY_META.value[props.file.category as RomFileCategory] ?? null;
+  if (!props.category) return null;
+  return CATEGORY_META.value[props.category] ?? null;
 });
 
 function formatDuration(seconds: number | null | undefined): string | null {
@@ -139,13 +143,13 @@ const hasAnyHash = computed(
 
       <div class="r-v2-file-row__meta">
         <ZAChip
-          v-if="showCategoryBadge && file.category"
+          v-if="showCategoryBadge && category"
           :label="true"
           size="x-small"
           color="primary"
           variant="translucent"
         >
-          {{ categoryMeta?.label ?? file.category }}
+          {{ categoryMeta?.label ?? category }}
         </ZAChip>
         <span class="r-v2-file-row__size">
           {{ formatBytes(file.file_size_bytes) }}
@@ -215,6 +219,16 @@ const hasAnyHash = computed(
         :tooltip="t('rom.copy-download-link-title')"
         :aria-label="t('rom.copy-link-for', { path: relativePath })"
         @click="emit('copyLink')"
+      />
+      <ZABtn
+        v-if="canMarkManual"
+        icon="mdi-book-plus-outline"
+        variant="text"
+        size="small"
+        :loading="markingManual"
+        :tooltip="t('rom.manual')"
+        :aria-label="t('rom.manual')"
+        @click="emit('markManual')"
       />
     </div>
   </li>
