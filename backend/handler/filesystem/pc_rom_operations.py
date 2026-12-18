@@ -13,6 +13,7 @@ from PIL import Image, UnidentifiedImageError
 from handler.scan_inventory_contracts import InventoryEvidence
 from models.rom import Rom, RomComponent, RomComponentManifestMember
 
+from .download_classification import classify_download_component
 from .download_manifest_paths import manifest_member_source_path_for_root
 from .folder_download import build_folder_download_component
 from .pc_scan_inventory import (
@@ -165,10 +166,12 @@ async def get_pc_components(
                     )
                 )
             components.append(
-                RomComponent(
-                    relative_path=group.relative_path,
-                    kind=group.kind,
-                    manifest_members=members,
+                classify_download_component(
+                    RomComponent(
+                        relative_path=group.relative_path,
+                        kind=group.kind,
+                        manifest_members=members,
+                    )
                 )
             )
         return components

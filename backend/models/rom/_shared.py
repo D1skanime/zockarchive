@@ -66,6 +66,36 @@ class RomComponentKind(enum.StrEnum):
     FOLDER = "folder"
 
 
+class DownloadCategory(enum.StrEnum):
+    """Operator-facing download groups for one persisted manifest member."""
+
+    MAIN_GAME = "main_game"
+    UPDATES_PATCHES = "updates_patches"
+    DLCS = "dlcs"
+    EXPANSIONS = "expansions"
+    SOUNDTRACK = "soundtrack"
+    MANUAL = "manual"
+    ARTBOOK_EXTRAS = "artbook_extras"
+    UNASSIGNED = "unassigned"
+
+
+class DownloadMemberClassification(enum.StrEnum):
+    """Structural file facts used to explain browser download suitability."""
+
+    MAIN_GAME = "main_game"
+    INSTALLER = "installer"
+    ARCHIVE = "archive"
+    UNASSIGNED = "unassigned"
+
+
+class DownloadReadiness(enum.StrEnum):
+    """Whether a complete component can be represented by browser file handoffs."""
+
+    UNKNOWN = "unknown"
+    BROWSER_READY = "browser_ready"
+    STRUCTURE_BOUND = "structure_bound"
+
+
 class RomComponentLocalMediaRole(enum.StrEnum):
     COVER = "cover"
     BACKGROUND = "background"

@@ -5,6 +5,7 @@ import os
 import stat
 from pathlib import PurePosixPath
 
+from handler.filesystem.download_classification import classify_download_component
 from handler.filesystem.pc_scan_inventory import InventoryIncomplete
 from handler.filesystem.storage_access import directory_signature
 from handler.filesystem.storage_policy import StorageOperation
@@ -82,10 +83,12 @@ async def build_folder_download_component(
                     sha256=sha256,
                 )
             )
-        return RomComponent(
-            relative_path="folder-download",
-            kind=RomComponentKind.FOLDER,
-            manifest_members=verified_members,
+        return classify_download_component(
+            RomComponent(
+                relative_path="folder-download",
+                kind=RomComponentKind.FOLDER,
+                manifest_members=verified_members,
+            )
         )
 
     return await asyncio.to_thread(build)
@@ -105,14 +108,16 @@ async def build_single_file_download_component(handler, rom: Rom) -> RomComponen
                 os.fstat(source.fileno())
             ):
                 raise InventoryIncomplete("unstable_file")
-        return RomComponent(
-            relative_path="single-file-download",
-            kind=RomComponentKind.FOLDER,
-            manifest_members=[
-                RomComponentManifestMember(
-                    relative_path="", size_bytes=before.st_size, sha256=sha256
-                )
-            ],
+        return classify_download_component(
+            RomComponent(
+                relative_path="single-file-download",
+                kind=RomComponentKind.FOLDER,
+                manifest_members=[
+                    RomComponentManifestMember(
+                        relative_path="", size_bytes=before.st_size, sha256=sha256
+                    )
+                ],
+            )
         )
 
     return await asyncio.to_thread(build)

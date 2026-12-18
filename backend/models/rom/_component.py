@@ -26,6 +26,9 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from models.base import FILE_NAME_MAX_LENGTH, FILE_PATH_MAX_LENGTH, BaseModel
 from models.rom._shared import (
     PC_COMPONENT_PATH_MAX_LENGTH,
+    DownloadCategory,
+    DownloadMemberClassification,
+    DownloadReadiness,
     RomComponentKind,
     RomComponentLocalMediaRole,
     RomComponentOwnedMediaOrigin,
@@ -39,6 +42,13 @@ if TYPE_CHECKING:
 
 
 class RomComponent(BaseModel):
+    """A scanned content group with persisted browser-download suitability.
+
+    ``download_readiness`` is derived from manifest structure, never from a
+    size or member-count threshold. Source evidence remains authoritative in
+    ``DownloadSourceVersion`` because it is version-specific.
+    """
+
     __tablename__ = "rom_components"
 
     __table_args__ = (
@@ -58,6 +68,16 @@ class RomComponent(BaseModel):
             values_callable=lambda kinds: [kind.value for kind in kinds],
             name="romcomponentkind",
         )
+    )
+    download_readiness: Mapped[DownloadReadiness] = mapped_column(
+        SAEnum(
+            DownloadReadiness,
+            values_callable=lambda values: [value.value for value in values],
+            name="downloadreadiness",
+            native_enum=False,
+        ),
+        default=DownloadReadiness.UNKNOWN,
+        nullable=False,
     )
     manual_path: Mapped[str | None] = mapped_column(Text, default=None)
     active_owned_cover_media_id: Mapped[int | None] = mapped_column(
@@ -108,6 +128,13 @@ class RomComponent(BaseModel):
 
 
 class RomComponentManifestMember(BaseModel):
+    """One source member with scanner facts and an optional operator category.
+
+    The detected category is refreshed from the current manifest. A manual
+    category is deliberately independent so a later scan cannot silently
+    overwrite an operator correction.
+    """
+
     __tablename__ = "rom_component_manifest_members"
 
     __table_args__ = (
@@ -133,8 +160,42 @@ class RomComponentManifestMember(BaseModel):
     size_bytes: Mapped[int] = mapped_column(BigInteger(), nullable=False)
     sha256: Mapped[str] = mapped_column(String(length=64), nullable=False)
     missing_from_fs: Mapped[bool] = mapped_column(default=False, nullable=False)
+    detected_download_category: Mapped[DownloadCategory] = mapped_column(
+        SAEnum(
+            DownloadCategory,
+            values_callable=lambda values: [value.value for value in values],
+            name="downloadcategory",
+            native_enum=False,
+        ),
+        default=DownloadCategory.UNASSIGNED,
+        nullable=False,
+    )
+    manual_download_category: Mapped[DownloadCategory | None] = mapped_column(
+        SAEnum(
+            DownloadCategory,
+            values_callable=lambda values: [value.value for value in values],
+            name="downloadcategory",
+            native_enum=False,
+        ),
+        nullable=True,
+    )
+    download_classification: Mapped[DownloadMemberClassification] = mapped_column(
+        SAEnum(
+            DownloadMemberClassification,
+            values_callable=lambda values: [value.value for value in values],
+            name="downloadmemberclassification",
+            native_enum=False,
+        ),
+        default=DownloadMemberClassification.UNASSIGNED,
+        nullable=False,
+    )
 
     component: Mapped[RomComponent] = relationship(back_populates="manifest_members")
+
+    @property
+    def download_category(self) -> DownloadCategory:
+        """Return the manual category when set, otherwise the scan result."""
+        return self.manual_download_category or self.detected_download_category
 
 
 class RomComponentMetadata(BaseModel):

@@ -155,11 +155,16 @@ class RomMutationMixin:
                     rom_id=rom_id,
                     relative_path=scanned_component.relative_path,
                     kind=scanned_component.kind,
+                    download_readiness=scanned_component.download_readiness,
                     manifest_members=[
                         RomComponentManifestMember(
                             relative_path=member.relative_path,
                             size_bytes=member.size_bytes,
                             sha256=member.sha256,
+                            detected_download_category=(
+                                member.detected_download_category
+                            ),
+                            download_classification=member.download_classification,
                         )
                         for member in scanned_component.manifest_members
                     ],
@@ -169,6 +174,7 @@ class RomMutationMixin:
                 continue
             elif component.kind != scanned_component.kind:
                 component.kind = scanned_component.kind
+            component.download_readiness = scanned_component.download_readiness
 
             unmatched_members = {
                 member.relative_path: member for member in component.manifest_members
@@ -182,10 +188,22 @@ class RomMutationMixin:
                             relative_path=scanned_member.relative_path,
                             size_bytes=scanned_member.size_bytes,
                             sha256=scanned_member.sha256,
+                            detected_download_category=(
+                                scanned_member.detected_download_category
+                            ),
+                            download_classification=(
+                                scanned_member.download_classification
+                            ),
                         )
                     )
                 else:
                     member.missing_from_fs = False
+                    member.detected_download_category = (
+                        scanned_member.detected_download_category
+                    )
+                    member.download_classification = (
+                        scanned_member.download_classification
+                    )
                     if (
                         member.size_bytes != scanned_member.size_bytes
                         or member.sha256 != scanned_member.sha256

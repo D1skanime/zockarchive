@@ -545,6 +545,13 @@ catalog metadata, but never duplicate an original member in native manifest
 selection or transfer accounting. Windows catalog discovery retains `.nfo`
 companions in the ordinary file projection as well, so the Files and Download
 views describe the same scanned source set.
+Each manifest member also stores its scanner-derived download category and
+structural classification, while a nullable manual category takes precedence
+and survives later scans. Components store browser readiness from known manifest
+markers, not byte size or member count. `DownloadSourceVersion` remains the
+separate, immutable authority for per-version evidence readiness. The pure
+`handler/filesystem/download_classification.py` classifier uses these persisted
+facts without opening sources, so download previews never trigger a full hash.
 The Windows quick-inventory fingerprint includes the file-projection revision.
 When companion-file projection changes, an otherwise unchanged mapped source is
 reconciled once through the regular scan write fence instead of reusing a
