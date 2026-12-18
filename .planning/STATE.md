@@ -18,6 +18,18 @@ progress:
 
 ## Accumulated Context
 
+### Quick task 261218-gls Phase-77-Reviewreparatur (2026-12-18)
+
+Die manuelle Downloadkategorie verwendet den Pfad relativ zu `Rom.full_path`
+und findet damit das persistierte Manifestmitglied. Der Whole-Folder-Endpunkt
+stellt vor seiner Eignlichkeitsprüfung wieder das alte, mapping-gebundene
+Vorbereitungs- und Inventarprüfungsprotokoll her, einschließlich des sicheren
+409-Fehlerpfads. Die nach Spielen gruppierte Warteschlange übersetzt Lade- und
+Leerhistorie in allen Lokalen und unterscheidet bereit, Browserübergabe,
+abgebrochen und fehlgeschlagen. Typecheck, Produktions-Build, JSON-Parsing und
+Whitespace-Prüfung sind grün; keine Tests, Browserautomatisierung, Deployment
+oder externe Dienste liefen vor der Live-UAT.
+
 ### Phase 77 Download preparation, file groups and queue (2026-12-18)
 
 The scan-owned preparation lifecycle persists per-source-version readiness and

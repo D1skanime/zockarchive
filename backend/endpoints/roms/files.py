@@ -224,7 +224,7 @@ async def get_romfile(
 
 def _rom_relative_file_path(rom, file) -> str:
     """Return the manifest path for a catalogued file without path guessing."""
-    rom_path = PurePath(rom.fs_path)
+    rom_path = PurePath(rom.full_path)
     file_path = PurePath(file.full_path)
     if file_path.parts[: len(rom_path.parts)] != rom_path.parts:
         return file.file_name

@@ -11,6 +11,9 @@ from endpoints.download_manifest_http import (
 from endpoints.download_manifest_http import not_found as _not_found
 from endpoints.download_manifest_http import precondition_failed as _precondition_failed
 from endpoints.download_manifest_http import (
+    prepare_shared_download_inventory_if_needed,
+)
+from endpoints.download_manifest_http import (
     reject_manifest_create as _manifest_create_rejected,
 )
 from endpoints.download_manifest_http import (
@@ -42,6 +45,7 @@ from handler.download_manifest_original import original_file_headers
 from handler.filesystem import fs_rom_handler
 from handler.filesystem.pc_scan_inventory import InventoryIncomplete
 from handler.filesystem.roms_handler import DownloadManifestTransferState
+from handler.scan_folder_download import ensure_shared_download_inventory
 from models.download_manifest_order import DownloadManifestPlanEntryKind
 from utils.router import APIRouter
 
@@ -65,6 +69,11 @@ async def create_download_manifest(
     assert_rom_visible(request, rom, not_found_detail=_NOT_FOUND)
     try:
         if payload.whole_folder is True:
+            if await prepare_shared_download_inventory_if_needed(rom):
+                rom = db_rom_handler.get_rom(rom.id)
+                if rom is None:
+                    raise ValueError("manifest folder inventory is unavailable")
+            await ensure_shared_download_inventory(rom)
             if not is_shared_download_eligible(rom):
                 raise ValueError("manifest folder inventory is unavailable")
             if payload.prepare_only:

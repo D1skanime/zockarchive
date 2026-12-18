@@ -27,6 +27,14 @@ const dismissibleEntryStatuses = new Set([
   "cancelled",
 ]);
 const nativeBrowserOutcomeUnknown = "native_browser_outcome_unknown";
+const STATUS_KEYS: Record<string, string> = {
+  queued: "rom.download-ready",
+  active: "rom.download-handed-to-browser",
+  completed: "rom.download-handed-to-browser",
+  verified: "rom.download-handed-to-browser",
+  cancelled: "rom.download-cancelled",
+  failed: "rom.download-failed",
+};
 
 const orders = computed(() =>
   Object.values(ordersStore.orders).filter(
@@ -81,8 +89,7 @@ function statusText(entry: (typeof orders.value)[number]["entries"][number]) {
   if (entry.error_code === "native_browser_outcome_unknown") {
     return t("rom.download-handed-to-browser");
   }
-  if (entry.status === "active") return t("rom.download-handed-to-browser");
-  return t("rom.download-ready");
+  return t(STATUS_KEYS[entry.status] ?? "rom.download-failed");
 }
 
 function retryFailureText(entryId: string) {
