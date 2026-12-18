@@ -18,6 +18,13 @@ progress:
 
 ## Accumulated Context
 
+### Quick task 261218-m64 Restore ROM file path import (2026-12-18)
+
+The manifest-helper extraction had removed `PurePath` although the route's
+pre-existing mapping helpers still use it. Restoring that import resolves the
+new Trunk undefined-name findings. The focused Trunk check, backend compilation
+and whitespace check pass; no tests ran before Live-UAT.
+
 ### Quick task 261218-m45 Extract ROM file manifest helpers (2026-12-18)
 
 The route-local catalog path and manual-classification predicates now live in

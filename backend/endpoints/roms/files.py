@@ -1,6 +1,7 @@
 import os
 import stat as stat_lib
 from collections.abc import Iterator
+from pathlib import PurePath
 from typing import Annotated
 from urllib.parse import quote
 
