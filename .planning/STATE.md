@@ -2063,6 +2063,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261218-g10 | Bind job 261218-2915 explicitly to Phase 77 for workflow quality gate | 2026-12-18 | this commit | [Phase 77 job binding](./quick/261218-g10-bind-job-261218-2915-explicitly-to-phase/) |
 | 261217-u2l | Diagnose the frontend Vitest JSON success and exit-code mismatch without rerunning the full suite | 2026-12-17 | this commit | [Vitest exit diagnosis](./quick/261217-u2l-vitest-exit-diagnosis/) |
 | 261217-jl5 | Add post-UAT tests for individual download-history removal and safe manifest reuse | 2026-12-17 | this commit | [Accepted download-history tests](./quick/261217-jl5-download-history-uat-tests/) |
 | 261217-j22 | Allow safe removal of native-browser handoff history without breaking a later manifest restart | 2026-12-17 | this commit | [Native-handoff history dismissal](./quick/261217-j22-native-handoff-history-dismissal/) |
