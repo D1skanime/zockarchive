@@ -183,6 +183,8 @@
   "download-folder-access-denied": "Folder access was not granted. Choose a folder again or use Standard browser download.",
   "download-folder-again": "Choose folder again",
   "download-game": "Download game",
+  "download-group-artbook-extras": "Sanat kitabı / ekstralar",
+  "download-group-expansions": "Genişletmeler",
   "download-handed-to-browser": "Handed to browser",
   "download-handoff-failed": "ZockArchive indirmeyi tarayıcınıza aktaramadı. İndirmeyi yeniden deneyin.",
   "download-included-components": "Included components",

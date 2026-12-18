@@ -183,6 +183,8 @@
   "download-folder-access-denied": "Достъпът до папката не е предоставен. Изберете папка отново или използвайте стандартното изтегляне през браузъра.",
   "download-folder-again": "Избери папка отново",
   "download-game": "Свали играта",
+  "download-group-artbook-extras": "Артбук / екстри",
+  "download-group-expansions": "Разширения",
   "download-handed-to-browser": "Предадено на браузъра",
   "download-handoff-failed": "ZockArchive не можа да предаде изтеглянето на браузъра ви. Опитайте отново.",
   "download-included-components": "Включени компоненти",

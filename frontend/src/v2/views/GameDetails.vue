@@ -203,8 +203,13 @@ const {
   isPcRom,
   routeRom: computed(() => route.params.rom),
 });
-const { archiveSets, archiveSetsState, folderDownload, hasGameDownload } =
-  useGameDownloadDetails(currentRom);
+const {
+  archiveSets,
+  archiveSetsState,
+  folderDownload,
+  hasGameDownload,
+  preparedSelection,
+} = useGameDownloadDetails(currentRom);
 
 async function refreshPcDetails(): Promise<boolean> {
   if (!currentRom.value) return false;
@@ -328,6 +333,7 @@ const tabs = computed<ZATabNavItem[]>(() => [
                   :rom-id="currentRom.id"
                   :components="currentRom.components ?? []"
                   :folder-download="folderDownload"
+                  :prepared-selection="preparedSelection"
                   :archive-sets="archiveSets"
                   :archive-sets-state="archiveSetsState"
                   :refresh="refreshDownloadDetails"

@@ -10,6 +10,38 @@ import { formatBytes } from "@/utils";
 import DownloadModeSelector from "./DownloadModeSelector.vue";
 import SelectedManifestMembers from "./SelectedManifestMembers.vue";
 
+export type DownloadCategory =
+  | "main_game"
+  | "updates_patches"
+  | "dlcs"
+  | "expansions"
+  | "soundtrack"
+  | "manual"
+  | "artbook_extras"
+  | "unassigned";
+export type PreparedDownloadMember = {
+  id: number;
+  name: string;
+  size_bytes: number;
+  category: DownloadCategory;
+  classification: string;
+  preparation_state: "preparing" | "ready" | "unavailable";
+  browser_readiness: string;
+  default_selected: boolean;
+};
+export type PreparedDownloadSelection = {
+  groups: Array<{
+    category: DownloadCategory;
+    member_count: number;
+    total_size_bytes: number;
+    selected_member_count: number;
+    selected_size_bytes: number;
+    members: PreparedDownloadMember[];
+  }>;
+  member_count: number;
+  total_size_bytes: number;
+  structure_bound_main_game: boolean;
+};
 export type DownloadArchiveSet = {
   id: number;
   name: string;
@@ -20,10 +52,12 @@ export type DownloadArchiveSet = {
     required: boolean;
   }>;
 };
+
 const props = defineProps<{
   modelValue: boolean;
   components: PcComponentSchema[];
   folderDownload?: FolderDownloadCapabilitySchema;
+  preparedSelection?: PreparedDownloadSelection;
   archiveSets?: DownloadArchiveSet[];
   romFileName?: string;
 }>();
@@ -40,9 +74,10 @@ const emit = defineEmits<{
   ): void;
 }>();
 const { t } = useI18n();
-const selectedSet = ref<number | undefined>();
+const selectedSet = ref<number>();
 const selectedOptional = ref<number[]>([]);
 const selectedMemberIds = ref<number[]>([]);
+const expandedCategories = ref<DownloadCategory[]>([]);
 const expandedComponentIds = ref<number[]>([]);
 const isWholeFolder = computed(
   () => props.folderDownload?.state === "preparable",
@@ -51,36 +86,38 @@ const usesFolderInventory = computed(() => props.folderDownload !== undefined);
 const currentSet = computed(() =>
   props.archiveSets?.find((set) => set.id === selectedSet.value),
 );
+const selectedPreparedMembers = computed(
+  () =>
+    props.preparedSelection?.groups
+      .flatMap((group) => group.members)
+      .filter(
+        (member) =>
+          member.preparation_state === "ready" &&
+          selectedMemberIds.value.includes(member.id),
+      ) ?? [],
+);
 const selectedMembers = computed(() =>
-  currentSet.value
-    ? currentSet.value.members
-        .filter(
-          (member) =>
-            member.required ||
-            selectedOptional.value.includes(member.manifest_member_id),
-        )
-        .sort((a, b) => a.position - b.position)
-        .map((member) => member.manifest_member_id)
-    : selectedMemberIds.value,
+  props.preparedSelection
+    ? selectedPreparedMembers.value.map((member) => member.id)
+    : currentSet.value
+      ? currentSet.value.members
+          .filter(
+            (member) =>
+              member.required ||
+              selectedOptional.value.includes(member.manifest_member_id),
+          )
+          .sort((a, b) => a.position - b.position)
+          .map((member) => member.manifest_member_id)
+      : selectedMemberIds.value,
 );
 const selectedComponentIds = computed(() =>
-  currentSet.value
-    ? [
-        ...new Set(
-          currentSet.value.members
-            .filter((member) =>
-              selectedMembers.value.includes(member.manifest_member_id),
-            )
-            .map((member) => member.component_id),
-        ),
-      ]
-    : props.components
-        .filter((component) =>
-          component.manifest_members.some((member) =>
-            selectedMembers.value.includes(member.id),
-          ),
-        )
-        .map((component) => component.id),
+  props.components
+    .filter((component) =>
+      component.manifest_members.some((member) =>
+        selectedMembers.value.includes(member.id),
+      ),
+    )
+    .map((component) => component.id),
 );
 const missing = computed(
   () =>
@@ -94,80 +131,113 @@ const missing = computed(
 );
 const selectionInvalid = computed(
   () =>
-    !isWholeFolder.value &&
-    (missing.value.length > 0 || selectedMembers.value.length === 0),
+    selectedMembers.value.length === 0 ||
+    (!props.preparedSelection &&
+      !isWholeFolder.value &&
+      missing.value.length > 0),
+);
+const selectedPreparedBytes = computed(() =>
+  selectedPreparedMembers.value.reduce(
+    (total, member) => total + member.size_bytes,
+    0,
+  ),
 );
 watch(
   () => props.modelValue,
   (open) => {
-    if (open) {
-      selectedSet.value = props.archiveSets?.[0]?.id;
-      selectedOptional.value = [];
-      expandedComponentIds.value = [];
-      selectedMemberIds.value =
-        isWholeFolder.value || props.archiveSets?.length
-          ? []
-          : props.components.flatMap((component) =>
-              component.manifest_members.map((member) => member.id),
-            );
-    }
+    if (!open) return;
+    selectedSet.value = props.archiveSets?.[0]?.id;
+    selectedOptional.value = [];
+    expandedCategories.value = [];
+    expandedComponentIds.value = [];
+    selectedMemberIds.value = props.preparedSelection
+      ? props.preparedSelection.groups
+          .flatMap((group) => group.members)
+          .filter((member) => member.default_selected)
+          .map((member) => member.id)
+      : isWholeFolder.value || props.archiveSets?.length
+        ? []
+        : props.components.flatMap((component) =>
+            component.manifest_members.map((member) => member.id),
+          );
   },
 );
-watch(
-  () => props.folderDownload?.state,
-  (state, previousState) => {
-    if (
-      props.modelValue &&
-      previousState === "preparable" &&
-      state === "ready"
-    ) {
-      selectedMemberIds.value = props.components.flatMap((component) =>
-        component.manifest_members.map((member) => member.id),
-      );
-    }
-  },
-);
-function start() {
-  if (selectionInvalid.value) return;
-  emit("start", {
-    archiveSetId: selectedSet.value,
-    selectedMemberIds: selectedMembers.value,
-    componentIds: selectedComponentIds.value,
-    wholeFolder: usesFolderInventory.value || undefined,
-  });
-  emit("update:modelValue", false);
-}
-const componentKindLabels: Record<PcComponentSchema["kind"], string> = {
-  base: "rom.pc-base-game",
-  update: "rom.pc-updates",
-  dlc: "rom.category-dlc",
-  hotfix: "rom.pc-hotfixes",
-  language_pack: "rom.pc-language-packs",
-  extra: "rom.pc-extras",
-  unresolved: "rom.pc-needs-classification",
-  folder: "rom.file",
+const groupLabels: Record<DownloadCategory, string> = {
+  main_game: "rom.pc-base-game",
+  updates_patches: "rom.pc-updates",
+  dlcs: "rom.category-dlc",
+  expansions: "rom.download-group-expansions",
+  soundtrack: "rom.soundtrack",
+  manual: "rom.manual",
+  artbook_extras: "rom.download-group-artbook-extras",
+  unassigned: "rom.pc-needs-classification",
 };
-function memberComponentLabel(componentId: number) {
-  const component = props.components.find((item) => item.id === componentId);
-  return component ? t(componentKindLabels[component.kind]) : t("file");
+function preparationLabel(member: PreparedDownloadMember) {
+  if (member.preparation_state === "preparing")
+    return t("rom.download-prepare-again");
+  if (member.preparation_state === "unavailable")
+    return t("rom.download-manifest-unavailable");
+  return member.browser_readiness === "structure_bound"
+    ? t("rom.download-reconstruction-guidance")
+    : t("rom.download-browser-mode");
+}
+function groupMemberIds(category: DownloadCategory) {
+  return (
+    props.preparedSelection?.groups
+      .find((group) => group.category === category)
+      ?.members.filter((member) => member.preparation_state === "ready")
+      .map((member) => member.id) ?? []
+  );
+}
+function groupIsSelected(category: DownloadCategory) {
+  const ids = groupMemberIds(category);
+  return (
+    ids.length > 0 && ids.every((id) => selectedMemberIds.value.includes(id))
+  );
+}
+function groupIsIndeterminate(category: DownloadCategory) {
+  const ids = groupMemberIds(category);
+  return (
+    ids.some((id) => selectedMemberIds.value.includes(id)) &&
+    !groupIsSelected(category)
+  );
+}
+function setGroupSelected(category: DownloadCategory, selected: boolean) {
+  const ids = groupMemberIds(category);
+  selectedMemberIds.value = selected
+    ? [...new Set([...selectedMemberIds.value, ...ids])]
+    : selectedMemberIds.value.filter((id) => !ids.includes(id));
+}
+function setPreparedMemberSelected(id: number, selected: boolean) {
+  selectedMemberIds.value = selected
+    ? [...new Set([...selectedMemberIds.value, id])]
+    : selectedMemberIds.value.filter((memberId) => memberId !== id);
+}
+function setCategoryExpanded(category: DownloadCategory, expanded: boolean) {
+  expandedCategories.value = expanded
+    ? [...new Set([...expandedCategories.value, category])]
+    : expandedCategories.value.filter((item) => item !== category);
 }
 function componentFilesExpanded(componentId: number) {
   return expandedComponentIds.value.includes(componentId);
-}
-function componentLabel(component: PcComponentSchema) {
-  return usesFolderInventory.value
-    ? t("rom.download-included-components")
-    : component.kind === "base"
-      ? t("rom.pc-base-game")
-      : component.relative_path;
-}
-function memberLabel(member: PcComponentSchema["manifest_members"][number]) {
-  return member.relative_path || props.romFileName || t("rom.file");
 }
 function setComponentFilesExpanded(componentId: number, expanded: boolean) {
   expandedComponentIds.value = expanded
     ? [...new Set([...expandedComponentIds.value, componentId])]
     : expandedComponentIds.value.filter((id) => id !== componentId);
+}
+function memberLabel(member: PcComponentSchema["manifest_members"][number]) {
+  return member.relative_path || props.romFileName || t("rom.file");
+}
+function start() {
+  if (selectionInvalid.value) return;
+  emit("start", {
+    archiveSetId: props.preparedSelection ? undefined : selectedSet.value,
+    selectedMemberIds: selectedMembers.value,
+    componentIds: selectedComponentIds.value,
+    wholeFolder: usesFolderInventory.value || undefined,
+  });
+  emit("update:modelValue", false);
 }
 </script>
 <template>
@@ -180,143 +250,154 @@ function setComponentFilesExpanded(componentId: number, expanded: boolean) {
     <template #header>{{ t("rom.download-game") }}</template>
     <template #content>
       <div class="download-selection">
-        <p
-          v-if="folderDownload?.state === 'ready'"
-          class="download-selection__summary"
-        >
-          {{ formatBytes(folderDownload.total_size_bytes) }} ·
-          {{ folderDownload.member_count }} {{ t("rom.files") }}
+        <p v-if="preparedSelection" class="download-selection__summary">
+          {{ selectedMembers.length }} / {{ preparedSelection.member_count }}
+          {{ t("rom.files") }} · {{ formatBytes(selectedPreparedBytes) }}
         </p>
-        <DownloadModeSelector />
-        <ZACheckbox
-          v-for="set in archiveSets"
-          :key="set.id"
-          :model-value="selectedSet === set.id"
-          :label="set.name"
-          variant="card"
-          @update:model-value="selectedSet = set.id"
-        />
-        <div
-          v-if="!isWholeFolder && !archiveSets?.length"
-          class="download-selection__files"
-        >
-          <div
-            v-for="component in components"
-            :key="component.id"
-            class="download-selection__component"
+        <p v-if="preparedSelection?.structure_bound_main_game" role="status">
+          {{ t("rom.download-reconstruction-guidance") }}
+        </p>
+        <template v-if="preparedSelection">
+          <ZACollapsible
+            v-for="group in preparedSelection.groups"
+            :key="group.category"
+            :model-value="expandedCategories.includes(group.category)"
+            :title="`${t(groupLabels[group.category])} · ${group.member_count} · ${formatBytes(group.total_size_bytes)}`"
+            :data-testid="`download-group-${group.category}`"
+            @update:model-value="setCategoryExpanded(group.category, $event)"
           >
-            <ZACheckbox
-              :model-value="
-                component.manifest_members.some((member) =>
-                  selectedMemberIds.includes(member.id),
-                )
-              "
-              :label="componentLabel(component)"
-              variant="card"
-              @update:model-value="
-                (checked) =>
-                  (selectedMemberIds = checked
-                    ? [
-                        ...new Set([
-                          ...selectedMemberIds,
-                          ...component.manifest_members.map(
-                            (member) => member.id,
-                          ),
-                        ]),
-                      ]
-                    : selectedMemberIds.filter(
-                        (id) =>
-                          !component.manifest_members.some(
-                            (member) => member.id === id,
-                          ),
-                      ))
-              "
-            />
-            <ZACollapsible
-              v-if="component.manifest_members.length"
-              :model-value="componentFilesExpanded(component.id)"
-              :title="t('rom.details')"
-              attached
-              :data-testid="`download-component-files-${component.id}`"
-              @update:model-value="
-                setComponentFilesExpanded(component.id, $event)
-              "
+            <div class="download-selection__members">
+              <ZACheckbox
+                :model-value="groupIsSelected(group.category)"
+                :indeterminate="groupIsIndeterminate(group.category)"
+                :label="t('rom.download-all')"
+                :disabled="groupMemberIds(group.category).length === 0"
+                @update:model-value="setGroupSelected(group.category, $event)"
+              />
+              <ZACheckbox
+                v-for="member in group.members"
+                :key="member.id"
+                :model-value="selectedMemberIds.includes(member.id)"
+                :disabled="member.preparation_state !== 'ready'"
+                :label="`${member.name} (${formatBytes(member.size_bytes)})`"
+                :subtitle="preparationLabel(member)"
+                @update:model-value="
+                  setPreparedMemberSelected(member.id, $event)
+                "
+              />
+            </div>
+          </ZACollapsible>
+        </template>
+        <template v-else>
+          <DownloadModeSelector />
+          <ZACheckbox
+            v-for="set in archiveSets"
+            :key="set.id"
+            :model-value="selectedSet === set.id"
+            :label="set.name"
+            variant="card"
+            @update:model-value="selectedSet = set.id"
+          />
+          <div
+            v-if="!isWholeFolder && !archiveSets?.length"
+            class="download-selection__files"
+          >
+            <div
+              v-for="component in components"
+              :key="component.id"
+              class="download-selection__component"
             >
-              <div class="download-selection__member-list">
-                <ZACheckbox
-                  v-for="member in component.manifest_members"
-                  :key="`file-${member.id}`"
-                  :model-value="selectedMemberIds.includes(member.id)"
-                  :label="`${memberLabel(member)} (${formatBytes(member.size_bytes)})`"
-                  @update:model-value="
-                    (checked) =>
-                      (selectedMemberIds = checked
-                        ? [...selectedMemberIds, member.id]
-                        : selectedMemberIds.filter((id) => id !== member.id))
-                  "
-                />
-              </div>
-            </ZACollapsible>
+              <ZACheckbox
+                :model-value="
+                  component.manifest_members.some((member) =>
+                    selectedMemberIds.includes(member.id),
+                  )
+                "
+                :label="component.relative_path"
+                variant="card"
+                @update:model-value="
+                  (checked) =>
+                    (selectedMemberIds = checked
+                      ? [
+                          ...new Set([
+                            ...selectedMemberIds,
+                            ...component.manifest_members.map(
+                              (member) => member.id,
+                            ),
+                          ]),
+                        ]
+                      : selectedMemberIds.filter(
+                          (id) =>
+                            !component.manifest_members.some(
+                              (member) => member.id === id,
+                            ),
+                        ))
+                "
+              />
+              <ZACollapsible
+                v-if="component.manifest_members.length"
+                :model-value="componentFilesExpanded(component.id)"
+                :title="t('rom.details')"
+                attached
+                @update:model-value="
+                  setComponentFilesExpanded(component.id, $event)
+                "
+              >
+                <div class="download-selection__members">
+                  <ZACheckbox
+                    v-for="member in component.manifest_members"
+                    :key="member.id"
+                    :model-value="selectedMemberIds.includes(member.id)"
+                    :label="`${memberLabel(member)} (${formatBytes(member.size_bytes)})`"
+                    @update:model-value="
+                      (checked) =>
+                        (selectedMemberIds = checked
+                          ? [...selectedMemberIds, member.id]
+                          : selectedMemberIds.filter((id) => id !== member.id))
+                    "
+                  />
+                </div>
+              </ZACollapsible>
+            </div>
           </div>
-        </div>
-        <p v-if="missing.length" role="alert">
-          {{ t("rom.download-required-missing") }}
-        </p>
-        <SelectedManifestMembers
-          :components="components"
-          :selected-member-ids="selectedMembers"
-          :rom-file-name="romFileName"
-        />
-        <ZACheckbox
-          v-for="member in currentSet?.members.filter(
-            (entry) => !entry.required,
-          )"
-          :key="member.manifest_member_id"
-          :model-value="selectedOptional.includes(member.manifest_member_id)"
-          :label="`${t('rom.download-optional-file')} ${memberComponentLabel(
-            member.component_id,
-          )}`"
-          @update:model-value="
-            (memberValue) =>
-              memberValue
-                ? selectedOptional.push(member.manifest_member_id)
-                : (selectedOptional = selectedOptional.filter(
-                    (id) => id !== member.manifest_member_id,
-                  ))
-          "
-        />
+          <p v-if="missing.length" role="alert">
+            {{ t("rom.download-required-missing") }}
+          </p>
+          <SelectedManifestMembers
+            :components="components"
+            :selected-member-ids="selectedMembers"
+            :rom-file-name="romFileName"
+          />
+        </template>
       </div>
     </template>
-    <template #footer>
-      <ZABtn variant="text" @click="emit('update:modelValue', false)">{{
+    <template #footer
+      ><ZABtn variant="text" @click="emit('update:modelValue', false)">{{
         t("common.cancel")
-      }}</ZABtn>
-      <ZABtn :disabled="selectionInvalid" @click="start">{{
+      }}</ZABtn
+      ><ZABtn :disabled="selectionInvalid" @click="start">{{
         t("rom.download-start")
-      }}</ZABtn>
-    </template>
+      }}</ZABtn></template
+    >
   </ZADialog>
 </template>
 <style scoped>
-.download-selection {
-  display: flex;
-  flex-direction: column;
-  gap: var(--r-space-3);
-}
-
+.download-selection,
 .download-selection__files,
-.download-selection__member-list {
+.download-selection__members,
+.download-selection__component {
   display: flex;
   flex-direction: column;
   gap: var(--r-space-2);
 }
-
-.download-selection__component {
-  display: flex;
-  flex-direction: column;
+.download-selection {
+  gap: var(--r-space-3);
 }
-
-.download-selection__member-list {
+.download-selection__members {
   padding: var(--r-space-3) var(--r-space-4);
+}
+.download-selection__summary {
+  margin: 0;
+  color: var(--r-color-fg-secondary);
 }
 </style>

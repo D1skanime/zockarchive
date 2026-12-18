@@ -183,6 +183,8 @@
   "download-folder-access-denied": "A mappahozzáférést nem engedélyezted. Válassz újra mappát, vagy használd a normál böngészős letöltést.",
   "download-folder-again": "Mappa újbóli kiválasztása",
   "download-game": "Játék letöltése",
+  "download-group-artbook-extras": "Művészeti album / extrák",
+  "download-group-expansions": "Kiegészítők",
   "download-handed-to-browser": "Böngészőnek átadva",
   "download-handoff-failed": "A ZockArchive nem tudta átadni a letöltést a böngészőnek. Próbálja újra a letöltést.",
   "download-included-components": "Belefoglalt komponensek",

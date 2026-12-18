@@ -183,6 +183,8 @@
   "download-folder-access-denied": "L’accès au dossier n’a pas été accordé. Choisissez un dossier à nouveau ou utilisez le téléchargement standard du navigateur.",
   "download-folder-again": "Choisir à nouveau un dossier",
   "download-game": "Télécharger le jeu",
+  "download-group-artbook-extras": "Artbook / extras",
+  "download-group-expansions": "Extensions",
   "download-handed-to-browser": "Transmis au navigateur",
   "download-handoff-failed": "ZockArchive n’a pas pu transmettre le téléchargement à votre navigateur. Réessayez le téléchargement.",
   "download-included-components": "Composants inclus",

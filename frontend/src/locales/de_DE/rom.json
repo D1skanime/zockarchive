@@ -183,6 +183,8 @@
   "download-folder-access-denied": "Der Ordnerzugriff wurde nicht gewährt. Wählen Sie erneut einen Ordner oder verwenden Sie den Standard-Download im Browser.",
   "download-folder-again": "Ordner erneut wählen",
   "download-game": "Game herunterladen",
+  "download-group-artbook-extras": "Artbook / Extras",
+  "download-group-expansions": "Erweiterungen",
   "download-handed-to-browser": "An Browser übergeben",
   "download-handoff-failed": "ZockArchive konnte den Download nicht an Ihren Browser übergeben. Starten Sie den Download erneut.",
   "download-included-components": "Enthaltene Komponenten",

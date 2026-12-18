@@ -183,6 +183,8 @@
   "download-folder-access-denied": "Přístup ke složce nebyl udělen. Vyberte složku znovu nebo použijte standardní stažení v prohlížeči.",
   "download-folder-again": "Vybrat složku znovu",
   "download-game": "Stáhnout hru",
+  "download-group-artbook-extras": "Artbook / doplňky",
+  "download-group-expansions": "Rozšíření",
   "download-handed-to-browser": "Předáno prohlížeči",
   "download-handoff-failed": "ZockArchive nemohl předat stahování vašemu prohlížeči. Zkuste stahování znovu.",
   "download-included-components": "Zahrnuté komponenty",
