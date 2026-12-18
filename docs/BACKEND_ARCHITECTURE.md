@@ -547,8 +547,10 @@ selection or transfer accounting. Windows catalog discovery retains `.nfo`
 companions in the ordinary file projection as well, so the Files and Download
 views describe the same scanned source set.
 Each manifest member also stores its scanner-derived download category and
-structural classification, while a nullable manual category takes precedence
-and survives later scans. The category set is main game, updates and patches,
+structural classification, while an operator category takes precedence and
+survives later scans. An explicit removal is persisted as unassigned, so an
+automatic manual classification cannot silently restore a removed document.
+The category set is main game, updates and patches,
 DLCs, expansions, soundtrack, manual, artbook and extras, and unassigned. The
 classifier recognizes the known OST aliases alongside folders and uses wrapper
 paths without collapsing a whole game into a generic folder. A manual category
@@ -560,7 +562,9 @@ store browser readiness from known manifest markers, not byte size or member
 count. In particular, PS3 disc, PARAM.SFO, and EBOOT markers identify a
 structure-bound main game, while standalone ISO, NSP, XCI, archives, and small
 installer sets remain browser-ready. `DownloadSourceVersion` remains the
-separate, immutable authority for per-version evidence readiness. The pure
+separate, immutable authority for per-version evidence readiness. A bounded
+scanner/detail follow-up can reclaim an abandoned preparation lease, while a
+download click only consumes its state. The pure
 `handler/filesystem/download_classification.py` classifier uses these persisted
 facts without opening sources, so download previews never trigger a full hash.
 The Windows quick-inventory fingerprint includes the file-projection revision.

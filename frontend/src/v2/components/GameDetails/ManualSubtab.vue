@@ -12,6 +12,7 @@ import {
   computed,
   defineAsyncComponent,
   inject,
+  onErrorCaptured,
   onBeforeUnmount,
   ref,
   watch,
@@ -51,6 +52,13 @@ const emitter = inject<Emitter<Events>>("emitter");
 const snackbar = useSnackbar();
 const romsStore = storeRoms();
 const { t } = useI18n();
+
+onErrorCaptured((error) => {
+  // vue3-pdf-app can throw during teardown after a malformed document. Keep
+  // that third-party cleanup failure from aborting the route transition.
+  if (error instanceof TypeError && error.message.includes("_off"))
+    return false;
+});
 
 // Every manual endpoint (upload / redownload / delete) gates on the ROM write
 // grant, so a read-only user gets the viewer without any upload affordance.

@@ -18,6 +18,22 @@ progress:
 
 ## Accumulated Context
 
+### Quick task 261218-oyx UAT dialog, evidence, manual, and queue rest points (2026-12-18)
+
+The download selection dialog now passes its local desktop width as a numeric
+primitive prop, so the dialog uses a valid length without changing mobile
+behavior. Stale source-evidence preparation claims are recoverable by the
+existing scanner/detail background flow, while manifest clicks remain
+consumption-only. Explicitly removing a manual persists an unassigned override
+that scanner detection does not overwrite. The existing Dev UAT guide PDF was
+corrected from literal escape text to a valid two-page document, and the PDF
+viewer prevents a known third-party teardown error from blocking navigation.
+Queue groups are a single collapsible surface with the primitive's disclosure,
+localized Downloads title, and singular/plural game count. Backend compilation,
+frontend typecheck/build, locale parity/sorting, scoped Trunk, and whitespace
+checks pass. Root owns the next authenticated Live-UAT; no accepted result is
+asserted.
+
 ### Quick task 261218-n6v Approved download queue and selection UI (2026-12-18)
 
 The persistent download overview now uses bounded compact game cards assembled

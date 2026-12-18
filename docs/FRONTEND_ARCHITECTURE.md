@@ -274,6 +274,11 @@ manifest members. It accepts both platform-prefixed catalog paths and legacy
 file paths rooted at `fs_name`, so an operator-assigned catalog manual appears
 in the existing Manual viewer without copying its original source file.
 
+The selection dialog passes its desktop width as a numeric local primitive
+value, so the shared dialog retains its viewport-controlled mobile behavior.
+Queue game groups use one `ZACollapsible` surface with its built-in disclosure;
+the surrounding plain card only aligns the separate group-history action.
+
 The Game Download capability is server-owned: a complete persisted inventory is
 eligible at an inclusive 4 GB aggregate size or with more than 20 downloadable
 members. The selection dialog can show the persisted inventory while individual

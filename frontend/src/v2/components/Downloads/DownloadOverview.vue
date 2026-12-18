@@ -248,8 +248,11 @@ async function dismissEntry(order: QueueOrder, entry: QueueEntry) {
   <section class="download-overview">
     <header class="download-overview__top">
       <div>
-        <h1>{{ t("common.download") }}</h1>
-        <p>{{ gameGroups.length }} · {{ entryCount }} {{ t("rom.files") }}</p>
+        <h1>{{ t("common.downloads") }}</h1>
+        <p>
+          {{ t("common.games-n", gameGroups.length) }} · {{ entryCount }}
+          {{ t("rom.files") }}
+        </p>
       </div>
       <ZABtn
         v-if="clearableOrders.length"
@@ -272,99 +275,102 @@ async function dismissEntry(order: QueueOrder, entry: QueueEntry) {
     <ZACard
       v-for="group in gameGroups"
       :key="group.romId"
-      class="download-overview__card"
-      ><div class="download-overview__card-head">
-        <ZACollapsible
-          :model-value="expandedGames.has(group.romId)"
-          @update:model-value="toggleGame(group.romId)"
-          ><template #header
-            ><ZAAvatar
-              size="large"
-              rounded="md"
-              variant="translucent"
-              color="primary"
-              >{{ gameInitials(group.romName) }}</ZAAvatar
-            ><span class="download-overview__game"
-              ><strong>{{ group.romName }}</strong
+      variant="plain"
+      class="download-overview__card-head"
+    >
+      <ZACollapsible
+        :model-value="expandedGames.has(group.romId)"
+        @update:model-value="toggleGame(group.romId)"
+        ><template #header-prepend
+          ><ZAAvatar
+            size="large"
+            rounded="md"
+            variant="translucent"
+            color="primary"
+            >{{ gameInitials(group.romName) }}</ZAAvatar
+          ></template
+        ><template #title
+          ><span class="download-overview__game"
+            ><strong>{{ group.romName }}</strong
+            ><span
+              >{{ group.platformName }} · {{ group.entryCount }}
+              {{ t("rom.files") }} ·
+              <span class="download-overview__nowrap">{{
+                formatBytes(group.totalBytes)
+              }}</span></span
+            ></span
+          ></template
+        ><ZAList density="comfortable" class="download-overview__entries"
+          ><ZAListItem v-for="item in group.entries" :key="item.entry.id"
+            ><template #prepend
+              ><ZAIcon
+                :icon="
+                  item.entry.download_category === 'manual'
+                    ? 'mdi-file-document-outline'
+                    : item.entry.download_category === 'soundtrack'
+                      ? 'mdi-music-note'
+                      : 'mdi-file-outline'
+                " /></template
+            ><template #title
+              ><span class="download-overview__file"
+                ><span>{{ entryFilename(item.entry.destination) }}</span
+                ><ZATag
+                  size="x-small"
+                  :text="categoryText(item.entry)" /></span></template
+            ><template #subtitle
               ><span
-                >{{ group.platformName }} · {{ group.entryCount }}
-                {{ t("rom.files") }} ·
+                >{{ entryDirectory(item.entry.destination) }} ·
                 <span class="download-overview__nowrap">{{
-                  formatBytes(group.totalBytes)
+                  formatBytes(item.entry.expected_bytes)
                 }}</span></span
-              ></span
-            ></template
-          ><ZAList density="comfortable" class="download-overview__entries"
-            ><ZAListItem v-for="item in group.entries" :key="item.entry.id"
-              ><template #prepend
-                ><ZAIcon
-                  :icon="
-                    item.entry.download_category === 'manual'
-                      ? 'mdi-file-document-outline'
-                      : item.entry.download_category === 'soundtrack'
-                        ? 'mdi-music-note'
-                        : 'mdi-file-outline'
-                  " /></template
-              ><template #title
-                ><span class="download-overview__file"
-                  ><span>{{ entryFilename(item.entry.destination) }}</span
-                  ><ZATag
-                    size="x-small"
-                    :text="categoryText(item.entry)" /></span></template
-              ><template #subtitle
-                ><span
-                  >{{ entryDirectory(item.entry.destination) }} ·
-                  <span class="download-overview__nowrap">{{
-                    formatBytes(item.entry.expected_bytes)
-                  }}</span></span
-                ><span class="download-overview__state"
-                  ><ZAIcon size="x-small" icon="mdi-information-outline" />{{
-                    statusText(item.entry)
-                  }}</span
-                ></template
-              ><template #append
-                ><span class="download-overview__actions"
-                  ><ZABtn
-                    v-if="canRetry(item.order, item.entry)"
-                    icon="mdi-download"
-                    size="small"
-                    variant="text"
-                    :tooltip="t('rom.download-start')"
-                    :aria-label="t('rom.download-start')"
-                    :loading="retrying.has(item.entry.id)"
-                    @click="retry(item.order, item.entry)" /><ZABtn
-                    v-if="canDismiss(item.entry)"
-                    icon="mdi-delete-outline"
-                    size="small"
-                    variant="text"
-                    :tooltip="t('rom.download-remove-entry')"
-                    :aria-label="t('rom.download-remove-entry')"
-                    :loading="dismissingEntries.has(item.entry.id)"
-                    @click="
-                      dismissEntry(item.order, item.entry)
-                    " /></span></template
-              ><ZAAlert v-if="retryFailures[item.entry.id]" type="warning"
-                >{{ retryFailureText(item.entry.id) }}
-                <ZABtn
-                  v-if="retryFailures[item.entry.id] === 'stale'"
+              ><span class="download-overview__state"
+                ><ZAIcon size="x-small" icon="mdi-information-outline" />{{
+                  statusText(item.entry)
+                }}</span
+              ></template
+            ><template #append
+              ><span class="download-overview__actions"
+                ><ZABtn
+                  v-if="canRetry(item.order, item.entry)"
+                  icon="mdi-download"
                   size="small"
-                  :to="prepareDownloadRoute(item.order)"
-                  >{{ t("rom.download-prepare-again") }}</ZABtn
-                ></ZAAlert
-              ></ZAListItem
-            ></ZAList
-          ></ZACollapsible
-        ><ZABtn
-          v-if="group.removable"
-          icon="mdi-delete-outline"
-          size="small"
-          variant="text"
-          :tooltip="t('rom.download-remove-all')"
-          :aria-label="t('rom.download-remove-all')"
-          :loading="dismissingGames.has(group.romId)"
-          @click="dismissGame(group)"
-        /></div
-    ></ZACard>
+                  variant="text"
+                  :tooltip="t('rom.download-start')"
+                  :aria-label="t('rom.download-start')"
+                  :loading="retrying.has(item.entry.id)"
+                  @click="retry(item.order, item.entry)" /><ZABtn
+                  v-if="canDismiss(item.entry)"
+                  icon="mdi-delete-outline"
+                  size="small"
+                  variant="text"
+                  :tooltip="t('rom.download-remove-entry')"
+                  :aria-label="t('rom.download-remove-entry')"
+                  :loading="dismissingEntries.has(item.entry.id)"
+                  @click="
+                    dismissEntry(item.order, item.entry)
+                  " /></span></template
+            ><ZAAlert v-if="retryFailures[item.entry.id]" type="warning"
+              >{{ retryFailureText(item.entry.id) }}
+              <ZABtn
+                v-if="retryFailures[item.entry.id] === 'stale'"
+                size="small"
+                :to="prepareDownloadRoute(item.order)"
+                >{{ t("rom.download-prepare-again") }}</ZABtn
+              ></ZAAlert
+            ></ZAListItem
+          ></ZAList
+        ></ZACollapsible
+      ><ZABtn
+        v-if="group.removable"
+        icon="mdi-delete-outline"
+        size="small"
+        variant="text"
+        :tooltip="t('rom.download-remove-all')"
+        :aria-label="t('rom.download-remove-all')"
+        :loading="dismissingGames.has(group.romId)"
+        @click="dismissGame(group)"
+      />
+    </ZACard>
   </section>
 </template>
 
@@ -403,7 +409,6 @@ async function dismissEntry(order: QueueOrder, entry: QueueEntry) {
 }
 .download-overview__card-head {
   align-items: flex-start;
-  padding: var(--r-space-2);
 }
 .download-overview__card-head > :first-child {
   flex: 1;
@@ -434,9 +439,6 @@ async function dismissEntry(order: QueueOrder, entry: QueueEntry) {
 }
 .download-overview__nowrap {
   white-space: nowrap;
-}
-html[data-bp~="xs"] .download-overview__card-head {
-  padding: var(--r-space-1);
 }
 html[data-bp~="xs"] .download-overview__file {
   align-items: flex-start;

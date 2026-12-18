@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
 from typing import Any
 from uuid import uuid4
 
@@ -10,12 +11,15 @@ from sqlalchemy.orm import Session
 
 from decorators.database import begin_session
 from handler.filesystem.download_manifest_evidence import source_version_binding
+from models.base import utc_now
 from models.download_source_version import (
     DownloadSourceVersion,
     DownloadSourceVersionBlockDigest,
     DownloadSourceVersionStatus,
 )
 from models.rom import Rom, RomComponent, RomComponentKind, RomComponentManifestMember
+
+PREPARATION_LEASE = timedelta(minutes=15)
 
 
 def prepare_source_evidence(owner: Any, rom_id: int) -> None:
@@ -98,7 +102,12 @@ def _claim_source_versions(
             session.add(version)
             session.flush()
             claims.append((version.id, token, rom, member))
-        elif version.status is DownloadSourceVersionStatus.FAILED:
+        elif version.status is DownloadSourceVersionStatus.FAILED or (
+            version.status is DownloadSourceVersionStatus.PREPARING
+            and version.updated_at <= utc_now() - PREPARATION_LEASE
+        ):
+            # An interrupted worker leaves a claim behind. Its lease expires
+            # before another scanner-owned follow-up captures the same source.
             version.status = DownloadSourceVersionStatus.PREPARING
             version.failure_reason = None
             version.prepared_bytes = 0

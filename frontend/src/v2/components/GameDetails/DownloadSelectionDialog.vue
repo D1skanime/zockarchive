@@ -250,27 +250,29 @@ function start() {
   <ZADialog
     :model-value="modelValue"
     icon="mdi-download"
-    width="860"
+    :width="860"
     scroll-content
     @update:model-value="emit('update:modelValue', $event)"
   >
     <template #header>
       <span class="download-selection__dialog-title">
-        <span>{{ t("rom.download-game") }}</span>
-        <span v-if="romName" class="download-selection__dialog-rom">{{
-          romName
+        <strong>{{ romName || t("rom.download-game") }}</strong>
+        <span v-if="preparedSelection" class="download-selection__dialog-rom">{{
+          [
+            platformName,
+            `${preparedSelection.member_count} ${t("rom.files")}`,
+            formatBytes(preparedSelection.total_size_bytes),
+          ]
+            .filter(Boolean)
+            .join(" · ")
         }}</span>
-        <span v-if="platformName" class="download-selection__dialog-rom">{{
+        <span v-else-if="platformName" class="download-selection__dialog-rom">{{
           platformName
         }}</span>
       </span>
     </template>
     <template #content>
       <div class="download-selection">
-        <p v-if="preparedSelection" class="download-selection__summary">
-          {{ preparedSelection.member_count }} {{ t("rom.files") }} ·
-          {{ formatBytes(preparedSelection.total_size_bytes) }}
-        </p>
         <p v-if="preparedSelection?.structure_bound_main_game" role="status">
           {{ t("rom.download-reconstruction-guidance") }}
         </p>
@@ -442,9 +444,5 @@ function start() {
 }
 .download-selection__members {
   padding: var(--r-space-3) var(--r-space-4);
-}
-.download-selection__summary {
-  margin: 0;
-  color: var(--r-color-fg-secondary);
 }
 </style>

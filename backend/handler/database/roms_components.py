@@ -56,7 +56,9 @@ class RomComponentMutationMixin:
         )
         if member is None:
             return None
-        member.manual_download_category = category
+        # An explicit removal must remain distinguishable from no operator
+        # choice, otherwise scanner classification immediately restores it.
+        member.manual_download_category = category or DownloadCategory.UNASSIGNED
         session.flush()
         session.refresh(member)
         return member
