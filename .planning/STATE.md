@@ -2240,6 +2240,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261219-ea3d-gsd-binding | Make the Phase 78 context explicitly identify job 261219-ea3d | 2026-12-19 | this commit | [Explicit job binding](./quick/20261219-explicit-job-binding/) |
 | 261218-g2j | Split oversized ROM API and FilesTab modules below the 450-line quality limit for job 261218-2915 | 2026-12-18 | this commit | [ROM API and FilesTab split](./quick/261218-g2j-split-oversized-rom-api-and-filestab-mod/) |
 | 261218-g10 | Bind job 261218-2915 explicitly to Phase 77 for workflow quality gate | 2026-12-18 | this commit | [Phase 77 job binding](./quick/261218-g10-bind-job-261218-2915-explicitly-to-phase/) |
 | 261217-u2l | Diagnose the frontend Vitest JSON success and exit-code mismatch without rerunning the full suite | 2026-12-17 | this commit | [Vitest exit diagnosis](./quick/261217-u2l-vitest-exit-diagnosis/) |

@@ -3,6 +3,15 @@
 **Gathered:** 2026-12-19
 **Status:** Ready for planning
 
+## ki-run Binding
+
+**Job ID:** `261219-ea3d`
+**Phase directory:** `.planning/phases/78-za-dateikategorie-manuell-korrigieren`
+**Binding record:** `.planning/ki-run/261219-ea3d.json`
+
+This phase is the sole GSD discuss, plan, execute and verify record for this
+job. The binding record maps the same job ID to this exact phase directory.
+
 <domain>
 ## Phase Boundary
 
