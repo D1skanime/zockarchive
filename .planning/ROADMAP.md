@@ -1863,7 +1863,7 @@ Plans:
 **Goal:** Authorized users can correct the persisted download category of one or more scanned files from the Files tab, with a direct non-mutating route from download selection, while the existing scanner-owned classification and manual workflow remain authoritative.
 **Requirements**: Reuse the existing category-override API and persistence; expose single and batch correction in Files; link download selection to the relevant Files row; preserve scan persistence, permissions, manual PDF behavior, source bytes, and download queue state.
 **Depends on:** Phase 77
-**Plans:** 0 plans
+**Plans:** 3 plans
 
 **Success Criteria** (what must be TRUE):
 
@@ -1874,4 +1874,10 @@ Plans:
 5. Existing manual assignment, PDF opening and removal/reassignment continue to use the same category persistence and permission/error patterns.
 
 Plans:
-- [ ] TBD (run /gsd-plan-phase 78 to break down)
+- [ ] 78-01-PLAN.md - Files-tab single and batch category editor
+- [ ] 78-02-PLAN.md - Direct download-member route to Files
+- [ ] 78-03-PLAN.md - Architecture documentation and pre-UAT evidence
+
+**Wave 1:** 78-01
+**Wave 2:** 78-02
+**Wave 3:** 78-03
