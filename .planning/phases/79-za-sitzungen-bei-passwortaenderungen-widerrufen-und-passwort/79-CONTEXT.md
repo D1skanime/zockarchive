@@ -3,6 +3,9 @@
 **Gathered:** 2026-12-19
 **Status:** Ready for planning
 
+**ki-run job binding:** `job_id: 261219-c22a`, `phase_dir: .planning/phases/79-za-sitzungen-bei-passwortaenderungen-widerrufen-und-passwort`.
+This context, its phase plans, execution summary, and verification belong exclusively to that job.
+
 <domain>
 ## Phase Boundary
 
