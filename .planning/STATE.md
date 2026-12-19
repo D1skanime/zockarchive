@@ -4,7 +4,7 @@ milestone: v1.2
 milestone_name: milestone
 status: awaiting_regression
 stopped_at: Phase 78 accepted UAT regression tests committed, awaiting ki-run full regression
-last_updated: "2026-12-19T19:00:00Z"
+last_updated: "2026-12-19T20:10:00Z"
 last_activity: 2026-12-19
 progress:
   total_phases: 74
@@ -2259,6 +2259,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261219-ea3d-locale-digests | Update approved locale digests for the accepted category-reset translation key | 2026-12-19 | this commit | [Locale category-reset digest repair](./quick/20261219-locale-category-reset-digests/) |
 | 261219-ea3d-reset-tests | Add accepted-UAT regression coverage for distinct Unassigned and reset-to-detection behavior | 2026-12-19 | this commit | [Category reset regression tests](./quick/20261219-category-reset-regression-tests/) |
 | 261219-ea3d-category-reset | Restore scanner detection with an explicit category-reset operation for job 261219-ea3d | 2026-12-19 | this commit | [Category reset to detection](./quick/20261219-category-reset-to-detection/) |
 | 261219-ea3d-line-limit | Extract the download-selection member row below the 450-line quality gate for job 261219-ea3d | 2026-12-19 | this commit | [Download selection dialog line limit](./quick/20261219-download-selection-dialog-line-limit/) |
