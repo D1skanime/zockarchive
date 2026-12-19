@@ -2260,6 +2260,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261219-line-limit-auth-user | Reduce AuthHandler and user endpoint modules below the 450-line gate | 2026-12-19 | this commit | [Auth and user line limit](./quick/261219-line-limit-auth-user/) |
 | 261219-u98 | Make the Phase 79 context explicitly identify job 261219-c22a | 2026-12-19 | this commit | [Explicit Phase 79 job binding](./quick/261219-u98-phase79-job-binding/) |
 | 261219-ea3d-locale-digests | Update approved locale digests for the accepted category-reset translation key | 2026-12-19 | this commit | [Locale category-reset digest repair](./quick/20261219-locale-category-reset-digests/) |
 | 261219-ea3d-reset-tests | Add accepted-UAT regression coverage for distinct Unassigned and reset-to-detection behavior | 2026-12-19 | this commit | [Category reset regression tests](./quick/20261219-category-reset-regression-tests/) |
