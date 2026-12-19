@@ -16,5 +16,6 @@ copied, moved or hashed by either operation.
 
 Focused Trunk formatting/checking, backend compilation with a temporary Python
 bytecode cache, frontend typecheck and production build pass. No tests were
-added or run. Browser verification could not start because the required central
-Portainer adapter's lock cache is read-only in this sandbox.
+added or run. Root owns the prescribed `ki-run uat` deployment and browser
+verification. No Portainer permission change, alternate deployment path or
+agent browser run is required.

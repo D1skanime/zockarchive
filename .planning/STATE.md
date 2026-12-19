@@ -2,9 +2,9 @@
 gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
-status: awaiting_regression
-stopped_at: Phase 78 implemented, awaiting Root Live UAT
-last_updated: "2026-12-19T17:20:00Z"
+status: awaiting_uat
+stopped_at: Phase 78 review fix committed, awaiting Root Live UAT
+last_updated: "2026-12-19T18:10:00Z"
 last_activity: 2026-12-19
 progress:
   total_phases: 74
@@ -38,6 +38,16 @@ Explicit Unassigned and reset-to-scanner detection remain separate. Download
 selection only routes to the matching Files row and does not alter selection or
 the browser queue. Typecheck, production build and scoped Trunk pass; Root owns
 the browser, permission and scan-persistence UAT. No tests ran before UAT.
+
+### Phase 78 reset review repair and Root handoff (2026-12-19)
+
+Commit `7c962b98d` makes automatic detection an explicit
+`reset_to_detected` category mutation. It clears only the manual override;
+the established null-category manual-removal path remains an explicit
+Unassigned decision. Static gates pass and no tests were added or run. Root
+owns `ki-run uat`, browser validation, the regular scan and the small Dev-only
+fixture workflow. The job is awaiting UAT, with no deployment, main or release
+authorization implied.
 
 ### Quick task 261219-57n Post-acceptance regression repair (2026-12-19)
 
