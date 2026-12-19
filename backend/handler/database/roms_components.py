@@ -42,9 +42,10 @@ class RomComponentMutationMixin:
         rom_id: int,
         relative_path: str,
         category: DownloadCategory | None,
+        reset_to_detected: bool = False,
         session: Session = None,  # type: ignore
     ) -> RomComponentManifestMember | None:
-        """Store an operator category independently of scanner classification."""
+        """Store an operator category or clear it to restore scanner classification."""
         member = session.scalar(
             select(RomComponentManifestMember)
             .join(RomComponent)
@@ -56,9 +57,11 @@ class RomComponentMutationMixin:
         )
         if member is None:
             return None
-        # An explicit removal must remain distinguishable from no operator
-        # choice, otherwise scanner classification immediately restores it.
-        member.manual_download_category = category or DownloadCategory.UNASSIGNED
+        # Category null remains the established explicit Unassigned decision.
+        # Resetting is a separate operation so scanner detection can be restored.
+        member.manual_download_category = (
+            None if reset_to_detected else category or DownloadCategory.UNASSIGNED
+        )
         session.flush()
         session.refresh(member)
         return member

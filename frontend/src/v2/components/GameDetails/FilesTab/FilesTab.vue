@@ -116,7 +116,7 @@ function isFocusedFile(file: Parameters<typeof relativePath>[0]) {
   return focusedFilePath.value === relativePath(file);
 }
 
-async function saveCategory(category: CategoryChoice) {
+async function saveCategory(category: CategoryChoice, resetToDetected = false) {
   if (categorySaving.value || categoryEditorFiles.value.length === 0) return;
   categorySaving.value = true;
   const results = await Promise.allSettled(
@@ -125,6 +125,7 @@ async function saveCategory(category: CategoryChoice) {
         romId: props.rom.id,
         fileId: file.id,
         category,
+        resetToDetected,
       }),
     ),
   );

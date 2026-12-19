@@ -48,6 +48,7 @@ class FileDownloadCategoryRequest(BaseModel):
     """An operator's durable category choice for one scanned source file."""
 
     category: DownloadCategory | None
+    reset_to_detected: bool = False
 
 
 class MappedContentResponse(StreamingResponse):
@@ -253,6 +254,7 @@ async def set_rom_file_download_category(
         rom.id,
         catalog_file_manifest_path(rom, rom_file),
         payload.category,
+        reset_to_detected=payload.reset_to_detected,
     )
     if member is None:
         raise HTTPException(

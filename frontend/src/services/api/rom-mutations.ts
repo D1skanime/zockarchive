@@ -188,13 +188,16 @@ export async function setFileDownloadCategory({
   romId,
   fileId,
   category,
+  resetToDetected = false,
 }: {
   romId: number;
   fileId: number;
   category: DownloadCategory | null;
+  resetToDetected?: boolean;
 }) {
   return api.put(`/roms/${romId}/files/${fileId}/download-category`, {
     category,
+    ...(resetToDetected ? { reset_to_detected: true } : {}),
   });
 }
 

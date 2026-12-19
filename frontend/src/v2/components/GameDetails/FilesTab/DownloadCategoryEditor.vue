@@ -14,7 +14,7 @@ const props = defineProps<{
   loading: boolean;
 }>();
 const emit = defineEmits<{
-  save: [category: CategoryChoice];
+  save: [category: CategoryChoice, resetToDetected?: boolean];
 }>();
 const open = defineModel<boolean>({ required: true });
 const { t } = useI18n();
@@ -50,7 +50,11 @@ watch(open, (visible) => {
         {{ t("common.cancel") }}
       </ZABtn>
       <div class="r-v2-category-editor__spacer" />
-      <ZABtn variant="outlined" :disabled="loading" @click="emit('save', null)">
+      <ZABtn
+        variant="outlined"
+        :disabled="loading"
+        @click="emit('save', null, true)"
+      >
         {{ t("rom.download-category-reset") }}
       </ZABtn>
       <ZABtn :loading="loading" @click="emit('save', category)">

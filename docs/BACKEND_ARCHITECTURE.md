@@ -551,10 +551,11 @@ structural classification, while an operator category takes precedence and
 survives later scans. The protected single-member category endpoint is the
 only mutation boundary used by the Files-tab single and batch editor; it writes
 the override without reading, copying, moving, hashing or otherwise modifying
-the source. An explicit Unassigned selection is persisted as unassigned, so an
+the source. An explicit Unassigned selection, including the established
+null-category manual-removal operation, is persisted as unassigned so an
 automatic manual classification cannot silently restore a removed document.
-Resetting the override is a separate null-category operation that restores the
-scanner category. The Files tab refreshes this projection after a mutation, and
+Resetting the override sends the separate `reset_to_detected` signal, clears
+the manual value and restores the scanner category. The Files tab refreshes this projection after a mutation, and
 the Download dialog only links users back to that editor rather than introducing
 a competing category authority. The category set is main game, updates and patches,
 DLCs, expansions, soundtrack, manual, artbook and extras, and unassigned. The

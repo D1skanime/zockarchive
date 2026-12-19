@@ -269,6 +269,11 @@ PlatformsIndex.vue uses PlatformTile and list rows. Gallery/Platform.vue uses Pl
 
 ---
 
+The Files category editor preserves two separate persistence operations:
+selecting Unassigned writes that explicit category, while **Use automatic
+detection** sends `reset_to_detected` and removes only the manual override.
+Both operations refresh the same backend-owned category projection.
+
 `catalogPath.ts` keeps Files and Media projections aligned with persisted
 manifest members. It accepts both platform-prefixed catalog paths and legacy
 file paths rooted at `fs_name`, so an operator-assigned catalog manual appears
