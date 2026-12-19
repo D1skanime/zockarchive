@@ -1857,3 +1857,21 @@ Plans:
 **Wave 3:** 77-03
 **Wave 4:** 77-04, 77-05, 77-06
 **Wave 5:** 77-07
+
+### Phase 78: ZA: Dateikategorie manuell korrigieren
+
+**Goal:** Authorized users can correct the persisted download category of one or more scanned files from the Files tab, with a direct non-mutating route from download selection, while the existing scanner-owned classification and manual workflow remain authoritative.
+**Requirements**: Reuse the existing category-override API and persistence; expose single and batch correction in Files; link download selection to the relevant Files row; preserve scan persistence, permissions, manual PDF behavior, source bytes, and download queue state.
+**Depends on:** Phase 77
+**Plans:** 0 plans
+
+**Success Criteria** (what must be TRUE):
+
+1. A user with ROM write permission can set every supported download category, explicitly set Unassigned, or reset a selected file to scanner detection through one compact Files-tab editor, without changing source paths or bytes.
+2. The Files tab supports the same controlled update for its current checkbox selection, reports mixed prior categories and per-file failures honestly, and leaves download and link actions separate.
+3. The download-selection dialog has no competing editor and instead links a member to its Files-tab row without adding it to the queue or changing selection.
+4. The existing persisted override remains authoritative through reload and ordinary scans, and Files plus a newly opened download selection agree on category groups, counts, and sizes.
+5. Existing manual assignment, PDF opening and removal/reassignment continue to use the same category persistence and permission/error patterns.
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 78 to break down)

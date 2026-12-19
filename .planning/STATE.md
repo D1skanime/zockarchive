@@ -18,6 +18,18 @@ progress:
 
 ## Accumulated Context
 
+### Roadmap Evolution
+
+- Phase 78 added: ZA: Dateikategorie manuell korrigieren.
+
+### Phase 78 UI decision (2026-12-19)
+
+The Files tab is the sole category editor. Each file gets a compact edit pencil;
+the existing selection checkboxes unlock a batch category action. The download
+dialog only links to the selected file in Files and never offers another editor.
+An explicit reset to scanner detection is distinct from the persisted Unassigned
+category. Root will perform the live Dev scan-persistence UAT after this task.
+
 ### Quick task 261219-57n Post-acceptance regression repair (2026-12-19)
 
 Focused regression contracts now follow the extracted API facades, accepted
