@@ -9,6 +9,9 @@ from tests.conftest import session
 from endpoints import download_manifests as download_manifests_endpoint
 from exceptions.storage_read import MappedReadError
 from handler.database import db_download_manifest_handler, db_rom_handler
+from handler.database.download_source_evidence_preparation import (
+    prepare_source_evidence,
+)
 from handler.download_manifest_delivery import lease_manifest_chunks
 from handler.download_manifest_evidence_contract import (
     DOWNLOAD_MANIFEST_BLOCK_SIZE_BYTES,
@@ -90,6 +93,11 @@ def _set_component_member_size(component_id: int, size_bytes: int) -> None:
         )
         assert member is not None
         member.size_bytes = size_bytes
+        rom_id = db.scalar(
+            select(RomComponent.rom_id).where(RomComponent.id == component_id)
+        )
+        assert rom_id is not None
+    prepare_source_evidence(db_download_manifest_handler, rom_id)
 
 
 class _ManifestFilesystem:
@@ -163,6 +171,7 @@ def manifest_components(rom):
         components.append(component)
     with session.begin() as db:
         db.add_all(components)
+    prepare_source_evidence(db_download_manifest_handler, rom.id)
     return db_rom_handler.get_rom(rom.id).components
 
 
@@ -234,6 +243,7 @@ def test_ps3_whole_folder_manifest_validates_the_shared_inventory_hook(
         assert platform is not None
         platform.slug = "ps3"
         db.add(component)
+    prepare_source_evidence(db_download_manifest_handler, rom.id)
 
     synchronized: list[int] = []
 
@@ -433,6 +443,8 @@ def test_create_policy_manifest_excludes_unselected_optional_member(
         db.flush()
         archive_set_id = archive_set.id
         required_id = component.manifest_members[0].id
+
+    prepare_source_evidence(db_download_manifest_handler, rom.id)
 
     created = client.post(
         f"/api/roms/{rom.id}/download-manifests",
@@ -637,6 +649,7 @@ def test_standard_delivery_serializes_manifest_source_kind(
         db.add(folder)
         db.flush()
         member_id = folder.manifest_members[0].id
+    prepare_source_evidence(db_download_manifest_handler, rom.id)
 
     async def ensure_inventory(_rom):
         return None

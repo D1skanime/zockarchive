@@ -100,7 +100,9 @@ class DownloadSourceVersion(BaseModel):
     )
     claim_token: Mapped[str | None] = mapped_column(String(length=36), nullable=True)
 
-    manifest_member: Mapped[RomComponentManifestMember] = relationship(lazy="joined")
+    manifest_member: Mapped[RomComponentManifestMember] = relationship(
+        lazy="joined", back_populates="source_versions"
+    )
     block_digests: Mapped[list[DownloadSourceVersionBlockDigest]] = relationship(
         back_populates="source_version",
         cascade="all, delete-orphan",

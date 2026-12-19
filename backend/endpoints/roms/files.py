@@ -5,14 +5,19 @@ from pathlib import PurePath
 from typing import Annotated
 from urllib.parse import quote
 
-from fastapi import HTTPException
+from fastapi import Body, HTTPException
 from fastapi import Path as PathVar
 from fastapi import Request, status
 from fastapi.responses import Response, StreamingResponse
+from pydantic import BaseModel
 
 from config import DISABLE_DOWNLOAD_ENDPOINT_AUTH
 from decorators.auth import protected_route
 from endpoints.responses.rom import RomFileSchema
+from endpoints.roms.file_manifest import (
+    catalog_file_manifest_path,
+    is_catalog_manual,
+)
 from endpoints.storage_policy import authorize_api_storage_operation
 from exceptions.endpoint_exceptions import RomNotFoundInDatabaseException
 from exceptions.storage_exceptions import MissingPlatformStorageMappingError
@@ -27,7 +32,7 @@ from logger.formatter import BLUE
 from logger.formatter import highlight as hl
 from logger.logger import log
 from models.permission import PermAction, PermEntity
-from models.rom import RomFileCategory
+from models.rom import DownloadCategory, RomFileCategory
 from utils.audio_tags import guess_audio_media_type
 from utils.media_types import (
     guess_media_file_type,
@@ -37,6 +42,12 @@ from utils.media_types import (
 from utils.router import APIRouter
 
 router = APIRouter()
+
+
+class FileDownloadCategoryRequest(BaseModel):
+    """An operator's durable category choice for one scanned source file."""
+
+    category: DownloadCategory | None
 
 
 class MappedContentResponse(StreamingResponse):
@@ -216,6 +227,42 @@ async def get_romfile(
 
 
 @protected_route(
+    router.put,
+    "/{rom_id}/files/{file_id}/download-category",
+    [Scope.ROMS_WRITE],
+    responses={status.HTTP_404_NOT_FOUND: {}},
+)
+async def set_rom_file_download_category(
+    request: Request,
+    rom_id: Annotated[int, PathVar(description="Rom internal id.", ge=1)],
+    file_id: Annotated[int, PathVar(description="Rom file internal id.", ge=1)],
+    payload: Annotated[FileDownloadCategoryRequest, Body()],
+) -> Response:
+    """Persist an operator category without changing or rereading source bytes."""
+    rom = db_rom_handler.get_rom(rom_id)
+    if not rom:
+        raise RomNotFoundInDatabaseException(rom_id)
+    assert_rom_visible(request, rom, not_found_detail="File not found")
+    rom_file = db_rom_handler.get_rom_file_by_id(file_id)
+    if not rom_file or rom_file.rom_id != rom.id:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="File not found"
+        )
+
+    member = db_rom_handler.set_manifest_member_download_category(
+        rom.id,
+        catalog_file_manifest_path(rom, rom_file),
+        payload.category,
+    )
+    if member is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Prepared source member not found",
+        )
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@protected_route(
     router.head,
     "/{id}/files/content/{file_name}",
     [] if DISABLE_DOWNLOAD_ENDPOINT_AUTH else [Scope.ROMS_READ],
@@ -268,9 +315,9 @@ async def get_romfile_content(
     if file.category == RomFileCategory.SOUNDTRACK:
         media_type = guess_audio_media_type(file.file_name)
         disposition = "inline"
-    elif file.category == RomFileCategory.MANUAL and is_allowed_document_file(
-        file.file_name
-    ):
+    elif (
+        file.category == RomFileCategory.MANUAL or is_catalog_manual(rom, file)
+    ) and is_allowed_document_file(file.file_name):
         # Only manuals are served inline as documents so the in-page viewer can
         # render them; a game/extra file that happens to end in .pdf/.md still
         # downloads.

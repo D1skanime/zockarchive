@@ -6,6 +6,7 @@ from urllib.parse import quote
 import pytest
 from fastapi import status
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 
 from endpoints.roms import files as files_endpoint
 from handler.database import db_permission_handler, db_rom_handler
@@ -13,7 +14,15 @@ from handler.database.base_handler import sync_session
 from handler.filesystem.storage_resolver import StorageRootHealthSnapshot
 from models.permission import PermAction, PermEntity
 from models.platform import Platform
-from models.rom import Rom, RomFile, RomFileCategory
+from models.rom import (
+    DownloadCategory,
+    Rom,
+    RomComponent,
+    RomComponentKind,
+    RomComponentManifestMember,
+    RomFile,
+    RomFileCategory,
+)
 from models.storage import PlatformStorageMapping, StorageRoot
 from models.user import User
 
@@ -84,6 +93,45 @@ def _add_db_file(rom: Rom, name: str, category: RomFileCategory | None) -> RomFi
     )
 
 
+def _add_catalog_file(
+    rom: Rom, relative_path: str, category: RomFileCategory | None
+) -> RomFile:
+    directory, _, file_name = relative_path.rpartition("/")
+    file = db_rom_handler.add_rom_file(
+        RomFile(
+            rom_id=rom.id,
+            file_name=file_name,
+            file_path=f"{rom.fs_path}/{rom.fs_name}/{directory}".rstrip("/"),
+            file_size_bytes=10,
+            category=category,
+        )
+    )
+    assert _MAPPED_ROOT is not None
+    source = _MAPPED_ROOT.joinpath(*Path(file.full_path).parts)
+    source.parent.mkdir(parents=True, exist_ok=True)
+    source.write_bytes(b"mapped-data")
+    return file
+
+
+def _add_manifest_member(rom: Rom, relative_path: str):
+    return db_rom_handler.sync_rom_components(
+        rom.id,
+        [
+            RomComponent(
+                relative_path="fixture",
+                kind=RomComponentKind.EXTRA,
+                manifest_members=[
+                    RomComponentManifestMember(
+                        relative_path=relative_path,
+                        size_bytes=10,
+                        sha256="a" * 64,
+                    )
+                ],
+            )
+        ],
+    )[0].manifest_members[0]
+
+
 def _make_rom(admin_user: User, platform: Platform) -> Rom:
     rom = db_rom_handler.add_rom(
         Rom(
@@ -99,6 +147,77 @@ def _make_rom(admin_user: User, platform: Platform) -> Rom:
     )
     db_rom_handler.add_rom_user(rom_id=rom.id, user_id=admin_user.id)
     return rom
+
+
+def test_catalog_manual_category_assigns_and_removes_without_deleting_source(
+    client: TestClient, access_token: str, admin_user: User, platform: Platform
+):
+    rom = _make_rom(admin_user, platform)
+    file = _add_catalog_file(rom, "Manual/Operator_Guide.pdf", RomFileCategory.GAME)
+    member = _add_manifest_member(rom, "Manual/Operator_Guide.pdf")
+
+    assigned = client.put(
+        f"/api/roms/{rom.id}/files/{file.id}/download-category",
+        headers=_auth(access_token),
+        json={"category": "manual"},
+    )
+
+    assert assigned.status_code == status.HTTP_204_NO_CONTENT
+    with sync_session() as session:
+        persisted = session.scalar(
+            select(RomComponentManifestMember).where(
+                RomComponentManifestMember.id == member.id
+            )
+        )
+        assert persisted is not None
+        assert persisted.manual_download_category == DownloadCategory.MANUAL
+    inline = client.get(
+        f"/api/roms/{file.id}/files/content/{file.file_name}",
+        headers=_auth(access_token),
+    )
+    assert inline.status_code == status.HTTP_200_OK
+    assert inline.headers["content-disposition"].startswith("inline")
+
+    removed = client.put(
+        f"/api/roms/{rom.id}/files/{file.id}/download-category",
+        headers=_auth(access_token),
+        json={"category": None},
+    )
+
+    assert removed.status_code == status.HTTP_204_NO_CONTENT
+    with sync_session() as session:
+        persisted = session.scalar(
+            select(RomComponentManifestMember).where(
+                RomComponentManifestMember.id == member.id
+            )
+        )
+        assert persisted is not None
+        assert persisted.manual_download_category == DownloadCategory.UNASSIGNED
+    assert Path(file.full_path).is_relative_to(Path(rom.full_path))
+    assert _MAPPED_ROOT is not None
+    assert _MAPPED_ROOT.joinpath(*Path(file.full_path).parts).exists()
+    attachment = client.get(
+        f"/api/roms/{file.id}/files/content/{file.file_name}",
+        headers=_auth(access_token),
+    )
+    assert attachment.status_code == status.HTTP_200_OK
+    assert attachment.headers["content-disposition"].startswith("attachment")
+
+
+def test_catalog_manual_category_requires_existing_manifest_member(
+    client: TestClient, access_token: str, admin_user: User, platform: Platform
+):
+    rom = _make_rom(admin_user, platform)
+    file = _add_catalog_file(rom, "Extra/Reference.pdf", RomFileCategory.GAME)
+
+    response = client.put(
+        f"/api/roms/{rom.id}/files/{file.id}/download-category",
+        headers=_auth(access_token),
+        json={"category": "manual"},
+    )
+
+    assert response.status_code == status.HTTP_404_NOT_FOUND
+    assert response.json()["detail"] == "Prepared source member not found"
 
 
 def test_image_file_served_inline(

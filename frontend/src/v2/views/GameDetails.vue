@@ -203,8 +203,13 @@ const {
   isPcRom,
   routeRom: computed(() => route.params.rom),
 });
-const { archiveSets, archiveSetsState, folderDownload, hasGameDownload } =
-  useGameDownloadDetails(currentRom);
+const {
+  archiveSets,
+  archiveSetsState,
+  folderDownload,
+  hasGameDownload,
+  preparedSelection,
+} = useGameDownloadDetails(currentRom);
 
 async function refreshPcDetails(): Promise<boolean> {
   if (!currentRom.value) return false;
@@ -322,16 +327,22 @@ const tabs = computed<ZATabNavItem[]>(() => [
                 :similar-games="visibleSimilarGames"
                 @refresh="refreshPcDetails"
               />
-              <FilesTab v-if="tab === 'files'" :rom="currentRom" />
+              <FilesTab
+                v-if="tab === 'files'"
+                :rom="currentRom"
+                :refresh="refreshPcDetails"
+              />
               <template v-if="tab === 'pc-components' && hasGameDownload">
                 <PcComponents
                   :rom-id="currentRom.id"
                   :components="currentRom.components ?? []"
                   :folder-download="folderDownload"
+                  :prepared-selection="preparedSelection"
                   :archive-sets="archiveSets"
                   :archive-sets-state="archiveSetsState"
                   :refresh="refreshDownloadDetails"
                   :parent-name="currentRom.name ?? currentRom.fs_name_no_tags"
+                  :platform-name="currentRom.platform_display_name"
                   :rom-file-name="currentRom.fs_name"
                 />
               </template>

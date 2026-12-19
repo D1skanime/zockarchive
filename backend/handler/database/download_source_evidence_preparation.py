@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
 from typing import Any
 from uuid import uuid4
 
@@ -10,16 +11,25 @@ from sqlalchemy.orm import Session
 
 from decorators.database import begin_session
 from handler.filesystem.download_manifest_evidence import source_version_binding
+from models.base import utc_now
 from models.download_source_version import (
     DownloadSourceVersion,
     DownloadSourceVersionBlockDigest,
     DownloadSourceVersionStatus,
 )
-from models.rom import Rom, RomComponent, RomComponentManifestMember
+from models.rom import Rom, RomComponent, RomComponentKind, RomComponentManifestMember
+
+PREPARATION_LEASE = timedelta(minutes=15)
 
 
 def prepare_source_evidence(owner: Any, rom_id: int) -> None:
-    """Claim, read and atomically publish without retaining a DB transaction."""
+    """Prepare missing evidence after an authorized inventory reconciliation.
+
+    This lifecycle deliberately reads only members with no ready version for
+    their current scanner binding.  It is not a fallback for a manifest request:
+    opening a download must report pending evidence instead of starting a full
+    library read.
+    """
     claims = _claim_source_versions(rom_id)
     for version_id, token, rom, member in claims:
         filesystem = owner.filesystem_handler_for_rom(rom)
@@ -36,8 +46,18 @@ def prepare_source_evidence(owner: Any, rom_id: int) -> None:
             _fail_source_version(version_id, token, str(error))
             raise ValueError("manifest source evidence preparation failed") from error
         _publish_source_version(version_id, token, evidence)
-    if not _source_versions_ready(rom_id):
-        raise ValueError("manifest source evidence is preparing")
+
+
+def prepare_scanned_source_evidence(owner: Any, rom_id: int) -> None:
+    """Best-effort scan follow-up which never turns concurrent work into failure."""
+    try:
+        prepare_source_evidence(owner, rom_id)
+    except ValueError as error:
+        # A scan may have raced a replacement or another authorized scan.  The
+        # current manifest binding remains unavailable until a later scan has
+        # captured it, while existing ready versions continue to be reusable.
+        if str(error) != "manifest source evidence preparation failed":
+            raise
 
 
 @begin_session
@@ -82,13 +102,108 @@ def _claim_source_versions(
             session.add(version)
             session.flush()
             claims.append((version.id, token, rom, member))
-        elif version.status is DownloadSourceVersionStatus.FAILED:
+        elif version.status is DownloadSourceVersionStatus.FAILED or (
+            version.status is DownloadSourceVersionStatus.PREPARING
+            and version.updated_at <= utc_now() - PREPARATION_LEASE
+        ):
+            # An interrupted worker leaves a claim behind. Its lease expires
+            # before another scanner-owned follow-up captures the same source.
             version.status = DownloadSourceVersionStatus.PREPARING
             version.failure_reason = None
             version.prepared_bytes = 0
             version.claim_token = str(uuid4())
             claims.append((version.id, version.claim_token, rom, member))
     return claims
+
+
+@begin_session
+def reusable_folder_member_hashes(
+    rom_id: int, observations, session: Session = None  # type: ignore
+) -> dict[str, str]:
+    """Return hashes only for folder members proven unchanged by saved identity.
+
+    The inventory comparison still guards the scan transaction.  This lookup
+    merely avoids another complete content read for a member whose saved source
+    version has the same size, timestamp, device and inode as the fresh scan.
+    """
+    observed = {
+        entry.relative_path: entry
+        for entry in observations
+        if entry.kind == "file" and entry.relative_path
+    }
+    if not observed:
+        return {}
+    rows = session.execute(
+        select(DownloadSourceVersion, RomComponentManifestMember)
+        .select_from(DownloadSourceVersion)
+        .join(
+            RomComponentManifestMember,
+            DownloadSourceVersion.manifest_member_id == RomComponentManifestMember.id,
+        )
+        .join(RomComponent, RomComponentManifestMember.component_id == RomComponent.id)
+        .where(
+            RomComponent.rom_id == rom_id,
+            RomComponent.kind == RomComponentKind.FOLDER,
+            RomComponentManifestMember.missing_from_fs.is_(False),
+            DownloadSourceVersion.status == DownloadSourceVersionStatus.READY,
+        )
+    )
+    reusable: dict[str, str] = {}
+    for version, member in rows:
+        entry = observed.get(member.relative_path)
+        if entry is None:
+            continue
+        if (
+            version.size_bytes == entry.size
+            and version.mtime_ns == entry.mtime_ns
+            and version.device == entry.device
+            and version.inode == entry.inode
+            and version.source_sha256 == member.sha256
+        ):
+            reusable[member.relative_path] = member.sha256
+    return reusable
+
+
+@begin_session
+def reusable_component_member_hashes(
+    rom_id: int, observations, session: Session = None  # type: ignore
+) -> dict[tuple[str, str], str]:
+    """Reuse component hashes only when the recorded source identity still fits."""
+    observed = {
+        entry.relative_path: entry
+        for entry in observations
+        if entry.kind == "file" and entry.relative_path
+    }
+    if not observed:
+        return {}
+    rows = session.execute(
+        select(DownloadSourceVersion, RomComponentManifestMember, RomComponent)
+        .select_from(DownloadSourceVersion)
+        .join(
+            RomComponentManifestMember,
+            DownloadSourceVersion.manifest_member_id == RomComponentManifestMember.id,
+        )
+        .join(RomComponent, RomComponentManifestMember.component_id == RomComponent.id)
+        .where(
+            RomComponent.rom_id == rom_id,
+            RomComponentManifestMember.missing_from_fs.is_(False),
+            DownloadSourceVersion.status == DownloadSourceVersionStatus.READY,
+        )
+    )
+    reusable: dict[tuple[str, str], str] = {}
+    for version, member, component in rows:
+        entry = observed.get(member.relative_path)
+        if entry is None:
+            continue
+        if (
+            version.size_bytes == entry.size
+            and version.mtime_ns == entry.mtime_ns
+            and version.device == entry.device
+            and version.inode == entry.inode
+            and version.source_sha256 == member.sha256
+        ):
+            reusable[(component.relative_path, member.relative_path)] = member.sha256
+    return reusable
 
 
 @begin_session
@@ -154,26 +269,4 @@ def _fail_source_version(
             claim_token=None,
             failure_reason=reason[:255],
         )
-    )
-
-
-@begin_session
-def _source_versions_ready(
-    rom_id: int, session: Session = None  # type: ignore
-) -> bool:
-    rows = list(
-        session.execute(
-            select(DownloadSourceVersion, RomComponentManifestMember)
-            .join(RomComponentManifestMember)
-            .join(RomComponent)
-            .where(RomComponent.rom_id == rom_id)
-        )
-    )
-    statuses = [
-        version.status
-        for version, member in rows
-        if version.source_binding == source_version_binding(member)
-    ]
-    return bool(statuses) and all(
-        status is DownloadSourceVersionStatus.READY for status in statuses
     )

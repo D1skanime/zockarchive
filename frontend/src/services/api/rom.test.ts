@@ -29,7 +29,7 @@ type UploadManual = (input: { romId: number; file: File }) => Promise<unknown>;
 
 function uploadManualExport(): UploadManual | undefined {
   return (
-    romService as unknown as {
+    romService.default as typeof romService.default & {
       uploadManual?: UploadManual;
     }
   ).uploadManual;
@@ -108,6 +108,35 @@ describe("rom service", () => {
         expected_version: "2026-09-29T00:00:00+00:00",
       },
     );
+  });
+
+  it("sends explicit catalog manual assignment and removal unchanged", async () => {
+    const setFileDownloadCategory = (
+      romService.default as typeof romService.default & {
+        setFileDownloadCategory: (input: {
+          romId: number;
+          fileId: number;
+          category: "manual" | null;
+        }) => Promise<unknown>;
+      }
+    ).setFileDownloadCategory;
+    mocks.apiPut.mockResolvedValue({ data: {} });
+
+    await setFileDownloadCategory({
+      romId: 57,
+      fileId: 91,
+      category: "manual",
+    });
+    await setFileDownloadCategory({
+      romId: 57,
+      fileId: 91,
+      category: null,
+    });
+
+    expect(mocks.apiPut.mock.calls.slice(-2)).toEqual([
+      ["/roms/57/files/91/download-category", { category: "manual" }],
+      ["/roms/57/files/91/download-category", { category: null }],
+    ]);
   });
 
   it("uploadManual_sends_one_file_in_one_request", async () => {

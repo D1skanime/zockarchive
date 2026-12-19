@@ -9,7 +9,7 @@
 // Library tools (Scan / Upload) are administrative actions, not content
 // destinations — they live in the user menu's Library group, keeping the
 // primary nav focused on browsing destinations.
-import { ZASliderBtnGroup } from "@v2/lib";
+import { ZABtn, ZASliderBtnGroup } from "@v2/lib";
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute } from "vue-router";
@@ -75,6 +75,13 @@ onBeforeUnmount(() => {
 
       <div class="r-v2-nav__right">
         <ScanningIndicator />
+        <ZABtn
+          icon="mdi-download-multiple-outline"
+          variant="text"
+          :to="{ name: ROUTES.DOWNLOADS }"
+          :tooltip="t('rom.download-queue')"
+          :aria-label="t('rom.download-queue')"
+        />
         <UserMenu />
       </div>
     </nav>

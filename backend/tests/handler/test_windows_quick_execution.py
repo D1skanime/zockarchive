@@ -148,7 +148,9 @@ async def test_refresh_prepares_from_same_complete_evidence():
     quick = WindowsQuickContext(binding(), before, QuickScanDecision.REFRESH)
     candidate = Mock()
     await prepare_quick_refresh(quick, handler, candidate, calculate_hashes=False)
-    handler.get_pc_components.assert_awaited_once_with(candidate, inventory=before)
+    handler.get_pc_components.assert_awaited_once_with(
+        candidate, inventory=before, reusable_hashes={}
+    )
     handler.get_rom_files.assert_awaited_once_with(candidate, calculate_hashes=False)
     assert quick.components == ["component"]
     assert quick.files == "files"

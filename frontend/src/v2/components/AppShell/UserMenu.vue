@@ -166,6 +166,15 @@ async function onLogout() {
 
     <ZADivider />
 
+    <ZAMenuItem
+      :to="{ name: ROUTES.DOWNLOADS }"
+      icon="mdi-download-multiple-outline"
+      :label="t('rom.download-queue')"
+      @click="open = false"
+    />
+
+    <ZADivider />
+
     <!-- Account -->
     <div class="r-v2-user-menu__group">
       <div class="r-v2-user-menu__group-label">

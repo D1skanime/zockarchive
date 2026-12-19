@@ -259,20 +259,24 @@ conflicts.
   visible and permitted ROM qualifies only with known source size at least
   4,000,000,000 bytes inclusive: a simple source uses its recorded file size,
   while a folder source requires exactly one complete neutral group and its
-  persisted member aggregate. A ready detailed response projects the same
-  verified neutral members into the existing bounded selection contract. The
-  manifest request accepts at most 4,096 unique positive opaque member IDs and
-  locks them to that ROM's one FOLDER component before it snapshots exactly the
-  selected members. Unknown, missing, stale, incomplete, or inferred
-  zero-size facts expose no capability. Detail responses read only persisted
-  facts and can mark a threshold-eligible legacy folder as `preparable`, never
-  transfer-ready. Only the protected whole-folder manifest POST, after ROM
-  visibility, may bind the current mapping revision, verify and reconcile that
-  source into neutral FOLDER members, reload the ROM, and issue the unchanged
-  user-scoped immutable manifest. It returns a bounded 409 rejection when
-  evidence is unavailable and never returns a partial folder. Below-threshold
-  sources retain their ordinary direct-download path. Absent or non-visible ROMs
-  still receive the generic manifest 404.
+  persisted member aggregate. The scan lifecycle reconciles that inventory,
+  classifies each member, and schedules
+  `download_source_evidence_preparation.prepare_scanned_source_evidence` after
+  the authorized write fence. Preparation claims only changed or missing source
+  bindings, records content and block evidence, and reuses a ready version when
+  size, timestamp, device, inode, and hash still prove the member unchanged.
+  Thus a replacement, addition, or removal changes only the affected evidence;
+  unchanged large files are not rehashed merely because another member changed.
+  A ready detailed response projects the same persisted members, readiness, and
+  category facts into the bounded selection contract. Detail reads and manifest
+  creation never start a complete source pass. The manifest request accepts at
+  most 4,096 unique positive opaque member IDs and locks them to that ROM's one
+  FOLDER component before it snapshots exactly the selected ready members.
+  Unknown, missing, stale, incomplete, or inferred zero-size facts expose no
+  ready member. It returns a bounded 409 rejection when evidence is unavailable
+  and never returns a partial folder. Below-threshold sources retain their
+  ordinary direct-download path. Absent or non-visible ROMs still receive the
+  generic manifest 404.
 - Manifest IDs and member IDs are opaque and user-scoped. Manifest capture,
   revalidation, and member streaming resolve the ROM's current mapping revision
   for every source read, then recheck visibility, source identity, snapshot
@@ -296,15 +300,12 @@ conflicts.
 - `GET /api/download-manifests/{manifest_id}/attachment` retains the same
   authorization, visibility, mapping-bound source preflight and safe persisted
   member destinations for the separate ZIP64 attachment compatibility path. It
-  is not the native standard-original download route. Creating
-  a previously uncaptured manifest is one synchronous, authorized complete source
-  pass in the existing request path. That preparation records SHA-256, CRC32 and
-  4 MiB block digests from the same bytes, and it completes before a ready
-  manifest or attachment byte exists. It is part of click-to-first-byte, not a
-  queued job, polling workflow, second downloader or ZIP cache. A steadily
-  advancing local or NAS read has no invented whole-capture deadline. Read,
-  mapping, identity or hashing failures reject the manifest rather than exposing
-  a partial ready archive.
+  is not the native standard-original download route. Manifest creation uses
+  the already prepared selected source versions and rejects pending or stale
+  evidence rather than beginning a synchronous capture. Preparation remains
+  scan-owned background work, not a queued transfer, polling workflow, second
+  downloader, or ZIP cache. Read, mapping, identity, or evidence failures reject
+  the manifest rather than exposing a partial ready archive.
 
   The persisted layout and block index define a verified logical download
   version, not an atomic mutable-storage snapshot. Capture-time SHA-256, CRC32,
@@ -343,7 +344,7 @@ frontend/src/v2/components/GameDetails/PcComponents.vue.
 
 **Storage descriptors and grants:** Composition-owned immutable descriptors authorize operations before path opening. See backend/handler/filesystem/storage_composition.py, storage_access.py and storage_policy.py.
 
-**Mapped PC downloads:** `endpoints/roms/files.py` resolves a catalog file against the platform-owned storage mapping before opening it. PC file rows are game-relative, so the resolver prefixes the ROM filesystem path for both ordinary game members and local `OST`/Soundtrack media; it then opens only the mapping-relative suffix through the existing descriptor and permission boundary.
+**Mapped PC downloads:** `endpoints/roms/files.py` resolves a catalog file against the platform-owned storage mapping before opening it. PC file rows are game-relative, so the resolver prefixes the ROM filesystem path for both ordinary game members and local `OST`/Soundtrack media; it then opens only the mapping-relative suffix through the existing descriptor and permission boundary. The category-mutation route derives a manifest-member path from either the full mapped ROM path or the catalog's game-directory path, so legacy catalog rows and current scans share one manual-classification contract without reading or changing source bytes.
 
 **Provider normalization:** Typed adapter, provider handler, merge/priority policy and response schema preserve raw evidence while exposing common/localized fields. TheGamesDB and Hasheous platform maps use typed loaders in `za_tgdb_platforms.py` and `za_hasheous_platforms.py` over adjacent JSON data resources; their handlers retain the public typed API. See backend/handler/metadata/steam_merge.py, rom_media.py and backend/models/rom/.
 
@@ -545,6 +546,27 @@ catalog metadata, but never duplicate an original member in native manifest
 selection or transfer accounting. Windows catalog discovery retains `.nfo`
 companions in the ordinary file projection as well, so the Files and Download
 views describe the same scanned source set.
+Each manifest member also stores its scanner-derived download category and
+structural classification, while an operator category takes precedence and
+survives later scans. An explicit removal is persisted as unassigned, so an
+automatic manual classification cannot silently restore a removed document.
+The category set is main game, updates and patches,
+DLCs, expansions, soundtrack, manual, artbook and extras, and unassigned. The
+classifier recognizes the known OST aliases alongside folders and uses wrapper
+paths without collapsing a whole game into a generic folder. A manual category
+can correct an ambiguous file, including a PDF as a manual, without copying the
+source; the existing media/manual projection reads that same member through its
+manifest-relative path and the content route serves an allowed manual document
+inline. Components
+store browser readiness from known manifest markers, not byte size or member
+count. In particular, PS3 disc, PARAM.SFO, and EBOOT markers identify a
+structure-bound main game, while standalone ISO, NSP, XCI, archives, and small
+installer sets remain browser-ready. `DownloadSourceVersion` remains the
+separate, immutable authority for per-version evidence readiness. A bounded
+scanner/detail follow-up can reclaim an abandoned preparation lease, while a
+download click only consumes its state. The pure
+`handler/filesystem/download_classification.py` classifier uses these persisted
+facts without opening sources, so download previews never trigger a full hash.
 The Windows quick-inventory fingerprint includes the file-projection revision.
 When companion-file projection changes, an otherwise unchanged mapped source is
 reconciled once through the regular scan write fence instead of reusing a
@@ -1006,7 +1028,9 @@ parent order is hidden only after every one of its entries is dismissed. The
 existing order-wide clear operation uses the same retained visibility boundary
 and likewise leaves active claims visible.
 
-Order-entry responses identify their plan entry with the manifest plan's public
+Order responses also include the already persisted ROM platform display name,
+so the global queue can identify its game groups without a second ROM lookup or
+any metadata fetch. Order-entry responses identify their plan entry with the manifest plan's public
 UUID, never the internal foreign key. The frontend correlates that UUID with
 the immutable manifest and uses the accompanying member public UUID to select
 the native original-file URL. Persisted orders retain their internal

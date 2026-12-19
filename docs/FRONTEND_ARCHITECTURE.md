@@ -65,7 +65,7 @@ Legacy stores and services remain as compatibility code. v2 uses them through fr
       v
     FastAPI backend and generated OpenAPI models
 
-The v2 contract layer in frontend/src/v2/data/contracts.ts models repositories, mutations, library profiles, operation scopes, policies, permissions, retries, resume, provenance, media, and downloads. frontend/src/v2/data/operations.ts builds explicit scan requests.
+The v2 contract layer in frontend/src/v2/data/contracts.ts models repositories, mutations, library profiles, operation scopes, policies, permissions, retries, resume, provenance, media, and downloads. frontend/src/v2/data/operations.ts builds explicit scan requests. The shared top navigation and user menu both expose the global download queue; game-local download surfaces remain projections of the same persistent order controller.
 
 ### Data flow
 
@@ -265,14 +265,30 @@ native `button`, `input`, `select`, and `textarea` elements below
 `frontend/docs/v2-lib-native-control-exceptions.md`. The exception list is
 part of the primitive contract, not a general allowlist.
 
-PlatformsIndex.vue uses PlatformTile and list rows. Gallery/Platform.vue uses PlatformHead, GalleryShell, toolbar/filter, virtual rows, card/list modes, selection, and scan actions. GameDetails.vue composes CoverColumn, GameHeader, actions, and detail tabs. Its Game Download surface consumes the generated backend capability state, rather than inferring access from PC or PS3 identity. A `ready` capability represents a complete, verified file or folder inventory and projects those verified members into the existing selectable component list. The dialog preselects every member, reports selected bytes, prevents empty selection, and submits only bounded opaque IDs to the existing manifest route. A `preparable` capability only makes the existing dialog and preparation action reachable: detail reads do not mutate storage and expose no unverifiable members. The authorized POST prepares the source on the server before verified selection, queue, standard/enhanced delivery, and fallback behavior continue. Existing PC and PS3 download and manifest paths remain available under their established backend contract. Further platforms require the backend's inclusive 4 GB whole-source approval, while smaller or unknown-size sources retain ordinary direct downloads. PcComponents.vue opens the existing selection dialog, manager, and queue for that bounded whole-source action, while its existing PC component and archive-set paths remain separate. PcDlcDetails.vue resolves a parent ROM and kind dlc component, then renders PcDlcDetail, PcDlcFiles, PcDlcMediaTab, and PcDlcNotesTab. PcDlcMediaTab uses the shared vertical pill `ZATabNav`; items can declare reciprocal tab and panel IDs, and the primitive supports orientation-aware Arrow, Home, and End navigation for keyboard and gamepad input. `GameActionBtn` and `ZATabNav` keep their large-screen size ladders in focused sibling stylesheets: the components own interaction and markup, while `gameActionScale.css` and `tabNavScale.css` preserve the shared scale-token geometry. GlobalDialogs is emitter-driven; detail interactions use GameActions, MoreMenu, DownloadSelectionDialog, DownloadManager, MatchRomDialog, RefreshMetadataDialog, and DeleteRomDialog.
+PlatformsIndex.vue uses PlatformTile and list rows. Gallery/Platform.vue uses PlatformHead, GalleryShell, toolbar/filter, virtual rows, card/list modes, selection, and scan actions. GameDetails.vue composes CoverColumn, GameHeader, actions, and detail tabs. Its Game Download surface consumes generated, persisted backend readiness and classification data, rather than inferring access from PC or PS3 identity. `DownloadSelectionDialog.vue` renders only nonempty prepared category groups, initially collapsed. It preselects ready main-game members only, exposes a direct group checkbox beside the disclosure plus individual toggles without forcing an installer set, keeps partial selections visible, and submits only selected bounded opaque IDs to the existing manifest route. Pending members state that preparation is still running instead of inventing progress; structure-bound main games show the browser-transfer limitation while explicit individual files remain selectable. Existing PC and PS3 download and manifest paths remain available under their established backend contract. Further platforms require the backend's inclusive 4 GB whole-source approval, while smaller or unknown-size sources retain ordinary direct downloads. `FilesTab.vue` uses the same member category projection for folder navigation and manual assignment, then refreshes the detail contract after a persisted correction. `DownloadManager.vue` and `DownloadOverview.vue` remain consumers of the existing persistent controller: the overview groups entries by game, collapses details by default, displays each entry's prepared category and honest browser-handoff state without claiming native browser completion. Removing an entry or a game only updates queue history and never deletes source files or cancels browser-owned work. PcComponents.vue opens the existing selection dialog, manager, and queue for that bounded whole-source action, while its existing PC component and archive-set paths remain separate. PcDlcDetails.vue resolves a parent ROM and kind dlc component, then renders PcDlcDetail, PcDlcFiles, PcDlcMediaTab, and PcDlcNotesTab. PcDlcMediaTab uses the shared vertical pill `ZATabNav`; items can declare reciprocal tab and panel IDs, and the primitive supports orientation-aware Arrow, Home, and End navigation for keyboard and gamepad input. `GameActionBtn` and `ZATabNav` keep their large-screen size ladders in focused sibling stylesheets: the components own interaction and markup, while `gameActionScale.css` and `tabNavScale.css` preserve the shared scale-token geometry. GlobalDialogs is emitter-driven; detail interactions use GameActions, MoreMenu, DownloadSelectionDialog, DownloadManager, MatchRomDialog, RefreshMetadataDialog, and DeleteRomDialog.
 
 ---
 
+`catalogPath.ts` keeps Files and Media projections aligned with persisted
+manifest members. It accepts both platform-prefixed catalog paths and legacy
+file paths rooted at `fs_name`, so an operator-assigned catalog manual appears
+in the existing Manual viewer without copying its original source file. A
+persisted `unassigned` decision takes precedence over a legacy file category
+or a `Manual/` folder: FilesTab presents that source file under
+`Nicht zugeordnet` and offers the existing manual-assignment action again.
+
+The selection dialog passes its desktop width as a numeric local primitive
+value, so the shared dialog retains its viewport-controlled mobile behavior.
+Its focused footer composite keeps the desktop summary/actions aligned and
+stacks the summary with full-width actions on extra-small viewports.
+Queue game groups use one `ZACollapsible` surface with its built-in disclosure;
+the surrounding plain card only aligns the separate group-history action.
+
 The Game Download capability is server-owned: a complete persisted inventory is
 eligible at an inclusive 4 GB aggregate size or with more than 20 downloadable
-members. The selection dialog displays that aggregate only after the inventory
-is ready. Standard delivery can report preparation and browser handoff, but it
+members. The selection dialog can show the persisted inventory while individual
+new or changed members are still preparing, but starts only ready selected
+members. Standard delivery can report preparation and browser handoff, but it
 does not claim browser completion or invent per-file progress.
 
 ## 9. Views & Pages
@@ -512,7 +528,10 @@ hashing off the main thread.
 `AppLayout` hydrates the durable download-order store once for the signed-in
 user. `DownloadOverview` is the single projection for both `/downloads` and
 game details, while `useBrowserDownloadQueue` claims and hands off one selected
-original file at a time. The projection distinguishes a browser handoff, a
+original file at a time. It composes the queue from `ZACard`, `ZACollapsible`,
+`ZAList`, `ZAListItem`, `ZATag`, `ZAAvatar`, `ZAIcon`, and `ZABtn`: its bounded
+game cards use the persisted platform display name and initials only when no
+existing cover is part of the order contract. The projection distinguishes a browser handoff, a
 server-observed send, stale state and failure from local completion. It never
 turns repeated server attempts into local byte progress, verified storage or a
 browser-controllable pause/cancel operation. A retry is always scoped to the

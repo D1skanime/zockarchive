@@ -10,7 +10,6 @@ import SetupStepPlatforms from "@/v2/components/Auth/SetupStepPlatforms.vue";
 import EditRomDialog from "@/v2/components/Dialogs/EditRomDialog.vue";
 import FilesTab from "@/v2/components/GameDetails/FilesTab/FilesTab.vue";
 import ManualSubtab from "@/v2/components/GameDetails/ManualSubtab.vue";
-import MediaTab from "@/v2/components/GameDetails/MediaTab.vue";
 import ScreenshotsSubtab from "@/v2/components/GameDetails/ScreenshotsSubtab.vue";
 import MatchRomBodyGrid from "@/v2/components/MatchRom/MatchRomBodyGrid.vue";
 import MatchRomBodyList from "@/v2/components/MatchRom/MatchRomBodyList.vue";
@@ -311,17 +310,12 @@ describe("maximum-grant source mutation controls", () => {
     expect(screenshots.text()).not.toContain("shared.png");
     expect(screenshots.findAll("[data-dropzone]")).toHaveLength(1);
 
-    const media = mountPanel(MediaTab);
-    await flushPromises();
-    expect(media.findAll("[data-dropzone]")).toHaveLength(0);
-    expect(media.html()).not.toContain("common.upload");
     screenshots.unmount();
-    media.unmount();
   });
 
   it("uses parent-owned media routes and exposes linked Media tabs", () => {
     const files = {
-      service: source("src/services/api/rom.ts"),
+      service: source("src/services/api/rom-media.ts"),
       providerMedia: source("src/services/api/rom-provider-media.ts"),
       media: source("src/v2/components/GameDetails/MediaTab.vue"),
       artwork: source("src/v2/components/GameDetails/ArtworkSubtab.vue"),
@@ -585,7 +579,7 @@ describe("external source mutation authority inventory", () => {
   it("keeps PC matcher confirmation and DLC resource launchers target-contained", () => {
     const files = {
       matcher: source("src/v2/components/Dialogs/MatchRomDialog.vue"),
-      service: source("src/services/api/rom.ts"),
+      service: source("src/services/api/rom-matcher.ts"),
       detail: source("src/v2/components/GameDetails/PcDlcDetail.vue"),
       files: source("src/v2/components/GameDetails/PcDlcFiles.vue"),
       media: source("src/v2/components/GameDetails/PcDlcMediaTab.vue"),

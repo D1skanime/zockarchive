@@ -2,10 +2,10 @@
 gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
-status: in_progress
-stopped_at: Root Live-UAT accepted; post-UAT targeted behavior tests complete, awaiting ki-run regression
-last_updated: "2026-12-17T14:10:00Z"
-last_activity: 2026-12-17
+status: awaiting_regression
+stopped_at: Phase 77 accepted, awaiting ki-run regression gate
+last_updated: "2026-12-19T04:13:00Z"
+last_activity: 2026-12-19
 progress:
   total_phases: 74
   completed_phases: 63
@@ -17,6 +17,179 @@ progress:
 # Project State
 
 ## Accumulated Context
+
+### Quick task 261219-57n Post-acceptance regression repair (2026-12-19)
+
+Focused regression contracts now follow the extracted API facades, accepted
+browser-queue shape, and translated product strings. Scanner persistence uses
+valid defaults for legacy component rows, while source-version reuse selects a
+single explicit join path. Manifest and scan fixtures create evidence through
+the scanner-owned lifecycle rather than bypassing it. The 50 focused frontend
+tests, typecheck, 43 manifest endpoint tests, 34 scan/socket cases, and four
+media reconciliation cases pass. Full regression remains owned by ki-run.
+
+### Quick task 261219-3o8 Post-UAT download and manual behavior tests (2026-12-19)
+
+After explicit Live-UAT acceptance, direct logic tests cover the catalog manual
+assignment/removal endpoint and delivery projection, API payload transport,
+FilesTab's explicit unassigned override/retry handler, and prepared download
+group/individual/start handlers. The isolated Phase34 PostgreSQL endpoint run
+passes 26 tests (7 existing skips); the three targeted frontend files pass 10
+tests. Typecheck, focused Trunk, and whitespace checks pass. No browser,
+snapshot, pointer-event, or full-suite test was introduced.
+
+### Quick task 261218-v0d UAT real Dev PDF fixtures (2026-12-18)
+
+The actual ignored Dev-library Reference and Artwork source files were found to
+contain literal backslash-n text instead of newlines. Both exact paths now hold
+valid two-page, unencrypted PDF 1.4 documents. Canonical path, line-ending,
+file-type, and strict pypdf page parsing checks pass. No database readiness,
+category, version, or cache key was fabricated; the regular Dev scanner owns
+that metadata after the source change. The central UAT adapter is unavailable
+from the active job, so Root owns deployment and authenticated browser UAT; no
+accepted result is asserted.
+
+### Quick task 261218-sf1 UAT Files projection, PDF fixture, and mobile footer (2026-12-18)
+
+FilesTab now makes an explicit persisted `unassigned` manifest category win
+over a legacy Manual folder or file category. The original source stays listed
+under Nicht zugeordnet and exposes the existing PDF-to-manual action for a
+later reassignment. The existing ignored Dev-library Reference and Artwork
+fixtures are valid two-page PDFs without any direct database readiness change.
+The selection footer is a focused responsive component: it preserves desktop
+alignment and stacks readable summary/actions on xs. Frontend typecheck/build,
+focused Trunk formatting, whitespace verification, and local PDF structure
+inspection pass. Root owns the next authenticated Live-UAT; no accepted result
+is asserted.
+
+### Quick task 261218-oyx UAT dialog, evidence, manual, and queue rest points (2026-12-18)
+
+The download selection dialog now passes its local desktop width as a numeric
+primitive prop, so the dialog uses a valid length without changing mobile
+behavior. Stale source-evidence preparation claims are recoverable by the
+existing scanner/detail background flow, while manifest clicks remain
+consumption-only. Explicitly removing a manual persists an unassigned override
+that scanner detection does not overwrite. The existing Dev UAT guide PDF was
+corrected from literal escape text to a valid two-page document, and the PDF
+viewer prevents a known third-party teardown error from blocking navigation.
+Queue groups are a single collapsible surface with the primitive's disclosure,
+localized Downloads title, and singular/plural game count. Backend compilation,
+frontend typecheck/build, locale parity/sorting, scoped Trunk, and whitespace
+checks pass. Root owns the next authenticated Live-UAT; no accepted result is
+asserted.
+
+### Quick task 261218-n6v Approved download queue and selection UI (2026-12-18)
+
+The persistent download overview now uses bounded compact game cards assembled
+from global ZA primitives, showing the platform already persisted with the
+order and an initials fallback rather than inventing artwork. Entries retain
+their category, relative directory, size and truthful browser-handoff state,
+with the existing retry and history actions. The selection dialog has the game
+and platform context plus source and selected totals while preserving collapsed
+group selection. ROM24 still reuses the scanner classifier before its existing
+background evidence lifecycle, so category is never conflated with readiness.
+Backend compilation, focused Trunk, frontend typecheck and production build
+pass. Root owns the next authenticated Live-UAT; no accepted result is asserted.
+
+### Quick task 261218-mal ROM24 preparation backfill and dialog width (2026-12-18)
+
+Persisted legacy component manifests are reclassified with the existing
+scanner-owned rules when a permitted ROM detail response is read, without
+opening source files or touching manual overrides. The established
+source-evidence lifecycle then runs as a response background task and claims
+only missing or failed current bindings, so ready evidence remains reusable and
+the download click does not start preparation. The download-selection dialog
+now has a local 860px desktop width while its established mobile behavior
+remains unchanged. Backend compilation, scoped Trunk, frontend typecheck and
+production build pass. Root owns the next authenticated Live-UAT; no accepted
+result is asserted.
+
+### Quick task 261218-m64 Restore ROM file path import (2026-12-18)
+
+The manifest-helper extraction had removed `PurePath` although the route's
+pre-existing mapping helpers still use it. Restoring that import resolves the
+new Trunk undefined-name findings. The focused Trunk check, backend compilation
+and whitespace check pass; no tests ran before Live-UAT.
+
+### Quick task 261218-m45 Extract ROM file manifest helpers (2026-12-18)
+
+The route-local catalog path and manual-classification predicates now live in
+the focused `endpoints/roms/file_manifest.py` helper. The authorized category
+mutation and inline-document route retain their behavior while `files.py` is
+back below the 450-line limit. Backend compilation and whitespace checks pass;
+no tests ran before Live-UAT.
+
+### Quick task 261218-lwp Handbook projection and queue accessibility (2026-12-18)
+
+Files and Media now derive their catalog path with the same mapping-aware,
+game-relative rule as the persisted manifest, allowing a manually assigned
+catalog PDF to appear in the existing Manual viewer. The content endpoint
+serves this explicit manual projection inline while leaving the source intact.
+Queue controls have accessible icon names, unassigned is consistently named,
+and byte units cannot wrap from their values. Compilation, frontend typecheck,
+production build, locale parity/sorting and whitespace checks pass. Root owns
+the next authenticated Live-UAT; no accepted result is asserted.
+
+### Quick task 261218-lkf Frontend-Typecheck-Fixtures (2026-12-18)
+
+Die vorhandenen Browser-Queue-Fixtures werden an das verpflichtende
+`download_category`-Feld des generierten Download-Auftragsvertrags angepasst.
+Es handelt sich ausschließlich um typisierte Testdaten; Produktlogik und
+Testerwartungen bleiben unverändert. Der gezielte Typecheck und die
+Whitespace-Prüfung sind der Nachweis, ohne eine Testsuite vor der Live-UAT zu
+starten.
+
+### Quick task 261218-l1u Second Live-UAT remediation (2026-12-18)
+
+The catalog-manual resolver now accepts both scanner path shapes and resolves
+fixture ROM 7073 file 169 to the persisted `Extra/Reference.pdf` member path.
+Manual category changes leave original source bytes intact. Prepared group
+checkboxes are directly available while collapsed, the queue action is explicit,
+and the global queue is linked from the navigation and account menu. Queue rows
+include the prepared category and one honest handoff state; the mismatched tab
+fade is gone. Backend compilation, typecheck, build, locale parity/sorting and
+whitespace checks pass. Root owns the authenticated follow-up UAT; no accepted
+result is asserted.
+
+### Quick task 261218-k09 Live-UAT remediation (2026-12-18)
+
+ROM `7073` now supplies the synthetic eight-group download fixture in the
+existing mapped Dev source and ROM `7074` supplies a second game for queue
+grouping. The ordinary scanner persisted their inventories without metadata
+providers. The download dialog receives its persisted selection projection,
+and catalog-manual removal clears only the durable category assignment rather
+than source bytes. Typecheck, build, locale JSON parsing and PDF validation
+pass. Root explicitly owns the authenticated desktop/mobile click-through in
+the existing Dev session. No accepted Live-UAT result is asserted.
+
+### Quick task 261218-gls Phase-77-Reviewreparatur (2026-12-18)
+
+Die manuelle Downloadkategorie verwendet den Pfad relativ zu `Rom.full_path`
+und findet damit das persistierte Manifestmitglied. Der Whole-Folder-Endpunkt
+stellt vor seiner Eignlichkeitsprüfung wieder das alte, mapping-gebundene
+Vorbereitungs- und Inventarprüfungsprotokoll her, einschließlich des sicheren
+409-Fehlerpfads. Die nach Spielen gruppierte Warteschlange übersetzt Lade- und
+Leerhistorie in allen Lokalen und unterscheidet bereit, Browserübergabe,
+abgebrochen und fehlgeschlagen. Typecheck, Produktions-Build, JSON-Parsing und
+Whitespace-Prüfung sind grün; keine Tests, Browserautomatisierung, Deployment
+oder externe Dienste liefen vor der Live-UAT.
+
+### Phase 77 Download preparation, file groups and queue (2026-12-18)
+
+The scan-owned preparation lifecycle persists per-source-version readiness and
+block evidence after inventory reconciliation. It reuses ready evidence only
+when the saved identity still matches, so unchanged large files do not receive a
+new complete read when a sibling changes. Persisted detected categories,
+structural browser readiness, and optional manual category overrides are shared
+by the Files tab, the download selection, and the existing manual-media
+projection. The selection dialog starts from main-game members, permits any
+individual or partial group selection, and reports pending evidence honestly.
+The persistent download controller remains the queue owner; its two projections
+group history by game and do not assert native browser completion. Architecture
+documentation now records these boundaries. Python compilation, locale parity
+and sorting, frontend typecheck, production build, scoped Trunk, and whitespace
+checks passed. No tests, browser automation, deployment, external service, or
+product-data mutation ran before Root Live-UAT.
 
 ### Phase 76 Downloadstatus und einzelne Historieneinträge (2026-12-17)
 
@@ -2046,6 +2219,8 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261218-g2j | Split oversized ROM API and FilesTab modules below the 450-line quality limit for job 261218-2915 | 2026-12-18 | this commit | [ROM API and FilesTab split](./quick/261218-g2j-split-oversized-rom-api-and-filestab-mod/) |
+| 261218-g10 | Bind job 261218-2915 explicitly to Phase 77 for workflow quality gate | 2026-12-18 | this commit | [Phase 77 job binding](./quick/261218-g10-bind-job-261218-2915-explicitly-to-phase/) |
 | 261217-u2l | Diagnose the frontend Vitest JSON success and exit-code mismatch without rerunning the full suite | 2026-12-17 | this commit | [Vitest exit diagnosis](./quick/261217-u2l-vitest-exit-diagnosis/) |
 | 261217-jl5 | Add post-UAT tests for individual download-history removal and safe manifest reuse | 2026-12-17 | this commit | [Accepted download-history tests](./quick/261217-jl5-download-history-uat-tests/) |
 | 261217-j22 | Allow safe removal of native-browser handoff history without breaking a later manifest restart | 2026-12-17 | this commit | [Native-handoff history dismissal](./quick/261217-j22-native-handoff-history-dismissal/) |

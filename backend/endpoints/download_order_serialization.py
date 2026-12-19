@@ -52,6 +52,7 @@ def serialize_download_order(order) -> DownloadOrderResponse:
             plan_entry_id=plan_entry.public_id,
             ordinal=entry.ordinal,
             destination=plan_entry.destination,
+            download_category=plan_entry.member.manifest_member.download_category.value,
             kind=plan_entry.kind.value,
             part_ordinal=(
                 entry.ordinal + 1 if plan_entry.kind.value == "transfer_part" else None
@@ -71,6 +72,7 @@ def serialize_download_order(order) -> DownloadOrderResponse:
         manifest_id=order.manifest_id,
         rom_id=order.rom_id,
         rom_name=order.rom.fs_name,
+        platform_name=order.rom.platform_display_name,
         mode=order.mode.value,
         status=order.status.value,
         entries=[

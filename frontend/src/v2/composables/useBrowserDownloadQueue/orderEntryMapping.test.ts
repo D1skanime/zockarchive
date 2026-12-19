@@ -45,6 +45,7 @@ function orderFor(
       plan_entry_id: entry.entry_id,
       ordinal: entry.ordinal,
       destination: entry.destination,
+      download_category: "main_game",
       kind: entry.kind,
       part_ordinal: null,
       part_count: null,

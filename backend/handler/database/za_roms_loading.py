@@ -13,6 +13,7 @@ from models.assets import Save, Screenshot, State
 from models.rom import (
     Rom,
     RomComponent,
+    RomComponentManifestMember,
     RomComponentOwnedMedia,
     RomFile,
     RomMetadata,
@@ -36,7 +37,9 @@ def with_details(func):
                 selectinload(RomFile.track_meta),
             ),
             selectinload(Rom.components).options(
-                selectinload(RomComponent.manifest_members),
+                selectinload(RomComponent.manifest_members).selectinload(
+                    RomComponentManifestMember.source_versions
+                ),
                 selectinload(RomComponent.component_metadata),
                 selectinload(RomComponent.local_media),
                 selectinload(RomComponent.owned_media).selectinload(
@@ -84,7 +87,9 @@ def with_simple_details(func):
                 selectinload(RomFile.track_meta),
             ),
             selectinload(Rom.components).options(
-                selectinload(RomComponent.manifest_members),
+                selectinload(RomComponent.manifest_members).selectinload(
+                    RomComponentManifestMember.source_versions
+                ),
                 selectinload(RomComponent.component_metadata),
                 selectinload(RomComponent.local_media),
                 selectinload(RomComponent.owned_media).selectinload(

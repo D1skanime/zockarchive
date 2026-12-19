@@ -99,6 +99,15 @@ const ZABtnStub = defineComponent({
     '<button type="button" :disabled="disabled" @click="$emit(\'click\')"><slot /></button>',
 });
 
+const DownloadSelectionFooterStub = defineComponent({
+  props: { disabled: { type: Boolean, default: false } },
+  emits: ["cancel", "start"],
+  template: `
+    <button type="button" @click="$emit('cancel')">Cancel</button>
+    <button type="button" :disabled="disabled" @click="$emit('start')">Start download</button>
+  `,
+});
+
 const ZACollapsibleStub = defineComponent({
   props: {
     title: { type: String, default: "" },
@@ -123,6 +132,7 @@ const selectionGlobal = {
     ZACheckbox: ZACheckboxStub,
     ZABtn: ZABtnStub,
     ZACollapsible: ZACollapsibleStub,
+    DownloadSelectionFooter: DownloadSelectionFooterStub,
     DownloadModeSelector: {
       template:
         '<label data-testid="download-mode"><input type="radio" aria-label="Standard browser download" />Standard browser download</label>',
@@ -136,6 +146,20 @@ const components = [
     relative_path: "Game",
     kind: "base",
     manifest_members: [],
+  },
+] satisfies PcComponentSchema[];
+
+const componentsWithManifestMember = [
+  {
+    ...components[0],
+    manifest_members: [
+      {
+        id: 11,
+        relative_path: "Game/setup.exe",
+        size_bytes: 128,
+        sha256: "a".repeat(64),
+      },
+    ],
   },
 ] satisfies PcComponentSchema[];
 
@@ -266,7 +290,7 @@ describe("browser download accessibility and truthful state contract", () => {
     const wrapper = mount(DownloadSelectionDialog, {
       props: {
         modelValue: false,
-        components,
+        components: componentsWithManifestMember,
         archiveSets: [
           {
             id: 1,
@@ -294,6 +318,7 @@ describe("browser download accessibility and truthful state contract", () => {
       archiveSetId: 1,
       selectedMemberIds: [11],
       componentIds: [1],
+      wholeFolder: undefined,
     });
   });
 
@@ -348,14 +373,15 @@ describe("browser download accessibility and truthful state contract", () => {
       archiveSetId: undefined,
       selectedMemberIds: [11],
       componentIds: [1],
+      wholeFolder: undefined,
     });
   });
 
-  it("uses a human component label for optional files instead of the manifest ID", async () => {
+  it("uses the human archive-set label instead of a manifest ID", async () => {
     const wrapper = mount(DownloadSelectionDialog, {
       props: {
         modelValue: false,
-        components,
+        components: componentsWithManifestMember,
         archiveSets: [
           {
             id: 1,
@@ -376,7 +402,7 @@ describe("browser download accessibility and truthful state contract", () => {
 
     await wrapper.setProps({ modelValue: true });
     await nextTick();
-    expect(wrapper.text()).toContain("Optional file Main game");
+    expect(wrapper.text()).toContain("Complete game");
     expect(wrapper.text()).not.toContain("11");
   });
 
@@ -406,11 +432,41 @@ describe("browser download accessibility and truthful state contract", () => {
       props: {
         modelValue: false,
         components: preparedComponents,
-        folderDownload: {
-          state: "preparable",
-          source_kind: "folder",
-          member_count: 0,
-          total_size_bytes: 4_000_000_000,
+        preparedSelection: {
+          member_count: 2,
+          total_size_bytes: 3072,
+          structure_bound_main_game: false,
+          groups: [
+            {
+              category: "main_game",
+              member_count: 2,
+              total_size_bytes: 3072,
+              selected_member_count: 2,
+              selected_size_bytes: 3072,
+              members: [
+                {
+                  id: 701,
+                  name: "PS3_GAME/USRDIR/EBOOT.BIN",
+                  size_bytes: 1024,
+                  category: "main_game",
+                  classification: "base",
+                  preparation_state: "ready",
+                  browser_readiness: "structure_bound",
+                  default_selected: true,
+                },
+                {
+                  id: 702,
+                  name: "PS3_GAME/USRDIR/DATA.BIN",
+                  size_bytes: 2048,
+                  category: "main_game",
+                  classification: "base",
+                  preparation_state: "ready",
+                  browser_readiness: "structure_bound",
+                  default_selected: true,
+                },
+              ],
+            },
+          ],
         },
       },
       global: selectionGlobal,
@@ -418,17 +474,6 @@ describe("browser download accessibility and truthful state contract", () => {
 
     await wrapper.setProps({ modelValue: true });
     await nextTick();
-    await wrapper.setProps({
-      folderDownload: {
-        state: "ready",
-        source_kind: "folder",
-        member_count: preparedComponents[0].manifest_members.length,
-        total_size_bytes: 4_000_000_000,
-      },
-    });
-    await nextTick();
-    await nextTick();
-
     expect(
       wrapper
         .findAll("input[type=checkbox]")

@@ -13,6 +13,9 @@ from typing import Any
 
 from config.config_manager import config_manager as cm
 from handler.database import db_rom_handler
+from handler.database.download_source_evidence_preparation import (
+    reusable_component_member_hashes,
+)
 from handler.database.scan_inventory_state import InventoryBinding, load_baseline
 from handler.filesystem import get_fs_rom_handler
 from handler.filesystem.roms_handler import FSRomsHandler
@@ -233,7 +236,14 @@ async def prepare_quick_refresh(context, handler, rom, *, calculate_hashes):
     if not context.before.complete:
         raise InventoryIncomplete(context.before.reason or "incomplete_evidence")
     try:
-        components = await handler.get_pc_components(rom, inventory=context.before)
+        reusable_hashes = (
+            reusable_component_member_hashes(rom.id, context.before.observations)
+            if rom.id is not None
+            else None
+        )
+        components = await handler.get_pc_components(
+            rom, inventory=context.before, reusable_hashes=reusable_hashes
+        )
         files = await handler.get_rom_files(rom, calculate_hashes=calculate_hashes)
         after = await handler.get_pc_inventory(rom)
     except (OSError, ValueError) as error:

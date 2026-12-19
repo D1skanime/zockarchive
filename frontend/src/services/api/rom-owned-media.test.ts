@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-const source = readFileSync("src/services/api/rom.ts", "utf8");
+const source = readFileSync("src/services/api/rom-media.ts", "utf8");
 
 describe("owned-media API wrappers", () => {
   it("uploads role-bound media with progress through the parent owned-media route", () => {

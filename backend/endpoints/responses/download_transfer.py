@@ -99,6 +99,7 @@ class DownloadOrderEntryResponse(BaseModel):
     plan_entry_id: str = Field(pattern=r"^[0-9a-f-]{36}$")
     ordinal: int
     destination: str
+    download_category: str
     kind: str
     part_ordinal: int | None
     part_count: int | None
@@ -116,6 +117,7 @@ class DownloadOrderResponse(BaseModel):
     manifest_id: str
     rom_id: int
     rom_name: str
+    platform_name: str
     mode: str
     status: str
     entries: list[DownloadOrderEntryResponse]

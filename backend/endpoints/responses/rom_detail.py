@@ -18,6 +18,7 @@ from endpoints.responses.assets import (
 from endpoints.responses.cover_media import OriginalCoverSourceSchema
 from endpoints.responses.folder_download import (
     FolderDownloadCapabilitySchema,
+    PreparedDownloadSelectionSchema,
     prepare_download_components,
     prepare_folder_download_details,
 )
@@ -174,6 +175,7 @@ class DetailedRomSchema(RomSchema, OriginalCoverSourceSchema):
         default_factory=list, validation_alias="download_components"
     )
     folder_download: FolderDownloadCapabilitySchema | None = None
+    download_selection: PreparedDownloadSelectionSchema | None = None
     steam_metadata: SteamMetadataSchema | None
     user_saves: list[SaveSchema]
     user_states: list[StateSchema]

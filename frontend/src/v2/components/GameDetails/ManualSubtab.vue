@@ -12,6 +12,7 @@ import {
   computed,
   defineAsyncComponent,
   inject,
+  onErrorCaptured,
   onBeforeUnmount,
   ref,
   watch,
@@ -25,6 +26,7 @@ import romApi from "@/v2/data/adapters/legacy/services/api/rom";
 import storeRoms, {
   type DetailedRom,
 } from "@/v2/data/adapters/legacy/stores/roms";
+import { catalogRelativeFilePath } from "@/v2/utils/catalogPath";
 
 const PdfViewer = defineAsyncComponent(
   () => import("@/v2/components/GameDetails/PdfViewer.vue"),
@@ -51,6 +53,13 @@ const snackbar = useSnackbar();
 const romsStore = storeRoms();
 const { t } = useI18n();
 
+onErrorCaptured((error) => {
+  // vue3-pdf-app can throw during teardown after a malformed document. Keep
+  // that third-party cleanup failure from aborting the route transition.
+  if (error instanceof TypeError && error.message.includes("_off"))
+    return false;
+});
+
 // Every manual endpoint (upload / redownload / delete) gates on the ROM write
 // grant, so a read-only user gets the viewer without any upload affordance.
 const canEdit = useCan("rom.edit");
@@ -67,6 +76,25 @@ type ManualEntry = {
 
 const isMarkdown = (name: string) => /\.md$/i.test(name);
 
+function relativeFilePath(file: DetailedRom["files"][number]): string {
+  return catalogRelativeFilePath(props.rom, file);
+}
+
+const classifiedManualFiles = computed(() => {
+  const manualPaths = new Set(
+    (props.rom.components ?? []).flatMap((component) =>
+      component.manifest_members
+        .filter((member) => member.download_category === "manual")
+        .map((member) => member.relative_path),
+    ),
+  );
+  return (props.rom.files ?? []).filter(
+    (file) =>
+      manualPaths.has(relativeFilePath(file)) &&
+      /\.(pdf|md)$/i.test(file.file_name),
+  );
+});
+
 const manualEntries = computed<ManualEntry[]>(() => {
   const entries: ManualEntry[] = [];
   const cacheBust = encodeURIComponent(props.rom.updated_at);
@@ -77,6 +105,15 @@ const manualEntries = computed<ManualEntry[]>(() => {
       url: `${FRONTEND_RESOURCES_PATH}/${props.rom.path_manual}?v=${cacheBust}`,
       isPrimary: true,
       kind: isMarkdown(props.rom.path_manual) ? "md" : "pdf",
+    });
+  }
+  for (const file of classifiedManualFiles.value) {
+    entries.push({
+      id: `catalog:${file.id}`,
+      label: file.file_name,
+      url: `/api/roms/${file.id}/files/content/${encodeURIComponent(file.file_name)}?v=${encodeURIComponent(file.updated_at)}`,
+      isPrimary: false,
+      kind: isMarkdown(file.file_name) ? "md" : "pdf",
     });
   }
   return entries;
@@ -235,7 +272,7 @@ function requestDeleteManual() {
     isPrimary: entry.isPrimary,
     fileId: entry.isPrimary
       ? undefined
-      : Number(entry.id.replace(/^file-/, "")),
+      : Number(entry.id.replace(/^catalog:/, "")),
   });
 }
 
