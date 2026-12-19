@@ -18,6 +18,16 @@ progress:
 
 ## Accumulated Context
 
+### Quick task 261219-3o8 Post-UAT download and manual behavior tests (2026-12-19)
+
+After explicit Live-UAT acceptance, direct logic tests cover the catalog manual
+assignment/removal endpoint and delivery projection, API payload transport,
+FilesTab's explicit unassigned override/retry handler, and prepared download
+group/individual/start handlers. The isolated Phase34 PostgreSQL endpoint run
+passes 26 tests (7 existing skips); the three targeted frontend files pass 10
+tests. Typecheck, focused Trunk, and whitespace checks pass. No browser,
+snapshot, pointer-event, or full-suite test was introduced.
+
 ### Quick task 261218-v0d UAT real Dev PDF fixtures (2026-12-18)
 
 The actual ignored Dev-library Reference and Artwork source files were found to
