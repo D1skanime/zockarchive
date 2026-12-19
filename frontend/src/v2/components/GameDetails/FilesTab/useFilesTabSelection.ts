@@ -121,6 +121,7 @@ export function useFilesTabSelection({
     filteredCount,
     isSelected,
     selectedCount,
+    selectedFiles,
     toggleFile,
     toggleVisible,
     visibleAllSelected,

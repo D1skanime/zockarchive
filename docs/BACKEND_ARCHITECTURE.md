@@ -548,9 +548,15 @@ companions in the ordinary file projection as well, so the Files and Download
 views describe the same scanned source set.
 Each manifest member also stores its scanner-derived download category and
 structural classification, while an operator category takes precedence and
-survives later scans. An explicit removal is persisted as unassigned, so an
+survives later scans. The protected single-member category endpoint is the
+only mutation boundary used by the Files-tab single and batch editor; it writes
+the override without reading, copying, moving, hashing or otherwise modifying
+the source. An explicit Unassigned selection is persisted as unassigned, so an
 automatic manual classification cannot silently restore a removed document.
-The category set is main game, updates and patches,
+Resetting the override is a separate null-category operation that restores the
+scanner category. The Files tab refreshes this projection after a mutation, and
+the Download dialog only links users back to that editor rather than introducing
+a competing category authority. The category set is main game, updates and patches,
 DLCs, expansions, soundtrack, manual, artbook and extras, and unassigned. The
 classifier recognizes the known OST aliases alongside folders and uses wrapper
 paths without collapsing a whole game into a generic folder. A manual category

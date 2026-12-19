@@ -23,14 +23,17 @@
 //     size, per-file hashes (click to copy), and per-row Download +
 //     Copy-link buttons.
 import { ZABtn, ZACheckbox, ZAEmptyState, ZAIcon } from "@v2/lib";
-import { toRef } from "vue";
+import { ref, toRef } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
-import type { DetailedRomSchema } from "@/__generated__";
+import type { DetailedRomSchema, DownloadCategory } from "@/__generated__";
 import { useCan } from "@/v2/composables/useCan";
 import { useSnackbar } from "@/v2/composables/useSnackbar";
+import romApi from "@/v2/data/adapters/legacy/services/api/rom";
+import DownloadCategoryEditor from "./DownloadCategoryEditor.vue";
 import FileRow from "./FileRow.vue";
 import FilesSummary from "./FilesSummary.vue";
+import type { CategoryChoice } from "./downloadCategoryPresentation";
 import { useFilesTabBrowser } from "./useFilesTabBrowser";
 import { useFilesTabNavigation } from "./useFilesTabNavigation";
 import { useFilesTabSelection } from "./useFilesTabSelection";
@@ -47,10 +50,21 @@ const route = useRoute();
 const router = useRouter();
 const { folderMeta: FOLDER_META } = useFilesTabBrowser(t);
 const canEdit = useCan("rom.edit");
+const categoryEditorOpen = ref(false);
+const categoryEditorFiles = ref<
+  {
+    id: number;
+    file_name: string;
+    category: DownloadCategory | null;
+  }[]
+>([]);
+const categorySaving = ref(false);
+const focusedFilePath = toRef(route.query, "file");
 const {
   canMarkManual,
   clearComponentFilter,
   displayPath,
+  downloadCategory,
   effectiveCategory,
   filteredFiles,
   markManual,
@@ -79,6 +93,7 @@ const {
   filteredCount,
   isSelected,
   selectedCount,
+  selectedFiles,
   toggleFile,
   toggleVisible,
   visibleAllSelected,
@@ -90,6 +105,44 @@ const {
   t,
   snackbar,
 });
+
+function editCategory(files: typeof categoryEditorFiles.value) {
+  if (!canEdit.value || files.length === 0) return;
+  categoryEditorFiles.value = files;
+  categoryEditorOpen.value = true;
+}
+
+function isFocusedFile(file: Parameters<typeof relativePath>[0]) {
+  return focusedFilePath.value === relativePath(file);
+}
+
+async function saveCategory(category: CategoryChoice) {
+  if (categorySaving.value || categoryEditorFiles.value.length === 0) return;
+  categorySaving.value = true;
+  const results = await Promise.allSettled(
+    categoryEditorFiles.value.map((file) =>
+      romApi.setFileDownloadCategory({
+        romId: props.rom.id,
+        fileId: file.id,
+        category,
+      }),
+    ),
+  );
+  const failures = results.filter(
+    (result) => result.status === "rejected",
+  ).length;
+  if (failures === 0) {
+    await props.refresh?.();
+    categoryEditorOpen.value = false;
+    snackbar.success(t("common.save"), { icon: "mdi-check-bold" });
+  } else {
+    snackbar.error(t("rom.manual-assignment-failed"), {
+      icon: "mdi-close-circle",
+    });
+    await props.refresh?.();
+  }
+  categorySaving.value = false;
+}
 </script>
 
 <template>
@@ -166,6 +219,23 @@ const {
 
         <div v-if="selectedCount > 0" class="r-v2-files__toolbar-actions">
           <ZABtn
+            v-if="canEdit"
+            variant="outlined"
+            prepend-icon="mdi-pencil"
+            size="small"
+            @click="
+              editCategory(
+                selectedFiles.map((file) => ({
+                  id: file.id,
+                  file_name: file.file_name,
+                  category: downloadCategory(file),
+                })),
+              )
+            "
+          >
+            {{ t("common.edit") }}
+          </ZABtn>
+          <ZABtn
             variant="outlined"
             prepend-icon="mdi-cloud-download-outline"
             size="small"
@@ -211,17 +281,34 @@ const {
           :display-path="displayPath(file)"
           :relative-path="relativePath(file)"
           :selected="isSelected(file)"
+          :class="{ 'r-v2-file-row--focused': isFocusedFile(file) }"
           :show-row-icon="subTab === 'all'"
           :show-category-badge="subTab === 'all'"
           :can-mark-manual="canMarkManual(file)"
+          :can-edit-category="canEdit"
           :marking-manual="markingManualFileId === file.id"
           @toggle="toggleFile(file)"
           @download="downloadFile(file)"
           @copy-link="copyFileLink(file)"
           @mark-manual="markManual(file)"
+          @edit-category="
+            editCategory([
+              {
+                id: file.id,
+                file_name: file.file_name,
+                category: downloadCategory(file),
+              },
+            ])
+          "
         />
       </ul>
     </div>
+    <DownloadCategoryEditor
+      v-model="categoryEditorOpen"
+      :files="categoryEditorFiles"
+      :loading="categorySaving"
+      @save="saveCategory"
+    />
   </div>
 </template>
 

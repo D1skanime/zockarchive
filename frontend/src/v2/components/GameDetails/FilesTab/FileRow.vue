@@ -40,6 +40,7 @@ const props = defineProps<{
   /** Show the trailing category chip (only useful in "All files"). */
   showCategoryBadge: boolean;
   canMarkManual: boolean;
+  canEditCategory: boolean;
   markingManual: boolean;
 }>();
 
@@ -48,6 +49,7 @@ const emit = defineEmits<{
   (e: "download"): void;
   (e: "copyLink"): void;
   (e: "markManual"): void;
+  (e: "editCategory"): void;
 }>();
 
 // Shared category metadata — kept inline (instead of importing from
@@ -227,6 +229,15 @@ const hasAnyHash = computed(
         @click="emit('copyLink')"
       />
       <ZABtn
+        v-if="canEditCategory"
+        icon="mdi-pencil"
+        variant="text"
+        size="small"
+        :tooltip="t('common.edit')"
+        :aria-label="t('common.edit')"
+        @click="emit('editCategory')"
+      />
+      <ZABtn
         v-if="canMarkManual"
         icon="mdi-book-plus-outline"
         variant="text"
@@ -264,6 +275,10 @@ const hasAnyHash = computed(
     var(--r-color-brand-primary) 40%,
     transparent
   );
+}
+.r-v2-file-row--focused {
+  outline: 2px solid var(--r-color-brand-primary);
+  outline-offset: 2px;
 }
 
 .r-v2-file-row__check {

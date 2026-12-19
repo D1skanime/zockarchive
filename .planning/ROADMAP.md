@@ -1874,9 +1874,9 @@ Plans:
 5. Existing manual assignment, PDF opening and removal/reassignment continue to use the same category persistence and permission/error patterns.
 
 Plans:
-- [ ] 78-01-PLAN.md - Files-tab single and batch category editor
-- [ ] 78-02-PLAN.md - Direct download-member route to Files
-- [ ] 78-03-PLAN.md - Architecture documentation and pre-UAT evidence
+- [x] 78-01-PLAN.md - Files-tab single and batch category editor
+- [x] 78-02-PLAN.md - Direct download-member route to Files
+- [x] 78-03-PLAN.md - Architecture documentation and pre-UAT evidence
 
 **Wave 1:** 78-01
 **Wave 2:** 78-02

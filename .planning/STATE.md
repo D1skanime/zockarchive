@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
 status: awaiting_regression
-stopped_at: Phase 77 accepted, awaiting ki-run regression gate
-last_updated: "2026-12-19T04:13:00Z"
+stopped_at: Phase 78 implemented, awaiting Root Live UAT
+last_updated: "2026-12-19T17:20:00Z"
 last_activity: 2026-12-19
 progress:
   total_phases: 74
@@ -29,6 +29,15 @@ the existing selection checkboxes unlock a batch category action. The download
 dialog only links to the selected file in Files and never offers another editor.
 An explicit reset to scanner detection is distinct from the persisted Unassigned
 category. Root will perform the live Dev scan-persistence UAT after this task.
+
+### Phase 78 implementation (2026-12-19)
+
+Files is now the sole category editing surface, with a per-row pencil and a
+checkbox-selection batch action that reuse the existing durable per-file API.
+Explicit Unassigned and reset-to-scanner detection remain separate. Download
+selection only routes to the matching Files row and does not alter selection or
+the browser queue. Typecheck, production build and scoped Trunk pass; Root owns
+the browser, permission and scan-persistence UAT. No tests ran before UAT.
 
 ### Quick task 261219-57n Post-acceptance regression repair (2026-12-19)
 

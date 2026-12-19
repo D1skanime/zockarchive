@@ -162,6 +162,7 @@
   "download-browser-mode": "Standard browser download",
   "download-cancel": "Cancel download",
   "download-cancelled": "Cancelled",
+  "download-category-reset": "Otomatik algılamayı kullan",
   "download-clear-cancelled-body": "This removes cancelled items from this browser queue. Files already handed to your browser are not affected.",
   "download-clear-cancelled-confirm": "Remove cancelled downloads",
   "download-clear-cancelled-keep": "Keep cancelled downloads",

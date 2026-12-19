@@ -162,6 +162,7 @@
   "download-browser-mode": "Download standard del browser",
   "download-cancel": "Annulla download",
   "download-cancelled": "Annullato",
+  "download-category-reset": "Usa rilevamento automatico",
   "download-clear-cancelled-body": "Rimuove gli elementi annullati dalla coda di questo browser. I file già consegnati al browser non vengono modificati.",
   "download-clear-cancelled-confirm": "Rimuovi download annullati",
   "download-clear-cancelled-keep": "Mantieni download annullati",

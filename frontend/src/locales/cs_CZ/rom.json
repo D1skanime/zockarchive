@@ -162,6 +162,7 @@
   "download-browser-mode": "Standardní stažení v prohlížeči",
   "download-cancel": "Zrušit stahování",
   "download-cancelled": "Zrušeno",
+  "download-category-reset": "Použít automatickou detekci",
   "download-clear-cancelled-body": "Tím se z této fronty prohlížeče odeberou zrušené položky. Soubory již předané prohlížeči nebudou ovlivněny.",
   "download-clear-cancelled-confirm": "Odebrat zrušená stahování",
   "download-clear-cancelled-keep": "Ponechat zrušená stahování",
