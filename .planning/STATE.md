@@ -2240,6 +2240,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261219-ea3d-line-limit | Extract the download-selection member row below the 450-line quality gate for job 261219-ea3d | 2026-12-19 | this commit | [Download selection dialog line limit](./quick/20261219-download-selection-dialog-line-limit/) |
 | 261219-ea3d-gsd-binding | Make the Phase 78 context explicitly identify job 261219-ea3d | 2026-12-19 | this commit | [Explicit job binding](./quick/20261219-explicit-job-binding/) |
 | 261218-g2j | Split oversized ROM API and FilesTab modules below the 450-line quality limit for job 261218-2915 | 2026-12-18 | this commit | [ROM API and FilesTab split](./quick/261218-g2j-split-oversized-rom-api-and-filestab-mod/) |
 | 261218-g10 | Bind job 261218-2915 explicitly to Phase 77 for workflow quality gate | 2026-12-18 | this commit | [Phase 77 job binding](./quick/261218-g10-bind-job-261218-2915-explicitly-to-phase/) |

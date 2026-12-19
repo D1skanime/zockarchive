@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ZABtn, ZACheckbox, ZACollapsible, ZADialog } from "@v2/lib";
+import { ZACheckbox, ZACollapsible, ZADialog } from "@v2/lib";
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
@@ -10,6 +10,8 @@ import type {
 import { formatBytes } from "@/utils";
 import DownloadModeSelector from "./DownloadModeSelector.vue";
 import DownloadSelectionFooter from "./DownloadSelectionFooter.vue";
+import DownloadSelectionMember from "./DownloadSelectionMember.vue";
+import { downloadCategoryGroupLabel } from "./FilesTab/downloadCategoryPresentation";
 import SelectedManifestMembers from "./SelectedManifestMembers.vue";
 
 export type DownloadCategory =
@@ -167,16 +169,6 @@ watch(
           );
   },
 );
-const groupLabels: Record<DownloadCategory, string> = {
-  main_game: "rom.pc-base-game",
-  updates_patches: "rom.pc-updates",
-  dlcs: "rom.category-dlc",
-  expansions: "rom.download-group-expansions",
-  soundtrack: "rom.soundtrack",
-  manual: "rom.manual",
-  artbook_extras: "rom.download-group-artbook-extras",
-  unassigned: "rom.download-group-unassigned",
-};
 function preparationLabel(member: PreparedDownloadMember) {
   if (member.preparation_state === "preparing")
     return t("rom.download-prepare-again");
@@ -303,32 +295,21 @@ function start() {
             />
             <ZACollapsible
               :model-value="expandedCategories.includes(group.category)"
-              :title="`${t(groupLabels[group.category])} · ${selectedGroupMemberCount(group.category)} / ${group.member_count} · ${formatBytes(group.total_size_bytes)}`"
+              :title="`${downloadCategoryGroupLabel(group.category, t)} · ${selectedGroupMemberCount(group.category)} / ${group.member_count} · ${formatBytes(group.total_size_bytes)}`"
               :data-testid="`download-group-${group.category}`"
               @update:model-value="setCategoryExpanded(group.category, $event)"
             >
               <div class="download-selection__members">
-                <div
+                <DownloadSelectionMember
                   v-for="member in group.members"
                   :key="member.id"
-                  class="download-selection__member"
-                >
-                  <ZACheckbox
-                    :model-value="selectedMemberIds.includes(member.id)"
-                    :disabled="member.preparation_state !== 'ready'"
-                    :label="`${member.name} (${formatBytes(member.size_bytes)})`"
-                    :subtitle="preparationLabel(member)"
-                    @update:model-value="
-                      setPreparedMemberSelected(member.id, $event)
-                    "
-                  />
-                  <ZABtn
-                    variant="text"
-                    size="small"
-                    @click.stop="editAssignment(member.name)"
-                    >{{ t("common.edit") }}</ZABtn
-                  >
-                </div>
+                  :selected="selectedMemberIds.includes(member.id)"
+                  :disabled="member.preparation_state !== 'ready'"
+                  :label="`${member.name} (${formatBytes(member.size_bytes)})`"
+                  :subtitle="preparationLabel(member)"
+                  @select="setPreparedMemberSelected(member.id, $event)"
+                  @edit="editAssignment(member.name)"
+                />
               </div>
             </ZACollapsible>
           </div>
@@ -389,30 +370,19 @@ function start() {
                 "
               >
                 <div class="download-selection__members">
-                  <div
+                  <DownloadSelectionMember
                     v-for="member in component.manifest_members"
                     :key="member.id"
-                    class="download-selection__member"
-                  >
-                    <ZACheckbox
-                      :model-value="selectedMemberIds.includes(member.id)"
-                      :label="`${memberLabel(member)} (${formatBytes(member.size_bytes)})`"
-                      @update:model-value="
-                        (checked) =>
-                          (selectedMemberIds = checked
-                            ? [...selectedMemberIds, member.id]
-                            : selectedMemberIds.filter(
-                                (id) => id !== member.id,
-                              ))
-                      "
-                    />
-                    <ZABtn
-                      variant="text"
-                      size="small"
-                      @click.stop="editAssignment(member.relative_path)"
-                      >{{ t("common.edit") }}</ZABtn
-                    >
-                  </div>
+                    :selected="selectedMemberIds.includes(member.id)"
+                    :label="`${memberLabel(member)} (${formatBytes(member.size_bytes)})`"
+                    @select="
+                      (checked) =>
+                        (selectedMemberIds = checked
+                          ? [...selectedMemberIds, member.id]
+                          : selectedMemberIds.filter((id) => id !== member.id))
+                    "
+                    @edit="editAssignment(member.relative_path)"
+                  />
                 </div>
               </ZACollapsible>
             </div>
@@ -449,14 +419,6 @@ function start() {
   display: flex;
   flex-direction: column;
   gap: var(--r-space-2);
-}
-.download-selection__member {
-  display: flex;
-  align-items: center;
-  gap: var(--r-space-2);
-}
-.download-selection__member > :first-child {
-  flex: 1;
 }
 .download-selection__dialog-title {
   display: inline-flex;
