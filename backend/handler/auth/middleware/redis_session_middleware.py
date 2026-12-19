@@ -30,6 +30,10 @@ class RedisSessionMiddleware:
         """
         Clears all active sessions for a given user.
         """
+        # The epoch closes the delete/save race between concurrent workers: a
+        # request that loaded an old session before this call cannot make it
+        # valid again when its response is emitted after the deletion.
+        await async_cache.incr(f"user_session_epoch:{user_id}")
         session_ids = await async_cache.smembers(f"user_sessions:{user_id}")
         if session_ids:
             for session_id in session_ids:
@@ -53,6 +57,12 @@ class RedisSessionMiddleware:
                 scope["session"] = json.loads(session_data)
                 scope["session"]["session_id"] = session_id
                 initial_user_id = scope["session"].get("sub")
+                if initial_user_id:
+                    epoch = await async_cache.get(
+                        f"user_session_epoch:{initial_user_id}"
+                    )
+                    if int(scope["session"].get("auth_epoch", 0)) != int(epoch or 0):
+                        scope["session"] = {}
             else:
                 scope["session"] = {}
         else:
@@ -69,6 +79,9 @@ class RedisSessionMiddleware:
                     session_id = scope["session"].pop("session_id", None) or str(
                         uuid.uuid4()
                     )  # Retrieve or create session_id
+                    if user_id and "auth_epoch" not in scope["session"]:
+                        epoch = await async_cache.get(f"user_session_epoch:{user_id}")
+                        scope["session"]["auth_epoch"] = int(epoch or 0)
                     session_data_json = json.dumps(scope["session"])
                     await async_cache.set(
                         f"session:{session_id}", session_data_json, ex=self.max_age

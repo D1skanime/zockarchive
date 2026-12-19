@@ -12,6 +12,7 @@ from endpoints.permissions import emit_permissions_changed
 from endpoints.responses.identity import InviteLinkSchema, UserSchema
 from handler.auth import auth_handler
 from handler.auth.constants import Scope
+from handler.auth.middleware.redis_session_middleware import RedisSessionMiddleware
 from handler.database import db_user_handler
 from handler.filesystem import fs_asset_handler
 from handler.filesystem.assets_handler import (
@@ -470,14 +471,21 @@ async def update_user(
         file_location = f"{user_avatar_path}/{file_name}"
         cleaned_data["avatar_path"] = file_location
 
+    password_changed = "hashed_password" in cleaned_data
     if cleaned_data:
         db_user_handler.update_user(id, cleaned_data)
+
+        if password_changed:
+            # Redis session records are the browser-session authority.  Revoke the
+            # target after persistence, including every self-service session.
+            await RedisSessionMiddleware.clear_user_sessions(db_user.username)
 
         # A role change alters the user's effective permissions; tell their UI.
         if "role" in cleaned_data:
             await emit_permissions_changed(id)
 
-        # Log out the current user if username or password changed
+        # Log out the current user if username changed. Password changes already
+        # revoked every target session through the shared Redis session authority.
         creds_updated = cleaned_data.get("username") or cleaned_data.get(
             "hashed_password"
         )

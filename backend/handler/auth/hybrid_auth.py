@@ -41,8 +41,9 @@ class HybridAuthBackend(AuthenticationBackend):
                 if not credentials:
                     return None
 
-                user = auth_handler.authenticate_user(
-                    credentials.username, credentials.password
+                client_address = conn.client.host if conn.client else "unknown"
+                user = auth_handler.authenticate_password_attempt(
+                    credentials.username, credentials.password, client_address
                 )
                 if user is None or not user.enabled:
                     return None

@@ -20,6 +20,7 @@ progress:
 
 ### Roadmap Evolution
 
+- Phase 79 added: ZA: Sitzungen bei Passwortaenderungen widerrufen und Passwortversuche begrenzen.
 - Phase 78 added: ZA: Dateikategorie manuell korrigieren.
 
 ### Phase 78 UI decision (2026-12-19)

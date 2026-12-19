@@ -53,7 +53,10 @@ def login(
         UserDisabledException: Auth is disabled
     """
 
-    user = auth_handler.authenticate_user(credentials.username, credentials.password)
+    client_address = request.client.host if request.client else "unknown"
+    user = auth_handler.authenticate_password_attempt(
+        credentials.username, credentials.password, client_address
+    )
     if not user:
         raise AuthCredentialsException
 
@@ -107,7 +110,9 @@ async def logout(request: Request) -> Optional[OIDCLogoutResponse]:
 
 
 @router.post("/token")
-async def token(form_data: Annotated[OAuth2RequestForm, Depends()]) -> TokenResponse:
+async def token(
+    request: Request, form_data: Annotated[OAuth2RequestForm, Depends()]
+) -> TokenResponse:
     """OAuth2 token endpoint
 
     Args:
@@ -179,7 +184,10 @@ async def token(form_data: Annotated[OAuth2RequestForm, Depends()]) -> TokenResp
                 detail="Missing username or password",
             )
 
-        user = auth_handler.authenticate_user(form_data.username, form_data.password)
+        client_address = request.client.host if request.client else "unknown"
+        user = auth_handler.authenticate_password_attempt(
+            form_data.username, form_data.password, client_address
+        )
         if not user:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,

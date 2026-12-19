@@ -27,6 +27,12 @@ from decorators.auth import oauth
 from exceptions.auth_exceptions import OAuthCredentialsException, UserDisabledException
 from handler.auth.constants import ALGORITHM, DEFAULT_OAUTH_TOKEN_EXPIRY, TokenPurpose
 from handler.auth.middleware.redis_session_middleware import RedisSessionMiddleware
+from handler.auth.password_attempt_limiter import (
+    PasswordAttemptIdentity,
+    clear_failures,
+    record_failure,
+    reject_if_limited,
+)
 from handler.redis_handler import redis_client
 from logger.formatter import CYAN
 from logger.formatter import highlight as hl
@@ -64,6 +70,19 @@ class AuthHandler:
         if not self.verify_password(password, user.hashed_password):
             return None
 
+        return user
+
+    def authenticate_password_attempt(
+        self, username: str, password: str, client_address: str
+    ):
+        """Authenticate local credentials under the shared failed-attempt boundary."""
+        identity = PasswordAttemptIdentity(username, client_address)
+        reject_if_limited(identity)
+        user = self.authenticate_user(username, password)
+        if user is None:
+            record_failure(identity)
+            return None
+        clear_failures(identity)
         return user
 
     async def get_current_active_user_from_session(self, conn: HTTPConnection):
