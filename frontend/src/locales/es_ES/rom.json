@@ -162,6 +162,7 @@
   "download-browser-mode": "Descarga estándar del navegador",
   "download-cancel": "Cancelar descarga",
   "download-cancelled": "Cancelada",
+  "download-category-reset": "Usar detección automática",
   "download-clear-cancelled-body": "Esto elimina los elementos cancelados de la cola de este navegador. Los archivos que ya se entregaron al navegador no se verán afectados.",
   "download-clear-cancelled-confirm": "Eliminar descargas canceladas",
   "download-clear-cancelled-keep": "Conservar descargas canceladas",

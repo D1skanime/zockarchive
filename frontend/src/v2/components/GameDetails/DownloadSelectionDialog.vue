@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { ZABtn, ZACheckbox, ZACollapsible, ZADialog } from "@v2/lib";
+import { ZACheckbox, ZACollapsible, ZADialog } from "@v2/lib";
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
+import { useRoute, useRouter } from "vue-router";
 import type {
   FolderDownloadCapabilitySchema,
   PcComponentSchema,
@@ -9,6 +10,8 @@ import type {
 import { formatBytes } from "@/utils";
 import DownloadModeSelector from "./DownloadModeSelector.vue";
 import DownloadSelectionFooter from "./DownloadSelectionFooter.vue";
+import DownloadSelectionMember from "./DownloadSelectionMember.vue";
+import { downloadCategoryGroupLabel } from "./FilesTab/downloadCategoryPresentation";
 import SelectedManifestMembers from "./SelectedManifestMembers.vue";
 
 export type DownloadCategory =
@@ -76,6 +79,8 @@ const emit = defineEmits<{
   ): void;
 }>();
 const { t } = useI18n();
+const route = useRoute();
+const router = useRouter();
 const selectedSet = ref<number>();
 const selectedOptional = ref<number[]>([]);
 const selectedMemberIds = ref<number[]>([]);
@@ -164,16 +169,6 @@ watch(
           );
   },
 );
-const groupLabels: Record<DownloadCategory, string> = {
-  main_game: "rom.pc-base-game",
-  updates_patches: "rom.pc-updates",
-  dlcs: "rom.category-dlc",
-  expansions: "rom.download-group-expansions",
-  soundtrack: "rom.soundtrack",
-  manual: "rom.manual",
-  artbook_extras: "rom.download-group-artbook-extras",
-  unassigned: "rom.download-group-unassigned",
-};
 function preparationLabel(member: PreparedDownloadMember) {
   if (member.preparation_state === "preparing")
     return t("rom.download-prepare-again");
@@ -236,6 +231,13 @@ function setComponentFilesExpanded(componentId: number, expanded: boolean) {
 function memberLabel(member: PcComponentSchema["manifest_members"][number]) {
   return member.relative_path || props.romFileName || t("rom.file");
 }
+function editAssignment(path: string) {
+  emit("update:modelValue", false);
+  void router.push({
+    path: route.path,
+    query: { ...route.query, tab: "files", subtab: "all", file: path },
+  });
+}
 function start() {
   if (selectionInvalid.value) return;
   emit("start", {
@@ -293,21 +295,20 @@ function start() {
             />
             <ZACollapsible
               :model-value="expandedCategories.includes(group.category)"
-              :title="`${t(groupLabels[group.category])} · ${selectedGroupMemberCount(group.category)} / ${group.member_count} · ${formatBytes(group.total_size_bytes)}`"
+              :title="`${downloadCategoryGroupLabel(group.category, t)} · ${selectedGroupMemberCount(group.category)} / ${group.member_count} · ${formatBytes(group.total_size_bytes)}`"
               :data-testid="`download-group-${group.category}`"
               @update:model-value="setCategoryExpanded(group.category, $event)"
             >
               <div class="download-selection__members">
-                <ZACheckbox
+                <DownloadSelectionMember
                   v-for="member in group.members"
                   :key="member.id"
-                  :model-value="selectedMemberIds.includes(member.id)"
+                  :selected="selectedMemberIds.includes(member.id)"
                   :disabled="member.preparation_state !== 'ready'"
                   :label="`${member.name} (${formatBytes(member.size_bytes)})`"
                   :subtitle="preparationLabel(member)"
-                  @update:model-value="
-                    setPreparedMemberSelected(member.id, $event)
-                  "
+                  @select="setPreparedMemberSelected(member.id, $event)"
+                  @edit="editAssignment(member.name)"
                 />
               </div>
             </ZACollapsible>
@@ -369,17 +370,18 @@ function start() {
                 "
               >
                 <div class="download-selection__members">
-                  <ZACheckbox
+                  <DownloadSelectionMember
                     v-for="member in component.manifest_members"
                     :key="member.id"
-                    :model-value="selectedMemberIds.includes(member.id)"
+                    :selected="selectedMemberIds.includes(member.id)"
                     :label="`${memberLabel(member)} (${formatBytes(member.size_bytes)})`"
-                    @update:model-value="
+                    @select="
                       (checked) =>
                         (selectedMemberIds = checked
                           ? [...selectedMemberIds, member.id]
                           : selectedMemberIds.filter((id) => id !== member.id))
                     "
+                    @edit="editAssignment(member.relative_path)"
                   />
                 </div>
               </ZACollapsible>

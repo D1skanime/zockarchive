@@ -162,6 +162,7 @@
   "download-browser-mode": "Normál böngészős letöltés",
   "download-cancel": "Letöltés megszakítása",
   "download-cancelled": "Megszakítva",
+  "download-category-reset": "Automatikus felismerés használata",
   "download-clear-cancelled-body": "Ez eltávolítja a megszakított elemeket ebből a böngészős várólistából. A böngészőnek már átadott fájlokat nem érinti.",
   "download-clear-cancelled-confirm": "Megszakított letöltések eltávolítása",
   "download-clear-cancelled-keep": "Megszakított letöltések megtartása",

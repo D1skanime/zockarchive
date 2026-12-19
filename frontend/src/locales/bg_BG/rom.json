@@ -162,6 +162,7 @@
   "download-browser-mode": "Стандартно изтегляне през браузъра",
   "download-cancel": "Отмени изтеглянето",
   "download-cancelled": "Отменено",
+  "download-category-reset": "Използвай автоматично откриване",
   "download-clear-cancelled-body": "Това премахва отменените елементи от опашката на този браузър. Файловете, предадени на браузъра, няма да бъдат засегнати.",
   "download-clear-cancelled-confirm": "Премахни отменените изтегляния",
   "download-clear-cancelled-keep": "Запази отменените изтегляния",

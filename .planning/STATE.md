@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
 status: awaiting_regression
-stopped_at: Phase 77 accepted, awaiting ki-run regression gate
-last_updated: "2026-12-19T04:13:00Z"
+stopped_at: Phase 78 accepted UAT regression tests committed, awaiting ki-run full regression
+last_updated: "2026-12-19T20:10:00Z"
 last_activity: 2026-12-19
 progress:
   total_phases: 74
@@ -17,6 +17,46 @@ progress:
 # Project State
 
 ## Accumulated Context
+
+### Roadmap Evolution
+
+- Phase 78 added: ZA: Dateikategorie manuell korrigieren.
+
+### Phase 78 UI decision (2026-12-19)
+
+The Files tab is the sole category editor. Each file gets a compact edit pencil;
+the existing selection checkboxes unlock a batch category action. The download
+dialog only links to the selected file in Files and never offers another editor.
+An explicit reset to scanner detection is distinct from the persisted Unassigned
+category. Root will perform the live Dev scan-persistence UAT after this task.
+
+### Phase 78 implementation (2026-12-19)
+
+Files is now the sole category editing surface, with a per-row pencil and a
+checkbox-selection batch action that reuse the existing durable per-file API.
+Explicit Unassigned and reset-to-scanner detection remain separate. Download
+selection only routes to the matching Files row and does not alter selection or
+the browser queue. Typecheck, production build and scoped Trunk pass; Root owns
+the browser, permission and scan-persistence UAT. No tests ran before UAT.
+
+### Phase 78 reset review repair and Root handoff (2026-12-19)
+
+Commit `7c962b98d` makes automatic detection an explicit
+`reset_to_detected` category mutation. It clears only the manual override;
+the established null-category manual-removal path remains an explicit
+Unassigned decision. Static gates pass and no tests were added or run. Root
+owns `ki-run uat`, browser validation, the regular scan and the small Dev-only
+fixture workflow. The job is awaiting UAT, with no deployment, main or release
+authorization implied.
+
+### Phase 78 accepted-UAT regression coverage (2026-12-19)
+
+After Root accepted the Live UAT, focused direct-logic tests cover the distinct
+assignment, explicit Unassigned, and reset-to-detected-category requests. The
+protected backend endpoint proves that reset clears the manual override and
+again exposes scanner-detected Soundtrack; the frontend service proves the
+explicit `reset_to_detected` payload. The targeted frontend test and isolated
+Phase34 endpoint harness pass. Full regression is now owned by ki-run.
 
 ### Quick task 261219-57n Post-acceptance regression repair (2026-12-19)
 
@@ -2219,6 +2259,11 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261219-ea3d-locale-digests | Update approved locale digests for the accepted category-reset translation key | 2026-12-19 | this commit | [Locale category-reset digest repair](./quick/20261219-locale-category-reset-digests/) |
+| 261219-ea3d-reset-tests | Add accepted-UAT regression coverage for distinct Unassigned and reset-to-detection behavior | 2026-12-19 | this commit | [Category reset regression tests](./quick/20261219-category-reset-regression-tests/) |
+| 261219-ea3d-category-reset | Restore scanner detection with an explicit category-reset operation for job 261219-ea3d | 2026-12-19 | this commit | [Category reset to detection](./quick/20261219-category-reset-to-detection/) |
+| 261219-ea3d-line-limit | Extract the download-selection member row below the 450-line quality gate for job 261219-ea3d | 2026-12-19 | this commit | [Download selection dialog line limit](./quick/20261219-download-selection-dialog-line-limit/) |
+| 261219-ea3d-gsd-binding | Make the Phase 78 context explicitly identify job 261219-ea3d | 2026-12-19 | this commit | [Explicit job binding](./quick/20261219-explicit-job-binding/) |
 | 261218-g2j | Split oversized ROM API and FilesTab modules below the 450-line quality limit for job 261218-2915 | 2026-12-18 | this commit | [ROM API and FilesTab split](./quick/261218-g2j-split-oversized-rom-api-and-filestab-mod/) |
 | 261218-g10 | Bind job 261218-2915 explicitly to Phase 77 for workflow quality gate | 2026-12-18 | this commit | [Phase 77 job binding](./quick/261218-g10-bind-job-261218-2915-explicitly-to-phase/) |
 | 261217-u2l | Diagnose the frontend Vitest JSON success and exit-code mismatch without rerunning the full suite | 2026-12-17 | this commit | [Vitest exit diagnosis](./quick/261217-u2l-vitest-exit-diagnosis/) |

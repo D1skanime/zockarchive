@@ -204,6 +204,48 @@ def test_catalog_manual_category_assigns_and_removes_without_deleting_source(
     assert attachment.headers["content-disposition"].startswith("attachment")
 
 
+def test_catalog_category_reset_restores_detected_category(
+    client: TestClient, access_token: str, admin_user: User, platform: Platform
+):
+    rom = _make_rom(admin_user, platform)
+    file = _add_catalog_file(
+        rom, "Soundtrack/fg-optional-bonus-soundtracks.bin", RomFileCategory.GAME
+    )
+    member = _add_manifest_member(rom, "Soundtrack/fg-optional-bonus-soundtracks.bin")
+    with sync_session.begin() as session:
+        persisted = session.scalar(
+            select(RomComponentManifestMember).where(
+                RomComponentManifestMember.id == member.id
+            )
+        )
+        assert persisted is not None
+        persisted.detected_download_category = DownloadCategory.SOUNDTRACK
+
+    assigned = client.put(
+        f"/api/roms/{rom.id}/files/{file.id}/download-category",
+        headers=_auth(access_token),
+        json={"category": "main_game"},
+    )
+    assert assigned.status_code == status.HTTP_204_NO_CONTENT
+
+    reset = client.put(
+        f"/api/roms/{rom.id}/files/{file.id}/download-category",
+        headers=_auth(access_token),
+        json={"category": None, "reset_to_detected": True},
+    )
+
+    assert reset.status_code == status.HTTP_204_NO_CONTENT
+    with sync_session() as session:
+        persisted = session.scalar(
+            select(RomComponentManifestMember).where(
+                RomComponentManifestMember.id == member.id
+            )
+        )
+        assert persisted is not None
+        assert persisted.manual_download_category is None
+        assert persisted.download_category == DownloadCategory.SOUNDTRACK
+
+
 def test_catalog_manual_category_requires_existing_manifest_member(
     client: TestClient, access_token: str, admin_user: User, platform: Platform
 ):

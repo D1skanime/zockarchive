@@ -2,6 +2,7 @@ import { computed, ref, watch, type ComputedRef, type Ref } from "vue";
 import type { RouteLocationNormalizedLoaded, Router } from "vue-router";
 import type {
   DetailedRomSchema,
+  DownloadCategory,
   PcComponentSchema,
   RomFileCategory,
   RomFileSchema,
@@ -64,7 +65,7 @@ export function useFilesTabNavigation({
   );
 
   const componentCategories = computed(() => {
-    const categories = new Map<string, string>();
+    const categories = new Map<string, DownloadCategory>();
     for (const component of rom.value.components ?? []) {
       for (const member of component.manifest_members) {
         if (member.download_category) {
@@ -86,6 +87,10 @@ export function useFilesTabNavigation({
     if (category === "main_game") return "game";
     if (category === "unassigned") return "unassigned";
     return file.category;
+  }
+
+  function downloadCategory(file: RomFileSchema): DownloadCategory | null {
+    return componentCategories.value.get(relativePath(file)) ?? null;
   }
 
   const wrapperDirectory = computed(() => {
@@ -321,11 +326,25 @@ export function useFilesTabNavigation({
       }
     },
   );
+  watch(
+    () => route.query.file,
+    (value) => {
+      if (
+        typeof value === "string" &&
+        files.value.some((file) => relativePath(file) === value) &&
+        subTab.value !== "all"
+      ) {
+        subTab.value = "all";
+      }
+    },
+    { immediate: true },
+  );
 
   return {
     canMarkManual,
     clearComponentFilter,
     displayPath,
+    downloadCategory,
     effectiveCategory,
     filteredFiles,
     markManual,

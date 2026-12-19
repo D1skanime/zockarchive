@@ -162,6 +162,7 @@
   "download-browser-mode": "Standard-Download im Browser",
   "download-cancel": "Download abbrechen",
   "download-cancelled": "Abgebrochen",
+  "download-category-reset": "Automatische Erkennung verwenden",
   "download-clear-cancelled-body": "Dadurch werden abgebrochene Elemente aus dieser Browser-Warteschlange entfernt. Bereits an den Browser übergebene Dateien sind nicht betroffen.",
   "download-clear-cancelled-confirm": "Abgebrochene Downloads entfernen",
   "download-clear-cancelled-keep": "Abgebrochene Downloads behalten",

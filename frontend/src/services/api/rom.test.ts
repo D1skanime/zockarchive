@@ -110,13 +110,14 @@ describe("rom service", () => {
     );
   });
 
-  it("sends explicit catalog manual assignment and removal unchanged", async () => {
+  it("sends distinct catalog assignment, unassigned and detection-reset requests", async () => {
     const setFileDownloadCategory = (
       romService.default as typeof romService.default & {
         setFileDownloadCategory: (input: {
           romId: number;
           fileId: number;
           category: "manual" | null;
+          resetToDetected?: boolean;
         }) => Promise<unknown>;
       }
     ).setFileDownloadCategory;
@@ -132,10 +133,20 @@ describe("rom service", () => {
       fileId: 91,
       category: null,
     });
+    await setFileDownloadCategory({
+      romId: 57,
+      fileId: 91,
+      category: null,
+      resetToDetected: true,
+    });
 
-    expect(mocks.apiPut.mock.calls.slice(-2)).toEqual([
+    expect(mocks.apiPut.mock.calls.slice(-3)).toEqual([
       ["/roms/57/files/91/download-category", { category: "manual" }],
       ["/roms/57/files/91/download-category", { category: null }],
+      [
+        "/roms/57/files/91/download-category",
+        { category: null, reset_to_detected: true },
+      ],
     ]);
   });
 
