@@ -827,6 +827,7 @@ def test_get_rom_serializes_pc_component_manifest(client, access_token, rom):
         "relative_path": "base/setup.exe",
         "size_bytes": 4,
         "sha256": "a" * 64,
+        "download_category": "main_game",
     }
 
 
@@ -867,6 +868,7 @@ def test_get_roms_serializes_pc_components(client, access_token, rom):
         "relative_path": "base/setup.exe",
         "size_bytes": 4,
         "sha256": "a" * 64,
+        "download_category": "unassigned",
     }
 
 

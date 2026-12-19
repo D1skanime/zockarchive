@@ -1,3 +1,4 @@
+from types import SimpleNamespace
 from typing import Any
 from unittest.mock import ANY, AsyncMock, Mock, patch
 
@@ -463,7 +464,13 @@ async def test_scan_rom_logs_unresolved_pc_component_layout():
     with (
         patch(
             "handler.scan_metadata_pipeline.get_fs_rom_handler",
-            return_value=Mock(get_pc_components=AsyncMock(return_value=[unresolved])),
+            return_value=Mock(
+                get_pc_components=AsyncMock(return_value=[unresolved]),
+                get_pc_inventory=AsyncMock(
+                    return_value=SimpleNamespace(observations=())
+                ),
+                get_folder_inventory=AsyncMock(return_value=None),
+            ),
         ),
         patch("handler.scan_metadata_pipeline.log.warning") as warning,
     ):
@@ -510,7 +517,13 @@ async def test_nested_pc_component_reconciliation_failure_still_emits_parent_rom
     with (
         patch(
             "handler.scan_metadata_pipeline.get_fs_rom_handler",
-            return_value=Mock(get_pc_components=AsyncMock(return_value=[])),
+            return_value=Mock(
+                get_pc_components=AsyncMock(return_value=[]),
+                get_pc_inventory=AsyncMock(
+                    return_value=SimpleNamespace(observations=())
+                ),
+                get_folder_inventory=AsyncMock(return_value=None),
+            ),
         ),
         patch(
             "handler.scan_metadata_pipeline.db_rom_handler.sync_rom_components",
@@ -594,7 +607,13 @@ async def test_quick_rescan_reconciles_existing_nested_windows_components():
     with (
         patch(
             "handler.scan_metadata_pipeline.get_fs_rom_handler",
-            return_value=Mock(get_pc_components=AsyncMock(return_value=components)),
+            return_value=Mock(
+                get_pc_components=AsyncMock(return_value=components),
+                get_pc_inventory=AsyncMock(
+                    return_value=SimpleNamespace(observations=())
+                ),
+                get_folder_inventory=AsyncMock(return_value=None),
+            ),
         ) as get_pc_components,
         patch(
             "handler.scan_metadata_pipeline.db_rom_handler.sync_rom_components",

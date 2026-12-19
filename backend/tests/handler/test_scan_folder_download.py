@@ -30,7 +30,9 @@ def test_authorized_ps3_scan_syncs_one_neutral_component(monkeypatch):
     retained = SimpleNamespace(kind=RomComponentKind.EXTRA)
     refreshed = SimpleNamespace(kind=RomComponentKind.FOLDER)
     rom = SimpleNamespace(id=7, platform_id=3, components=[retained])
-    handler = object()
+    handler = SimpleNamespace(
+        get_folder_inventory=AsyncMock(return_value=SimpleNamespace(observations=()))
+    )
     build = AsyncMock(return_value=refreshed)
     sync = Mock()
 
@@ -57,6 +59,9 @@ def test_authorized_ps3_scan_syncs_one_neutral_component(monkeypatch):
         "handler.scan_folder_download.db_rom_handler.sync_rom_components", sync
     )
     monkeypatch.setattr("handler.scan_folder_download.ScanMediaBatch", InlineBatch)
+    monkeypatch.setattr(
+        "handler.scan_folder_download.prepare_scanned_source_evidence", Mock()
+    )
 
     asyncio.run(
         reconcile_scanned_shared_download_inventory(
@@ -64,7 +69,9 @@ def test_authorized_ps3_scan_syncs_one_neutral_component(monkeypatch):
         )
     )
 
-    build.assert_awaited_once_with(handler, rom)
+    build.assert_awaited_once_with(
+        handler, rom, handler.get_folder_inventory.return_value, {}
+    )
     assert sync.call_args.args == (7, [retained, refreshed])
     assert sync.call_args.kwargs["session"] is not None
 

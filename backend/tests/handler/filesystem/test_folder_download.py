@@ -68,4 +68,6 @@ def test_build_shared_download_component_uses_folder_builder_for_folder_rom(
 
     assert component is expected_component
     single_file_builder.assert_not_awaited()
-    folder_builder.assert_awaited_once_with(handler, rom, inventory=None)
+    folder_builder.assert_awaited_once_with(
+        handler, rom, inventory=None, reusable_hashes=None
+    )

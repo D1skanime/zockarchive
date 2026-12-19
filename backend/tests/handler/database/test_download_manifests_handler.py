@@ -5,6 +5,9 @@ from sqlalchemy import select
 from tests.conftest import session
 
 from handler.database.download_manifests_handler import DBDownloadManifestsHandler
+from handler.database.download_source_evidence_preparation import (
+    prepare_source_evidence,
+)
 from handler.download_manifest_evidence_contract import (
     DOWNLOAD_MANIFEST_BLOCK_SIZE_BYTES,
 )
@@ -66,6 +69,18 @@ class FakeManifestFilesystem:
         self, _rom, _persisted_member, _invalidate_representation
     ):
         raise AssertionError("manifest creation must not open a transfer")
+
+
+@pytest.fixture(autouse=True)
+def _prepare_scanned_source_evidence(monkeypatch):
+    """Prime each fixture through the scanner-owned evidence lifecycle."""
+    original = DBDownloadManifestsHandler.create_manifest
+
+    def create_manifest(handler, user_id, rom_id, component_ids, **kwargs):
+        prepare_source_evidence(handler, rom_id)
+        return original(handler, user_id, rom_id, component_ids, **kwargs)
+
+    monkeypatch.setattr(DBDownloadManifestsHandler, "create_manifest", create_manifest)
 
 
 def _component(rom_id, kind, suffix):

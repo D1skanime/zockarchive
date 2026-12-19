@@ -2,10 +2,10 @@
 gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
-status: awaiting_uat
-stopped_at: Phase 77 complete, awaiting Root Live-UAT
-last_updated: "2026-12-18T00:00:00Z"
-last_activity: 2026-12-18
+status: awaiting_regression
+stopped_at: Phase 77 accepted, awaiting ki-run regression gate
+last_updated: "2026-12-19T04:13:00Z"
+last_activity: 2026-12-19
 progress:
   total_phases: 74
   completed_phases: 63
@@ -17,6 +17,16 @@ progress:
 # Project State
 
 ## Accumulated Context
+
+### Quick task 261219-57n Post-acceptance regression repair (2026-12-19)
+
+Focused regression contracts now follow the extracted API facades, accepted
+browser-queue shape, and translated product strings. Scanner persistence uses
+valid defaults for legacy component rows, while source-version reuse selects a
+single explicit join path. Manifest and scan fixtures create evidence through
+the scanner-owned lifecycle rather than bypassing it. The 50 focused frontend
+tests, typecheck, 43 manifest endpoint tests, 34 scan/socket cases, and four
+media reconciliation cases pass. Full regression remains owned by ki-run.
 
 ### Quick task 261219-3o8 Post-UAT download and manual behavior tests (2026-12-19)
 

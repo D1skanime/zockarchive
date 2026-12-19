@@ -76,6 +76,9 @@ from models.music import MusicFavoriteTrack, MusicPlaylistTrack
 from models.platform import Platform
 from models.rom import (
     METADATA_SOURCE_COLUMNS,
+    DownloadCategory,
+    DownloadMemberClassification,
+    DownloadReadiness,
     Rom,
     RomComponent,
     RomComponentKind,

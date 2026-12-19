@@ -155,7 +155,10 @@ class RomMutationMixin:
                     rom_id=rom_id,
                     relative_path=scanned_component.relative_path,
                     kind=scanned_component.kind,
-                    download_readiness=scanned_component.download_readiness,
+                    download_readiness=(
+                        scanned_component.download_readiness
+                        or DownloadReadiness.UNKNOWN
+                    ),
                     manifest_members=[
                         RomComponentManifestMember(
                             relative_path=member.relative_path,
@@ -163,8 +166,12 @@ class RomMutationMixin:
                             sha256=member.sha256,
                             detected_download_category=(
                                 member.detected_download_category
+                                or DownloadCategory.UNASSIGNED
                             ),
-                            download_classification=member.download_classification,
+                            download_classification=(
+                                member.download_classification
+                                or DownloadMemberClassification.UNASSIGNED
+                            ),
                         )
                         for member in scanned_component.manifest_members
                     ],
@@ -174,7 +181,9 @@ class RomMutationMixin:
                 continue
             elif component.kind != scanned_component.kind:
                 component.kind = scanned_component.kind
-            component.download_readiness = scanned_component.download_readiness
+            component.download_readiness = (
+                scanned_component.download_readiness or DownloadReadiness.UNKNOWN
+            )
 
             unmatched_members = {
                 member.relative_path: member for member in component.manifest_members
@@ -190,9 +199,11 @@ class RomMutationMixin:
                             sha256=scanned_member.sha256,
                             detected_download_category=(
                                 scanned_member.detected_download_category
+                                or DownloadCategory.UNASSIGNED
                             ),
                             download_classification=(
                                 scanned_member.download_classification
+                                or DownloadMemberClassification.UNASSIGNED
                             ),
                         )
                     )
@@ -200,9 +211,11 @@ class RomMutationMixin:
                     member.missing_from_fs = False
                     member.detected_download_category = (
                         scanned_member.detected_download_category
+                        or DownloadCategory.UNASSIGNED
                     )
                     member.download_classification = (
                         scanned_member.download_classification
+                        or DownloadMemberClassification.UNASSIGNED
                     )
                     if (
                         member.size_bytes != scanned_member.size_bytes

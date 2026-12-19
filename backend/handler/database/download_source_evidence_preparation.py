@@ -135,8 +135,12 @@ def reusable_folder_member_hashes(
         return {}
     rows = session.execute(
         select(DownloadSourceVersion, RomComponentManifestMember)
-        .join(RomComponentManifestMember)
-        .join(RomComponent)
+        .select_from(DownloadSourceVersion)
+        .join(
+            RomComponentManifestMember,
+            DownloadSourceVersion.manifest_member_id == RomComponentManifestMember.id,
+        )
+        .join(RomComponent, RomComponentManifestMember.component_id == RomComponent.id)
         .where(
             RomComponent.rom_id == rom_id,
             RomComponent.kind == RomComponentKind.FOLDER,
@@ -174,8 +178,12 @@ def reusable_component_member_hashes(
         return {}
     rows = session.execute(
         select(DownloadSourceVersion, RomComponentManifestMember, RomComponent)
-        .join(RomComponentManifestMember)
-        .join(RomComponent)
+        .select_from(DownloadSourceVersion)
+        .join(
+            RomComponentManifestMember,
+            DownloadSourceVersion.manifest_member_id == RomComponentManifestMember.id,
+        )
+        .join(RomComponent, RomComponentManifestMember.component_id == RomComponent.id)
         .where(
             RomComponent.rom_id == rom_id,
             RomComponentManifestMember.missing_from_fs.is_(False),
