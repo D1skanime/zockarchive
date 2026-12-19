@@ -1,5 +1,5 @@
 ---
-status: human_needed
+status: passed
 review_fix: 7c962b98d
 ---
 
@@ -11,6 +11,10 @@ review_fix: 7c962b98d
 - `npm run build` passed. It retained pre-existing CSS `:deep` and third-party PDF `eval` warnings, but completed successfully.
 - Scoped `trunk fmt` and `trunk check` passed for every changed source and documentation file.
 - No tests, browser automation, external service requests, deployment, Dev data mutation or production mutation were performed before UAT.
+- Root accepted the Live UAT. Afterwards, the directly affected frontend API
+  service test and the isolated Phase34 endpoint harness passed; their
+  post-UAT coverage distinguishes explicit Unassigned from reset to scanner
+  detection. Full regression remains owned by ki-run.
 
 ## Requirement coverage
 
@@ -25,7 +29,7 @@ review_fix: 7c962b98d
 - The shared detail refresh supplies the same persisted override projection to Files and a freshly opened selection dialog. Backend source-byte/path/hash behavior is unchanged because no backend mutation path changed.
 - Manual PDF shortcut, its existing API use, and manual display route remain in place.
 
-## Human Live UAT required
+## Accepted Human Live UAT
 
 ### Neu/geändert
 

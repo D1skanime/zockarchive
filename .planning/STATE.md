@@ -2,9 +2,9 @@
 gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
-status: awaiting_uat
-stopped_at: Phase 78 review fix committed, awaiting Root Live UAT
-last_updated: "2026-12-19T18:10:00Z"
+status: awaiting_regression
+stopped_at: Phase 78 accepted UAT regression tests committed, awaiting ki-run full regression
+last_updated: "2026-12-19T19:00:00Z"
 last_activity: 2026-12-19
 progress:
   total_phases: 74
@@ -48,6 +48,15 @@ Unassigned decision. Static gates pass and no tests were added or run. Root
 owns `ki-run uat`, browser validation, the regular scan and the small Dev-only
 fixture workflow. The job is awaiting UAT, with no deployment, main or release
 authorization implied.
+
+### Phase 78 accepted-UAT regression coverage (2026-12-19)
+
+After Root accepted the Live UAT, focused direct-logic tests cover the distinct
+assignment, explicit Unassigned, and reset-to-detected-category requests. The
+protected backend endpoint proves that reset clears the manual override and
+again exposes scanner-detected Soundtrack; the frontend service proves the
+explicit `reset_to_detected` payload. The targeted frontend test and isolated
+Phase34 endpoint harness pass. Full regression is now owned by ki-run.
 
 ### Quick task 261219-57n Post-acceptance regression repair (2026-12-19)
 
@@ -2250,6 +2259,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261219-ea3d-reset-tests | Add accepted-UAT regression coverage for distinct Unassigned and reset-to-detection behavior | 2026-12-19 | this commit | [Category reset regression tests](./quick/20261219-category-reset-regression-tests/) |
 | 261219-ea3d-category-reset | Restore scanner detection with an explicit category-reset operation for job 261219-ea3d | 2026-12-19 | this commit | [Category reset to detection](./quick/20261219-category-reset-to-detection/) |
 | 261219-ea3d-line-limit | Extract the download-selection member row below the 450-line quality gate for job 261219-ea3d | 2026-12-19 | this commit | [Download selection dialog line limit](./quick/20261219-download-selection-dialog-line-limit/) |
 | 261219-ea3d-gsd-binding | Make the Phase 78 context explicitly identify job 261219-ea3d | 2026-12-19 | this commit | [Explicit job binding](./quick/20261219-explicit-job-binding/) |
