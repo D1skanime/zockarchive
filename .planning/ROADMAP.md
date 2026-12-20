@@ -1893,3 +1893,13 @@ Plans:
 - [x] `79-01-PLAN.md` - Redis session revocation epoch and bounded local password attempts
 
 **Wave 1:** 79-01
+
+### Phase 80: ZA: Stabile Verbindungsueberwachung und langsame Antworten untersuchen
+
+**Goal:** [To be planned]
+**Requirements**: TBD
+**Depends on:** Phase 79
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 80 to break down)
