@@ -12,6 +12,11 @@ export type MetadataOption = {
   disabled: string;
 };
 
+export type HeartbeatProbeResult = {
+  value: Heartbeat;
+  connected: boolean;
+};
+
 const defaultHeartbeat: Heartbeat = {
   SYSTEM: {
     VERSION: "0.0.0",
@@ -77,12 +82,15 @@ export default defineStore("heartbeat", {
   }),
 
   actions: {
-    async fetchHeartbeat(options?: { timeout?: number }): Promise<Heartbeat> {
+    async fetchHeartbeat(options?: {
+      timeout?: number;
+      commitConnected?: boolean;
+    }): Promise<HeartbeatProbeResult> {
       try {
         const response = await api.get("/heartbeat", options);
         this.value = { ...this.value, ...response.data };
-        this.connected = true;
-        return this.value;
+        if (options?.commitConnected !== false) this.connected = true;
+        return { value: this.value, connected: true };
       } catch (error) {
         // 5xx or no response (network/timeout) → backend is down/broken.
         // 4xx → backend is alive (auth/validation), so still "connected".
@@ -96,8 +104,8 @@ export default defineStore("heartbeat", {
         if (!nowConnected && this.connected) {
           console.error("Error fetching heartbeat: ", error);
         }
-        this.connected = nowConnected;
-        return this.value;
+        if (options?.commitConnected !== false) this.connected = nowConnected;
+        return { value: this.value, connected: nowConnected };
       }
     },
 
