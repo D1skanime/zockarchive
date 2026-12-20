@@ -372,22 +372,13 @@ Use no more than six implementation plans:
 | A2 | Available client timing fields plus safe process/proxy observations can distinguish useful correlations among client, proxy, application, and filesystem stages. | Measurement and Evidence Plan | The report could over-attribute latency without additional instrumentation. |
 | A3 | CPU, memory, or file-I/O correlation is a useful warning sign for the current full-read media route. | Common Pitfalls | Correlation may not identify the actual bottleneck. |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **Which approved Dev media identifiers and response-size buckets are available for the fixed run manifest?**
-   - What we know: The phase permits synthetic or existing development data only and forbids production data. [VERIFIED: 80-CONTEXT.md]
-   - What's unclear: No safe fixture identity or size inventory was supplied in phase artifacts. [VERIFIED: codebase grep]
-   - Recommendation: Make this an explicit executor checkpoint before measurement, recording only sanitized size buckets and opaque identifiers.
+1. **Dev input availability:** A safe preflight creates a sanitized temporary manifest only below `$TMPDIR`. It contains opaque Dev identifiers or route classes, size buckets, fixed limits, and stop conditions. If inputs are missing or unreliable, it records `Preflight: inconclusive, remediation blocked`, sends no measurement requests, and requires no-change. [VERIFIED: plancheck resolution]
 
-2. **Does the observed five-second setup-status event occur on direct API, the deployed proxy path, or both?**
-   - What we know: The binding diagnosis records a roughly five-second setup-status completion while parallel media was slow and heartbeat/auth/config continued to succeed. [VERIFIED: 80-CONTEXT.md]
-   - What's unclear: Current phase material has no per-hop timing trace or proxy identity for that event. [VERIFIED: codebase grep]
-   - Recommendation: Label every measurement with direct/proxy path and do not make a production claim from development results.
+2. **Request path identity:** Every measurement sample records `direct API` or `proxy` explicitly as Dev measurement context. Neither result may be extrapolated to production. [VERIFIED: plancheck resolution]
 
-3. **Is a code change to owned-media delivery justified after baseline comparison?**
-   - What we know: The current owned-media routes fully read bytes before response transmission. [VERIFIED: backend/endpoints/roms/media.py, backend/endpoints/roms/pc_component_resources.py]
-   - What's unclear: Whether that work causes the observed status latency in the target environment. [VERIFIED: 80-CONTEXT.md]
-   - Recommendation: Gate any delivery refactor on a repeated before/after measurement; otherwise document the operational boundary only.
+3. **Media remediation gate:** A media code change is permitted only after a ready preflight, matching manifest digest, and repeated same-manifest evidence of route-level degradation to lightweight control calls. Any unmet condition requires no-change and an honest operational report. [VERIFIED: plancheck resolution]
 
 ## Environment Availability
 
