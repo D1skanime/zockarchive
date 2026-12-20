@@ -1899,7 +1899,7 @@ Plans:
 **Goal:** Distinguish confirmed backend outages from isolated slow or failed requests, preserve SPA state through transient recovery, and use bounded Dev-only evidence before changing media delivery.
 **Requirements**: D-01, D-02, D-03, D-04
 **Depends on:** Phase 79
-**Plans:** 1/4 plans executed
+**Plans:** 2/4 plans executed
 
 Plans:
 - [ ] `80-01-PLAN.md` - Make Axios evidence-only and coordinate one generation-guarded heartbeat recovery path.
