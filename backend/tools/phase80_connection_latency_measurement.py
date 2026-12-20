@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import concurrent.futures
 import hashlib
+import http.client
 import json
 import os
 import re
@@ -210,7 +211,14 @@ def request_sample(
 ) -> dict[str, Any]:
     started = time.monotonic()
     try:
-        with urllib.request.urlopen(f"{base_url}{route}", timeout=timeout) as response:
+        parsed = urllib.parse.urlsplit(safe_dev_base_url(base_url))
+        host = parsed.hostname
+        if host is None:
+            raise ValueError("Dev base URL must include a loopback host")
+        connection = http.client.HTTPConnection(host, parsed.port, timeout=timeout)
+        connection.request("GET", route)
+        response = connection.getresponse()
+        try:
             elapsed_ms = round((time.monotonic() - started) * 1000, 2)
             return {
                 "bytes": int(response.headers.get("Content-Length", "0")),
@@ -220,7 +228,10 @@ def request_sample(
                 "route_class": label,
                 "ttfb_ms": None,
             }
-    except (urllib.error.URLError, TimeoutError, ValueError) as error:
+        finally:
+            response.close()
+            connection.close()
+    except (OSError, http.client.HTTPException, TimeoutError, ValueError) as error:
         return {
             "elapsed_ms": round((time.monotonic() - started) * 1000, 2),
             "error_class": type(error).__name__,

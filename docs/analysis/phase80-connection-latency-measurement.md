@@ -9,7 +9,7 @@ automation, Docker, Portainer, or runtime configuration changes.
 
 ## Preflight
 
-**Preflight: inconclusive, remediation blocked**
+### Preflight: inconclusive, remediation blocked
 
 - Run date: 2026-12-20
 - Source revision: `df1442dc5`
