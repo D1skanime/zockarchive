@@ -20,6 +20,7 @@ progress:
 
 ### Roadmap Evolution
 
+- Phase 79 added: ZA: Sitzungen bei Passwortaenderungen widerrufen und Passwortversuche begrenzen.
 - Phase 78 added: ZA: Dateikategorie manuell korrigieren.
 
 ### Phase 78 UI decision (2026-12-19)
@@ -2259,6 +2260,10 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261220-phase79-accepted-auth-tests | Add approved Phase 79 direct session-revocation and password-limit coverage | 2026-12-20 | this commit | [Phase 79 accepted authentication tests](./quick/261220-phase79-accepted-auth-tests/) |
+| 261219-source-account-password-limit | Limit failed local password attempts independently by source and account | 2026-12-19 | this commit | [Source and account password limit](./quick/261219-source-account-password-limit/) |
+| 261219-line-limit-auth-user | Reduce AuthHandler and user endpoint modules below the 450-line gate | 2026-12-19 | this commit | [Auth and user line limit](./quick/261219-line-limit-auth-user/) |
+| 261219-u98 | Make the Phase 79 context explicitly identify job 261219-c22a | 2026-12-19 | this commit | [Explicit Phase 79 job binding](./quick/261219-u98-phase79-job-binding/) |
 | 261219-ea3d-locale-digests | Update approved locale digests for the accepted category-reset translation key | 2026-12-19 | this commit | [Locale category-reset digest repair](./quick/20261219-locale-category-reset-digests/) |
 | 261219-ea3d-reset-tests | Add accepted-UAT regression coverage for distinct Unassigned and reset-to-detection behavior | 2026-12-19 | this commit | [Category reset regression tests](./quick/20261219-category-reset-regression-tests/) |
 | 261219-ea3d-category-reset | Restore scanner detection with an explicit category-reset operation for job 261219-ea3d | 2026-12-19 | this commit | [Category reset to detection](./quick/20261219-category-reset-to-detection/) |

@@ -27,6 +27,12 @@ from decorators.auth import oauth
 from exceptions.auth_exceptions import OAuthCredentialsException, UserDisabledException
 from handler.auth.constants import ALGORITHM, DEFAULT_OAUTH_TOKEN_EXPIRY, TokenPurpose
 from handler.auth.middleware.redis_session_middleware import RedisSessionMiddleware
+from handler.auth.password_attempt_limiter import (
+    PasswordAttemptIdentity,
+    clear_failures,
+    record_failure,
+    reject_if_limited,
+)
 from handler.redis_handler import redis_client
 from logger.formatter import CYAN
 from logger.formatter import highlight as hl
@@ -60,10 +66,21 @@ class AuthHandler:
         user = db_user_handler.get_user_by_username(username)
         if not user:
             return None
-
         if not self.verify_password(password, user.hashed_password):
             return None
+        return user
 
+    def authenticate_password_attempt(
+        self, username: str, password: str, client_address: str
+    ):
+        """Authenticate local credentials under the shared failed-attempt boundary."""
+        identity = PasswordAttemptIdentity(username, client_address)
+        reject_if_limited(identity)
+        user = self.authenticate_user(username, password)
+        if user is None:
+            record_failure(identity)
+            return None
+        clear_failures(identity)
         return user
 
     async def get_current_active_user_from_session(self, conn: HTTPConnection):
@@ -72,11 +89,9 @@ class AuthHandler:
         issuer = conn.session.get("iss")
         if not issuer or issuer != "romm:auth":
             return None
-
         username = conn.session.get("sub")
         if not username:
             return None
-
         # Key exists therefore user is probably authenticated
         user = db_user_handler.get_user_by_username(username)
         if user is None or not user.enabled:
@@ -87,14 +102,11 @@ class AuthHandler:
                 "not found" if user is None else "not enabled",
             )
             return None
-
         return user
 
     def generate_password_reset_token(self, user: Any) -> None:
         now = datetime.now(timezone.utc)
-
         jti = str(uuid.uuid4())
-
         to_encode = {
             "sub": user.username,
             "email": user.email,
@@ -121,10 +133,8 @@ class AuthHandler:
 
     def verify_password_reset_token(self, token: str) -> Any:
         """Verify the password reset token.
-
         Args:
             token (str): The token to verify.
-
         Raises:
             HTTPException: If the token is invalid or expired.
             HTTPException: If the token is missing or malformed.
@@ -137,33 +147,26 @@ class AuthHandler:
             payload = jwt.decode(token, oct_key, algorithms=[ALGORITHM])
         except (BadSignatureError, DecodeError, ValueError) as exc:
             raise HTTPException(status_code=400, detail="Invalid token") from exc
-
         if payload.claims.get("type") != TokenPurpose.RESET:
             raise HTTPException(status_code=400, detail="Invalid token purpose")
-
         username = payload.claims.get("sub")
         jti = payload.claims.get("jti")
         if not username or not jti:
             raise HTTPException(status_code=400, detail="Invalid token payload")
-
         # Check JTI in Redis
         redis_jti_key = f"reset-jti:{jti}"
         if not redis_client.exists(redis_jti_key):
             raise HTTPException(
                 status_code=400, detail="This token has already been used or is invalid"
             )
-
         # Delete it to enforce one-time use
         redis_client.delete(redis_jti_key)
-
         user = db_user_handler.get_user_by_username(username)
         if not user:
             raise HTTPException(status_code=404, detail="User not found")
-
         now = datetime.now(timezone.utc).timestamp()
         if now > payload.claims.get("exp", 0.0):
             raise HTTPException(status_code=400, detail="Token has expired")
-
         return user
 
     async def set_user_new_password(self, user: Any, new_password: str) -> None:
@@ -197,9 +200,7 @@ class AuthHandler:
             expiration if expiration is not None else INVITE_TOKEN_EXPIRY_SECONDS
         )
         now = datetime.now(timezone.utc)
-
         jti = str(uuid.uuid4())
-
         to_encode = {
             "sub": user.username,
             "type": TokenPurpose.INVITE,
@@ -223,10 +224,8 @@ class AuthHandler:
     def consume_invite_link_token(self, token: str) -> str:
         """
         Verify and consume the invite link token, which invalidates the token to prevent reuse.
-
         Args:
             token (str): The token to verify.
-
         Returns:
             str: The role associated with the token.
         """
@@ -234,13 +233,11 @@ class AuthHandler:
             payload = jwt.decode(token, oct_key, algorithms=[ALGORITHM])
         except (BadSignatureError, DecodeError, ValueError) as exc:
             raise HTTPException(status_code=400, detail="Invalid token") from exc
-
         if payload.claims.get("type") != TokenPurpose.INVITE:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Invalid token type.",
             )
-
         jti = payload.claims.get("jti")
         role = payload.claims.get("role", "USER").upper()
         if not jti or redis_client.get(f"invite-jti:{jti}") != b"valid":
@@ -248,10 +245,8 @@ class AuthHandler:
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Invite token has already been used or is invalid.",
             )
-
         # Invalidate the token as soon as it's read
         redis_client.delete(f"invite-jti:{jti}")
-
         return role
 
 
@@ -265,7 +260,6 @@ class OAuthHandler:
         to_encode = data.copy()
         expire = int((datetime.now(timezone.utc) + expires_delta).timestamp())
         to_encode["exp"] = expire
-
         return jwt.encode(
             {"alg": ALGORITHM},
             to_encode,
@@ -282,7 +276,6 @@ class OAuthHandler:
     def create_refresh_token(self, data: dict, expires_delta: timedelta) -> str:
         if expires_delta <= timedelta(0):
             raise ValueError("expires_delta must be positive for refresh tokens")
-
         to_encode = data.copy()
         jti = str(uuid.uuid4())
         to_encode.update(
@@ -291,15 +284,12 @@ class OAuthHandler:
                 "type": "refresh",
             }
         )
-
         token = self._create_oauth_token(to_encode, expires_delta)
-
         redis_client.setex(
             f"refresh-jti:{jti}",
             int(expires_delta.total_seconds()),
             "valid",
         )
-
         return token
 
     async def consume_refresh_token(self, token: str):
@@ -309,32 +299,24 @@ class OAuthHandler:
             payload = jwt.decode(token, oct_key, algorithms=[ALGORITHM])
         except (BadSignatureError, DecodeError, ValueError) as exc:
             raise OAuthCredentialsException from exc
-
         now = datetime.now(timezone.utc).timestamp()
         if now > payload.claims.get("exp", 0):
             raise OAuthCredentialsException
-
         if payload.claims.get("iss") != "romm:oauth":
             raise OAuthCredentialsException
-
         if payload.claims.get("type") != "refresh":
             raise OAuthCredentialsException
-
         jti = payload.claims.get("jti")
         if not jti or redis_client.getdel(f"refresh-jti:{jti}") != b"valid":
             raise OAuthCredentialsException
-
         username = payload.claims.get("sub")
         if not username:
             raise OAuthCredentialsException
-
         user = db_user_handler.get_user_by_username(username)
         if user is None:
             raise OAuthCredentialsException
-
         if not user.enabled:
             raise UserDisabledException
-
         return user, payload.claims
 
     async def get_current_active_user_from_bearer_token(self, token: str):
@@ -344,26 +326,20 @@ class OAuthHandler:
             payload = jwt.decode(token, oct_key, algorithms=[ALGORITHM])
         except (BadSignatureError, DecodeError, ValueError) as exc:
             raise OAuthCredentialsException from exc
-
         now = datetime.now(timezone.utc).timestamp()
         if now > payload.claims.get("exp", 0):
             raise OAuthCredentialsException
-
         issuer = payload.claims.get("iss")
         if not issuer or issuer != "romm:oauth":
             return None, None
-
         username = payload.claims.get("sub")
         if username is None:
             raise OAuthCredentialsException
-
         user = db_user_handler.get_user_by_username(username)
         if user is None:
             raise OAuthCredentialsException
-
         if not user.enabled:
             raise UserDisabledException
-
         return user, payload.claims
 
 
@@ -374,7 +350,6 @@ class OpenIDHandler:
 
         if not OIDC_ENABLED:
             return None, None
-
         userinfo = token.get("userinfo")
         if userinfo is None:
             log.error("Userinfo is missing from token.")
@@ -382,7 +357,6 @@ class OpenIDHandler:
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Userinfo is missing from token.",
             )
-
         email = userinfo.get("email")
         if email is None:
             log.error("Email is missing from token.")
@@ -390,11 +364,9 @@ class OpenIDHandler:
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Email is missing from token.",
             )
-
         metadata = await oauth.openid.load_server_metadata()  # type: ignore
         claims_supported = metadata.get("claims_supported")
         is_email_verified = userinfo.get("email_verified", None)
-
         # Fail if email is explicitly unverified, or `email_verified` is a supported claim and
         # email is not explicitly verified.
         if is_email_verified is False or (
@@ -407,7 +379,6 @@ class OpenIDHandler:
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Email is not verified.",
             )
-
         preferred_username = userinfo.get(OIDC_USERNAME_ATTRIBUTE)
         if preferred_username is None:
             log.error(f"'{OIDC_USERNAME_ATTRIBUTE}' attribute is missing from token.")
@@ -415,7 +386,6 @@ class OpenIDHandler:
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=f"'{OIDC_USERNAME_ATTRIBUTE}' attribute is missing from token.",
             )
-
         # Admin claim grants admin; the legacy editor/viewer claims both map to
         # the single `user` kind now (env var names kept to avoid a breaking
         # ops rename). No matching claim -> no access.
@@ -436,7 +406,6 @@ class OpenIDHandler:
                     status_code=status.HTTP_403_FORBIDDEN,
                     detail="User has not been granted any roles for this application.",
                 )
-
         user = db_user_handler.get_user_by_email(email)
         if user is None:
             if not OIDC_ALLOW_REGISTRATION:
@@ -462,9 +431,7 @@ class OpenIDHandler:
             user = db_user_handler.add_user(new_user)
         elif claims_provided and user.role != role:
             user = db_user_handler.update_user(user.id, {"role": role})
-
         if not user.enabled:
             raise UserDisabledException
-
         log.info("User successfully authenticated: %s", hl(email, color=CYAN))
         return user, userinfo

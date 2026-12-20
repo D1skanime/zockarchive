@@ -1881,3 +1881,15 @@ Plans:
 **Wave 1:** 78-01
 **Wave 2:** 78-02
 **Wave 3:** 78-03
+
+### Phase 79: ZA: Sitzungen bei Passwortaenderungen widerrufen und Passwortversuche begrenzen
+
+**Goal:** Revoke every affected Redis-backed browser session after a successful local password change, and bound repeated failed local password authentication across browser login, OAuth password grant, and HTTP Basic without affecting bearer, client-token, or OIDC credentials.
+**Requirements**: Session revocation, shared Redis password-attempt limiting, safe client-source handling, operational documentation, and pre-UAT static verification.
+**Depends on:** Phase 78
+**Plans:** 1/1 plans complete
+
+Plans:
+- [x] `79-01-PLAN.md` - Redis session revocation epoch and bounded local password attempts
+
+**Wave 1:** 79-01
