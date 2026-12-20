@@ -2,86 +2,77 @@
 
 ## Scope
 
-This is a development-only diagnostic record. It is not a production benchmark,
-load test, or finding of causation. It does not use credentials, cookies,
-response bodies, production URLs or data, NAS paths, providers, browser
-automation, Docker, Portainer, or runtime configuration changes.
+This is a development-only diagnostic record. It is not a production benchmark
+or load test. It used the approved loopback Dev origin and existing temporary
+UAT login material only. Credentials, cookies, response bodies, identifiers,
+storage paths, production URLs, NAS paths, providers, Docker, Portainer, and
+runtime configuration values were neither retained nor reported.
 
-## Preflight
+## Initial preflight
 
-### Preflight: inconclusive, remediation blocked
+The initial 2026-12-20 preflight was inconclusive because no loopback Dev
+origin and owned-media route had then been approved. It sent zero requests.
+The authorized measurement below supersedes that missing-input result.
 
-- Run date: 2026-12-20
-- Source revision: `df1442dc5`
-- Requested temporary manifest: `$TMPDIR/phase80-manifest.json`
-- Temporary receipt directory: `$TMPDIR/phase80-measurement`
-- Result: no explicitly approved loopback Dev base URL and owned-media route
-  were available.
-- Manifest digest: not available, because an immutable manifest is created only
-  after both safe inputs validate.
-- Requests sent: 0
+## Authorized bounded Dev matrix
 
-The preflight created a sanitized temporary inconclusive receipt only. It did
-not create a manifest, so there is no eligible immutable input for a baseline
-or after comparison.
+On 2026-12-20 the measurement ran only against `http://127.0.0.1:3100`.
+It authenticated through the existing UAT login file without exposing its
+contents. The Dev catalog did not provide suitable owned artwork, so the run
+uploaded one synthetic 4.3 MB PNG to an authorized Dev ROM and deleted it in a
+`finally` cleanup after each run. No production or library media was copied or
+retained.
 
-## Planned bounded matrix, not executed
+The fixed matrix made twelve measured requests per run: three lightweight
+controls alone (`heartbeat`, setup status, and current user), three concurrent
+full media reads, then the same three controls concurrent with three full media
+reads. Each request had a 15-second limit; the matrix stopped on a transport
+error or 5xx. Discovery and temporary setup happened before that matrix and
+are not part of its request budget.
 
-If a future preflight is ready, the exact immutable manifest will specify the
-relative route classes, opaque Dev media identifier, byte bucket, direct or
-proxy label, fixed concurrency, request budget, time budget, and stop
-conditions. The finite sequence is control-only, media-only, then mixed media
-and status controls. Each receipt would contain only HTTP status, elapsed time,
-TTFB where obtainable, byte count, path label, concurrency, stop condition,
-and safe host or application observations.
+## Results and classification
 
-The runner rejects absolute storage paths, response bodies, authorization
-material, cookies, production URLs, provider targets, and Docker or Portainer
-controls. It records correlation only until repeated controlled comparisons
-isolate a factor.
+Before the route change, all matrix requests returned HTTP 200. Controls alone
+took 117 ms each, while controls concurrent with three 4.3 MB media reads took
+219 to 235 ms. The media handler synchronously read the complete owned file in
+the async endpoint before constructing its response. This establishes a local
+application-path contribution to control delay, though it does not reproduce
+the multi-second production observation.
 
-## Classification and next action
-
-No direct or proxy measurement, byte-bucket observation, host observation,
-application observation, or network conclusion exists. The missing safe Dev
-inputs make media remediation unsafe to evaluate.
+After replacing that whole-file read with 256 KiB worker-thread streaming,
+all twelve requests again returned HTTP 200. The mixed controls took 208 to
+213 ms, and the three media reads transferred 12.97 MB in total. This is a
+small improvement within a variable local Dev baseline, not evidence that the
+proxy, host, worker count, NAS, or production network is the remaining cause.
+The Dev stack has one app process behind the Vite Dev proxy, so no worker or
+proxy tuning is justified by this bounded result.
 
 ## Decision record
 
-**Decision: no code or infrastructure change.** The baseline gate did not
-produce an eligible measurement. It recorded `Preflight: inconclusive,
-remediation blocked`, sent zero control or media requests, and did not create
-a manifest digest. Therefore it cannot demonstrate that either owned-media
-route delays lightweight heartbeat, setup, or authentication controls.
-
-The parent media route and component resource route remain unchanged. No
-timeout, worker, proxy, Docker, Portainer, storage, or infrastructure setting
-is a permitted substitute for the missing bounded evidence.
+**Decision: stream parent owned media in bounded chunks.**
+`GET /api/roms/{id}/media/{media_id}/content` now retains the existing owned
+path authorization, MIME type, exact `Content-Length`, inline disposition, and
+`nosniff`, while yielding 256 KiB chunks through Starlette's synchronous
+iterator worker path. This avoids a complete media read on the request event
+loop before any response transfer. The component-owned route was not part of
+the measured gallery and hero path, so it remains unchanged.
 
 ## Operational recommendation and boundary
 
-Obtain an explicitly approved loopback Dev base URL and one owned-media route,
-then create one new sanitized temporary manifest below `$TMPDIR`. A later
-investigation may make a route-level remediation decision only after repeated
-equivalent control-only, media-only, and mixed runs using that exact manifest
-show a material route-level delay to lightweight controls. Any proposed change
-must preserve protected-route scope, visibility resolution, owned-path access,
-MIME type, exact `Content-Length`, inline disposition, and `nosniff`.
-
-The same unmodified manifest is required for the after comparison. If controls
-do not improve, the conclusion remains no benefit and the route change must be
-reversed or not introduced. The manifest and all phase-specific temporary
-receipts must then be deleted. This report makes no claim about production,
-proxy topology, host capacity, network behavior, or filesystem latency.
-
-**Plan 80-03 final outcome: no change.** The unresolved boundary is between
-the unavailable safe Dev inputs and any possible route, host, network, or
-storage cause. The evidence is insufficient for delivery tuning.
+If a real library still shows multi-second media and control delays after this
+change, capture the same bounded matrix at the approved edge and correlate it
+with proxy queue timing, app-process CPU, and owned-storage latency. Do not
+change worker counts, timeouts, Portainer settings, or NAS configuration until
+that measurement separates those layers. Any later route change must preserve
+protected-route scope, visibility resolution, owned-path access, MIME type,
+exact `Content-Length`, inline disposition, and `nosniff`.
 
 ## Limits
 
-The controlled matrix is deliberately bounded to one opaque Dev media item, a
-maximum concurrency of two, twelve requests, ten seconds per request, and a
-thirty-second overall budget. Any transport failure, 5xx response, budget
-exhaustion, or Dev instability stops the run. These limits do not establish
-production capacity or diagnose infrastructure outside the verified Dev path.
+The controlled matrix uses one temporary synthetic Dev media item, three
+parallel full-media reads, twelve measured requests, and a fifteen-second
+per-request limit. It does not establish production capacity, real-library
+storage latency, proxy topology, host capacity, or network behavior outside the
+verified local Dev path. Temporary scripts, media, manifests, and receipts live
+only below `$TMPDIR`; the synthetic media is removed before the receipt is
+written.

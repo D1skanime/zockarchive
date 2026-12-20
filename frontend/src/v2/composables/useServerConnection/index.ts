@@ -8,6 +8,8 @@
 // `useServerConnection()` in its <script setup>, which both returns the
 // reactive `isOffline` flag and triggers the install.
 import { computed, effectScope, watch } from "vue";
+import storeAuth from "@/stores/auth";
+import storeConfig from "@/stores/config";
 import storeHeartbeat from "@/v2/data/adapters/legacy/stores/heartbeat";
 
 // While online, probe only occasionally — a network blip shouldn't rush to
@@ -30,10 +32,14 @@ export function shouldRefreshOnReconnect(
 
 function install() {
   const heartbeat = storeHeartbeat();
+  const auth = storeAuth();
+  const config = storeConfig();
   let timer: ReturnType<typeof setTimeout> | undefined;
   let generation = 0;
   let confirmedFailures = 0;
+  let confirmedOffline = false;
   let currentProbe: { generation: number; promise: Promise<void> } | undefined;
+  let recoveryRefresh: Promise<void> | undefined;
 
   function scheduleNext(
     delay = heartbeat.connected ? POLL_ONLINE_MS : POLL_OFFLINE_MS,
@@ -45,8 +51,32 @@ function install() {
     }, delay);
   }
 
-  function supersedeWithOnlineEvidence() {
-    generation += 1;
+  function refreshAfterConfirmedRecovery() {
+    if (recoveryRefresh) return recoveryRefresh;
+
+    // Store refreshes retain the current SPA tree. The API interceptor keeps
+    // session expiry and setup routing authoritative if either request reveals
+    // a changed server state.
+    const refresh = Promise.allSettled([
+      config.fetchConfig(),
+      auth.fetchCurrentUser(),
+    ]).then(() => undefined);
+    recoveryRefresh = refresh;
+    void refresh.finally(() => {
+      if (recoveryRefresh === refresh) recoveryRefresh = undefined;
+    });
+    return refresh;
+  }
+
+  function handleOnlineEvidence() {
+    // A late parallel response is useful evidence while connected, but it may
+    // not clear a confirmed outage. Only the heartbeat can confirm recovery
+    // and trigger the one-time store refresh below.
+    if (confirmedOffline) {
+      void probe();
+      return;
+    }
+
     confirmedFailures = 0;
     heartbeat.setConnected(true);
     scheduleNext();
@@ -65,9 +95,12 @@ function install() {
         if (probeGeneration !== generation) return;
 
         if (connected) {
+          const recovered = confirmedOffline;
           confirmedFailures = 0;
+          confirmedOffline = false;
           heartbeat.setConnected(true);
           scheduleNext(POLL_ONLINE_MS);
+          if (recovered) void refreshAfterConfirmedRecovery();
           return;
         }
 
@@ -75,8 +108,10 @@ function install() {
           confirmedFailures + 1,
           FAILURE_CONFIRMATIONS,
         );
-        if (confirmedFailures === FAILURE_CONFIRMATIONS)
+        if (confirmedFailures === FAILURE_CONFIRMATIONS) {
+          confirmedOffline = true;
           heartbeat.setConnected(false);
+        }
         scheduleNext(POLL_OFFLINE_MS);
       })
       .finally(() => {
@@ -88,7 +123,7 @@ function install() {
     return run;
   }
 
-  document.addEventListener("backend-online", supersedeWithOnlineEvidence);
+  document.addEventListener("backend-online", handleOnlineEvidence);
   document.addEventListener("backend-suspect", () => void probe());
 
   // Keep the app-lifetime owner responsive to legacy startup and setup probes.
