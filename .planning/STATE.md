@@ -1696,9 +1696,9 @@ See: .planning/PROJECT.md (updated 2026-08-31)
 
 ## Current Position
 
-Phase: 80 (ZA: Stabile Verbindungsueberwachung und langsame Antworten untersuchen) — EXECUTING
+Phase: 80 (ZA: Stabile Verbindungsueberwachung und langsame Antworten untersuchen) — READY FOR ROOT LIVE UAT
 Plan: 4 of 4
-Status: Phase complete — ready for verification
+Status: Verification passed (8/8). Root live UAT is pending; pre-UAT regression tests remain prohibited.
 authoritative full regression. Provider remediation remains deferred to a new
 job.
 Last activity: 2026-12-20

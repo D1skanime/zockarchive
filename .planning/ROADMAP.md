@@ -1902,7 +1902,7 @@ Plans:
 **Plans:** 4/4 plans complete
 
 Plans:
-- [ ] `80-01-PLAN.md` - Make Axios evidence-only and coordinate one generation-guarded heartbeat recovery path.
-- [ ] `80-02-PLAN.md` - Capture a bounded, sanitized Dev latency baseline and classification.
-- [ ] `80-03-PLAN.md` - Apply only an evidence-gated media delivery refinement, or record the no-change operational boundary.
-- [ ] `80-04-PLAN.md` - Update architecture documentation, run permitted static gates, and hand Root the live-UAT scenarios.
+- [x] `80-01-PLAN.md` - Make Axios evidence-only and coordinate one generation-guarded heartbeat recovery path.
+- [x] `80-02-PLAN.md` - Capture a bounded, sanitized Dev latency baseline and classification.
+- [x] `80-03-PLAN.md` - Apply only an evidence-gated media delivery refinement, or record the no-change operational boundary.
+- [x] `80-04-PLAN.md` - Update architecture documentation, run permitted static gates, and hand Root the live-UAT scenarios.
