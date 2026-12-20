@@ -10,6 +10,7 @@ controls, and it writes receipts only below the disposable ``TMPDIR`` root.
 from __future__ import annotations
 
 import argparse
+import concurrent.futures
 import hashlib
 import json
 import os
@@ -233,26 +234,39 @@ def run_baseline(manifest_path: Path, receipt_dir: Path) -> dict[str, Any]:
     manifest = load_manifest(manifest_path)
     started = time.monotonic()
     samples: list[dict[str, Any]] = []
-    paths = [
-        ("control", SAFE_CONTROL_ROUTES[0]),
-        ("media-only", manifest["media"][0]["route"]),
-        ("mixed-control", SAFE_CONTROL_ROUTES[0]),
-        ("mixed-media", manifest["media"][0]["route"]),
+    stages = [
+        [("control", SAFE_CONTROL_ROUTES[0]), ("control", SAFE_CONTROL_ROUTES[1])],
+        [("media-only", manifest["media"][0]["route"])] * manifest["max_concurrency"],
+        [
+            ("mixed-control", SAFE_CONTROL_ROUTES[0]),
+            ("mixed-media", manifest["media"][0]["route"]),
+        ],
     ]
     stop_condition = "completed bounded matrix"
-    for label, route in paths:
+    for stage in stages:
         if time.monotonic() - started >= manifest["time_budget_seconds"]:
             stop_condition = "time budget"
             break
-        sample = request_sample(
-            manifest["dev_base_url"],
-            route,
-            manifest["request_timeout_seconds"],
-            label,
-            manifest["direct_or_proxy"],
-        )
-        samples.append(sample)
-        if "error_class" in sample or sample.get("http_status", 500) >= 500:
+        with concurrent.futures.ThreadPoolExecutor(
+            max_workers=manifest["max_concurrency"]
+        ) as executor:
+            futures = [
+                executor.submit(
+                    request_sample,
+                    manifest["dev_base_url"],
+                    route,
+                    manifest["request_timeout_seconds"],
+                    label,
+                    manifest["direct_or_proxy"],
+                )
+                for label, route in stage
+            ]
+            stage_samples = [future.result() for future in futures]
+        samples.extend(stage_samples)
+        if any(
+            "error_class" in sample or sample.get("http_status", 500) >= 500
+            for sample in stage_samples
+        ):
             stop_condition = "instability stop condition"
             break
     result = {
