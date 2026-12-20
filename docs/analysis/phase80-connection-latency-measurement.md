@@ -46,10 +46,37 @@ No direct or proxy measurement, byte-bucket observation, host observation,
 application observation, or network conclusion exists. The missing safe Dev
 inputs make media remediation unsafe to evaluate.
 
-**Plan 80-03: no change required.** A later measurement may proceed only with
-one validated temporary manifest and the same manifest digest for any before
-and after comparison. The manifest and temporary receipts must be deleted when
-that comparison finishes; they are not Live UAT artifacts.
+## Decision record
+
+**Decision: no code or infrastructure change.** The baseline gate did not
+produce an eligible measurement. It recorded `Preflight: inconclusive,
+remediation blocked`, sent zero control or media requests, and did not create
+a manifest digest. Therefore it cannot demonstrate that either owned-media
+route delays lightweight heartbeat, setup, or authentication controls.
+
+The parent media route and component resource route remain unchanged. No
+timeout, worker, proxy, Docker, Portainer, storage, or infrastructure setting
+is a permitted substitute for the missing bounded evidence.
+
+## Operational recommendation and boundary
+
+Obtain an explicitly approved loopback Dev base URL and one owned-media route,
+then create one new sanitized temporary manifest below `$TMPDIR`. A later
+investigation may make a route-level remediation decision only after repeated
+equivalent control-only, media-only, and mixed runs using that exact manifest
+show a material route-level delay to lightweight controls. Any proposed change
+must preserve protected-route scope, visibility resolution, owned-path access,
+MIME type, exact `Content-Length`, inline disposition, and `nosniff`.
+
+The same unmodified manifest is required for the after comparison. If controls
+do not improve, the conclusion remains no benefit and the route change must be
+reversed or not introduced. The manifest and all phase-specific temporary
+receipts must then be deleted. This report makes no claim about production,
+proxy topology, host capacity, network behavior, or filesystem latency.
+
+**Plan 80-03 final outcome: no change.** The unresolved boundary is between
+the unavailable safe Dev inputs and any possible route, host, network, or
+storage cause. The evidence is insufficient for delivery tuning.
 
 ## Limits
 
