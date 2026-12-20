@@ -119,11 +119,13 @@ configuration store or API path.
 
 ### Startup sequence
 
-main.ts creates the app, registers plugins via frontend/src/plugins/index.ts, loads heartbeat/current user/config in parallel, installs a stale Vite chunk reload guard, installs the router, and mounts #app. AppLayout then installs permission hydration, scan lifecycle, breakpoint attributes, input modality, gamepad/hotkeys, reduced motion, background art, gallery provenance, collection/platform hydration, platform-icon prefetch, and streaming config.
+main.ts creates the app, registers plugins via frontend/src/plugins/index.ts, loads heartbeat/current user/config in parallel, installs a stale Vite chunk reload guard, installs the router, and mounts #app. The guarded stale-chunk reload is a build-asset recovery branch and remains independent of reachability recovery. AppLayout then installs permission hydration, scan lifecycle, breakpoint attributes, input modality, gamepad/hotkeys, reduced motion, background art, gallery provenance, collection/platform hydration, platform-icon prefetch, and streaming config.
 
 ### Request lifecycle
 
-services/api/index.ts creates an Axios client with baseURL /api and a 120-second timeout. It repeats array query parameters, adds x-csrftoken from the romm_csrftoken cookie, and emits backend-online, backend-offline, backend-suspect, and network-quiesced DOM events. A 401 removes romm_session, refreshes CSRF, and routes to login with a next path. A CSRF 403 refreshes the token; ordinary 403 responses remain with the caller.
+services/api/index.ts creates an Axios client with baseURL /api and a 120-second timeout. It repeats array query parameters, adds x-csrftoken from the romm_csrftoken cookie, and emits backend-online, backend-suspect, and network-quiesced DOM events. Canceled requests are neutral. A response-less non-heartbeat failure or a non-heartbeat 5xx is only suspect evidence, while successful and 4xx responses are online evidence. A 401 removes romm_session, refreshes CSRF, and routes to login with a next path. A CSRF 403 refreshes the token; ordinary 403 responses remain with the caller.
+
+`useServerConnection` is the single shared availability authority. It coordinates interceptor evidence with the existing heartbeat store: one generation-guarded, single-flight heartbeat probe owns global state commits, stale probe results cannot overwrite newer online evidence, and two current failed probes are required before the localized offline banner appears. The app-lifetime coordinator reschedules its timer without overlap, exposes deliberate retry, and preserves the SPA on confirmed recovery, including selections, open dialogs, and unsaved input. It does not replace independent authorization, session-expiry, setup-status, setup-route, or stale Vite-chunk recovery paths.
 
 ---
 
