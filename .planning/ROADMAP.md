@@ -1896,10 +1896,13 @@ Plans:
 
 ### Phase 80: ZA: Stabile Verbindungsueberwachung und langsame Antworten untersuchen
 
-**Goal:** [To be planned]
-**Requirements**: TBD
+**Goal:** Distinguish confirmed backend outages from isolated slow or failed requests, preserve SPA state through transient recovery, and use bounded Dev-only evidence before changing media delivery.
+**Requirements**: D-01, D-02, D-03, D-04
 **Depends on:** Phase 79
-**Plans:** 0 plans
+**Plans:** 4 plans
 
 Plans:
-- [ ] TBD (run /gsd-plan-phase 80 to break down)
+- [ ] `80-01-PLAN.md` - Make Axios evidence-only and coordinate one generation-guarded heartbeat recovery path.
+- [ ] `80-02-PLAN.md` - Capture a bounded, sanitized Dev latency baseline and classification.
+- [ ] `80-03-PLAN.md` - Apply only an evidence-gated media delivery refinement, or record the no-change operational boundary.
+- [ ] `80-04-PLAN.md` - Update architecture documentation, run permitted static gates, and hand Root the live-UAT scenarios.
