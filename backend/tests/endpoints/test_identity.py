@@ -282,6 +282,55 @@ async def test_password_change_invalidates_sessions(client, admin_user: User):
 
 
 @pytest.mark.asyncio
+async def test_admin_password_change_invalidates_only_target_sessions(
+    client, access_token: str, admin_user: User, editor_user: User
+):
+    def _login_cookie(username: str, password: str) -> str:
+        basic_auth = base64.b64encode(f"{username}:{password}".encode("ascii")).decode(
+            "ascii"
+        )
+        response = client.post(
+            "/api/login", headers={"Authorization": f"Basic {basic_auth}"}
+        )
+        assert response.status_code == HTTPStatus.OK
+        cookie = response.cookies.get("romm_session")
+        assert cookie is not None
+        return cookie
+
+    admin_cookie = _login_cookie(admin_user.username, "test_admin_password")
+    client.cookies.clear()
+    editor_cookie = _login_cookie(editor_user.username, "test_editor_password")
+
+    def _current_user(cookie_value: str):
+        client.cookies.clear()
+        client.cookies.set("romm_session", cookie_value)
+        return client.get("/api/users/me")
+
+    client.cookies.clear()
+
+    response = client.put(
+        f"/api/users/{editor_user.id}",
+        data={"password": "new_editor_password"},
+        headers={"Authorization": f"Bearer {access_token}"},
+    )
+    assert response.status_code == HTTPStatus.OK
+
+    response = _current_user(editor_cookie)
+    assert response.status_code in [HTTPStatus.UNAUTHORIZED, HTTPStatus.FORBIDDEN]
+
+    response = _current_user(admin_cookie)
+    assert response.status_code == HTTPStatus.OK
+
+    response = client.get(
+        "/api/users/me", headers={"Authorization": f"Bearer {access_token}"}
+    )
+    assert response.status_code == HTTPStatus.OK
+
+    await RedisSessionMiddleware.clear_user_sessions(editor_user.username)
+    await RedisSessionMiddleware.clear_user_sessions(admin_user.username)
+
+
+@pytest.mark.asyncio
 async def test_logout_invalidates_session(client, admin_user: User):
     # Get the user's session cookie
     basic_auth = base64.b64encode(
