@@ -40,6 +40,7 @@ metrics:
 
 1. **Task 1: Build the bounded sanitized timing runner** - `df1442dc5` (feat)
 2. **Task 2: Autonomously preflight inputs, then capture baseline or block remediation** - `f8f38dbda` (docs)
+3. **Task 1 follow-up: Run the declared contention stages at fixed concurrency** - `8dcf60689` (fix)
 
 ## Measurement Decision
 
@@ -62,7 +63,15 @@ metrics:
 
 ### Auto-fixed Issues
 
-**1. [Rule 3 - Blocking environment artifact] Directed Python bytecode into TMPDIR**
+**1. [Rule 1 - Bug] Applied the manifest concurrency to the future matrix**
+- **Found during:** Final Task 1 review
+- **Issue:** The ready-only baseline path labeled contention stages but would have executed requests serially.
+- **Fix:** Execute each bounded control, media-only, and mixed stage through a fixed-size executor using the manifest concurrency.
+- **Files modified:** `backend/tools/phase80_connection_latency_measurement.py`
+- **Verification:** Python compilation and help output passed. No ready manifest existed, so no requests were issued.
+- **Commit:** `8dcf60689`
+
+**2. [Rule 3 - Blocking environment artifact] Directed Python bytecode into TMPDIR**
 - **Found during:** Task 1
 - **Issue:** The pre-existing `backend/tools/__pycache__` directory was not writable, so the prescribed compilation command could not write its bytecode output.
 - **Fix:** Set `PYTHONPYCACHEPREFIX` to a dedicated TMPDIR child for compilation, then removed it after verification.
@@ -70,7 +79,7 @@ metrics:
 - **Verification:** Python compilation and help output passed.
 - **Commit:** Not applicable, environment-only verification adjustment.
 
-**Total deviations:** 1 auto-fixed (Rule 3). The product and diagnostic scope remain unchanged.
+**Total deviations:** 2 auto-fixed (Rule 1 and Rule 3). The product and diagnostic scope remain unchanged.
 
 ## Known Stubs
 
@@ -87,4 +96,4 @@ Plan 80-03 is constrained to no change. A future safe measurement requires an ex
 ## Self-Check: PASSED
 
 - Both required files exist.
-- Task commits `df1442dc5` and `f8f38dbda` exist.
+- Task commits `df1442dc5`, `f8f38dbda`, and `8dcf60689` exist.
