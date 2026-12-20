@@ -101,7 +101,7 @@ api.interceptors.response.use(
       return Promise.reject(error);
     }
 
-    if (!error.response) {
+    if (!error.response && !url.includes("heartbeat")) {
       document.dispatchEvent(new CustomEvent("backend-suspect"));
     } else if (
       status !== undefined &&
