@@ -3,6 +3,13 @@
 **Gathered:** 2026-12-20
 **Status:** Ready for planning
 
+## Job Binding
+
+This phase is the complete GSD execution context for ki-run job
+`261220-881c`. Its canonical binding is
+`.planning/ki-run/261220-881c.json`, which contains this phase's relative
+directory and no unrelated job state.
+
 <domain>
 ## Phase Boundary
 

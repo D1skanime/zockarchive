@@ -2274,6 +2274,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261220-gwf | Explicitly bind job 261220-881c to the complete Phase 80 GSD context | 2026-12-20 | this commit | [Phase 80 workflow binding](./quick/261220-gwf-quality-gate-gsd-job-binding/) |
 | 261220-scs | Keep Phase 80 heartbeat probe ownership until its matching settlement | 2026-12-20 | 7a55ec0ef | [Phase 80 single-flight settlement guard](./quick/261220-scs-fix-phase-80-single-flight-heartbeat-set/) |
 | 261220-phase79-accepted-auth-tests | Add approved Phase 79 direct session-revocation and password-limit coverage | 2026-12-20 | this commit | [Phase 79 accepted authentication tests](./quick/261220-phase79-accepted-auth-tests/) |
 | 261219-source-account-password-limit | Limit failed local password attempts independently by source and account | 2026-12-19 | this commit | [Source and account password limit](./quick/261219-source-account-password-limit/) |
