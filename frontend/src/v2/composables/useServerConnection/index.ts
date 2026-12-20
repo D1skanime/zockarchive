@@ -47,7 +47,6 @@ function install() {
 
   function supersedeWithOnlineEvidence() {
     generation += 1;
-    currentProbe = undefined;
     confirmedFailures = 0;
     heartbeat.setConnected(true);
     scheduleNext();
