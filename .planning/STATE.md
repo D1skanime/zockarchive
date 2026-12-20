@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
 status: executing
-stopped_at: Completed 75-03-PLAN.md
-last_updated: "2026-12-20T19:48:13.520Z"
-last_activity: 2026-12-20 -- Phase 80 execution started
+stopped_at: Completed 80-01-PLAN.md
+last_updated: "2026-12-20T19:56:40.329Z"
+last_activity: 2026-12-20
 progress:
   total_phases: 79
   completed_phases: 67
   total_plans: 489
-  completed_plans: 453
+  completed_plans: 454
   percent: 85
 ---
 
@@ -1697,11 +1697,11 @@ See: .planning/PROJECT.md (updated 2026-08-31)
 ## Current Position
 
 Phase: 80 (ZA: Stabile Verbindungsueberwachung und langsame Antworten untersuchen) — EXECUTING
-Plan: 1 of 4
-Status: Executing Phase 80
+Plan: 2 of 4
+Status: Ready to execute
 authoritative full regression. Provider remediation remains deferred to a new
 job.
-Last activity: 2026-12-20 -- Phase 80 execution started
+Last activity: 2026-12-20
 
 Phase40 belongs to ki-run job 261103-4b37. It retains the existing media implementation commits, corrects the exact Storybook language ledger, records the PC-component manual endpoint as owned-resource mutation authority, and refreshes stale DLC navigation source expectations. Targeted technical checks passed: catalog, focused behavior tests, 1,760 frontend tests through the prescribed targeted command, typecheck, temporary-output production build, Storybook build and 369 Storybook interactions. The final isolated MariaDB selection passed 350 tests with 0 failures, 0 errors, and 1 expected permission skip after the runner began copying and read-only mounting the canonical committed PC fixture. The deterministic gate's reproducing MariaDB CI shard 5 then passed 728 tests with 0 failures, errors, or skips after Config persistence rollback restored the original singleton state on serialization/replacement failures. Wave 8 decomposed component-only response, ORM, and database-mutation boundaries: its isolated MariaDB selection passed 20 tests with zero failures/errors/skips, and the prescribed backend targeted check passed 373 tests with one expected skip. Independent review correction Wave 9 moved main-game artwork and soundtrack upload to the documented media composites, filters local tracks by supported audio extension, adds the DLC gallery empty-state contract and repairs visible translations across all 18 locales. Wave 10 replaces the duplicate background Storybook fixture with distinct bright/dark art, adds fallback-only and interactively verified art-to-fallback states, and supplies the localized carousel close label for main-game artwork and DLC media. Its 29 focused tests, typecheck, scoped Trunk, Storybook build, and the 127-test frontend quick selection passed. The normal `frontend/dist` remains an unrelated non-writable generated directory, so the production build used `/tmp/za-261103-4b37-vite-build`; no generated project output was changed. Human UAT still needs `/rom/24?tab=media`, `/rom/24/dlc/20?tab=media`, and the Storybook media/background groups.
 
@@ -1926,6 +1926,7 @@ _Updated after each plan completion_
 | Phase 73 P01 | 7min | 2 tasks | 3 files |
 | Phase 73 P02 | 5 min | 2 tasks | 2 files |
 | Phase 75 P02 | 35min | 2 tasks | 6 files |
+| Phase 80 P01 | 4min | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -2233,6 +2234,8 @@ Recent decisions affecting current work:
 - [Phase 73]: Age-rating disclosure partitions only the final stable-deduplicated badge sequence.
 - [Phase 73]: Supplemental age-rating badges are mount-gated behind an existing-localized ZABtn disclosure.
 - [Phase 75]: Native standard downloads use session-authorized member URLs with version-bound Range semantics.
+- [Phase 80]: Endpoint failures remain suspect evidence until the shared heartbeat coordinator confirms them. — Prevents a slow or failed endpoint from discarding SPA state.
+- [Phase 80]: Connection recovery preserves SPA state and never reloads the document. — Recovery retains dialogs, selections, and unsaved input.
 
 ### Blockers/Concerns
 
@@ -2594,9 +2597,9 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-Last session: 2026-12-14T18:03:58.327Z
-Stopped at: Completed 75-03-PLAN.md
-Resume file: .planning/phases/75-za-standarddownload-unver-nderter-originaldateien-http-wiede/75-UAT.md
+Last session: 2026-12-20T19:56:40.303Z
+Stopped at: Completed 80-01-PLAN.md
+Resume file: None
 
 ## Quick Task 261105-mnt
 
