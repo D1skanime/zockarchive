@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
-status: awaiting_regression
-stopped_at: Phase 78 accepted UAT regression tests committed, awaiting ki-run full regression
-last_updated: "2026-12-19T20:10:00Z"
-last_activity: 2026-12-19
+status: executing
+stopped_at: Completed 75-03-PLAN.md
+last_updated: "2026-12-20T19:48:13.520Z"
+last_activity: 2026-12-20 -- Phase 80 execution started
 progress:
-  total_phases: 74
-  completed_phases: 63
-  total_plans: 472
-  completed_plans: 440
+  total_phases: 79
+  completed_phases: 67
+  total_plans: 489
+  completed_plans: 453
   percent: 85
 ---
 
@@ -422,6 +422,7 @@ kein Test oder Browserlauf wurde vor Root-UAT gestartet.
 - Phase 76 added: ZA: Downloadstatus entdoppeln und einzelne Historieneinträge
   entfernen. It is assigned to ki-run job 261217-c206 and follows the accepted
   standard-download history lifecycle without expanding the download architecture.
+
 - Phase 75 added: ZA standard download of unchanged original files with HTTP resume and truthful status, assigned to ki-run job 261214-67de. This follow-up reuses selected foundations from the unaccepted Phase 74 branch without rerunning or retroactively accepting that phase.
 - Phase 73 added: ZA: Übersicht-Metadaten nach freigegebenem Entwurf klar gruppieren. It is an independent Overview-only follow-up and does not depend on the deferred scanner phases.
 
@@ -1691,16 +1692,16 @@ Uncharted data remains pending until the supplied older Dev instance is updated.
 See: .planning/PROJECT.md (updated 2026-08-31)
 
 **Core value:** RomM adapts to an existing game archive without requiring or permitting any change to the archive's files, directories, or organization.
-**Current focus:** Phase 59 — Dev-UAT handoff; provider remediation deferred to a new job
+**Current focus:** Phase 80 — ZA: Stabile Verbindungsueberwachung und langsame Antworten untersuchen
 
 ## Current Position
 
-Phase: 59 (ZA: Artwork-Übernahme und veraltete Plattform im Scanner) — UAT
-Plan: 8 of 8
-Status: Phase complete — ready for verification
+Phase: 80 (ZA: Stabile Verbindungsueberwachung und langsame Antworten untersuchen) — EXECUTING
+Plan: 1 of 4
+Status: Executing Phase 80
 authoritative full regression. Provider remediation remains deferred to a new
 job.
-Last activity: 2026-12-14
+Last activity: 2026-12-20 -- Phase 80 execution started
 
 Phase40 belongs to ki-run job 261103-4b37. It retains the existing media implementation commits, corrects the exact Storybook language ledger, records the PC-component manual endpoint as owned-resource mutation authority, and refreshes stale DLC navigation source expectations. Targeted technical checks passed: catalog, focused behavior tests, 1,760 frontend tests through the prescribed targeted command, typecheck, temporary-output production build, Storybook build and 369 Storybook interactions. The final isolated MariaDB selection passed 350 tests with 0 failures, 0 errors, and 1 expected permission skip after the runner began copying and read-only mounting the canonical committed PC fixture. The deterministic gate's reproducing MariaDB CI shard 5 then passed 728 tests with 0 failures, errors, or skips after Config persistence rollback restored the original singleton state on serialization/replacement failures. Wave 8 decomposed component-only response, ORM, and database-mutation boundaries: its isolated MariaDB selection passed 20 tests with zero failures/errors/skips, and the prescribed backend targeted check passed 373 tests with one expected skip. Independent review correction Wave 9 moved main-game artwork and soundtrack upload to the documented media composites, filters local tracks by supported audio extension, adds the DLC gallery empty-state contract and repairs visible translations across all 18 locales. Wave 10 replaces the duplicate background Storybook fixture with distinct bright/dark art, adds fallback-only and interactively verified art-to-fallback states, and supplies the localized carousel close label for main-game artwork and DLC media. Its 29 focused tests, typecheck, scoped Trunk, Storybook build, and the 127-test frontend quick selection passed. The normal `frontend/dist` remains an unrelated non-writable generated directory, so the production build used `/tmp/za-261103-4b37-vite-build`; no generated project output was changed. Human UAT still needs `/rom/24?tab=media`, `/rom/24/dlc/20?tab=media`, and the Storybook media/background groups.
 
