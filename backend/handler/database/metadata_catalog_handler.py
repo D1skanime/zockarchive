@@ -142,6 +142,61 @@ class DBMetadataCatalogHandler(DBBaseHandler):
         return link
 
     @begin_session
+    def decide_local_link(
+        self,
+        *,
+        namespace: str,
+        catalog_id: str,
+        rom_id: int | None,
+        component_id: int | None,
+        state: CatalogLinkState,
+        session: Session = None,
+    ) -> CatalogLocalLink:  # type: ignore
+        """Persist an explicit acceptance, rejection, or inactive association."""
+        if (rom_id is None) == (component_id is None):
+            raise ValueError("select exactly one ROM or component")
+        if rom_id is not None and session.get(Rom, rom_id) is None:
+            raise LookupError("ROM not found")
+        if component_id is not None and session.get(RomComponent, component_id) is None:
+            raise LookupError("component not found")
+        catalog_exists = session.scalar(
+            select(CatalogEntry.id)
+            .join(CatalogGeneration, CatalogEntry.generation_id == CatalogGeneration.id)
+            .join(CatalogRelease, CatalogGeneration.release_id == CatalogRelease.id)
+            .where(
+                CatalogRelease.namespace == namespace,
+                CatalogEntry.catalog_id == catalog_id,
+            )
+            .limit(1)
+        )
+        if catalog_exists is None:
+            raise LookupError("catalog identity not found")
+        existing = session.scalar(
+            select(CatalogLocalLink).where(
+                CatalogLocalLink.rom_id == rom_id
+                if rom_id is not None
+                else CatalogLocalLink.component_id == component_id
+            )
+        )
+        if existing is None:
+            existing = CatalogLocalLink(
+                namespace=namespace,
+                catalog_id=catalog_id,
+                rom_id=rom_id,
+                component_id=component_id,
+                state=state,
+                source="manual",
+            )
+            session.add(existing)
+        else:
+            existing.namespace = namespace
+            existing.catalog_id = catalog_id
+            existing.state = state
+            existing.source = "manual"
+        session.flush()
+        return existing
+
+    @begin_session
     def create_draft(
         self,
         *,

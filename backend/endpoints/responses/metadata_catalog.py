@@ -22,6 +22,16 @@ class CatalogPackageImport(BaseModel):
     signature: str | None = Field(default=None, max_length=200)
 
 
+class CatalogLinkDecision(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    namespace: str = Field(min_length=1, max_length=120)
+    catalog_id: str = Field(pattern=r"^[0-9a-f-]{36}$")
+    rom_id: int | None = None
+    component_id: int | None = None
+    state: str = Field(pattern=r"^(accepted|rejected|inactive)$")
+
+
 class CatalogDraftCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

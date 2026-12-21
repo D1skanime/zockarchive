@@ -13,11 +13,12 @@ from endpoints.responses.metadata_catalog import (
     CatalogDraftResponse,
     CatalogExportResponse,
     CatalogGenerationResponse,
+    CatalogLinkDecision,
     CatalogPackageImport,
 )
 from handler.auth.constants import Scope
 from handler.database import db_metadata_catalog_handler
-from models.metadata_catalog import CatalogTrustLevel
+from models.metadata_catalog import CatalogLinkState, CatalogTrustLevel
 from utils.router import APIRouter
 
 router = APIRouter(prefix="/metadata-catalog", tags=["metadata-catalog"])
@@ -61,6 +62,20 @@ def stage_catalog_package(
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
     return _generation_response(generation)
+
+
+@protected_route(router.put, "/links", [Scope.USERS_WRITE])
+def decide_catalog_link(request: Request, payload: CatalogLinkDecision) -> None:
+    """Keep a deliberate local decision ahead of later scans and package updates."""
+    try:
+        db_metadata_catalog_handler.decide_local_link(
+            **payload.model_dump(exclude={"state"}),
+            state=CatalogLinkState(payload.state),
+        )
+    except LookupError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
 
 
 @protected_route(
