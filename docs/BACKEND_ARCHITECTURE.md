@@ -58,6 +58,19 @@ Phase 52 migration history is linear: `0149_folder_download_component_kind` prec
 
 ## Data Flow
 
+### Optional Community Metadata Catalog
+
+`backend/models/metadata_catalog.py` is an independent catalog persistence
+family. It stores imported releases, staged/verified/active generations,
+catalog entries, contextual identifiers, localized text, and explicit local
+ROM-or-component links without changing `Rom.manual_metadata`, provider JSON,
+files, downloads, or learning state. `handler/metadata_catalog/` owns strict
+JSON/JSONL validation, configured-key Ed25519 verification, bounded streaming
+import primitives, deterministic positive-list export, and catalog-aware
+priority resolution. `endpoints/metadata_catalog.py` exposes only protected,
+path-free generation status and explicit activation/rollback. See
+`docs/METADATA_CATALOG.md` for trust, operating and data-boundary details.
+
 ### Primary Request Path
 
 1. frontend/src/plugins/router.ts loads a route and hydrates currentRom through the ROM API.
