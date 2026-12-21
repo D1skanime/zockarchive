@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
-status: awaiting_regression
-stopped_at: Phase 78 accepted UAT regression tests committed, awaiting ki-run full regression
-last_updated: "2026-12-19T20:10:00Z"
-last_activity: 2026-12-19
+status: verifying
+stopped_at: Completed 80-04-PLAN.md
+last_updated: "2026-12-20T20:18:39.812Z"
+last_activity: 2026-12-20
 progress:
-  total_phases: 74
-  completed_phases: 63
-  total_plans: 472
-  completed_plans: 440
-  percent: 85
+  total_phases: 79
+  completed_phases: 68
+  total_plans: 489
+  completed_plans: 457
+  percent: 86
 ---
 
 # Project State
@@ -20,6 +20,7 @@ progress:
 
 ### Roadmap Evolution
 
+- Phase 80 added: ZA: Stabile Verbindungsueberwachung und langsame Antworten untersuchen.
 - Phase 79 added: ZA: Sitzungen bei Passwortaenderungen widerrufen und Passwortversuche begrenzen.
 - Phase 78 added: ZA: Dateikategorie manuell korrigieren.
 
@@ -421,6 +422,7 @@ kein Test oder Browserlauf wurde vor Root-UAT gestartet.
 - Phase 76 added: ZA: Downloadstatus entdoppeln und einzelne Historieneinträge
   entfernen. It is assigned to ki-run job 261217-c206 and follows the accepted
   standard-download history lifecycle without expanding the download architecture.
+
 - Phase 75 added: ZA standard download of unchanged original files with HTTP resume and truthful status, assigned to ki-run job 261214-67de. This follow-up reuses selected foundations from the unaccepted Phase 74 branch without rerunning or retroactively accepting that phase.
 - Phase 73 added: ZA: Übersicht-Metadaten nach freigegebenem Entwurf klar gruppieren. It is an independent Overview-only follow-up and does not depend on the deferred scanner phases.
 
@@ -1690,16 +1692,16 @@ Uncharted data remains pending until the supplied older Dev instance is updated.
 See: .planning/PROJECT.md (updated 2026-08-31)
 
 **Core value:** RomM adapts to an existing game archive without requiring or permitting any change to the archive's files, directories, or organization.
-**Current focus:** Phase 59 — Dev-UAT handoff; provider remediation deferred to a new job
+**Current focus:** Phase 80 — ZA: Stabile Verbindungsueberwachung und langsame Antworten untersuchen
 
 ## Current Position
 
-Phase: 59 (ZA: Artwork-Übernahme und veraltete Plattform im Scanner) — UAT
-Plan: 8 of 8
-Status: Phase complete — ready for verification
+Phase: 80 (ZA: Stabile Verbindungsueberwachung und langsame Antworten untersuchen) — READY FOR ROOT LIVE UAT
+Plan: 4 of 4
+Status: Verification passed (8/8). Root live UAT is pending; pre-UAT regression tests remain prohibited.
 authoritative full regression. Provider remediation remains deferred to a new
 job.
-Last activity: 2026-12-14
+Last activity: 2026-12-20
 
 Phase40 belongs to ki-run job 261103-4b37. It retains the existing media implementation commits, corrects the exact Storybook language ledger, records the PC-component manual endpoint as owned-resource mutation authority, and refreshes stale DLC navigation source expectations. Targeted technical checks passed: catalog, focused behavior tests, 1,760 frontend tests through the prescribed targeted command, typecheck, temporary-output production build, Storybook build and 369 Storybook interactions. The final isolated MariaDB selection passed 350 tests with 0 failures, 0 errors, and 1 expected permission skip after the runner began copying and read-only mounting the canonical committed PC fixture. The deterministic gate's reproducing MariaDB CI shard 5 then passed 728 tests with 0 failures, errors, or skips after Config persistence rollback restored the original singleton state on serialization/replacement failures. Wave 8 decomposed component-only response, ORM, and database-mutation boundaries: its isolated MariaDB selection passed 20 tests with zero failures/errors/skips, and the prescribed backend targeted check passed 373 tests with one expected skip. Independent review correction Wave 9 moved main-game artwork and soundtrack upload to the documented media composites, filters local tracks by supported audio extension, adds the DLC gallery empty-state contract and repairs visible translations across all 18 locales. Wave 10 replaces the duplicate background Storybook fixture with distinct bright/dark art, adds fallback-only and interactively verified art-to-fallback states, and supplies the localized carousel close label for main-game artwork and DLC media. Its 29 focused tests, typecheck, scoped Trunk, Storybook build, and the 127-test frontend quick selection passed. The normal `frontend/dist` remains an unrelated non-writable generated directory, so the production build used `/tmp/za-261103-4b37-vite-build`; no generated project output was changed. Human UAT still needs `/rom/24?tab=media`, `/rom/24/dlc/20?tab=media`, and the Storybook media/background groups.
 
@@ -1924,6 +1926,10 @@ _Updated after each plan completion_
 | Phase 73 P01 | 7min | 2 tasks | 3 files |
 | Phase 73 P02 | 5 min | 2 tasks | 2 files |
 | Phase 75 P02 | 35min | 2 tasks | 6 files |
+| Phase 80 P01 | 4min | 2 tasks | 3 files |
+| Phase 80 P02 | 8 min | 2 tasks | 2 files |
+| Phase 80 P03 | 1 min | 2 tasks | 1 files |
+| Phase 80 P04 | 6 min | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -2231,6 +2237,14 @@ Recent decisions affecting current work:
 - [Phase 73]: Age-rating disclosure partitions only the final stable-deduplicated badge sequence.
 - [Phase 73]: Supplemental age-rating badges are mount-gated behind an existing-localized ZABtn disclosure.
 - [Phase 75]: Native standard downloads use session-authorized member URLs with version-bound Range semantics.
+- [Phase 80]: Endpoint failures remain suspect evidence until the shared heartbeat coordinator confirms them. — Prevents a slow or failed endpoint from discarding SPA state.
+- [Phase 80]: Connection recovery preserves SPA state and never reloads the document. — Recovery retains dialogs, selections, and unsaved input.
+- [Phase 80]: Missing approved loopback Dev media input blocks measurement and remediation. — The safe preflight had no approved loopback Dev base URL and owned-media route, so it sent zero requests.
+- [Phase 80]: Plan 80-03 must make no media delivery change without a ready same-manifest comparison. — No immutable manifest or controlled baseline exists, so causation and remediation remain unproven.
+- [Phase 80]: The inconclusive Dev preflight blocks owned-media remediation until repeated same-manifest evidence exists. — No route, timeout, worker, proxy, or infrastructure tuning is authorized without the comparison.
+- [Phase 80]: The heartbeat coordinator remains the only shared availability authority; recovery preserves SPA state.
+- [Phase 80]: The inconclusive preflight with zero requests authorizes no media-delivery or infrastructure change.
+- [Phase 80]: Root owns all desktop and mobile live validation; post-UAT regression tests need explicit authorization.
 
 ### Blockers/Concerns
 
@@ -2260,6 +2274,11 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261221-phase80-test-lint-repair | Replace explicit any in accepted Phase 80 recovery test fixture | 2026-12-21 | this commit | [Phase 80 test lint repair](./quick/261221-phase80-test-lint-repair/) |
+| 261221-phase80-accepted-behavior-tests | Add accepted Phase 80 direct connection and owned-media delivery coverage | 2026-12-21 | this commit | [Phase 80 accepted behavior tests](./quick/261221-phase80-accepted-behavior-tests/) |
+| 261220-reconnect-refresh-and-dev-measurement | Refresh config and current-user data after confirmed recovery and measure bounded Dev media latency | 2026-12-20 | this commit | [Recovery refresh and Dev measurement](./quick/261220-reconnect-refresh-and-dev-measurement/) |
+| 261220-gwf | Explicitly bind job 261220-881c to the complete Phase 80 GSD context | 2026-12-20 | this commit | [Phase 80 workflow binding](./quick/261220-gwf-quality-gate-gsd-job-binding/) |
+| 261220-scs | Keep Phase 80 heartbeat probe ownership until its matching settlement | 2026-12-20 | 7a55ec0ef | [Phase 80 single-flight settlement guard](./quick/261220-scs-fix-phase-80-single-flight-heartbeat-set/) |
 | 261220-phase79-accepted-auth-tests | Add approved Phase 79 direct session-revocation and password-limit coverage | 2026-12-20 | this commit | [Phase 79 accepted authentication tests](./quick/261220-phase79-accepted-auth-tests/) |
 | 261219-source-account-password-limit | Limit failed local password attempts independently by source and account | 2026-12-19 | this commit | [Source and account password limit](./quick/261219-source-account-password-limit/) |
 | 261219-line-limit-auth-user | Reduce AuthHandler and user endpoint modules below the 450-line gate | 2026-12-19 | this commit | [Auth and user line limit](./quick/261219-line-limit-auth-user/) |
@@ -2592,9 +2611,9 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-Last session: 2026-12-14T18:03:58.327Z
-Stopped at: Completed 75-03-PLAN.md
-Resume file: .planning/phases/75-za-standarddownload-unver-nderter-originaldateien-http-wiede/75-UAT.md
+Last session: 2026-12-20T20:18:39.766Z
+Stopped at: Completed 80-04-PLAN.md
+Resume file: None
 
 ## Quick Task 261105-mnt
 

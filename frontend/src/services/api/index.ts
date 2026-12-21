@@ -84,7 +84,8 @@ api.interceptors.response.use(
     }
 
     // Reachability signalling (see useServerConnection):
-    //   * no response (ERR_NETWORK / timeout) → definitively offline.
+    //   * no response (ERR_NETWORK / timeout) → suspect; the coordinator
+    //     confirms reachability through the authoritative heartbeat.
     //   * 5xx from a non-heartbeat endpoint → "suspect"; ask the connection
     //     layer to confirm via the authoritative /heartbeat probe (so one
     //     buggy endpoint doesn't flash the banner, and the heartbeat request
@@ -100,8 +101,8 @@ api.interceptors.response.use(
       return Promise.reject(error);
     }
 
-    if (!error.response) {
-      document.dispatchEvent(new CustomEvent("backend-offline"));
+    if (!error.response && !url.includes("heartbeat")) {
+      document.dispatchEvent(new CustomEvent("backend-suspect"));
     } else if (
       status !== undefined &&
       status >= 500 &&

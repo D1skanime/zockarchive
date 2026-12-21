@@ -1,5 +1,7 @@
 """Protected parent-ROM media routes backed exclusively by owned resources."""
 
+import os
+from collections.abc import Iterator
 from datetime import datetime
 from pathlib import PurePosixPath
 from typing import Annotated, cast
@@ -42,6 +44,7 @@ from utils.router import APIRouter
 router = APIRouter()
 _AUDIO_LIMIT = 512 * 1024 * 1024
 _IMAGE_LIMIT = 10 * 1024 * 1024
+_MEDIA_STREAM_CHUNK_SIZE = 256 * 1024
 PROVIDER_MEDIA_CONFLICT_RESPONSE: dict[int, dict[str, object]] = {
     status.HTTP_409_CONFLICT: {}
 }
@@ -53,6 +56,21 @@ def _visible_rom(request: Request, rom_id: int):
         raise RomNotFoundInDatabaseException(rom_id)
     assert_rom_visible(request, rom)
     return rom
+
+
+def _owned_media_chunks(access: OwnedRead, size: int) -> Iterator[bytes]:
+    """Read an already-authorized owned resource in bounded worker-thread chunks."""
+    remaining = size
+    try:
+        os.lseek(access.fileno(), 0, os.SEEK_SET)
+        while remaining:
+            chunk = os.read(access.fileno(), min(_MEDIA_STREAM_CHUNK_SIZE, remaining))
+            if not chunk:
+                break
+            remaining -= len(chunk)
+            yield chunk
+    finally:
+        access.close()
 
 
 def _conflict(value):
@@ -130,21 +148,25 @@ async def get_media_content(request: Request, id: int, media_id: int):
     )
     if media is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
-    with cast(
+    access = cast(
         OwnedRead,
         open_owned_access(
             storage_composition.owned[OwnedStorageKind.RESOURCES],
             StorageOperation.READ,
             media.owned_path,
         ),
-    ) as access:
-        content = access.read()
+    )
+    try:
+        size = os.fstat(access.fileno()).st_size
+    except OSError:
+        access.close()
+        raise
     return StreamingResponse(
-        iter([content]),
+        _owned_media_chunks(access, size),
         media_type=media.mime_type,
         headers={
             "Content-Disposition": f'inline; filename="{PurePosixPath(media.owned_path).name}"',
-            "Content-Length": str(len(content)),
+            "Content-Length": str(size),
             "X-Content-Type-Options": "nosniff",
         },
     )
