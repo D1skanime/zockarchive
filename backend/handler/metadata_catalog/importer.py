@@ -55,6 +55,8 @@ def stage_package(
             trusted_public_key_b64=trusted_public_key_b64,
         )
     manifest, entries = validate_package_files(manifest_raw, shard_files)
+    if manifest.mode == "delta":
+        entries = list(_materialize_delta(session, manifest.dataset_namespace, entries))
     return stage_generation(
         session,
         namespace=manifest.dataset_namespace,
@@ -66,6 +68,82 @@ def stage_package(
         trust_level=trust_level,
         is_delta=manifest.mode == "delta",
         entries=entries,
+    )
+
+
+def _materialize_delta(
+    session: Session,
+    namespace: str,
+    delta_entries: list[CatalogEntryInput],
+) -> Iterable[CatalogEntryInput]:
+    """Overlay an explicit delta on the active snapshot without deletion by absence."""
+    active_generation = session.scalar(
+        select(CatalogGeneration)
+        .join(CatalogRelease, CatalogGeneration.release_id == CatalogRelease.id)
+        .where(
+            CatalogRelease.namespace == namespace,
+            CatalogGeneration.state == CatalogGenerationState.ACTIVE,
+        )
+    )
+    if active_generation is None:
+        raise CatalogImportConflict("a delta requires an active base generation")
+    updates = {entry.catalog_id: entry for entry in delta_entries}
+    base_entries = session.scalars(
+        select(CatalogEntry)
+        .where(CatalogEntry.generation_id == active_generation.id)
+        .order_by(CatalogEntry.id)
+    )
+    for entry in base_entries:
+        yield updates.pop(entry.catalog_id, _entry_input_from_database(session, entry))
+    yield from updates.values()
+
+
+def _entry_input_from_database(
+    session: Session, entry: CatalogEntry
+) -> CatalogEntryInput:
+    texts: dict[str, list[dict[str, object]]] = {}
+    for text in session.scalars(
+        select(CatalogLocalizedText).where(CatalogLocalizedText.entry_id == entry.id)
+    ):
+        texts.setdefault(text.field, []).append(
+            {
+                "locale": text.locale,
+                "value": text.value,
+                "provenance": text.provenance,
+            }
+        )
+    return CatalogEntryInput(
+        catalog_id=entry.catalog_id,
+        revision=entry.revision,
+        kind=entry.kind,
+        title=entry.title,
+        platform_key=entry.platform_key,
+        aliases=entry.aliases,
+        identifiers=[
+            {
+                "namespace": identifier.namespace,
+                "value": identifier.value,
+                "platform_key": identifier.platform_key,
+                "context": identifier.context,
+            }
+            for identifier in session.scalars(
+                select(CatalogIdentifier).where(CatalogIdentifier.entry_id == entry.id)
+            )
+        ],
+        texts=texts,
+        relationships=[
+            {
+                "catalog_id": relationship.target_catalog_id,
+                "relation": relationship.relation,
+            }
+            for relationship in session.scalars(
+                select(CatalogRelationship).where(
+                    CatalogRelationship.entry_id == entry.id
+                )
+            )
+        ],
+        fields=entry.fields,
+        tombstone=entry.state is CatalogEntryState.TOMBSTONED,
     )
 
 
