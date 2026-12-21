@@ -37,6 +37,10 @@ from models.rom import (
 )
 
 from .base import BaseModel
+from .rom_catalog_resolution import (
+    CatalogMetadataResolutionSchema,
+    catalog_resolution_schema,
+)
 from .rom_media import (
     PcComponentSchema,
     ProviderMediaRefreshOutcome,
@@ -168,26 +172,6 @@ class UserCollectionSchema(BaseModel):
             )
             for c in smart_collections
         ]
-
-
-class CatalogDescriptionResolutionSchema(BaseModel):
-    """Read-only description projection with source and locale provenance."""
-
-    text: str | None
-    source: str
-    requested_locale: str
-    resolved_locale: str | None
-    catalog_revision: int | None
-
-
-class CatalogMetadataResolutionSchema(BaseModel):
-    """Effective catalog-aware values without exposing package or provider payloads."""
-
-    title: str | None
-    title_source: str
-    description: CatalogDescriptionResolutionSchema
-    namespace: str | None
-    catalog_id: str | None
 
 
 class DetailedRomSchema(RomSchema, OriginalCoverSourceSchema):
@@ -367,23 +351,7 @@ class DetailedRomSchema(RomSchema, OriginalCoverSourceSchema):
             requested_locale=effective_metadata_locale(metadata_locale),
         )
         response = cls.model_validate(db_rom).model_copy(
-            update={
-                "catalog_resolution": CatalogMetadataResolutionSchema(
-                    title=(
-                        resolution.title if isinstance(resolution.title, str) else None
-                    ),
-                    title_source=resolution.title_source,
-                    description=CatalogDescriptionResolutionSchema(
-                        text=resolution.description.text,
-                        source=resolution.description.source,
-                        requested_locale=resolution.description.requested_locale,
-                        resolved_locale=resolution.description.resolved_locale,
-                        catalog_revision=resolution.description.catalog_revision,
-                    ),
-                    namespace=resolution.namespace,
-                    catalog_id=resolution.catalog_id,
-                )
-            }
+            update={"catalog_resolution": catalog_resolution_schema(resolution)}
         )
         selected_id = db_rom.active_owned_logo_media_id
         selected = next(

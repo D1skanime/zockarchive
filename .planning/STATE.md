@@ -2279,6 +2279,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261221-i3f | Quality-Gate-Zeilenlimit in den Katalog-Runtime-Dateien durch Verantwortlichkeitsauslagerung korrigieren | 2026-12-21 | this commit | [Catalog line-limit repair](./quick/261221-i3f-quality-gate-zeilenlimit-metadata-catalog/) |
 | 261221-enz | Resolve independent Community Metadata Catalog review findings | 2026-12-21 | 6e5b29526 | [Catalog review fixes](./quick/261221-enz-unabh-ngige-review-befunde-am-community-/) |
 | 261221-ed4 | Quality-Gate-Fehler TS2741 in den DownloadOrderResponse-Test-Fixtures beheben, ohne Tests abzuschwächen oder neue Tests hinzuzufügen | 2026-12-21 | a53e0f32b | [TS2741 Fixture Repair](./quick/261221-ed4-quality-gate-fehler-ts2741-in-den-downlo/) |
 | 261221-phase80-test-lint-repair | Replace explicit any in accepted Phase 80 recovery test fixture | 2026-12-21 | this commit | [Phase 80 test lint repair](./quick/261221-phase80-test-lint-repair/) |

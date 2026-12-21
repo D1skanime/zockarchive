@@ -1,33 +1,27 @@
 """Database boundary for catalog generations and explicit local activation."""
 
 import uuid
-from collections.abc import Mapping
-from dataclasses import dataclass
 
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from decorators.database import begin_session
 from handler.database.base_handler import DBBaseHandler
-from handler.metadata.manual_description import normalize_locale
 from handler.metadata_catalog.curation import draft_to_export_entry
 from handler.metadata_catalog.exporter import CatalogExport, export_catalog
 from handler.metadata_catalog.importer import stage_package as stage_catalog_package
-from handler.metadata_catalog.resolution import (
-    ResolvedDescription,
-    resolve_description,
-    resolve_value,
+from handler.metadata_catalog.rom_resolution import (
+    CatalogRomResolution,
+    resolve_rom_metadata,
 )
 from models.metadata_catalog import (
     CatalogCurationDraft,
     CatalogCurationField,
     CatalogEntry,
-    CatalogEntryState,
     CatalogGeneration,
     CatalogGenerationState,
     CatalogIdentifier,
     CatalogLinkState,
-    CatalogLocalizedText,
     CatalogLocalLink,
     CatalogRelease,
     CatalogTrustLevel,
@@ -44,41 +38,6 @@ ROM_IDENTIFIER_COLUMNS = {
     "launchbox": "launchbox_id",
     "hasheous": "hasheous_id",
 }
-
-
-@dataclass(frozen=True)
-class CatalogRomResolution:
-    """Read-only effective catalog values guarded by the active link generation."""
-
-    title: object | None
-    title_source: str
-    description: ResolvedDescription
-    namespace: str | None
-    catalog_id: str | None
-
-
-def _provider_description_texts(rom: Rom) -> dict[str, str]:
-    """Extract already stored provider variants without making provider requests."""
-    values: dict[str, str] = {}
-    for metadata in (rom.ss_metadata, rom.steam_metadata):
-        variants = (
-            metadata.get("text_variants") if isinstance(metadata, Mapping) else None
-        )
-        if not isinstance(variants, Mapping):
-            continue
-        for raw_locale, variant in variants.items():
-            if not isinstance(raw_locale, str) or not isinstance(variant, Mapping):
-                continue
-            summary = variant.get("summary")
-            try:
-                locale = normalize_locale(raw_locale)
-            except ValueError:
-                continue
-            if isinstance(summary, str) and summary.strip():
-                values.setdefault(locale, summary)
-    if isinstance(rom.summary, str) and rom.summary.strip():
-        values.setdefault("en", rom.summary)
-    return values
 
 
 class DBMetadataCatalogHandler(DBBaseHandler):
@@ -298,92 +257,7 @@ class DBMetadataCatalogHandler(DBBaseHandler):
         requested_locale: str,
         session: Session = None,
     ) -> CatalogRomResolution:  # type: ignore
-        """Resolve one ROM through its accepted link and the active generation only.
-
-        The catalog is a read-only layer. Missing, retired, rejected, or tombstoned
-        catalog data therefore falls through to the existing local/provider value.
-        """
-        locale = normalize_locale(requested_locale)
-        link_and_entry = session.execute(
-            select(CatalogLocalLink, CatalogEntry)
-            .join(
-                CatalogRelease,
-                CatalogRelease.namespace == CatalogLocalLink.namespace,
-            )
-            .join(CatalogGeneration, CatalogGeneration.release_id == CatalogRelease.id)
-            .join(
-                CatalogEntry,
-                (CatalogEntry.generation_id == CatalogGeneration.id)
-                & (CatalogEntry.catalog_id == CatalogLocalLink.catalog_id),
-            )
-            .where(
-                CatalogLocalLink.rom_id == rom.id,
-                CatalogLocalLink.state == CatalogLinkState.ACCEPTED,
-                CatalogRelease.namespace == CatalogLocalLink.namespace,
-                CatalogGeneration.state == CatalogGenerationState.ACTIVE,
-                CatalogEntry.state == CatalogEntryState.ACTIVE,
-            )
-        ).first()
-        local_metadata = (
-            rom.manual_metadata if isinstance(rom.manual_metadata, Mapping) else {}
-        )
-        local_descriptions = local_metadata.get("descriptions")
-        provider_texts = _provider_description_texts(rom)
-        if link_and_entry is None:
-            return CatalogRomResolution(
-                title=resolve_value(
-                    local_is_explicit=bool(local_metadata.get("name")),
-                    local_value=rom.name,
-                    catalog_value=None,
-                    provider_value=rom.name,
-                ),
-                title_source="manual" if local_metadata.get("name") else "provider",
-                description=resolve_description(
-                    requested_locale=locale,
-                    local_texts=(
-                        local_descriptions
-                        if isinstance(local_descriptions, Mapping)
-                        else None
-                    ),
-                    catalog_texts=None,
-                    provider_texts=provider_texts,
-                    catalog_revision=None,
-                ),
-                namespace=None,
-                catalog_id=None,
-            )
-        link, entry = link_and_entry
-        texts = {
-            text.locale: text.value
-            for text in session.scalars(
-                select(CatalogLocalizedText).where(
-                    CatalogLocalizedText.entry_id == entry.id,
-                    CatalogLocalizedText.field.in_(("description", "summary")),
-                )
-            )
-        }
-        return CatalogRomResolution(
-            title=resolve_value(
-                local_is_explicit=bool(local_metadata.get("name")),
-                local_value=rom.name,
-                catalog_value=entry.title,
-                provider_value=rom.name,
-            ),
-            title_source="manual" if local_metadata.get("name") else "catalog",
-            description=resolve_description(
-                requested_locale=locale,
-                local_texts=(
-                    local_descriptions
-                    if isinstance(local_descriptions, Mapping)
-                    else None
-                ),
-                catalog_texts=texts,
-                provider_texts=provider_texts,
-                catalog_revision=entry.revision,
-            ),
-            namespace=link.namespace,
-            catalog_id=link.catalog_id,
-        )
+        return resolve_rom_metadata(session, rom, requested_locale=requested_locale)
 
     @begin_session
     def write_draft_field(
