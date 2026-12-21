@@ -2,12 +2,12 @@
 gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
-status: verifying
-stopped_at: Completed 81-08-PLAN.md
+status: awaiting_uat
+stopped_at: Completed 82-04-PLAN.md, Root UAT pending
 last_updated: "2026-12-21T00:00:00Z"
 last_activity: 2026-12-21
 progress:
-  total_phases: 81
+  total_phases: 82
   completed_phases: 69
   total_plans: 497
   completed_plans: 465
@@ -23,6 +23,15 @@ progress:
 - Phase 82 added: ZA: Community-Metadatenkatalog – asynchroner Import und geschützte
   Bedienung, bound to ki-run job 261221-5ec6 as the completion phase for the
   already implemented Phase 81 foundation.
+
+### Phase 82 technical handoff (2026-12-21)
+
+The metadata catalog package route now uses owned temporary staging and a
+low-priority RQ worker, with bounded queued/running/staged/failed status in the
+existing Metadata Sources settings section. The curation flow preserves stable
+drafts and excludes only unconfirmed fields from local export. Backend compile,
+frontend typecheck/build and canonical adapter-managed retained-data startup
+passed. Root owns the pending browser UAT; no browser automation ran in the job.
 - Phase 81 added: ZA: Community Metadata Catalog – technisches Fundament,
   assigned to ki-run job 261221-5ec6.
 - Phase 80 added: ZA: Stabile Verbindungsueberwachung und langsame Antworten untersuchen.

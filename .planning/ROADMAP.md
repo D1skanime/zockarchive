@@ -1937,13 +1937,13 @@ Plans:
 **Goal:** [To be planned]
 **Requirements**: TBD
 **Depends on:** Phase 81
-**Plans:** 0/4 plans complete
+**Plans:** 4/4 plans complete
 
 Plans:
-- [ ] `82-01-PLAN.md` - Owned-storage asynchronous package import and durable status
-- [ ] `82-02-PLAN.md` - Protected import, staging, inspection and activation UI
-- [ ] `82-03-PLAN.md` - Protected curation selection, rights preview and local export UI
-- [ ] `82-04-PLAN.md` - Documentation, safe fixture handoff and permitted technical evidence
+- [x] `82-01-PLAN.md` - Owned-storage asynchronous package import and durable status
+- [x] `82-02-PLAN.md` - Protected import, staging, inspection and activation UI
+- [x] `82-03-PLAN.md` - Protected curation selection, rights preview and local export UI
+- [x] `82-04-PLAN.md` - Documentation, safe fixture handoff and permitted technical evidence
 
 **Wave 1:** 82-01
 **Wave 2:** 82-02, 82-03
