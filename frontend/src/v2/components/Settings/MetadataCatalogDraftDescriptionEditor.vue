@@ -9,47 +9,48 @@ const props = defineProps<{
   descriptions: Record<string, string>;
 }>();
 const emit = defineEmits<{ save: [locale: string, value: string] }>();
-const { locale, availableLocales } = useI18n();
+const { locale, availableLocales, t } = useI18n();
 const initialLocale = () =>
   typeof locale === "string" ? locale : locale.value;
-const editor = useDescriptionEditor({
-  entity: () => `catalog-draft:${props.draftId}`,
-  locale: initialLocale,
-  descriptions: () => props.descriptions,
-  expectedVersion: () => "draft",
-});
+const { selectedLocale, draft, dirty, saving, cancel, beginSave, finishSave } =
+  useDescriptionEditor({
+    entity: () => `catalog-draft:${props.draftId}`,
+    locale: initialLocale,
+    descriptions: () => props.descriptions,
+    expectedVersion: () => "draft",
+  });
 const locales = computed(() => [
-  ...new Set([...(availableLocales ?? []), editor.selectedLocale.value]),
+  ...new Set([...(availableLocales ?? []), selectedLocale.value]),
 ]);
 
-function save() {
-  const capture = editor.beginSave();
+function saveDescription() {
+  const capture = beginSave();
   if (!capture) return;
   emit("save", capture.locale, capture.draft);
-  editor.finishSave(capture, "draft");
+  finishSave(capture, "draft");
 }
 </script>
 
 <template>
   <div class="d-flex flex-column ga-2">
     <ZASelect
-      v-model="editor.selectedLocale"
+      v-model="selectedLocale"
       :items="locales"
       :label="t('settings.language')"
-      :disabled="editor.dirty || editor.saving"
+      :disabled="dirty || saving"
     />
     <ZATextField
-      v-model="editor.draft"
+      v-model="draft"
       multiline
       :rows="5"
       :label="t('settings.description')"
-      :disabled="editor.saving"
+      :disabled="saving"
     />
     <div class="d-flex flex-wrap ga-2">
-      <ZABtn variant="text" :disabled="!editor.dirty" @click="editor.cancel">
+      <ZABtn variant="text" :disabled="!dirty" @click="cancel">
         {{ t("common.cancel") }}
       </ZABtn>
-      <ZABtn :disabled="!editor.dirty" :loading="editor.saving" @click="save">
+      <ZABtn :disabled="!dirty" :loading="saving" @click="saveDescription">
         {{ t("common.save") }}
       </ZABtn>
     </div>

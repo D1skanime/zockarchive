@@ -43,6 +43,13 @@ explicit provenance and rights confirmation per title or localized description,
 and shows fields excluded from export. A local export now downloads the V1
 manifest with every referenced JSONL shard for reimport. Static typecheck,
 build, locale validation and scoped Trunk passed; Root owns browser UAT.
+
+### Quick task 261221-m0n catalog draft editor type repair (2026-12-21)
+
+The catalog draft-description editor now presents unwrapped composable refs
+and its i18n translator directly to the template, restoring strict Vue typing
+for its inputs and buttons. Focused Trunk and frontend typecheck passed; no
+tests ran before Root UAT.
 - Phase 81 added: ZA: Community Metadata Catalog – technisches Fundament,
   assigned to ki-run job 261221-5ec6.
 - Phase 80 added: ZA: Stabile Verbindungsueberwachung und langsame Antworten untersuchen.
