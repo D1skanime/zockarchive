@@ -4,7 +4,7 @@ milestone: v1.2
 milestone_name: milestone
 status: awaiting_uat
 stopped_at: Completed 82-04-PLAN.md, Root UAT pending
-last_updated: "2026-12-21T00:00:00Z"
+last_updated: "2026-12-21T16:00:00Z"
 last_activity: 2026-12-21
 progress:
   total_phases: 82
@@ -32,6 +32,17 @@ existing Metadata Sources settings section. The curation flow preserves stable
 drafts and excludes only unconfirmed fields from local export. Backend compile,
 frontend typecheck/build and canonical adapter-managed retained-data startup
 passed. Root owns the pending browser UAT; no browser automation ran in the job.
+
+### Quick task 261221-ln8 Root-UAT operator-flow repair (2026-12-21)
+
+The metadata-catalog administration surface now distinguishes manifest and
+JSONL shard selection, exposes terminal import errors, and stops polling when
+the job finishes. Curation is visibly absent when the deployment disables it.
+When enabled, it reuses the library picker for one existing ROM, requires
+explicit provenance and rights confirmation per title or localized description,
+and shows fields excluded from export. A local export now downloads the V1
+manifest with every referenced JSONL shard for reimport. Static typecheck,
+build, locale validation and scoped Trunk passed; Root owns browser UAT.
 - Phase 81 added: ZA: Community Metadata Catalog – technisches Fundament,
   assigned to ki-run job 261221-5ec6.
 - Phase 80 added: ZA: Stabile Verbindungsueberwachung und langsame Antworten untersuchen.

@@ -12,6 +12,13 @@ local/catalog/provider locale-resolution order in `docs/METADATA_CATALOG.md`.
 The ROM overview consumes the backend's catalog description projection when an
 active accepted link supplies it, retaining the projection's resolved language
 and source instead of creating another catalog resolver in the browser.
+The metadata-catalog administration section distinguishes the manifest from
+its required JSONL shards, stops polling when an import reaches a terminal
+state, and exposes private curation only when the backend enables it. It
+reuses the library-game picker for a concrete target. A draft field stays
+excluded until the operator records provenance and explicitly confirms its
+publication rights. Local export downloads the V1 manifest and every
+referenced shard so the package can be selected for reimport.
 
 FilesTab keeps a single-file ROM actionable through its file row without repeating the same file summary above it. For multi-file ROMs, its existing summary remains the aggregate view and folder tabs retain physical relative paths. Its browser and selection composables keep URL-backed folder/component filtering separate from selected-file downloads and clipboard feedback. A root-only list has no duplicate root navigation; when root navigation is useful it is labeled `Hauptordner` in German rather than `.`.
 

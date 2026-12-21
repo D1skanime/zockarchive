@@ -230,6 +230,7 @@
   "media-title-screen": "標題畫面",
   "media-video": "影片",
   "media-video-normalized": "標準化影片",
+  "metadata-catalog-operator": "中繼資料目錄管理",
   "metadata-catalogs": "社群中繼資料目錄",
   "metadata-get-key": "取得 API 金鑰",
   "metadata-proxies": "匹配代理",

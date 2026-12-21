@@ -320,6 +320,21 @@ class DBMetadataCatalogHandler(DBBaseHandler):
         )
 
     @begin_session
+    def list_draft_fields(
+        self, draft_id: int, *, session: Session = None
+    ) -> list[CatalogCurationField]:  # type: ignore
+        """Return an operator's private evidence so excluded fields stay visible."""
+        if session.get(CatalogCurationDraft, draft_id) is None:
+            raise LookupError("catalog draft not found")
+        return list(
+            session.scalars(
+                select(CatalogCurationField)
+                .where(CatalogCurationField.draft_id == draft_id)
+                .order_by(CatalogCurationField.field, CatalogCurationField.locale)
+            )
+        )
+
+    @begin_session
     def export_draft(
         self,
         draft_id: int,

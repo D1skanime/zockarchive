@@ -32,6 +32,12 @@ class CatalogImportJobResponse(BaseModel):
     error: str | None = None
 
 
+class CatalogCurationStatusResponse(BaseModel):
+    """Expose whether this installation intentionally enables local curation."""
+
+    enabled: bool
+
+
 class CatalogLinkDecision(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -68,6 +74,18 @@ class CatalogDraftResponse(BaseModel):
     status: str
     source_label: str
     exportable_fields: int
+
+
+class CatalogDraftFieldResponse(BaseModel):
+    field: str
+    locale: str
+    value: str
+    provenance: dict[str, str]
+    rights_confirmed: bool
+
+
+class CatalogDraftPreviewResponse(CatalogDraftResponse):
+    fields: list[CatalogDraftFieldResponse]
 
 
 class CatalogExportResponse(BaseModel):

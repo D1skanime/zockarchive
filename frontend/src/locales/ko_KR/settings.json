@@ -230,6 +230,7 @@
   "media-title-screen": "타이틀 화면",
   "media-video": "비디오",
   "media-video-normalized": "정규화된 비디오",
+  "metadata-catalog-operator": "메타데이터 카탈로그 관리",
   "metadata-catalogs": "커뮤니티 메타데이터 카탈로그",
   "metadata-get-key": "API 키 받기",
   "metadata-proxies": "일치 프록시",

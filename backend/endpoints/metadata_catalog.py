@@ -7,9 +7,11 @@ from rq.job import Job
 from config import METADATA_CATALOG_CURATION_ENABLED
 from decorators.auth import protected_route
 from endpoints.responses.metadata_catalog import (
+    CatalogCurationStatusResponse,
     CatalogDraftCreate,
+    CatalogDraftFieldResponse,
     CatalogDraftFieldWrite,
-    CatalogDraftResponse,
+    CatalogDraftPreviewResponse,
     CatalogExportResponse,
     CatalogGenerationResponse,
     CatalogImportJobResponse,
@@ -126,21 +128,38 @@ def _require_curation_enabled() -> None:
         raise HTTPException(status_code=404, detail="catalog curation is disabled")
 
 
-def _draft_response(draft) -> CatalogDraftResponse:
-    return CatalogDraftResponse(
+@protected_route(router.get, "/curation/status", [Scope.USERS_READ])
+def get_curation_status(request: Request) -> CatalogCurationStatusResponse:
+    """Let the settings UI hide controls which this installation cannot use."""
+    return CatalogCurationStatusResponse(enabled=METADATA_CATALOG_CURATION_ENABLED)
+
+
+def _draft_response(draft) -> CatalogDraftPreviewResponse:
+    fields = db_metadata_catalog_handler.list_draft_fields(draft.id)
+    return CatalogDraftPreviewResponse(
         id=draft.id,
         namespace=draft.namespace,
         catalog_id=draft.catalog_id,
         status=draft.status,
         source_label=draft.source_label,
         exportable_fields=db_metadata_catalog_handler.count_exportable_fields(draft.id),
+        fields=[
+            CatalogDraftFieldResponse(
+                field=field.field,
+                locale=field.locale,
+                value=field.value,
+                provenance=field.provenance,
+                rights_confirmed=field.rights_confirmed,
+            )
+            for field in fields
+        ],
     )
 
 
 @protected_route(router.post, "/curation/drafts", [Scope.USERS_WRITE])
 def create_catalog_draft(
     request: Request, payload: CatalogDraftCreate
-) -> CatalogDraftResponse:
+) -> CatalogDraftPreviewResponse:
     """Select one local target for private curation, when the deployment enables it."""
     _require_curation_enabled()
     try:
@@ -156,7 +175,7 @@ def create_catalog_draft(
 @protected_route(router.put, "/curation/drafts/{draft_id}/fields", [Scope.USERS_WRITE])
 def write_catalog_draft_field(
     request: Request, draft_id: int, payload: CatalogDraftFieldWrite
-) -> CatalogDraftResponse:
+) -> CatalogDraftPreviewResponse:
     """Record a field and its publication evidence without altering local metadata."""
     _require_curation_enabled()
     try:

@@ -69,7 +69,10 @@ JSON/JSONL validation, configured-key Ed25519 verification, bounded batch
 staging primitives, deterministic positive-list export, and catalog-aware
 priority resolution. `endpoints/metadata_catalog.py` exposes protected,
 path-free generation and asynchronous package-job status plus explicit
-activation/rollback. Package content is staged below the owned temporary root
+activation/rollback. Its curation-status route lets the client hide local
+curation actions unless the deployment enables them, while draft previews
+return each private field's provenance and publication-rights decision.
+Package content is staged below the owned temporary root
 for the low-priority RQ worker; a worker failure leaves the active generation
 unchanged. See
 `docs/METADATA_CATALOG.md` for trust, operating and data-boundary details.

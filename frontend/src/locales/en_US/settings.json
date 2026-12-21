@@ -230,6 +230,7 @@
   "media-title-screen": "Title screen",
   "media-video": "Video",
   "media-video-normalized": "Normalized video",
+  "metadata-catalog-operator": "Metadata catalog administration",
   "metadata-catalogs": "Community metadata catalog",
   "metadata-get-key": "Get API key",
   "metadata-proxies": "Match proxies",
