@@ -1764,8 +1764,8 @@ implementation starts.
 
 ### Phase 70: ZA: ROM-Endpunkt fachlich zerlegen für Lern-Lifecycle
 
-**Goal:** [To be planned]
-**Requirements**: TBD
+**Goal:** Deliver a separately versioned, multilingual local metadata-catalog layer with safe curation, import/export, conservative existing-game links and resolved provenance, without creating personal games or publishing data.
+**Requirements**: CATALOG-81, IMPORT-81, RESOLUTION-81, CURATION-81, UAT-81
 **Depends on:** Phase 68
 **Plans:** 1 plan
 
@@ -1912,7 +1912,20 @@ Plans:
 **Goal:** [To be planned]
 **Requirements**: TBD
 **Depends on:** Phase 80
-**Plans:** 0 plans
+**Plans:** 8 plans in 6 waves
 
 Plans:
-- [ ] TBD (run /gsd-plan-phase 81 to break down)
+- [ ] `81-01-PLAN.md` - Catalog persistence and cross-dialect migration.
+- [ ] `81-02-PLAN.md` - Strict package model, trust, staging, and streaming validation.
+- [ ] `81-03-PLAN.md` - Atomic generation activation, rollback, and background import lifecycle.
+- [ ] `81-04-PLAN.md` - Local catalog links and one shared metadata-resolution contract.
+- [ ] `81-05-PLAN.md` - Positive-list curation drafts and deterministic local export.
+- [ ] `81-06-PLAN.md` - Protected catalog API and generated frontend contract.
+- [ ] `81-07-PLAN.md` - Minimal admin catalog and curation UI.
+- [ ] `81-08-PLAN.md` - Architecture, operations, fixture/UAT material, and permitted static evidence.
+
+**Wave 1:** 81-01, 81-02
+**Wave 2:** 81-03, 81-04, 81-05
+**Wave 3:** 81-06
+**Wave 4:** 81-07
+**Wave 5:** 81-08

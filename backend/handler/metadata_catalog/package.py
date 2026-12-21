@@ -1,0 +1,179 @@
+"""Strict, non-executable metadata catalog package validation.
+
+The importer consumes only a manifest and manifest-named JSONL shards.  These
+helpers reject malformed or ambiguous JSON before database activation.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from collections.abc import Iterable
+from dataclasses import dataclass
+from pathlib import PurePosixPath
+from typing import Any
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from handler.metadata.manual_description import DESCRIPTION_MAX_LENGTH, normalize_locale
+
+MANIFEST_MAX_BYTES = 1 * 1024 * 1024
+SHARD_MAX_BYTES = 64 * 1024 * 1024
+LINE_MAX_BYTES = 2 * 1024 * 1024
+PACKAGE_MAX_BYTES = 1 * 1024 * 1024 * 1024
+ENTRY_MAX_COUNT = 200_000
+MAX_DEPTH = 16
+MAX_TEXTS = 32
+MAX_ALIASES = 64
+MAX_IDENTIFIERS = 64
+MAX_RELATIONSHIPS = 64
+BATCH_SIZE = 250
+
+
+class CatalogPackageError(ValueError):
+    """A package violates the catalog contract and must remain inactive."""
+
+
+def _no_duplicate_pairs(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise CatalogPackageError(f"duplicate JSON key: {key}")
+        result[key] = value
+    return result
+
+
+def parse_json(raw: bytes, *, limit: int) -> Any:
+    if len(raw) > limit:
+        raise CatalogPackageError("JSON input exceeds byte limit")
+    try:
+        text = raw.decode("utf-8", errors="strict")
+        value = json.loads(text, object_pairs_hook=_no_duplicate_pairs)
+    except (UnicodeDecodeError, json.JSONDecodeError) as error:
+        raise CatalogPackageError("invalid UTF-8 JSON") from error
+    if _depth(value) > MAX_DEPTH:
+        raise CatalogPackageError("JSON exceeds maximum nesting depth")
+    return value
+
+
+def _depth(value: Any) -> int:
+    if not isinstance(value, (dict, list)):
+        return 0
+    values = value.values() if isinstance(value, dict) else value
+    return 1 + max((_depth(item) for item in values), default=0)
+
+
+class ShardManifest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str = Field(min_length=1, max_length=200)
+    size_bytes: int = Field(ge=0, le=SHARD_MAX_BYTES)
+    digest: str = Field(pattern=r"^[a-f0-9]{64}$")
+    entries: int = Field(ge=0, le=ENTRY_MAX_COUNT)
+
+    @field_validator("name")
+    @classmethod
+    def safe_name(cls, value: str) -> str:
+        path = PurePosixPath(value)
+        if path.name != value or value in {".", ".."} or "\\" in value:
+            raise ValueError("shard name must be a plain relative filename")
+        return value
+
+
+class CatalogManifest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    dataset_namespace: str = Field(pattern=r"^[a-z0-9][a-z0-9._-]{0,119}$")
+    schema_version: str = Field(min_length=1, max_length=32)
+    release_id: str = Field(min_length=1, max_length=120)
+    release_sequence: int = Field(ge=0)
+    mode: str = Field(pattern=r"^(snapshot|delta)$")
+    min_app_version: str = Field(min_length=1, max_length=40)
+    max_app_version: str = Field(min_length=1, max_length=40)
+    shards: list[ShardManifest] = Field(min_length=1, max_length=1000)
+    license: dict[str, str] = Field(default_factory=dict)
+    publisher: dict[str, str] = Field(default_factory=dict)
+
+    @field_validator("shards")
+    @classmethod
+    def unique_shards(cls, value: list[ShardManifest]) -> list[ShardManifest]:
+        if len({shard.name for shard in value}) != len(value):
+            raise ValueError("shard names must be unique")
+        if sum(shard.entries for shard in value) > ENTRY_MAX_COUNT:
+            raise ValueError("package contains too many entries")
+        if sum(shard.size_bytes for shard in value) > PACKAGE_MAX_BYTES:
+            raise ValueError("package exceeds size limit")
+        return value
+
+
+class CatalogIdentifierInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    namespace: str = Field(min_length=1, max_length=120)
+    value: str = Field(min_length=1, max_length=255)
+    platform_key: str | None = Field(default=None, max_length=120)
+    context: str = Field(default="", max_length=255)
+
+
+class CatalogTextInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    locale: str
+    value: str = Field(min_length=1, max_length=DESCRIPTION_MAX_LENGTH)
+    provenance: dict[str, str] = Field(default_factory=dict)
+
+    @field_validator("locale")
+    @classmethod
+    def locale_is_normalized(cls, value: str) -> str:
+        return normalize_locale(value)
+
+
+class CatalogEntryInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    catalog_id: str = Field(pattern=r"^[0-9a-f-]{36}$")
+    revision: int = Field(ge=0)
+    kind: str = Field(min_length=1, max_length=32)
+    title: str = Field(min_length=1, max_length=700)
+    platform_key: str | None = Field(default=None, max_length=120)
+    aliases: list[str] = Field(default_factory=list, max_length=MAX_ALIASES)
+    identifiers: list[CatalogIdentifierInput] = Field(
+        default_factory=list, max_length=MAX_IDENTIFIERS
+    )
+    texts: dict[str, CatalogTextInput] = Field(
+        default_factory=dict, max_length=MAX_TEXTS
+    )
+    relationships: list[dict[str, str]] = Field(
+        default_factory=list, max_length=MAX_RELATIONSHIPS
+    )
+    fields: dict[str, str | int | bool | None] = Field(default_factory=dict)
+    tombstone: bool = False
+
+
+@dataclass(frozen=True)
+class ValidatedShard:
+    manifest: ShardManifest
+    entries: Iterable[CatalogEntryInput]
+
+
+def validate_manifest(raw: bytes) -> CatalogManifest:
+    return CatalogManifest.model_validate(parse_json(raw, limit=MANIFEST_MAX_BYTES))
+
+
+def validate_shard(manifest: ShardManifest, raw: bytes) -> list[CatalogEntryInput]:
+    if len(raw) != manifest.size_bytes:
+        raise CatalogPackageError("shard size does not match manifest")
+    if hashlib.sha256(raw).hexdigest() != manifest.digest:
+        raise CatalogPackageError("shard digest does not match manifest")
+    entries: list[CatalogEntryInput] = []
+    for line in raw.splitlines():
+        if len(line) > LINE_MAX_BYTES:
+            raise CatalogPackageError("JSONL line exceeds byte limit")
+        if not line.strip():
+            raise CatalogPackageError("empty JSONL lines are not allowed")
+        entries.append(
+            CatalogEntryInput.model_validate(parse_json(line, limit=LINE_MAX_BYTES))
+        )
+    if len(entries) != manifest.entries:
+        raise CatalogPackageError("shard entry count does not match manifest")
+    return entries
