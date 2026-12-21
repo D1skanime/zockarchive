@@ -372,7 +372,7 @@ async def scan_rom(
 
     from handler.scan_metadata_finalize import finalize_metadata_scan
 
-    return await finalize_metadata_scan(
+    scanned_rom = await finalize_metadata_scan(
         SimpleNamespace(
             rom_attrs=rom_attrs,
             rom=rom,
@@ -391,3 +391,11 @@ async def scan_rom(
         metadata_handlers,
         sys.modules[__name__],
     )
+    # The first local lookup avoids unnecessary provider work when inventory
+    # already has an exact identifier. Provider enrichment can add a new exact
+    # identifier, so consult the same conservative link policy once more after
+    # its durable result is applied. Existing accepted/rejected manual links win.
+    db_metadata_catalog_handler.link_scanned_rom_if_unique(
+        scanned_rom.id, platform.slug
+    )
+    return scanned_rom
