@@ -10,7 +10,10 @@ library and scan behavior unchanged.
 Version 1 accepts only UTF-8 JSON manifests and manifest-listed JSONL shards.
 The importer rejects duplicate JSON keys, unknown schema fields, path traversal,
 invalid UTF-8, excessive nesting, and values beyond the documented V1 limits.
-Packages are staged and checked before activation. An active generation remains
+Packages are written to a bounded owned temporary job area and queued for
+validation before activation. The request returns job status immediately; the
+worker reports queued, running, staged, or failed state without a server path.
+An active generation remains
 available if a later import fails. Official packages must verify against an
 operator-configured Ed25519 public key; a package never supplies its own trusted
 key. Local/test packages remain visibly local and require an administrator's
@@ -60,8 +63,9 @@ keeps each proposed field's provenance and rights confirmation separately.
 Selecting the same namespace and exact local target again reuses that draft and
 its catalog identity. A distinct namespace or ROM/component remains distinct.
 Only rights-confirmed draft fields may be projected into the positive catalog
-DTO. Provider payloads, media, paths, user data, notes, learning events, and
-unknown nested values have no projection.
+DTO. An unresolved field is excluded without blocking separately confirmed
+fields in the same draft. Provider payloads, media, paths, user data, notes,
+learning events, and unknown nested values have no projection.
 
 The Metadata Sources settings surface shows bounded generation state together
 with release namespace, source label, and local-versus-official trust before a
