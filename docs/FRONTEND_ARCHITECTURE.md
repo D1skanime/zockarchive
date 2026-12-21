@@ -4,7 +4,7 @@
 
 Comprehensive documentation of the current Vue 3 and TypeScript frontend for browsing, enriching, managing, playing, and downloading the ROM and PC-game library.
 
-The optional Community Metadata Catalog is backend-owned. Its planned v2
+The optional Community Metadata Catalog is backend-owned. Its v2
 administrator surface consumes generated status, activation, trust, and
 provenance contracts only. It never receives package bytes, provider JSON,
 local paths, or publisher keys. Catalog text follows the documented

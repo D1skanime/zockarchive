@@ -16,6 +16,13 @@ operator-configured Ed25519 public key; a package never supplies its own trusted
 key. Local/test packages remain visibly local and require an administrator's
 explicit activation.
 
+The deployment owns the two optional environment keys
+`METADATA_CATALOG_CURATION_ENABLED` and
+`METADATA_CATALOG_TRUSTED_PUBLIC_KEY`. Their values are configured through the
+runtime deployment, not through a checked-in environment file. The former is
+disabled by default. The latter is public verification material only; private
+signing material is never part of ZA.
+
 The first production publication, publisher key, data licence, and external
 source permissions remain decisions outside this repository. Fixtures must use
 invented or otherwise explicitly redistributable data.
@@ -33,6 +40,25 @@ Missing catalog fields never clear lower-priority data. Local exact/base locale
 text is selected before catalog exact/base text and then provider text; English
 fallback uses the same source priority. Clearing an existing local description
 continues to remove its override and allows fallback.
+
+Delta packages are a declared package mode. An omitted identity is not a
+deletion; a withdrawal has to be a tombstone for the same stable identity.
+Neither a tombstone nor a rollback silently repoints a local link at another
+identity.
+
+## Curation boundary
+
+The curation endpoints are available only to an administrator on a developer
+installation that enables the curation setting. A draft selects exactly one
+existing ROM or component, receives a stable generated catalog identity, and
+keeps each proposed field's provenance and rights confirmation separately.
+Only rights-confirmed draft fields may be projected into the positive catalog
+DTO. Provider payloads, media, paths, user data, notes, learning events, and
+unknown nested values have no projection.
+
+The Metadata Sources settings surface shows only bounded generation state and
+offers deliberate activation. It does not expose package upload from an
+untrusted browser, source credentials, or a public contribution flow.
 
 ## Operating boundary
 
