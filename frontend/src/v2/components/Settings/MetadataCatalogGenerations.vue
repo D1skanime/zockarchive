@@ -102,6 +102,24 @@ async function createDraft() {
   draftState.value = String(data.id);
 }
 
+async function exportDraft() {
+  if (!draftState.value) return;
+  const { data } = await configApi.post<{
+    manifest: string;
+    shards: Record<string, string>;
+  }>(
+    `/metadata-catalog/curation/drafts/${draftState.value}/export`,
+    undefined,
+    { params: { release_id: `local-${Date.now()}`, release_sequence: 1 } },
+  );
+  const blob = new Blob([data.manifest], { type: "application/json" });
+  const anchor = document.createElement("a");
+  anchor.href = URL.createObjectURL(blob);
+  anchor.download = "metadata-catalog-manifest.json";
+  anchor.click();
+  URL.revokeObjectURL(anchor.href);
+}
+
 async function loadGenerations() {
   busy.value = true;
   try {
@@ -172,6 +190,9 @@ onMounted(() => void loadGenerations());
         />
         <ZATextField v-model="draftTitle" :label="t('common.name')" />
         <ZABtn @click="createDraft">{{ t("common.create") }}</ZABtn>
+        <ZABtn :disabled="!draftState" @click="exportDraft">
+          {{ t("common.save") }}
+        </ZABtn>
         <span v-if="draftState">{{ draftState }}</span>
       </div>
       <div
