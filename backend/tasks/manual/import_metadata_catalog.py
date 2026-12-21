@@ -36,6 +36,9 @@ class ImportMetadataCatalogTask(Task):
             )
             update_job_meta({"state": "staged", "generation_id": generation.id})
             return generation.id
+        except Exception as error:
+            update_job_meta({"state": "failed", "error": str(error)[:1000]})
+            raise
         finally:
             remove_import_job(import_id)
 

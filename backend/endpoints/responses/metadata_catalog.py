@@ -29,6 +29,7 @@ class CatalogImportJobResponse(BaseModel):
     job_id: str
     state: str
     generation_id: int | None = None
+    error: str | None = None
 
 
 class CatalogLinkDecision(BaseModel):

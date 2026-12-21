@@ -78,6 +78,7 @@ def get_catalog_package_job(request: Request, job_id: str) -> CatalogImportJobRe
         job_id=job.id,
         state=str(metadata.get("state", job.get_status())),
         generation_id=metadata.get("generation_id"),
+        error=metadata.get("error"),
     )
 
 

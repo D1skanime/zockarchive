@@ -14,6 +14,7 @@ const manifestFile = ref<File | null>(null);
 const shardFiles = ref<File[]>([]);
 const importing = ref(false);
 const importState = ref("");
+const importError = ref("");
 const draftRomId = ref("");
 const draftNamespace = ref("za.local");
 const draftTitle = ref("");
@@ -23,6 +24,7 @@ interface CatalogImportJob {
   job_id: string;
   state: string;
   generation_id?: number | null;
+  error?: string | null;
 }
 
 function setManifest(files: FileList | null) {
@@ -60,8 +62,22 @@ async function queueImport() {
       },
     );
     importState.value = data.state;
+    await pollImport(data.job_id);
   } finally {
     importing.value = false;
+  }
+}
+
+async function pollImport(jobId: string) {
+  const { data } = await configApi.get<CatalogImportJob>(
+    `/metadata-catalog/packages/${jobId}`,
+  );
+  importState.value = data.state;
+  importError.value = data.error ?? "";
+  if (data.state === "queued" || data.state === "running") {
+    window.setTimeout(() => void pollImport(jobId), 1000);
+  } else if (data.state === "staged") {
+    await loadGenerations();
   }
 }
 
@@ -145,6 +161,7 @@ onMounted(() => void loadGenerations());
           {{ t("common.upload") }}
         </ZABtn>
         <span v-if="importState">{{ importState }}</span>
+        <span v-if="importError">{{ importError }}</span>
       </div>
       <div class="d-flex flex-wrap align-end ga-3">
         <ZATextField v-model="draftNamespace" :label="t('common.name')" />
