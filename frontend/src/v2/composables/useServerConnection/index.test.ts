@@ -2,11 +2,20 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { reactive } from "vue";
 import { shouldRefreshOnReconnect, useServerConnection } from "./index";
 
+type HeartbeatStoreFixture = {
+  connected: boolean;
+  fetchHeartbeat: (options: {
+    timeout: number;
+    commitConnected: boolean;
+  }) => Promise<{ connected: boolean }>;
+  setConnected: (connected: boolean) => void;
+};
+
 const fake = vi.hoisted(() => ({
   fetchHeartbeat: vi.fn(),
   fetchConfig: vi.fn(),
   fetchCurrentUser: vi.fn(),
-  heartbeat: undefined as any,
+  heartbeat: undefined as HeartbeatStoreFixture | undefined,
 }));
 
 vi.mock("@/stores/auth", () => ({
@@ -51,13 +60,14 @@ describe("useServerConnection", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.clearAllMocks();
-    fake.heartbeat = reactive({
+    const heartbeat = reactive({
       connected: true,
       fetchHeartbeat: fake.fetchHeartbeat,
-      setConnected: vi.fn((connected: boolean) => {
-        fake.heartbeat.connected = connected;
+      setConnected: vi.fn<(connected: boolean) => void>((connected) => {
+        heartbeat.connected = connected;
       }),
     });
+    fake.heartbeat = heartbeat;
     fake.fetchConfig.mockResolvedValue(undefined);
     fake.fetchCurrentUser.mockResolvedValue(undefined);
   });
@@ -73,12 +83,12 @@ describe("useServerConnection", () => {
     document.dispatchEvent(new CustomEvent("backend-suspect"));
     await settleConnectionWork();
     expect(connection.isOffline.value).toBe(false);
-    expect(fake.heartbeat.setConnected).not.toHaveBeenCalled();
+    expect(fake.heartbeat!.setConnected).not.toHaveBeenCalled();
 
     document.dispatchEvent(new CustomEvent("backend-suspect"));
     await settleConnectionWork();
     expect(connection.isOffline.value).toBe(true);
-    expect(fake.heartbeat.setConnected).toHaveBeenLastCalledWith(false);
+    expect(fake.heartbeat!.setConnected).toHaveBeenLastCalledWith(false);
 
     // Two late successful endpoint responses share the one in-flight
     // heartbeat confirmation; neither may reload or refresh stores itself.
@@ -92,7 +102,7 @@ describe("useServerConnection", () => {
       commitConnected: false,
     });
     expect(connection.isOffline.value).toBe(false);
-    expect(fake.heartbeat.setConnected).toHaveBeenLastCalledWith(true);
+    expect(fake.heartbeat!.setConnected).toHaveBeenLastCalledWith(true);
     expect(fake.fetchConfig).toHaveBeenCalledTimes(1);
     expect(fake.fetchCurrentUser).toHaveBeenCalledTimes(1);
 
