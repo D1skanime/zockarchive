@@ -83,6 +83,18 @@ onBeforeRouteUpdate(async (to) => {
 });
 // Active tab — URL-persistent via `?tab=`.
 const tab = ref<string>((route.query.tab as string) || "overview");
+watch(locale, async () => {
+  if (!currentRom.value) return;
+  try {
+    const { data } = await romApi.getRom({
+      romId: currentRom.value.id,
+      metadataLocale: locale.value,
+    });
+    romsStore.setCurrentRom(data);
+  } catch (error) {
+    console.error(error);
+  }
+});
 watch(tab, (value) => {
   if (value !== "media") pdfDocumentActive.value = false;
   if (route.query.tab !== value) {

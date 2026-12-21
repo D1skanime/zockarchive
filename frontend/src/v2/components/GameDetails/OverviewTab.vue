@@ -195,7 +195,8 @@ const youtubeVideoId = computed(() => {
           v-if="description.source === 'catalog'"
           data-testid="catalog-description-provenance"
         >
-          {{ description.source }} · {{ description.resolvedLocale }} ·
+          {{ t("settings.metadata-catalogs") }} ·
+          {{ description.resolvedLocale }} ·
           {{ rom.catalog_resolution?.description.catalog_revision }}
         </span>
       </div>
