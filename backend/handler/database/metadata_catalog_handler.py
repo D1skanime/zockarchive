@@ -1,11 +1,35 @@
 """Database boundary for catalog generations and explicit local activation."""
 
+import uuid
+
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from decorators.database import begin_session
 from handler.database.base_handler import DBBaseHandler
-from models.metadata_catalog import CatalogGeneration, CatalogGenerationState
+from models.metadata_catalog import (
+    CatalogCurationDraft,
+    CatalogCurationField,
+    CatalogEntry,
+    CatalogGeneration,
+    CatalogGenerationState,
+    CatalogIdentifier,
+    CatalogLinkState,
+    CatalogLocalLink,
+    CatalogRelease,
+)
+from models.rom import Rom, RomComponent
+
+ROM_IDENTIFIER_COLUMNS = {
+    "igdb": "igdb_id",
+    "screenscraper": "ss_id",
+    "moby": "moby_id",
+    "steam": "steam_id",
+    "thegamesdb": "tgdb_id",
+    "retroachievements": "ra_id",
+    "launchbox": "launchbox_id",
+    "hasheous": "hasheous_id",
+}
 
 
 class DBMetadataCatalogHandler(DBBaseHandler):
@@ -35,9 +59,17 @@ class DBMetadataCatalogHandler(DBBaseHandler):
             CatalogGenerationState.ACTIVE,
         }:
             raise ValueError("catalog generation is not verified")
+        release = session.get(CatalogRelease, generation.release_id)
+        assert release is not None
+        namespace_release_ids = select(CatalogRelease.id).where(
+            CatalogRelease.namespace == release.namespace
+        )
         session.execute(
             update(CatalogGeneration)
-            .where(CatalogGeneration.state == CatalogGenerationState.ACTIVE)
+            .where(
+                CatalogGeneration.state == CatalogGenerationState.ACTIVE,
+                CatalogGeneration.release_id.in_(namespace_release_ids),
+            )
             .values(state=CatalogGenerationState.RETIRED)
         )
         generation.state = CatalogGenerationState.ACTIVE
@@ -48,3 +80,148 @@ class DBMetadataCatalogHandler(DBBaseHandler):
     def rollback(self, generation_id: int, *, session: Session = None) -> CatalogGeneration:  # type: ignore
         """Rollback is explicit and may select only a previously verified release."""
         return self.activate(generation_id, session=session)
+
+    @begin_session
+    def link_scanned_rom_if_unique(
+        self,
+        rom_id: int,
+        platform_slug: str,
+        *,
+        session: Session = None,
+    ) -> CatalogLocalLink | None:  # type: ignore
+        """Link only an unambiguously identified existing ROM, never by title."""
+        rom = session.get(Rom, rom_id)
+        if rom is None:
+            return None
+        existing = session.scalar(
+            select(CatalogLocalLink).where(CatalogLocalLink.rom_id == rom_id)
+        )
+        if existing is not None:
+            return existing
+        candidates: set[tuple[str, str]] = set()
+        for identifier_namespace, attribute in ROM_IDENTIFIER_COLUMNS.items():
+            value = getattr(rom, attribute, None)
+            if value is None:
+                continue
+            rows = session.execute(
+                select(CatalogRelease.namespace, CatalogEntry.catalog_id)
+                .join(
+                    CatalogGeneration,
+                    CatalogEntry.generation_id == CatalogGeneration.id,
+                )
+                .join(CatalogRelease, CatalogGeneration.release_id == CatalogRelease.id)
+                .join(CatalogIdentifier, CatalogIdentifier.entry_id == CatalogEntry.id)
+                .where(
+                    CatalogGeneration.state == CatalogGenerationState.ACTIVE,
+                    CatalogEntry.state == "active",
+                    CatalogIdentifier.namespace == identifier_namespace,
+                    CatalogIdentifier.value == str(value),
+                    CatalogIdentifier.platform_key == platform_slug,
+                )
+                .limit(2)
+            )
+            candidates.update(rows)
+            if len(candidates) > 1:
+                return None
+        if len(candidates) != 1:
+            return None
+        namespace, catalog_id = candidates.pop()
+        link = CatalogLocalLink(
+            namespace=namespace,
+            catalog_id=catalog_id,
+            rom_id=rom_id,
+            state=CatalogLinkState.ACCEPTED,
+            source="catalog-scan",
+        )
+        session.add(link)
+        session.flush()
+        return link
+
+    @begin_session
+    def create_draft(
+        self,
+        *,
+        namespace: str,
+        rom_id: int | None,
+        component_id: int | None,
+        source_label: str,
+        session: Session = None,
+    ) -> CatalogCurationDraft:  # type: ignore
+        """Create a private selection for one already inventoried target."""
+        if (rom_id is None) == (component_id is None):
+            raise ValueError("select exactly one ROM or component")
+        if rom_id is not None and session.get(Rom, rom_id) is None:
+            raise LookupError("ROM not found")
+        if component_id is not None and session.get(RomComponent, component_id) is None:
+            raise LookupError("component not found")
+        draft = CatalogCurationDraft(
+            namespace=namespace,
+            catalog_id=str(uuid.uuid4()),
+            rom_id=rom_id,
+            component_id=component_id,
+            status="draft",
+            source_label=source_label,
+        )
+        session.add(draft)
+        session.flush()
+        return draft
+
+    @begin_session
+    def write_draft_field(
+        self,
+        draft_id: int,
+        *,
+        field: str,
+        locale: str,
+        value: str,
+        provenance: dict[str, str],
+        rights_confirmed: bool,
+        session: Session = None,
+    ) -> CatalogCurationDraft:  # type: ignore
+        """Store provenance separately so a text edit cannot erase rights evidence."""
+        draft = session.get(CatalogCurationDraft, draft_id)
+        if draft is None:
+            raise LookupError("catalog draft not found")
+        existing = session.scalar(
+            select(CatalogCurationField).where(
+                CatalogCurationField.draft_id == draft_id,
+                CatalogCurationField.field == field,
+                CatalogCurationField.locale == locale,
+            )
+        )
+        if existing is None:
+            existing = CatalogCurationField(
+                draft_id=draft_id,
+                field=field,
+                locale=locale,
+                value=value,
+                provenance=provenance,
+                rights_confirmed=rights_confirmed,
+            )
+            session.add(existing)
+        else:
+            existing.value = value
+            existing.provenance = provenance
+            existing.rights_confirmed = rights_confirmed
+        session.flush()
+        return draft
+
+    @begin_session
+    def get_draft(self, draft_id: int, *, session: Session = None) -> CatalogCurationDraft:  # type: ignore
+        draft = session.get(CatalogCurationDraft, draft_id)
+        if draft is None:
+            raise LookupError("catalog draft not found")
+        return draft
+
+    @begin_session
+    def count_exportable_fields(self, draft_id: int, *, session: Session = None) -> int:  # type: ignore
+        return len(
+            list(
+                session.scalars(
+                    select(CatalogCurationField).where(
+                        CatalogCurationField.draft_id == draft_id,
+                        CatalogCurationField.rights_confirmed.is_(True),
+                    )
+                )
+            )
+        )

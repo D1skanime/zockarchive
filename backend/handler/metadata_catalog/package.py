@@ -11,7 +11,7 @@ import json
 from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import PurePosixPath
-from typing import Any
+from typing import Any, Mapping
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -140,7 +140,7 @@ class CatalogEntryInput(BaseModel):
     identifiers: list[CatalogIdentifierInput] = Field(
         default_factory=list, max_length=MAX_IDENTIFIERS
     )
-    texts: dict[str, CatalogTextInput] = Field(
+    texts: dict[str, list[CatalogTextInput]] = Field(
         default_factory=dict, max_length=MAX_TEXTS
     )
     relationships: list[dict[str, str]] = Field(
@@ -148,6 +148,30 @@ class CatalogEntryInput(BaseModel):
     )
     fields: dict[str, str | int | bool | None] = Field(default_factory=dict)
     tombstone: bool = False
+
+    @field_validator("relationships")
+    @classmethod
+    def relationships_are_typed(
+        cls, value: list[dict[str, str]]
+    ) -> list[dict[str, str]]:
+        for relationship in value:
+            if set(relationship) != {"catalog_id", "relation"}:
+                raise ValueError("relationships must contain catalog_id and relation")
+            if not relationship["catalog_id"] or not relationship["relation"]:
+                raise ValueError("relationships cannot be empty")
+        return value
+
+    @field_validator("texts")
+    @classmethod
+    def text_count_is_bounded(
+        cls, value: dict[str, list[CatalogTextInput]]
+    ) -> dict[str, list[CatalogTextInput]]:
+        if sum(len(texts) for texts in value.values()) > MAX_TEXTS:
+            raise ValueError("entry contains too many localized texts")
+        for field, texts in value.items():
+            if not field or len({text.locale for text in texts}) != len(texts):
+                raise ValueError("localized text fields need unique non-empty locales")
+        return value
 
 
 @dataclass(frozen=True)
@@ -177,3 +201,24 @@ def validate_shard(manifest: ShardManifest, raw: bytes) -> list[CatalogEntryInpu
     if len(entries) != manifest.entries:
         raise CatalogPackageError("shard entry count does not match manifest")
     return entries
+
+
+def validate_package_files(
+    manifest_raw: bytes, shard_files: Mapping[str, bytes]
+) -> tuple[CatalogManifest, list[CatalogEntryInput]]:
+    """Validate the complete finite package before any database staging starts."""
+    manifest = validate_manifest(manifest_raw)
+    expected_names = {shard.name for shard in manifest.shards}
+    if set(shard_files) != expected_names:
+        raise CatalogPackageError("package shards do not exactly match the manifest")
+    total_size = len(manifest_raw)
+    entries: list[CatalogEntryInput] = []
+    for shard in manifest.shards:
+        raw = shard_files[shard.name]
+        total_size += len(raw)
+        if total_size > PACKAGE_MAX_BYTES:
+            raise CatalogPackageError("package exceeds total byte limit")
+        entries.extend(validate_shard(shard, raw))
+        if len(entries) > ENTRY_MAX_COUNT:
+            raise CatalogPackageError("package contains too many entries")
+    return manifest, entries

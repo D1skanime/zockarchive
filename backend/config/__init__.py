@@ -260,6 +260,15 @@ INVITE_TOKEN_EXPIRY_SECONDS: Final[int] = safe_int(
     _get_env("INVITE_TOKEN_EXPIRY_SECONDS"), 10 * 60
 )
 
+# Community metadata stays disabled unless a developer installation enables it.
+# The trusted key is public material configured by the deployment, never package data.
+METADATA_CATALOG_CURATION_ENABLED: Final[bool] = safe_str_to_bool(
+    _get_env("METADATA_CATALOG_CURATION_ENABLED")
+)
+METADATA_CATALOG_TRUSTED_PUBLIC_KEY: Final[str | None] = _get_env(
+    "METADATA_CATALOG_TRUSTED_PUBLIC_KEY"
+)
+
 # OIDC
 OIDC_ENABLED: Final[bool] = safe_str_to_bool(_get_env("OIDC_ENABLED"))
 OIDC_AUTOLOGIN: Final[bool] = safe_str_to_bool(_get_env("OIDC_AUTOLOGIN"))

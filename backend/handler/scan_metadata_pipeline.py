@@ -6,7 +6,11 @@ from typing import Any
 import socketio  # type: ignore
 
 from endpoints.responses.rom import SimpleRomSchema
-from handler.database import db_download_manifest_handler, db_rom_handler
+from handler.database import (
+    db_download_manifest_handler,
+    db_metadata_catalog_handler,
+    db_rom_handler,
+)
 from handler.database.download_source_evidence_preparation import (
     prepare_scanned_source_evidence,
     reusable_component_member_hashes,
@@ -128,6 +132,9 @@ async def scan_rom(
         )
 
     _added_rom = db_rom_handler.add_rom(Rom(**rom_attrs))
+    # Local catalog identity is consulted before any optional network provider.
+    # It can only add an exact existing identifier match and never creates ROMs.
+    db_metadata_catalog_handler.link_scanned_rom_if_unique(_added_rom.id, platform.slug)
     _added_rom.is_identifying = True
     if socket_manager:
         await socket_manager.emit(

@@ -156,6 +156,25 @@ def upgrade() -> None:
         unique=True,
     )
     op.create_table(
+        "metadata_catalog_relationships",
+        sa.Column("id", sa.Integer(), primary_key=True),
+        sa.Column(
+            "entry_id",
+            sa.Integer(),
+            sa.ForeignKey("metadata_catalog_entries.id", ondelete="CASCADE"),
+            nullable=False,
+        ),
+        sa.Column("target_catalog_id", sa.String(64), nullable=False),
+        sa.Column("relation", sa.String(64), nullable=False),
+        *_timestamps(),
+    )
+    op.create_index(
+        "uq_metadata_catalog_relationship",
+        "metadata_catalog_relationships",
+        ["entry_id", "target_catalog_id", "relation"],
+        unique=True,
+    )
+    op.create_table(
         "metadata_catalog_local_links",
         sa.Column("id", sa.Integer(), primary_key=True),
         sa.Column("namespace", sa.String(120), nullable=False),
@@ -187,11 +206,63 @@ def upgrade() -> None:
         ["component_id"],
         unique=True,
     )
+    op.create_table(
+        "metadata_catalog_curation_drafts",
+        sa.Column("id", sa.Integer(), primary_key=True),
+        sa.Column("namespace", sa.String(120), nullable=False),
+        sa.Column("catalog_id", sa.String(64), nullable=False),
+        sa.Column(
+            "rom_id", sa.Integer(), sa.ForeignKey("roms.id", ondelete="SET NULL")
+        ),
+        sa.Column(
+            "component_id",
+            sa.Integer(),
+            sa.ForeignKey("rom_components.id", ondelete="SET NULL"),
+        ),
+        sa.Column("status", sa.String(32), nullable=False),
+        sa.Column("source_label", sa.String(400), nullable=False),
+        sa.CheckConstraint(
+            "(rom_id IS NOT NULL AND component_id IS NULL) OR (rom_id IS NULL AND component_id IS NOT NULL)",
+            name="ck_metadata_catalog_draft_one_target",
+        ),
+        *_timestamps(),
+    )
+    op.create_index(
+        "uq_metadata_catalog_draft_catalog",
+        "metadata_catalog_curation_drafts",
+        ["namespace", "catalog_id"],
+        unique=True,
+    )
+    op.create_table(
+        "metadata_catalog_curation_fields",
+        sa.Column("id", sa.Integer(), primary_key=True),
+        sa.Column(
+            "draft_id",
+            sa.Integer(),
+            sa.ForeignKey("metadata_catalog_curation_drafts.id", ondelete="CASCADE"),
+            nullable=False,
+        ),
+        sa.Column("field", sa.String(64), nullable=False),
+        sa.Column("locale", sa.String(35), nullable=False),
+        sa.Column("value", sa.Text(), nullable=False),
+        sa.Column("provenance", sa.JSON(), nullable=False),
+        sa.Column("rights_confirmed", sa.Boolean(), nullable=False),
+        *_timestamps(),
+    )
+    op.create_index(
+        "uq_metadata_catalog_draft_field",
+        "metadata_catalog_curation_fields",
+        ["draft_id", "field", "locale"],
+        unique=True,
+    )
 
 
 def downgrade() -> None:
     for table in (
+        "metadata_catalog_curation_fields",
+        "metadata_catalog_curation_drafts",
         "metadata_catalog_local_links",
+        "metadata_catalog_relationships",
         "metadata_catalog_localized_texts",
         "metadata_catalog_identifiers",
         "metadata_catalog_entries",

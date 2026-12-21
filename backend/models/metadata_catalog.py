@@ -158,6 +158,8 @@ class CatalogIdentifier(BaseModel):
 
 
 class CatalogLocalizedText(BaseModel):
+    """A catalog text with the provenance required for publication review."""
+
     __tablename__ = "metadata_catalog_localized_texts"
     __table_args__ = (
         Index("uq_metadata_catalog_text", "entry_id", "field", "locale", unique=True),
@@ -171,6 +173,28 @@ class CatalogLocalizedText(BaseModel):
     locale: Mapped[str] = mapped_column(String(35), nullable=False)
     value: Mapped[str] = mapped_column(Text, nullable=False)
     provenance: Mapped[dict] = mapped_column(CustomJSON(), nullable=False, default=dict)
+
+
+class CatalogRelationship(BaseModel):
+    """A generation-local relation between stable catalog identities."""
+
+    __tablename__ = "metadata_catalog_relationships"
+    __table_args__ = (
+        Index(
+            "uq_metadata_catalog_relationship",
+            "entry_id",
+            "target_catalog_id",
+            "relation",
+            unique=True,
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    entry_id: Mapped[int] = mapped_column(
+        ForeignKey("metadata_catalog_entries.id", ondelete="CASCADE"), nullable=False
+    )
+    target_catalog_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    relation: Mapped[str] = mapped_column(String(64), nullable=False)
 
 
 class CatalogLocalLink(BaseModel):
@@ -200,3 +224,58 @@ class CatalogLocalLink(BaseModel):
     )
     source: Mapped[str] = mapped_column(String(64), nullable=False)
     expected_version: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+
+class CatalogCurationDraft(BaseModel):
+    """Private, rights-reviewed export selection, never an official release."""
+
+    __tablename__ = "metadata_catalog_curation_drafts"
+    __table_args__ = (
+        CheckConstraint(
+            "(rom_id IS NOT NULL AND component_id IS NULL) OR (rom_id IS NULL AND component_id IS NOT NULL)",
+            name="ck_metadata_catalog_draft_one_target",
+        ),
+        Index(
+            "uq_metadata_catalog_draft_catalog", "namespace", "catalog_id", unique=True
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    namespace: Mapped[str] = mapped_column(String(120), nullable=False)
+    catalog_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    rom_id: Mapped[int | None] = mapped_column(
+        ForeignKey("roms.id", ondelete="SET NULL")
+    )
+    component_id: Mapped[int | None] = mapped_column(
+        ForeignKey("rom_components.id", ondelete="SET NULL")
+    )
+    status: Mapped[str] = mapped_column(String(32), nullable=False, default="draft")
+    source_label: Mapped[str] = mapped_column(String(400), nullable=False)
+
+
+class CatalogCurationField(BaseModel):
+    """Per-field rights evidence for a private curation draft."""
+
+    __tablename__ = "metadata_catalog_curation_fields"
+    __table_args__ = (
+        Index(
+            "uq_metadata_catalog_draft_field",
+            "draft_id",
+            "field",
+            "locale",
+            unique=True,
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    draft_id: Mapped[int] = mapped_column(
+        ForeignKey("metadata_catalog_curation_drafts.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    field: Mapped[str] = mapped_column(String(64), nullable=False)
+    locale: Mapped[str] = mapped_column(String(35), nullable=False, default="")
+    value: Mapped[str] = mapped_column(Text, nullable=False)
+    provenance: Mapped[dict] = mapped_column(CustomJSON(), nullable=False, default=dict)
+    rights_confirmed: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False
+    )

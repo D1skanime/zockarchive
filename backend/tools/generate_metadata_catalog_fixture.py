@@ -22,7 +22,12 @@ def main() -> None:
             title="ZA Fixture One",
             platform_key="fixture-platform",
             identifiers=[{"namespace": "fixture", "value": "ONE-001"}],
-            texts={"description": {"locale": "de-DE", "value": "Erfundener Text."}},
+            texts={
+                "description": [
+                    {"locale": "de-DE", "value": "Erfundener Text."},
+                    {"locale": "en", "value": "Fictional text."},
+                ]
+            },
         ),
         CatalogEntryInput(
             catalog_id="22222222-2222-4222-8222-222222222222",
@@ -31,7 +36,7 @@ def main() -> None:
             title="ZA Fixture Expansion",
             platform_key="fixture-platform",
             identifiers=[{"namespace": "fixture", "value": "DLC-002"}],
-            texts={"description": {"locale": "en", "value": "Fictional text."}},
+            texts={"description": [{"locale": "en", "value": "Fictional text."}]},
         ),
     ]
     package = export_catalog(

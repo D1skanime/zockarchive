@@ -2,12 +2,18 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+import hashlib
+from collections.abc import Iterable, Mapping
 
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from handler.metadata_catalog.package import BATCH_SIZE, CatalogEntryInput
+from handler.metadata_catalog.package import (
+    BATCH_SIZE,
+    CatalogEntryInput,
+    validate_package_files,
+)
+from handler.metadata_catalog.trust import verify_ed25519_signature
 from models.metadata_catalog import (
     CatalogEntry,
     CatalogEntryState,
@@ -15,6 +21,7 @@ from models.metadata_catalog import (
     CatalogGenerationState,
     CatalogIdentifier,
     CatalogLocalizedText,
+    CatalogRelationship,
     CatalogRelease,
     CatalogTrustLevel,
 )
@@ -22,6 +29,44 @@ from models.metadata_catalog import (
 
 class CatalogImportConflict(ValueError):
     """A release ID was reused with bytes different from its prior import."""
+
+
+def stage_package(
+    session: Session,
+    *,
+    manifest_raw: bytes,
+    shard_files: Mapping[str, bytes],
+    source_label: str,
+    trust_level: CatalogTrustLevel,
+    signature_b64: str | None = None,
+    trusted_public_key_b64: str | None = None,
+) -> CatalogGeneration:
+    """Validate a complete package before its inactive generation is written.
+
+    Official trust requires a deployment-configured key.  Local packages stay
+    local even when their manifest claims an official namespace or publisher.
+    """
+    if trust_level is CatalogTrustLevel.OFFICIAL:
+        if not signature_b64:
+            raise CatalogImportConflict("official package has no signature")
+        verify_ed25519_signature(
+            manifest_bytes=manifest_raw,
+            signature_b64=signature_b64,
+            trusted_public_key_b64=trusted_public_key_b64,
+        )
+    manifest, entries = validate_package_files(manifest_raw, shard_files)
+    return stage_generation(
+        session,
+        namespace=manifest.dataset_namespace,
+        release_name=manifest.release_id,
+        schema_version=manifest.schema_version,
+        release_sequence=manifest.release_sequence,
+        manifest_digest=hashlib.sha256(manifest_raw).hexdigest(),
+        source_label=source_label,
+        trust_level=trust_level,
+        is_delta=manifest.mode == "delta",
+        entries=entries,
+    )
 
 
 def stage_generation(
@@ -109,14 +154,23 @@ def _stage_entry(
     session.flush()
     for identifier in value.identifiers:
         session.add(CatalogIdentifier(entry_id=entry.id, **identifier.model_dump()))
-    for field, text in value.texts.items():
+    for field, texts in value.texts.items():
+        for text in texts:
+            session.add(
+                CatalogLocalizedText(
+                    entry_id=entry.id,
+                    field=field,
+                    locale=text.locale,
+                    value=text.value,
+                    provenance=text.provenance,
+                )
+            )
+    for relationship in value.relationships:
         session.add(
-            CatalogLocalizedText(
+            CatalogRelationship(
                 entry_id=entry.id,
-                field=field,
-                locale=text.locale,
-                value=text.value,
-                provenance=text.provenance,
+                target_catalog_id=relationship["catalog_id"],
+                relation=relationship["relation"],
             )
         )
 
@@ -129,9 +183,17 @@ def activate_generation(session: Session, generation_id: int) -> CatalogGenerati
         CatalogGenerationState.ACTIVE,
     }:
         raise ValueError("only a verified catalog generation can be activated")
+    release = session.get(CatalogRelease, generation.release_id)
+    assert release is not None
+    namespace_release_ids = select(CatalogRelease.id).where(
+        CatalogRelease.namespace == release.namespace
+    )
     session.execute(
         update(CatalogGeneration)
-        .where(CatalogGeneration.state == CatalogGenerationState.ACTIVE)
+        .where(
+            CatalogGeneration.state == CatalogGenerationState.ACTIVE,
+            CatalogGeneration.release_id.in_(namespace_release_ids),
+        )
         .values(state=CatalogGenerationState.RETIRED)
     )
     generation.state = CatalogGenerationState.ACTIVE
