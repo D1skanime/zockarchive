@@ -1906,3 +1906,13 @@ Plans:
 - [x] `80-02-PLAN.md` - Capture a bounded, sanitized Dev latency baseline and classification.
 - [x] `80-03-PLAN.md` - Apply only an evidence-gated media delivery refinement, or record the no-change operational boundary.
 - [x] `80-04-PLAN.md` - Update architecture documentation, run permitted static gates, and hand Root the live-UAT scenarios.
+
+### Phase 81: ZA: Community Metadata Catalog – technisches Fundament
+
+**Goal:** [To be planned]
+**Requirements**: TBD
+**Depends on:** Phase 80
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 81 to break down)

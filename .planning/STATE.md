@@ -20,6 +20,8 @@ progress:
 
 ### Roadmap Evolution
 
+- Phase 81 added: ZA: Community Metadata Catalog – technisches Fundament,
+  assigned to ki-run job 261221-5ec6.
 - Phase 80 added: ZA: Stabile Verbindungsueberwachung und langsame Antworten untersuchen.
 - Phase 79 added: ZA: Sitzungen bei Passwortaenderungen widerrufen und Passwortversuche begrenzen.
 - Phase 78 added: ZA: Dateikategorie manuell korrigieren.
