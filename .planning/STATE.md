@@ -20,6 +20,9 @@ progress:
 
 ### Roadmap Evolution
 
+- Phase 82 added: ZA: Community-Metadatenkatalog – asynchroner Import und geschützte
+  Bedienung, bound to ki-run job 261221-5ec6 as the completion phase for the
+  already implemented Phase 81 foundation.
 - Phase 81 added: ZA: Community Metadata Catalog – technisches Fundament,
   assigned to ki-run job 261221-5ec6.
 - Phase 80 added: ZA: Stabile Verbindungsueberwachung und langsame Antworten untersuchen.

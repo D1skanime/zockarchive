@@ -1,11 +1,10 @@
 """Protected operator visibility and explicit catalog generation switching."""
 
 from fastapi import HTTPException, Request
+from rq.exceptions import NoSuchJobError
+from rq.job import Job
 
-from config import (
-    METADATA_CATALOG_CURATION_ENABLED,
-    METADATA_CATALOG_TRUSTED_PUBLIC_KEY,
-)
+from config import METADATA_CATALOG_CURATION_ENABLED
 from decorators.auth import protected_route
 from endpoints.responses.metadata_catalog import (
     CatalogDraftCreate,
@@ -13,12 +12,16 @@ from endpoints.responses.metadata_catalog import (
     CatalogDraftResponse,
     CatalogExportResponse,
     CatalogGenerationResponse,
+    CatalogImportJobResponse,
     CatalogLinkDecision,
     CatalogPackageImport,
 )
 from handler.auth.constants import Scope
 from handler.database import db_metadata_catalog_handler
-from models.metadata_catalog import CatalogLinkState, CatalogTrustLevel
+from handler.metadata_catalog.import_jobs import create_import_job
+from handler.redis_handler import low_prio_queue
+from models.metadata_catalog import CatalogLinkState
+from tasks.manual.import_metadata_catalog import import_metadata_catalog_task
 from utils.router import APIRouter
 
 router = APIRouter(prefix="/metadata-catalog", tags=["metadata-catalog"])
@@ -46,26 +49,36 @@ def list_catalog_generations(request: Request) -> list[CatalogGenerationResponse
     ]
 
 
-@protected_route(router.post, "/packages", [Scope.USERS_WRITE])
+@protected_route(router.post, "/packages", [Scope.USERS_WRITE], status_code=202)
 def stage_catalog_package(
     request: Request, payload: CatalogPackageImport
-) -> CatalogGenerationResponse:
-    """Validate and stage a local package without changing active generation."""
+) -> CatalogImportJobResponse:
+    """Queue bounded owned staging without delaying an administrator request."""
+    import_id = create_import_job(payload.model_dump())
+    job = low_prio_queue.enqueue(
+        import_metadata_catalog_task.run,
+        kwargs={"import_id": import_id},
+        job_timeout=import_metadata_catalog_task.timeout,
+        meta={"task_name": import_metadata_catalog_task.title, "state": "queued"},
+    )
+    return CatalogImportJobResponse(job_id=job.id, state="queued")
+
+
+@protected_route(router.get, "/packages/{job_id}", [Scope.USERS_READ])
+def get_catalog_package_job(request: Request, job_id: str) -> CatalogImportJobResponse:
+    """Expose RQ state without returning a package or owned staging location."""
     try:
-        generation = db_metadata_catalog_handler.stage_package(
-            manifest=payload.manifest.encode("utf-8"),
-            shards={
-                name: content.encode("utf-8")
-                for name, content in payload.shards.items()
-            },
-            source_label=payload.source_label,
-            trust_level=CatalogTrustLevel(payload.trust_level),
-            signature=payload.signature,
-            trusted_public_key=METADATA_CATALOG_TRUSTED_PUBLIC_KEY,
-        )
-    except ValueError as error:
-        raise HTTPException(status_code=422, detail=str(error)) from error
-    return _generation_response(generation)
+        job = Job.fetch(job_id, connection=low_prio_queue.connection)
+    except NoSuchJobError as error:
+        raise HTTPException(
+            status_code=404, detail="catalog import job not found"
+        ) from error
+    metadata = job.meta
+    return CatalogImportJobResponse(
+        job_id=job.id,
+        state=str(metadata.get("state", job.get_status())),
+        generation_id=metadata.get("generation_id"),
+    )
 
 
 @protected_route(router.put, "/links", [Scope.USERS_WRITE])

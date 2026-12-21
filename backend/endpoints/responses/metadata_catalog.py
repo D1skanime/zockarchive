@@ -25,6 +25,12 @@ class CatalogPackageImport(BaseModel):
     signature: str | None = Field(default=None, max_length=200)
 
 
+class CatalogImportJobResponse(BaseModel):
+    job_id: str
+    state: str
+    generation_id: int | None = None
+
+
 class CatalogLinkDecision(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

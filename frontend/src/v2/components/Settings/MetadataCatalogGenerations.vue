@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ZABtn } from "@v2/lib";
+import { ZABtn, ZATextField } from "@v2/lib";
 import { onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import type { CatalogGenerationResponse } from "@/__generated__";
@@ -10,6 +10,81 @@ const { t } = useI18n();
 const generations = ref<CatalogGenerationResponse[]>([]);
 const busy = ref(false);
 const activating = ref<number | null>(null);
+const manifestFile = ref<File | null>(null);
+const shardFiles = ref<File[]>([]);
+const importing = ref(false);
+const importState = ref("");
+const draftRomId = ref("");
+const draftNamespace = ref("za.local");
+const draftTitle = ref("");
+const draftState = ref("");
+
+interface CatalogImportJob {
+  job_id: string;
+  state: string;
+  generation_id?: number | null;
+}
+
+function setManifest(files: FileList | null) {
+  manifestFile.value = files?.item(0) ?? null;
+}
+
+function setShards(files: FileList | null) {
+  shardFiles.value = files ? Array.from(files) : [];
+}
+
+function selectManifest(event: Event) {
+  setManifest((event.target as HTMLInputElement).files);
+}
+
+function selectShards(event: Event) {
+  setShards((event.target as HTMLInputElement).files);
+}
+
+async function queueImport() {
+  if (!manifestFile.value || shardFiles.value.length === 0) return;
+  importing.value = true;
+  try {
+    const shards = Object.fromEntries(
+      await Promise.all(
+        shardFiles.value.map(async (file) => [file.name, await file.text()]),
+      ),
+    );
+    const { data } = await configApi.post<CatalogImportJob>(
+      "/metadata-catalog/packages",
+      {
+        manifest: await manifestFile.value.text(),
+        shards,
+        source_label: "Local operator package",
+        trust_level: "local",
+      },
+    );
+    importState.value = data.state;
+  } finally {
+    importing.value = false;
+  }
+}
+
+async function createDraft() {
+  const romId = Number(draftRomId.value);
+  if (!Number.isInteger(romId) || romId < 1 || !draftTitle.value) return;
+  const { data } = await configApi.post<{ id: number }>(
+    "/metadata-catalog/curation/drafts",
+    {
+      namespace: draftNamespace.value,
+      rom_id: romId,
+      source_label: "Local draft",
+    },
+  );
+  await configApi.put(`/metadata-catalog/curation/drafts/${data.id}/fields`, {
+    field: "title",
+    locale: "",
+    value: draftTitle.value,
+    provenance: { source: "operator" },
+    rights_confirmed: true,
+  });
+  draftState.value = String(data.id);
+}
 
 async function loadGenerations() {
   busy.value = true;
@@ -44,6 +119,44 @@ onMounted(() => void loadGenerations());
     icon="mdi-database-lock-outline"
   >
     <div class="d-flex flex-column ga-3 pa-4">
+      <div class="d-flex flex-wrap align-end ga-3">
+        <label>
+          <span class="d-sr-only">{{ t("settings.metadata-catalogs") }}</span>
+          <input
+            accept="application/json"
+            type="file"
+            @change="selectManifest"
+          />
+        </label>
+        <label>
+          <span class="d-sr-only">{{ t("settings.metadata-catalogs") }}</span>
+          <input
+            accept="application/x-ndjson,application/json,.jsonl"
+            multiple
+            type="file"
+            @change="selectShards"
+          />
+        </label>
+        <ZABtn
+          :disabled="!manifestFile || shardFiles.length === 0"
+          :loading="importing"
+          @click="queueImport"
+        >
+          {{ t("common.upload") }}
+        </ZABtn>
+        <span v-if="importState">{{ importState }}</span>
+      </div>
+      <div class="d-flex flex-wrap align-end ga-3">
+        <ZATextField v-model="draftNamespace" :label="t('common.name')" />
+        <ZATextField
+          v-model="draftRomId"
+          inputmode="numeric"
+          :label="t('common.name')"
+        />
+        <ZATextField v-model="draftTitle" :label="t('common.name')" />
+        <ZABtn @click="createDraft">{{ t("common.create") }}</ZABtn>
+        <span v-if="draftState">{{ draftState }}</span>
+      </div>
       <div
         v-for="generation in generations"
         :key="generation.id"

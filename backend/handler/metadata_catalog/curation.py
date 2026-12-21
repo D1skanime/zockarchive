@@ -14,8 +14,9 @@ def draft_to_export_entry(
     draft: CatalogCurationDraft, fields: list[CatalogCurationField]
 ) -> CatalogEntryInput:
     """Project only reviewed draft fields into the catalog's positive DTO."""
-    if not fields or any(not field.rights_confirmed for field in fields):
-        raise CatalogRightsError("every exported draft field needs confirmed rights")
+    fields = [field for field in fields if field.rights_confirmed]
+    if not fields:
+        raise CatalogRightsError("at least one reviewed field is required for export")
     texts: dict[str, list[CatalogTextInput]] = {}
     scalar_fields: dict[str, str] = {}
     for field in fields:

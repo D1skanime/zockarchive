@@ -1808,8 +1808,8 @@ Plans:
 
 ### Phase 75: ZA: Standarddownload unveränderter Originaldateien, HTTP-Wiederaufnahme und ehrlicher Status
 
-**Goal:** [To be planned]
-**Requirements**: TBD
+**Goal:** Complete the approved metadata catalog operator flow with an owned-storage background import and a minimal protected v2 interface for staging, inspection, activation, curation, rights preview, and local export while preserving the Phase 81 data and runtime safety guarantees.
+**Requirements**: CATALOG-IMPORT-ASYNC, CATALOG-UI-PROTECTED, CATALOG-CURATION-UI, CATALOG-UAT-HANDOFF
 **Depends on:** Phase 74
 **Plans:** 4/4 plans complete
 
@@ -1931,3 +1931,20 @@ Plans:
 **Wave 3:** 81-06
 **Wave 4:** 81-07
 **Wave 5:** 81-08
+
+### Phase 82: ZA: Community-Metadatenkatalog – asynchroner Import und geschützte Bedienung (Auftrag 261221-5ec6)
+
+**Goal:** [To be planned]
+**Requirements**: TBD
+**Depends on:** Phase 81
+**Plans:** 0/4 plans complete
+
+Plans:
+- [ ] `82-01-PLAN.md` - Owned-storage asynchronous package import and durable status
+- [ ] `82-02-PLAN.md` - Protected import, staging, inspection and activation UI
+- [ ] `82-03-PLAN.md` - Protected curation selection, rights preview and local export UI
+- [ ] `82-04-PLAN.md` - Documentation, safe fixture handoff and permitted technical evidence
+
+**Wave 1:** 82-01
+**Wave 2:** 82-02, 82-03
+**Wave 3:** 82-04
