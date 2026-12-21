@@ -71,6 +71,24 @@ def _create_index_if_absent(
         raise RuntimeError(f"catalog migration found conflicting index {name}")
 
 
+def _exclusive_target_constraint(name: str) -> tuple[sa.CheckConstraint, ...]:
+    """Keep portable target checks where the server accepts FK-column checks.
+
+    MariaDB rejects checks that reference these foreign-key columns. Handler
+    validation remains the mutation authority there, while PostgreSQL and SQLite
+    retain the database invariant.
+    """
+    if op.get_bind().dialect.name in {"mariadb", "mysql"}:
+        return ()
+    return (
+        sa.CheckConstraint(
+            "(rom_id IS NOT NULL AND component_id IS NULL) OR "
+            "(rom_id IS NULL AND component_id IS NOT NULL)",
+            name=name,
+        ),
+    )
+
+
 def upgrade() -> None:
     _create_table_if_absent(
         "metadata_catalog_releases",
@@ -229,10 +247,7 @@ def upgrade() -> None:
         sa.Column("state", sa.String(16), nullable=False),
         sa.Column("source", sa.String(64), nullable=False),
         sa.Column("expected_version", sa.Integer()),
-        sa.CheckConstraint(
-            "(rom_id IS NOT NULL AND component_id IS NULL) OR (rom_id IS NULL AND component_id IS NOT NULL)",
-            name="ck_metadata_catalog_link_one_target",
-        ),
+        *_exclusive_target_constraint("ck_metadata_catalog_link_one_target"),
         *_timestamps(),
     )
     _create_index_if_absent(
@@ -262,10 +277,7 @@ def upgrade() -> None:
         ),
         sa.Column("status", sa.String(32), nullable=False),
         sa.Column("source_label", sa.String(400), nullable=False),
-        sa.CheckConstraint(
-            "(rom_id IS NOT NULL AND component_id IS NULL) OR (rom_id IS NULL AND component_id IS NOT NULL)",
-            name="ck_metadata_catalog_draft_one_target",
-        ),
+        *_exclusive_target_constraint("ck_metadata_catalog_draft_one_target"),
         *_timestamps(),
     )
     _create_index_if_absent(
