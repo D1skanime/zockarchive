@@ -25,11 +25,15 @@ router = APIRouter(prefix="/metadata-catalog", tags=["metadata-catalog"])
 
 
 def _generation_response(generation) -> CatalogGenerationResponse:
+    release = db_metadata_catalog_handler.get_release(generation.release_id)
     return CatalogGenerationResponse(
         id=generation.id,
         state=generation.state.value,
         entry_count=generation.entry_count,
         manifest_digest=generation.manifest_digest,
+        namespace=release.namespace,
+        trust_level=release.trust_level.value,
+        source_label=release.source_label,
     )
 
 

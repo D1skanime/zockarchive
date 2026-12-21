@@ -25,6 +25,12 @@ export interface LocalizedDescriptionInput {
   steamMetadata?: SteamMetadataSchema | null;
   ssMetadata?: ProviderMetadata | null;
   igdbSummary?: string | null;
+  catalogDescription?: {
+    text: string | null;
+    source: string;
+    requested_locale: string;
+    resolved_locale: string | null;
+  } | null;
   locale?: string | null;
   provider: DescriptionProvider | null;
 }
@@ -87,6 +93,29 @@ function selectDescription(
 export function resolveDescription(
   input: LocalizedDescriptionInput,
 ): DescriptionResolution {
+  if (input.catalogDescription?.source === "catalog") {
+    const requestedLocale = descriptionLocale(
+      input.catalogDescription.requested_locale,
+    );
+    const resolvedLocale = descriptionLocale(
+      input.catalogDescription.resolved_locale,
+    );
+    const text = descriptionText(input.catalogDescription.text);
+    if (requestedLocale && resolvedLocale && text) {
+      return {
+        text,
+        requestedLocale,
+        resolvedLocale,
+        source: "catalog",
+        match:
+          resolvedLocale === requestedLocale
+            ? "exact"
+            : resolvedLocale === requestedLocale.split("-", 1)[0]
+              ? "base"
+              : "english_fallback",
+      };
+    }
+  }
   const providers =
     input.provider === "steam"
       ? providerCandidates(input.steamMetadata, "steam")

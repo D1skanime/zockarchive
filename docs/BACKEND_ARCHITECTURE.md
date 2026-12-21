@@ -70,6 +70,11 @@ staging primitives, deterministic positive-list export, and catalog-aware
 priority resolution. `endpoints/metadata_catalog.py` exposes only protected,
 path-free generation status and explicit activation/rollback. See
 `docs/METADATA_CATALOG.md` for trust, operating and data-boundary details.
+`DetailedRomSchema.from_orm_with_request()` is the catalog's canonical read
+projection: it resolves only accepted ROM links against the active generation,
+then reports effective description provenance and locale without changing ROM
+or provider fields. Generation status includes bounded release provenance so
+an administrator can distinguish local from official data before activation.
 
 ### Primary Request Path
 

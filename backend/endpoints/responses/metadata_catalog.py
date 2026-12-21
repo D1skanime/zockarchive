@@ -8,6 +8,9 @@ class CatalogGenerationResponse(BaseModel):
     state: str
     entry_count: int
     manifest_digest: str
+    namespace: str
+    trust_level: str
+    source_label: str
 
 
 class CatalogPackageImport(BaseModel):

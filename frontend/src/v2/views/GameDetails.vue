@@ -67,7 +67,10 @@ onBeforeRouteUpdate(async (to) => {
   const sameRom = romsStore.currentRom?.id === nextId;
   if (!sameRom) {
     try {
-      const { data } = await romApi.getRom({ romId: nextId });
+      const { data } = await romApi.getRom({
+        romId: nextId,
+        metadataLocale: locale.value,
+      });
       romsStore.setCurrentRom(data);
     } catch (error) {
       console.error(error);
@@ -214,7 +217,10 @@ const {
 async function refreshPcDetails(): Promise<boolean> {
   if (!currentRom.value) return false;
   try {
-    const { data } = await romApi.getRom({ romId: currentRom.value.id });
+    const { data } = await romApi.getRom({
+      romId: currentRom.value.id,
+      metadataLocale: locale.value,
+    });
     romsStore.setCurrentRom(data);
     return true;
   } catch (error) {

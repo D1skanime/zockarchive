@@ -170,6 +170,26 @@ class UserCollectionSchema(BaseModel):
         ]
 
 
+class CatalogDescriptionResolutionSchema(BaseModel):
+    """Read-only description projection with source and locale provenance."""
+
+    text: str | None
+    source: str
+    requested_locale: str
+    resolved_locale: str | None
+    catalog_revision: int | None
+
+
+class CatalogMetadataResolutionSchema(BaseModel):
+    """Effective catalog-aware values without exposing package or provider payloads."""
+
+    title: str | None
+    title_source: str
+    description: CatalogDescriptionResolutionSchema
+    namespace: str | None
+    catalog_id: str | None
+
+
 class DetailedRomSchema(RomSchema, OriginalCoverSourceSchema):
     components: list[PcComponentSchema] = Field(
         default_factory=list, validation_alias="download_components"
@@ -196,9 +216,15 @@ class DetailedRomSchema(RomSchema, OriginalCoverSourceSchema):
     )
     local_background_audio_file_ids: list[int] = Field(default_factory=list)
     owned_background_audio_media_ids: list[int] = Field(default_factory=list)
+    catalog_resolution: CatalogMetadataResolutionSchema | None = None
 
     @classmethod
-    def from_orm_with_request(cls, db_rom: Rom, request: Request) -> DetailedRomSchema:
+    def from_orm_with_request(
+        cls,
+        db_rom: Rom,
+        request: Request,
+        metadata_locale: str | None = None,
+    ) -> DetailedRomSchema:
         user_id = request.user.id
         db_rom = cls.populate_properties(db_rom, request)
 
@@ -333,7 +359,32 @@ class DetailedRomSchema(RomSchema, OriginalCoverSourceSchema):
             for s in shared_states
         ]
 
-        response = cls.model_validate(db_rom)
+        from handler.database import db_metadata_catalog_handler
+        from handler.metadata.metadata_locale import effective_metadata_locale
+
+        resolution = db_metadata_catalog_handler.resolve_rom_metadata(
+            db_rom,
+            requested_locale=effective_metadata_locale(metadata_locale),
+        )
+        response = cls.model_validate(db_rom).model_copy(
+            update={
+                "catalog_resolution": CatalogMetadataResolutionSchema(
+                    title=(
+                        resolution.title if isinstance(resolution.title, str) else None
+                    ),
+                    title_source=resolution.title_source,
+                    description=CatalogDescriptionResolutionSchema(
+                        text=resolution.description.text,
+                        source=resolution.description.source,
+                        requested_locale=resolution.description.requested_locale,
+                        resolved_locale=resolution.description.resolved_locale,
+                        catalog_revision=resolution.description.catalog_revision,
+                    ),
+                    namespace=resolution.namespace,
+                    catalog_id=resolution.catalog_id,
+                )
+            }
+        )
         selected_id = db_rom.active_owned_logo_media_id
         selected = next(
             (

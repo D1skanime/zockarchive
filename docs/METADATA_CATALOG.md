@@ -41,6 +41,11 @@ text is selected before catalog exact/base text and then provider text; English
 fallback uses the same source priority. Clearing an existing local description
 continues to remove its override and allows fallback.
 
+ROM detail responses expose this read-only effective projection with its source,
+requested and resolved locale, plus the catalog revision when catalog text won.
+The projection reads only an accepted local link and the active generation in
+the same namespace. It never writes local metadata or provider payloads.
+
 Delta packages are a declared package mode. An omitted identity is not a
 deletion; a withdrawal has to be a tombstone for the same stable identity.
 Neither a tombstone nor a rollback silently repoints a local link at another
@@ -52,12 +57,15 @@ The curation endpoints are available only to an administrator on a developer
 installation that enables the curation setting. A draft selects exactly one
 existing ROM or component, receives a stable generated catalog identity, and
 keeps each proposed field's provenance and rights confirmation separately.
+Selecting the same namespace and exact local target again reuses that draft and
+its catalog identity. A distinct namespace or ROM/component remains distinct.
 Only rights-confirmed draft fields may be projected into the positive catalog
 DTO. Provider payloads, media, paths, user data, notes, learning events, and
 unknown nested values have no projection.
 
-The Metadata Sources settings surface shows only bounded generation state and
-offers deliberate activation. It does not expose package upload from an
+The Metadata Sources settings surface shows bounded generation state together
+with release namespace, source label, and local-versus-official trust before a
+deliberate activation. It does not expose package upload from an
 untrusted browser, source credentials, or a public contribution flow.
 
 ## Operating boundary

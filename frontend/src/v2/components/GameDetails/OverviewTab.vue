@@ -191,6 +191,13 @@ const youtubeVideoId = computed(() => {
         >
           {{ description.text }}
         </p>
+        <span
+          v-if="description.source === 'catalog'"
+          data-testid="catalog-description-provenance"
+        >
+          {{ description.source }} · {{ description.resolvedLocale }} ·
+          {{ rom.catalog_resolution?.description.catalog_revision }}
+        </span>
       </div>
       <ZABtn
         v-if="canEdit"

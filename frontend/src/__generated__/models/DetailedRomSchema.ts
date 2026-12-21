@@ -2,6 +2,7 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
+import type { CatalogMetadataResolutionSchema } from './CatalogMetadataResolutionSchema';
 import type { FolderDownloadCapabilitySchema } from './FolderDownloadCapabilitySchema';
 import type { ManualMetadata } from './ManualMetadata';
 import type { PcComponentSchema } from './PcComponentSchema';
@@ -128,5 +129,5 @@ export type DetailedRomSchema = {
     owned_media_placements?: Array<RomOwnedMediaPlacementSchema>;
     local_background_audio_file_ids?: Array<number>;
     owned_background_audio_media_ids?: Array<number>;
+    catalog_resolution?: (CatalogMetadataResolutionSchema | null);
 };
-

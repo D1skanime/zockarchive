@@ -329,6 +329,9 @@ def get_rom(
     request: Request,
     id: Annotated[int, PathVar(description="Rom internal id.", ge=1)],
     background_tasks: BackgroundTasks,
+    metadata_locale: Annotated[
+        str | None, Query(description="Preferred UI locale for catalog text.")
+    ] = None,
 ) -> DetailedRomSchema:
     """Retrieve a ROM and continue any legacy download preparation off-request."""
 
@@ -349,4 +352,6 @@ def get_rom(
         prepare_scanned_source_evidence, db_download_manifest_handler, rom.id
     )
 
-    return DetailedRomSchema.from_orm_with_request(rom, request)
+    return DetailedRomSchema.from_orm_with_request(
+        rom, request, metadata_locale=metadata_locale
+    )

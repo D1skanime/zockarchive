@@ -9,6 +9,9 @@ administrator surface consumes generated status, activation, trust, and
 provenance contracts only. It never receives package bytes, provider JSON,
 local paths, or publisher keys. Catalog text follows the documented
 local/catalog/provider locale-resolution order in `docs/METADATA_CATALOG.md`.
+The ROM overview consumes the backend's catalog description projection when an
+active accepted link supplies it, retaining the projection's resolved language
+and source instead of creating another catalog resolver in the browser.
 
 FilesTab keeps a single-file ROM actionable through its file row without repeating the same file summary above it. For multi-file ROMs, its existing summary remains the aggregate view and folder tabs retain physical relative paths. Its browser and selection composables keep URL-backed folder/component filtering separate from selected-file downloads and clipboard feedback. A root-only list has no duplicate root navigation; when root navigation is useful it is labeled `Hauptordner` in German rather than `.`.
 

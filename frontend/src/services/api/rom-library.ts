@@ -302,11 +302,16 @@ export async function getRecentPlayedRoms() {
 export async function getRom({
   romId,
   signal,
+  metadataLocale,
 }: {
   romId: number;
   signal?: AbortSignal;
+  metadataLocale?: string;
 }) {
-  return api.get<DetailedRom>(`/roms/${romId}`, { signal });
+  return api.get<DetailedRom>(`/roms/${romId}`, {
+    signal,
+    params: { metadata_locale: metadataLocale },
+  });
 }
 
 export async function getRomSimple({

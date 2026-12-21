@@ -42,12 +42,14 @@ export type { Body_upload_component_manual_api_roms__id__pc_components__componen
 export type { Body_upload_component_media_api_roms__id__pc_components__component_id__media_post } from './models/Body_upload_component_media_api_roms__id__pc_components__component_id__media_post';
 export type { Body_upload_media_api_roms__id__media_upload_post } from './models/Body_upload_media_api_roms__id__media_upload_post';
 export type { BulkOperationResponse } from './models/BulkOperationResponse';
+export type { CatalogDescriptionResolutionSchema } from './models/CatalogDescriptionResolutionSchema';
 export type { CatalogDraftCreate } from './models/CatalogDraftCreate';
 export type { CatalogDraftFieldWrite } from './models/CatalogDraftFieldWrite';
 export type { CatalogDraftResponse } from './models/CatalogDraftResponse';
 export type { CatalogExportResponse } from './models/CatalogExportResponse';
 export type { CatalogGenerationResponse } from './models/CatalogGenerationResponse';
 export type { CatalogLinkDecision } from './models/CatalogLinkDecision';
+export type { CatalogMetadataResolutionSchema } from './models/CatalogMetadataResolutionSchema';
 export type { CatalogPackageImport } from './models/CatalogPackageImport';
 export type { CatalogRemovalErrorSchema } from './models/CatalogRemovalErrorSchema';
 export type { CatalogRemovalItemSchema } from './models/CatalogRemovalItemSchema';
