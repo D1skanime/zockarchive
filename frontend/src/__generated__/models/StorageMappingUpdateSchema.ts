@@ -3,8 +3,8 @@
 /* tslint:disable */
 /* eslint-disable */
 export type StorageMappingUpdateSchema = {
-    expected_version: number;
-    relative_path: string;
     storage_root_id: number;
+    relative_path: string;
+    expected_version: number;
 };
 

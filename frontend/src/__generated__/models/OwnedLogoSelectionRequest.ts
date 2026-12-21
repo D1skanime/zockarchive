@@ -6,7 +6,7 @@
  * Versioned selection of an owner-scoped logo candidate, or no logo.
  */
 export type OwnedLogoSelectionRequest = {
-    expected_version: string;
     media_id?: (number | null);
+    expected_version: string;
 };
 

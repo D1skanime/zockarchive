@@ -5,7 +5,7 @@
 import type { RomOwnedMediaRole } from './RomOwnedMediaRole';
 export type Body_upload_media_api_roms__id__media_upload_post = {
     expected_version: string;
-    media: string;
     role: RomOwnedMediaRole;
+    media: string;
 };
 

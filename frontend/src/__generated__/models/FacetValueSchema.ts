@@ -6,7 +6,7 @@
  * A distinct value of a track field plus how many tracks carry it.
  */
 export type FacetValueSchema = {
-    count: number;
     value: (string | number);
+    count: number;
 };
 

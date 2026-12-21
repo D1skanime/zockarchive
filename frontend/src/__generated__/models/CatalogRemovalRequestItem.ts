@@ -3,7 +3,7 @@
 /* tslint:disable */
 /* eslint-disable */
 export type CatalogRemovalRequestItem = {
-    exclude_from_future_scans?: boolean;
     rom_id: number;
+    exclude_from_future_scans?: boolean;
 };
 

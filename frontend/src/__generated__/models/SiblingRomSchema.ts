@@ -3,11 +3,11 @@
 /* tslint:disable */
 /* eslint-disable */
 export type SiblingRomSchema = {
-    fs_name_no_ext: string;
-    fs_name_no_tags: string;
     id: number;
-    is_main_sibling: boolean;
     name: (string | null);
+    fs_name_no_tags: string;
+    fs_name_no_ext: string;
+    is_main_sibling: boolean;
     readonly sort_comparator: string;
 };
 

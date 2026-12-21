@@ -6,15 +6,15 @@ import type { PcComponentOwnedMediaPlacementSchema } from './PcComponentOwnedMed
 import type { RomComponentOwnedMediaOrigin } from './RomComponentOwnedMediaOrigin';
 import type { RomComponentOwnedMediaRole } from './RomComponentOwnedMediaRole';
 export type PcComponentOwnedMediaSchema = {
-    created_at: string;
     id: number;
+    role: RomComponentOwnedMediaRole;
     mime_type: string;
-    origin: RomComponentOwnedMediaOrigin;
     owned_path: string;
-    placements?: Array<PcComponentOwnedMediaPlacementSchema>;
+    origin: RomComponentOwnedMediaOrigin;
     provider: (string | null);
     provider_media_id: (string | null);
-    role: RomComponentOwnedMediaRole;
+    created_at: string;
     updated_at: string;
+    placements?: Array<PcComponentOwnedMediaPlacementSchema>;
 };
 

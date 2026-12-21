@@ -6,8 +6,8 @@
  * Versioned complete focus point, reserved for future detector output.
  */
 export type OwnedHeroFocusRequest = {
-    expected_version: string;
+    media_id: number;
     focus_x?: (number | null);
     focus_y?: (number | null);
-    media_id: number;
+    expected_version: string;
 };

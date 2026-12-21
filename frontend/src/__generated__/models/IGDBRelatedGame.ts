@@ -3,11 +3,11 @@
 /* tslint:disable */
 /* eslint-disable */
 export type IGDBRelatedGame = {
-    cover_url: string;
     id: number;
     name: string;
     slug: string;
-    steam_id?: number;
     type: string;
+    cover_url: string;
+    steam_id?: number;
 };
 

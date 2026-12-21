@@ -5,8 +5,8 @@
 export type DeviceSyncSchema = {
     device_id: string;
     device_name: (string | null);
-    is_current: boolean;
-    is_untracked: boolean;
     last_synced_at: string;
+    is_untracked: boolean;
+    is_current: boolean;
 };
 

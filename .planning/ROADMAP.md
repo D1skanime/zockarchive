@@ -1774,8 +1774,10 @@ Plans:
 
 ### Phase 71: ZA: ROM-Datenbank-Handler fachlich zerlegen für Lern-Lifecycle
 
-**Goal:** [To be planned]
-**Requirements**: TBD
+**Goal:** An independent, locally importable and safely curated metadata
+catalog can enrich existing inventory without exporting or overwriting private
+library data.
+**Requirements**: CAT-01, CAT-02, CAT-03, CAT-04, CAT-05, CAT-06
 **Depends on:** Phase 70
 **Plans:** 1 plan
 
@@ -1912,17 +1914,17 @@ Plans:
 **Goal:** [To be planned]
 **Requirements**: TBD
 **Depends on:** Phase 80
-**Plans:** 8 plans in 6 waves
+**Plans:** 8/8 plans complete
 
 Plans:
-- [ ] `81-01-PLAN.md` - Catalog persistence and cross-dialect migration.
-- [ ] `81-02-PLAN.md` - Strict package model, trust, staging, and streaming validation.
-- [ ] `81-03-PLAN.md` - Atomic generation activation, rollback, and background import lifecycle.
-- [ ] `81-04-PLAN.md` - Local catalog links and one shared metadata-resolution contract.
-- [ ] `81-05-PLAN.md` - Positive-list curation drafts and deterministic local export.
-- [ ] `81-06-PLAN.md` - Protected catalog API and generated frontend contract.
-- [ ] `81-07-PLAN.md` - Minimal admin catalog and curation UI.
-- [ ] `81-08-PLAN.md` - Architecture, operations, fixture/UAT material, and permitted static evidence.
+- [x] `81-01-PLAN.md` - Catalog persistence and cross-dialect migration.
+- [x] `81-02-PLAN.md` - Strict package model, trust, staging, and streaming validation.
+- [x] `81-03-PLAN.md` - Atomic generation activation, rollback, and background import lifecycle.
+- [x] `81-04-PLAN.md` - Local catalog links and one shared metadata-resolution contract.
+- [x] `81-05-PLAN.md` - Positive-list curation drafts and deterministic local export.
+- [x] `81-06-PLAN.md` - Protected catalog API and generated frontend contract.
+- [x] `81-07-PLAN.md` - Minimal admin catalog and curation UI.
+- [x] `81-08-PLAN.md` - Architecture, operations, fixture/UAT material, and permitted static evidence.
 
 **Wave 1:** 81-01, 81-02
 **Wave 2:** 81-03, 81-04, 81-05

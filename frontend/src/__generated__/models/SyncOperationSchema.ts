@@ -8,18 +8,6 @@ export type SyncOperationSchema = {
      */
     action: 'upload' | 'download' | 'conflict' | 'no_op';
     /**
-     * Emulator associated with the save, if known.
-     */
-    emulator?: (string | null);
-    /**
-     * Name of the save file.
-     */
-    file_name: string;
-    /**
-     * Human-readable explanation of why this operation was chosen.
-     */
-    reason: string;
-    /**
      * ID of the ROM this operation applies to.
      */
     rom_id: number;
@@ -28,16 +16,28 @@ export type SyncOperationSchema = {
      */
     save_id?: (number | null);
     /**
-     * Content hash of the server save, when applicable.
+     * Name of the save file.
      */
-    server_content_hash?: (string | null);
+    file_name: string;
+    /**
+     * Slot the operation applies to. Echoes the client slot for uploads; for downloads and conflicts it is the server save's slot.
+     */
+    slot?: (string | null);
+    /**
+     * Emulator associated with the save, if known.
+     */
+    emulator?: (string | null);
+    /**
+     * Human-readable explanation of why this operation was chosen.
+     */
+    reason: string;
     /**
      * Last-modified timestamp of the server save, when applicable.
      */
     server_updated_at?: (string | null);
     /**
-     * Slot the operation applies to. Echoes the client slot for uploads; for downloads and conflicts it is the server save's slot.
+     * Content hash of the server save, when applicable.
      */
-    slot?: (string | null);
+    server_content_hash?: (string | null);
 };
 

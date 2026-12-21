@@ -3,10 +3,10 @@
 /* tslint:disable */
 /* eslint-disable */
 export type CollectionPromotionRequest = {
-    expected_revision: number;
-    mapping_id: number;
-    parent_relative_path: string;
     parent_rom_id: number;
+    mapping_id: number;
+    expected_revision: number;
+    parent_relative_path: string;
     selected_child_relative_path: string;
 };
 

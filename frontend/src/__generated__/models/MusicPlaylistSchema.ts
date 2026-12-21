@@ -3,14 +3,14 @@
 /* tslint:disable */
 /* eslint-disable */
 export type MusicPlaylistSchema = {
-    created_at: string;
-    description?: (string | null);
     id: number;
-    is_public?: boolean;
     name: string;
+    description?: (string | null);
+    is_public?: boolean;
+    user_id: number;
     owner_username: string;
     track_count?: number;
+    created_at: string;
     updated_at: string;
-    user_id: number;
 };
 

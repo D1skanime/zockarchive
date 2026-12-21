@@ -3,7 +3,7 @@
 /* tslint:disable */
 /* eslint-disable */
 export type RomLocalBackgroundAudioRequest = {
-    expected_version: string;
     file_ids: Array<number>;
+    expected_version: string;
 };
 

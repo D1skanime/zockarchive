@@ -3,15 +3,15 @@
 /* tslint:disable */
 /* eslint-disable */
 export type RomFlashpointMetadata = {
-    companies?: Array<string>;
-    first_release_date?: string;
     franchises?: Array<string>;
-    game_modes?: Array<string>;
-    genres?: Array<string>;
-    language?: (string | null);
-    notes?: (string | null);
+    companies?: Array<string>;
     source?: (string | null);
+    genres?: Array<string>;
+    first_release_date?: string;
+    game_modes?: Array<string>;
     status?: (string | null);
     version?: (string | null);
+    language?: (string | null);
+    notes?: (string | null);
 };
 

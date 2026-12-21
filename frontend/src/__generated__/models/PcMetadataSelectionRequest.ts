@@ -3,10 +3,10 @@
 /* tslint:disable */
 /* eslint-disable */
 export type PcMetadataSelectionRequest = {
-    candidate_id: string;
-    expected_version: string;
     metadata_locale?: (string | null);
+    candidate_id: string;
     query: string;
     selected_media_ids?: Array<string>;
+    expected_version: string;
 };
 

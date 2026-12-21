@@ -3,7 +3,7 @@
 /* tslint:disable */
 /* eslint-disable */
 export type RegionBreakdownItem = {
-    count: number;
     region: string;
+    count: number;
 };
 

@@ -3,8 +3,8 @@
 /* tslint:disable */
 /* eslint-disable */
 export type ManualDescriptionRequest = {
+    locale: string;
     description?: (string | null);
     expected_version: string;
-    locale: string;
 };
 

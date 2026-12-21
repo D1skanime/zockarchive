@@ -3,15 +3,15 @@
 /* tslint:disable */
 /* eslint-disable */
 export type StorageMappingPreviewSchema = {
-    candidate_directory_count: number;
-    candidate_file_count: number;
-    examined_entry_count: number;
     mapping_id: number;
-    mapping_version: number;
-    next_cursor?: (string | null);
     platform_id: number;
-    relative_path: string;
     storage_root_id: number;
+    mapping_version: number;
+    relative_path: string;
+    examined_entry_count: number;
+    candidate_file_count: number;
+    candidate_directory_count: number;
     truncated: boolean;
+    next_cursor?: (string | null);
 };
 

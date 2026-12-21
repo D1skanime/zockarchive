@@ -4,11 +4,11 @@
 /* eslint-disable */
 import type { SyncOperationSchema } from './SyncOperationSchema';
 export type SyncNegotiateResponse = {
-    operations: Array<SyncOperationSchema>;
     session_id: number;
-    total_conflict: number;
-    total_download: number;
-    total_no_op: number;
+    operations: Array<SyncOperationSchema>;
     total_upload: number;
+    total_download: number;
+    total_conflict: number;
+    total_no_op: number;
 };
 

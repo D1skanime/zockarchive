@@ -3,10 +3,10 @@
 /* tslint:disable */
 /* eslint-disable */
 export type PcComponentNoteCreateRequest = {
+    title: string;
     content?: string;
-    expected_version: string;
     is_public?: boolean;
     tags?: (Array<string> | null);
-    title: string;
+    expected_version: string;
 };
 

@@ -3,17 +3,17 @@
 /* tslint:disable */
 /* eslint-disable */
 export type SyncSessionSchema = {
-    completed_at?: (string | null);
-    created_at: string;
-    device_id: string;
-    error_message?: (string | null);
     id: number;
+    device_id: string;
+    user_id: number;
+    status: string;
     initiated_at: string;
+    completed_at?: (string | null);
+    operations_planned: number;
     operations_completed: number;
     operations_failed: number;
-    operations_planned: number;
-    status: string;
+    error_message?: (string | null);
+    created_at: string;
     updated_at: string;
-    user_id: number;
 };
 

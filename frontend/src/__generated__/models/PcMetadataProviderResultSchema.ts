@@ -4,9 +4,9 @@
 /* eslint-disable */
 import type { PcMetadataCandidateSchema } from './PcMetadataCandidateSchema';
 export type PcMetadataProviderResultSchema = {
+    provider: string;
     available: boolean;
     candidates: Array<PcMetadataCandidateSchema>;
-    provider: string;
     reason?: (string | null);
 };
 

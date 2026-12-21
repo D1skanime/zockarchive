@@ -3,8 +3,8 @@
 /* tslint:disable */
 /* eslint-disable */
 export type DeviceCreateResponse = {
-    created_at: string;
     device_id: string;
     name: (string | null);
+    created_at: string;
 };
 

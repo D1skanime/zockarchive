@@ -3,10 +3,10 @@
 /* tslint:disable */
 /* eslint-disable */
 export type RoomsResponse = {
+    room_name: string;
     current: number;
-    hasPassword: boolean;
     max: number;
     player_name: string;
-    room_name: string;
+    hasPassword: boolean;
 };
 

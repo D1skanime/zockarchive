@@ -13,8 +13,8 @@ export type IGDBMetadataMultiplayerMode = {
     onlinecoop: number;
     onlinecoopmax: number;
     onlinemax: number;
-    platform: IGDBMetadataPlatform;
     splitscreen: boolean;
     splitscreenonline: boolean;
+    platform: IGDBMetadataPlatform;
 };
 

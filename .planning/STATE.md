@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
 status: verifying
-stopped_at: Completed 80-04-PLAN.md
-last_updated: "2026-12-20T20:18:39.812Z"
-last_activity: 2026-12-20
+stopped_at: Completed 81-08-PLAN.md
+last_updated: "2026-12-21T00:00:00Z"
+last_activity: 2026-12-21
 progress:
-  total_phases: 79
-  completed_phases: 68
-  total_plans: 489
-  completed_plans: 457
-  percent: 86
+  total_phases: 81
+  completed_phases: 69
+  total_plans: 497
+  completed_plans: 465
+  percent: 87
 ---
 
 # Project State
@@ -1694,13 +1694,15 @@ Uncharted data remains pending until the supplied older Dev instance is updated.
 See: .planning/PROJECT.md (updated 2026-08-31)
 
 **Core value:** RomM adapts to an existing game archive without requiring or permitting any change to the archive's files, directories, or organization.
-**Current focus:** Phase 80 — ZA: Stabile Verbindungsueberwachung und langsame Antworten untersuchen
+**Current focus:** Phase 81 — ZA: Community Metadata Catalog – technisches Fundament
 
 ## Current Position
 
-Phase: 80 (ZA: Stabile Verbindungsueberwachung und langsame Antworten untersuchen) — READY FOR ROOT LIVE UAT
-Plan: 4 of 4
-Status: Verification passed (8/8). Root live UAT is pending; pre-UAT regression tests remain prohibited.
+Phase: 81 (ZA: Community Metadata Catalog – technisches Fundament) — IN PROGRESS
+Plan: 3 of 8
+Status: Catalog schema, strict package contract, generation boundary, resolver,
+protected status routes, fixture generator and UAT notes are in progress. Root
+UAT and pre-UAT regression tests remain prohibited.
 authoritative full regression. Provider remediation remains deferred to a new
 job.
 Last activity: 2026-12-20

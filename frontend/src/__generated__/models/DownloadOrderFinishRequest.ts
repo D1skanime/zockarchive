@@ -3,8 +3,8 @@
 /* tslint:disable */
 /* eslint-disable */
 export type DownloadOrderFinishRequest = {
-    durable?: boolean;
-    error_code?: (string | null);
     outcome: string;
+    durable?: boolean;
     verified?: boolean;
+    error_code?: (string | null);
 };

@@ -5,9 +5,9 @@
 import type { LegacyStorageBootstrapMappingSchema } from './LegacyStorageBootstrapMappingSchema';
 import type { StorageRootSchema } from './StorageRootSchema';
 export type LegacyStorageBootstrapSchema = {
+    storage_root: StorageRootSchema;
+    mappings: Array<LegacyStorageBootstrapMappingSchema>;
     created_platform_count: number;
     existing_platform_count: number;
-    mappings: Array<LegacyStorageBootstrapMappingSchema>;
-    storage_root: StorageRootSchema;
 };
 

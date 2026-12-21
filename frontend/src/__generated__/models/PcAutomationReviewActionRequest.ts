@@ -3,8 +3,8 @@
 /* tslint:disable */
 /* eslint-disable */
 export type PcAutomationReviewActionRequest = {
-    candidate_fingerprint: string;
     expected_queue_version: string;
     expected_target_version: string;
+    candidate_fingerprint: string;
 };
 

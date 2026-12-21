@@ -3,9 +3,9 @@
 /* tslint:disable */
 /* eslint-disable */
 export type StorageMappingSnapshotSchema = {
-    active: boolean;
-    relative_path: string;
     storage_root_id: number;
+    relative_path: string;
     version: number;
+    active: boolean;
 };
 

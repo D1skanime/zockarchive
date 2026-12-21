@@ -6,7 +6,7 @@ import type { RomOwnedMediaSurface } from './RomOwnedMediaSurface';
 export type PcComponentOwnedMediaPlacementSchema = {
     id: number;
     media_id: number;
-    position: number;
     surface: RomOwnedMediaSurface;
+    position: number;
 };
 

@@ -5,8 +5,8 @@
 import type { PermAction } from './PermAction';
 import type { PermEntity } from './PermEntity';
 export type OverrideSchemaIO = {
-    action: PermAction;
     entity: PermEntity;
+    action: PermAction;
     granted: boolean;
     own_only?: boolean;
 };

@@ -4,9 +4,9 @@
 /* eslint-disable */
 import type { MobyMetadataPlatform } from './MobyMetadataPlatform';
 export type RomMobyMetadata = {
-    alternate_titles?: Array<string>;
-    genres?: Array<string>;
     moby_score?: (string | null);
+    genres?: Array<string>;
+    alternate_titles?: Array<string>;
     platforms?: Array<MobyMetadataPlatform>;
 };
 

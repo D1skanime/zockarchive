@@ -3,9 +3,9 @@
 /* tslint:disable */
 /* eslint-disable */
 export type StorageMappingTestRequestSchema = {
-    mapping_id?: (number | null);
     platform_id: number;
-    relative_path: string;
     storage_root_id: number;
+    relative_path: string;
+    mapping_id?: (number | null);
 };
 

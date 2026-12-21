@@ -6,7 +6,7 @@
  * Bounded evidence that a completed scan replaced one stale ROM version.
  */
 export type RomVersionConflictDetail = {
-    canonical_version: string;
     code: string;
+    canonical_version: string;
 };
 

@@ -3,18 +3,18 @@
 /* tslint:disable */
 /* eslint-disable */
 export type RomFiltersDict = {
-    age_ratings: Array<string>;
+    genres: Array<string>;
+    franchises: Array<string>;
     collections: Array<string>;
     companies: Array<string>;
-    franchises: Array<string>;
     game_modes: Array<string>;
-    genre_ids: Array<string>;
-    genres: Array<string>;
-    languages: Array<string>;
-    platforms: Array<number>;
+    age_ratings: Array<string>;
     player_counts: Array<string>;
     regions: Array<string>;
+    languages: Array<string>;
     tags: Array<string>;
+    genre_ids: Array<string>;
     theme_ids: Array<string>;
+    platforms: Array<number>;
 };
 

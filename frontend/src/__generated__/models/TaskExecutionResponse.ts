@@ -4,10 +4,10 @@
 /* eslint-disable */
 import type { JobStatus } from './JobStatus';
 export type TaskExecutionResponse = {
+    task_name: string;
+    task_id: string;
+    status: JobStatus;
     created_at: (string | null);
     enqueued_at: (string | null);
-    status: JobStatus;
-    task_id: string;
-    task_name: string;
 };
 

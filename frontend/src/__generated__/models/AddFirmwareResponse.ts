@@ -4,7 +4,7 @@
 /* eslint-disable */
 import type { FirmwareSchema } from './FirmwareSchema';
 export type AddFirmwareResponse = {
-    firmware: Array<FirmwareSchema>;
     uploaded: number;
+    firmware: Array<FirmwareSchema>;
 };
 

@@ -3,7 +3,7 @@
 /* tslint:disable */
 /* eslint-disable */
 export type PermissionScopeSchema = {
-    id?: (number | null);
     kind?: 'global' | 'platform' | 'collection' | 'rom';
+    id?: (number | null);
 };
 
