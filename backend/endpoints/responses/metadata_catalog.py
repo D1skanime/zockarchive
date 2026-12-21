@@ -10,6 +10,18 @@ class CatalogGenerationResponse(BaseModel):
     manifest_digest: str
 
 
+class CatalogPackageImport(BaseModel):
+    """Transport-only manual package input, with no client filesystem paths."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    manifest: str = Field(min_length=2, max_length=1_048_576)
+    shards: dict[str, str] = Field(min_length=1, max_length=1000)
+    source_label: str = Field(min_length=1, max_length=400)
+    trust_level: str = Field(pattern=r"^(local|official)$")
+    signature: str | None = Field(default=None, max_length=200)
+
+
 class CatalogDraftCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -36,3 +48,10 @@ class CatalogDraftResponse(BaseModel):
     status: str
     source_label: str
     exportable_fields: int
+
+
+class CatalogExportResponse(BaseModel):
+    """Small local export envelope, with manifest and named JSONL shard text."""
+
+    manifest: str
+    shards: dict[str, str]

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import uuid
 from pathlib import Path
 
 from handler.metadata_catalog.exporter import export_catalog
@@ -12,7 +13,10 @@ from handler.metadata_catalog.package import CatalogEntryInput
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("destination", type=Path)
+    parser.add_argument("--entries", type=int, default=2)
     args = parser.parse_args()
+    if not 1 <= args.entries <= 100_000:
+        parser.error("--entries must be between 1 and 100000")
     args.destination.mkdir(parents=True, exist_ok=True)
     entries = [
         CatalogEntryInput(
@@ -39,6 +43,17 @@ def main() -> None:
             texts={"description": [{"locale": "en", "value": "Fictional text."}]},
         ),
     ]
+    for number in range(3, args.entries + 1):
+        entries.append(
+            CatalogEntryInput(
+                catalog_id=str(uuid.uuid5(uuid.NAMESPACE_URL, f"za-fixture-{number}")),
+                revision=1,
+                kind="game",
+                title=f"ZA Fixture {number}",
+                platform_key="fixture-platform",
+                identifiers=[{"namespace": "fixture", "value": f"GAME-{number:06d}"}],
+            )
+        )
     package = export_catalog(
         namespace="za.fixture",
         release_id="uat-fixture-1",

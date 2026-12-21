@@ -7,8 +7,7 @@ start a second application stack. Generate only fictional fixture data into a
 reported `$TMPDIR` directory:
 
 ```bash
-cd backend
-uv run python tools/generate_metadata_catalog_fixture.py "$TMPDIR/za-catalog-uat"
+PYTHONPATH=backend uv run python backend/tools/generate_metadata_catalog_fixture.py "$TMPDIR/za-catalog-uat"
 ```
 
 ## Neu/geändert

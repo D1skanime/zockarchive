@@ -7,6 +7,9 @@ from sqlalchemy.orm import Session
 
 from decorators.database import begin_session
 from handler.database.base_handler import DBBaseHandler
+from handler.metadata_catalog.curation import draft_to_export_entry
+from handler.metadata_catalog.exporter import CatalogExport, export_catalog
+from handler.metadata_catalog.importer import stage_package as stage_catalog_package
 from models.metadata_catalog import (
     CatalogCurationDraft,
     CatalogCurationField,
@@ -17,6 +20,7 @@ from models.metadata_catalog import (
     CatalogLinkState,
     CatalogLocalLink,
     CatalogRelease,
+    CatalogTrustLevel,
 )
 from models.rom import Rom, RomComponent
 
@@ -224,4 +228,54 @@ class DBMetadataCatalogHandler(DBBaseHandler):
                     )
                 )
             )
+        )
+
+    @begin_session
+    def export_draft(
+        self,
+        draft_id: int,
+        *,
+        release_id: str,
+        release_sequence: int,
+        session: Session = None,
+    ) -> CatalogExport:  # type: ignore
+        """Build a deterministic local package from one rights-reviewed draft."""
+        draft = session.get(CatalogCurationDraft, draft_id)
+        if draft is None:
+            raise LookupError("catalog draft not found")
+        fields = list(
+            session.scalars(
+                select(CatalogCurationField)
+                .where(CatalogCurationField.draft_id == draft_id)
+                .order_by(CatalogCurationField.field, CatalogCurationField.locale)
+            )
+        )
+        return export_catalog(
+            namespace=draft.namespace,
+            release_id=release_id,
+            release_sequence=release_sequence,
+            entries=[draft_to_export_entry(draft, fields)],
+        )
+
+    @begin_session
+    def stage_package(
+        self,
+        *,
+        manifest: bytes,
+        shards: dict[str, bytes],
+        source_label: str,
+        trust_level: CatalogTrustLevel,
+        signature: str | None,
+        trusted_public_key: str | None,
+        session: Session = None,
+    ) -> CatalogGeneration:  # type: ignore
+        """Persist a fully validated package as inactive local state."""
+        return stage_catalog_package(
+            session,
+            manifest_raw=manifest,
+            shard_files=shards,
+            source_label=source_label,
+            trust_level=trust_level,
+            signature_b64=signature,
+            trusted_public_key_b64=trusted_public_key,
         )

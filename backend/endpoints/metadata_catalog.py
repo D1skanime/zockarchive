@@ -2,16 +2,22 @@
 
 from fastapi import HTTPException, Request
 
-from config import METADATA_CATALOG_CURATION_ENABLED
+from config import (
+    METADATA_CATALOG_CURATION_ENABLED,
+    METADATA_CATALOG_TRUSTED_PUBLIC_KEY,
+)
 from decorators.auth import protected_route
 from endpoints.responses.metadata_catalog import (
     CatalogDraftCreate,
     CatalogDraftFieldWrite,
     CatalogDraftResponse,
+    CatalogExportResponse,
     CatalogGenerationResponse,
+    CatalogPackageImport,
 )
 from handler.auth.constants import Scope
 from handler.database import db_metadata_catalog_handler
+from models.metadata_catalog import CatalogTrustLevel
 from utils.router import APIRouter
 
 router = APIRouter(prefix="/metadata-catalog", tags=["metadata-catalog"])
@@ -33,6 +39,28 @@ def list_catalog_generations(request: Request) -> list[CatalogGenerationResponse
         _generation_response(generation)
         for generation in db_metadata_catalog_handler.list_generations()
     ]
+
+
+@protected_route(router.post, "/packages", [Scope.USERS_WRITE])
+def stage_catalog_package(
+    request: Request, payload: CatalogPackageImport
+) -> CatalogGenerationResponse:
+    """Validate and stage a local package without changing active generation."""
+    try:
+        generation = db_metadata_catalog_handler.stage_package(
+            manifest=payload.manifest.encode("utf-8"),
+            shards={
+                name: content.encode("utf-8")
+                for name, content in payload.shards.items()
+            },
+            source_label=payload.source_label,
+            trust_level=CatalogTrustLevel(payload.trust_level),
+            signature=payload.signature,
+            trusted_public_key=METADATA_CATALOG_TRUSTED_PUBLIC_KEY,
+        )
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    return _generation_response(generation)
 
 
 @protected_route(
@@ -106,3 +134,30 @@ def write_catalog_draft_field(
         )
     except LookupError as error:
         raise HTTPException(status_code=404, detail=str(error)) from error
+
+
+@protected_route(router.post, "/curation/drafts/{draft_id}/export", [Scope.USERS_WRITE])
+def export_catalog_draft(
+    request: Request,
+    draft_id: int,
+    release_id: str,
+    release_sequence: int,
+) -> CatalogExportResponse:
+    """Export reviewed data only, without promoting it to an official release."""
+    _require_curation_enabled()
+    try:
+        package = db_metadata_catalog_handler.export_draft(
+            draft_id,
+            release_id=release_id,
+            release_sequence=release_sequence,
+        )
+    except LookupError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    return CatalogExportResponse(
+        manifest=package.manifest.decode("utf-8"),
+        shards={
+            name: content.decode("utf-8") for name, content in package.shards.items()
+        },
+    )
