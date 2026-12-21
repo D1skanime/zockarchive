@@ -38,6 +38,7 @@ function orderFor(
     manifest_id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
     rom_id: 25,
     rom_name: "Diablo IV",
+    platform_name: "PC",
     mode: "standard",
     status: "active",
     entries: planEntries.map((entry, index) => ({

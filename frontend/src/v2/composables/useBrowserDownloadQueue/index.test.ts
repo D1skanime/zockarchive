@@ -99,6 +99,7 @@ function standardOrder(): DownloadOrderResponse {
     manifest_id: manifest.id,
     rom_id: 25,
     rom_name: "Diablo IV",
+    platform_name: "PC",
     mode: "standard",
     status: "active",
     entries: manifest.transfer_plan!.entries.map((entry) => ({
