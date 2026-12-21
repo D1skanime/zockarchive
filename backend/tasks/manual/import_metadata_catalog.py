@@ -23,11 +23,17 @@ class ImportMetadataCatalogTask(Task):
         update_job_meta({"state": "running"})
         try:
             payload = read_import_job(import_id)
+            raw_shards = payload["shards"]
+            if not isinstance(raw_shards, dict) or not all(
+                isinstance(name, str) and isinstance(content, str)
+                for name, content in raw_shards.items()
+            ):
+                raise ValueError("catalog import shards must be a string map")
             generation = db_metadata_catalog_handler.stage_package(
                 manifest=str(payload["manifest"]).encode("utf-8"),
                 shards={
                     name: content.encode("utf-8")
-                    for name, content in dict(payload["shards"]).items()
+                    for name, content in raw_shards.items()
                 },
                 source_label=str(payload["source_label"]),
                 trust_level=CatalogTrustLevel(str(payload["trust_level"])),
