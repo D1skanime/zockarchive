@@ -2274,6 +2274,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261221-phase80-accepted-behavior-tests | Add accepted Phase 80 direct connection and owned-media delivery coverage | 2026-12-21 | this commit | [Phase 80 accepted behavior tests](./quick/261221-phase80-accepted-behavior-tests/) |
 | 261220-reconnect-refresh-and-dev-measurement | Refresh config and current-user data after confirmed recovery and measure bounded Dev media latency | 2026-12-20 | this commit | [Recovery refresh and Dev measurement](./quick/261220-reconnect-refresh-and-dev-measurement/) |
 | 261220-gwf | Explicitly bind job 261220-881c to the complete Phase 80 GSD context | 2026-12-20 | this commit | [Phase 80 workflow binding](./quick/261220-gwf-quality-gate-gsd-job-binding/) |
 | 261220-scs | Keep Phase 80 heartbeat probe ownership until its matching settlement | 2026-12-20 | 7a55ec0ef | [Phase 80 single-flight settlement guard](./quick/261220-scs-fix-phase-80-single-flight-heartbeat-set/) |
