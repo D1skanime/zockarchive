@@ -1,0 +1,19 @@
+{
+  "dataset_namespace": "za.fixture",
+  "license": {},
+  "max_app_version": "1",
+  "min_app_version": "1",
+  "mode": "delta",
+  "publisher": {},
+  "release_id": "uat-cyberpunk-update-1",
+  "release_sequence": 2,
+  "schema_version": "1",
+  "shards": [
+    {
+      "digest": "540756171e4e57962fdb3bcb5818715da471976d03f06210606f4c35c44a51ba",
+      "entries": 1,
+      "name": "entries-00001.jsonl",
+      "size_bytes": 537
+    }
+  ]
+}

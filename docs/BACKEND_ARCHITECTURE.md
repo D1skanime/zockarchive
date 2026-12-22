@@ -67,7 +67,7 @@ small marker files for Cyberpunk 2077 and Phantom Liberty, not game content.
 an explicit developer target and creates missing platform-scoped Steam IDs
 without replacing existing records. It is never run by startup, migrations, or
 a normal installation, and it never writes manual metadata or provider data.
-The paired package generator emits
+Versioned Root-UAT packages live alongside those markers. The paired generator emits
 validated snapshot, delta update, tombstone, and ambiguous-identifier inputs
 with original fixture text for the protected operator workflow.
 

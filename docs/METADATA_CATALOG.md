@@ -95,24 +95,26 @@ those platform-scoped public identifiers. Its German and English descriptions
 are original ZA fixture text, never copied provider content. Neither tool
 contacts a provider or downloads media.
 
-For a retained Dev database, first make the small files available in the
-dedicated developer library target and create only missing local identities:
+The stored seed tool remains available for deliberate developer fixture work;
+it is not part of Dev or production startup. The current retained Dev library
+already contains the Windows Cyberpunk 2077 record and the Phantom Liberty
+component used below. No bootstrap, scan configuration, or personal-library
+write is necessary for this UAT.
+
+The versioned, ready-to-upload fixture packages are in the canonical checkout:
+
+- `/home/d1sk/pc-game-download-portal/backend/romm_test/metadata_catalog_dev/catalog_packages/snapshot/`
+- `/home/d1sk/pc-game-download-portal/backend/romm_test/metadata_catalog_dev/catalog_packages/update/`
+- `/home/d1sk/pc-game-download-portal/backend/romm_test/metadata_catalog_dev/catalog_packages/tombstone/`
+- `/home/d1sk/pc-game-download-portal/backend/romm_test/metadata_catalog_dev/catalog_packages/ambiguous/`
+
+Each directory contains the explicitly named `manifest.json` and
+`entries-00001.jsonl` pair. They are versioned fixture data with original ZA
+texts, not provider exports or personal library data. The generator remains
+available when a fresh copy of the same deterministic package bytes is needed:
 
 ```bash
 cd backend
-uv run python tools/seed_metadata_catalog_dev_fixture.py \
-  --apply --target /approved/dev-fixture-library
-```
-
-The platform mapping and ordinary local scan remain the existing Dev bootstrap
-responsibility. Re-running the command only compares/copies the two known
-marker files and reads or preserves the two stable IDs, so it cannot duplicate
-a game or overwrite a private value. Do not point `--target` at a personal
-library.
-
-Generate the complete local package set with:
-
-```bash
 uv run python tools/generate_metadata_catalog_fixture.py "$TMPDIR/za-catalog-uat"
 ```
 
@@ -122,9 +124,9 @@ Steam identifier, so importing it cannot create or mutate a personal game.
 
 ### Root live-UAT reproduction
 
-The complete command produces `snapshot`, `update`, `tombstone`, and
-`ambiguous` subdirectories. Keep them in the approved temporary UAT area,
-rather than committing package bytes or placing them in a user library.
+Use the versioned directories above, rather than creating a personal-library
+copy. The generator produces byte-equivalent package variants under an
+approved temporary UAT area when required.
 
 Root's browser sequence is:
 

@@ -20,6 +20,13 @@ progress:
 
 ### Roadmap Evolution
 
+### Quick task 261222 versioned catalog UAT packages (2026-12-22)
+
+The retained Dev library remains unchanged. Four versioned, deterministic
+catalog package pairs are now present in the canonical checkout and visible to
+the active Dev container for Root browser upload. No bootstrap or startup path
+was added.
+
 ### Quick task 261222 Phase 83 Dev seed fixtures (2026-12-22)
 
 Phase 83 now supplies an opt-in developer marker-file seed helper and
