@@ -275,24 +275,26 @@ class DBMetadataCatalogHandler(DBBaseHandler):
         draft = session.get(CatalogCurationDraft, draft_id)
         if draft is None:
             raise LookupError("catalog draft not found")
-        existing = session.scalar(
-            select(CatalogCurationField).where(
-                CatalogCurationField.draft_id == draft_id,
-                CatalogCurationField.field == field,
-                CatalogCurationField.locale == locale,
-            )
-        )
+        field_filter = [
+            CatalogCurationField.draft_id == draft_id,
+            CatalogCurationField.field == field,
+        ]
+        if field != "title":
+            field_filter.append(CatalogCurationField.locale == locale)
+        existing = session.scalar(select(CatalogCurationField).where(*field_filter))
         if existing is None:
             existing = CatalogCurationField(
                 draft_id=draft_id,
                 field=field,
-                locale=locale,
+                locale="" if field == "title" else locale,
                 value=value,
                 provenance=provenance,
                 rights_confirmed=rights_confirmed,
             )
             session.add(existing)
         else:
+            if field == "title":
+                existing.locale = ""
             existing.value = value
             existing.provenance = provenance
             existing.rights_confirmed = rights_confirmed

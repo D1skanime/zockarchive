@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ZABtn, ZASwitch, ZATextField } from "@v2/lib";
-import { onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import type { CatalogGenerationResponse } from "@/__generated__";
 import { configApi } from "@/services/api/config";
@@ -41,12 +41,17 @@ const curationEnabled = ref(false);
 const targetRomIds = ref<number[]>([]);
 const draftNamespace = ref("za.local");
 const draftTitle = ref("");
-const draftLocale = ref("en-US");
 const draftProvenance = ref("");
 const rightsConfirmed = ref(false);
 const draft = ref<CatalogDraft | null>(null);
 const draftError = ref("");
 let pollTimer: number | undefined;
+
+const hasReviewedTitle = computed(() =>
+  (draft.value?.fields ?? []).some(
+    (field) => field.field === "title" && field.rights_confirmed,
+  ),
+);
 
 function errorText(error: unknown) {
   return error instanceof Error ? error.message : String(error);
@@ -155,7 +160,7 @@ async function saveDraftField() {
         `/metadata-catalog/curation/drafts/${draft.value.id}/fields`,
         {
           field: "title",
-          locale: draftLocale.value,
+          locale: "",
           value: draftTitle.value.trim(),
           provenance: { source: draftProvenance.value.trim() },
           rights_confirmed: rightsConfirmed.value,
@@ -335,9 +340,6 @@ onBeforeUnmount(() => window.clearTimeout(pollTimer));
           <p class="ma-0">Catalog identity: {{ draft.catalog_id }}</p>
           <ZATextField v-model="draftTitle" :label="t('common.name')" />
           <ZATextField
-            v-model="draftLocale"
-            :label="t('settings.language')"
-          /><ZATextField
             v-model="draftProvenance"
             label="Rights and provenance"
           />
@@ -367,7 +369,7 @@ onBeforeUnmount(() => window.clearTimeout(pollTimer));
               }}
             </li>
           </ul>
-          <ZABtn :disabled="draft.exportable_fields === 0" @click="exportDraft"
+          <ZABtn :disabled="!hasReviewedTitle" @click="exportDraft"
             >Export local package</ZABtn
           >
         </template>

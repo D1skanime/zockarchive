@@ -20,6 +20,15 @@ progress:
 
 ### Roadmap Evolution
 
+### Quick task 261222 catalog draft export 422 repair (2026-12-22)
+
+Local catalog drafts now project a single confirmed title as the V1 scalar
+identity even if an older draft saved that title with a display locale. New
+title writes are language-neutral, descriptions remain localized, and the
+export control requires a confirmed title. A data-free export/reimport
+validation of the retained Cyberpunk UAT shape and focused static checks pass;
+Root retains browser UAT.
+
 ### Quick task 261222 versioned catalog UAT packages (2026-12-22)
 
 The retained Dev library remains unchanged. Four versioned, deterministic

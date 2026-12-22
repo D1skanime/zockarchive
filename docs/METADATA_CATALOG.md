@@ -67,6 +67,13 @@ DTO. An unresolved field is excluded without blocking separately confirmed
 fields in the same draft. Provider payloads, media, paths, user data, notes,
 learning events, and unknown nested values have no projection.
 
+The V1 entry title is one required, language-neutral display identity. Draft
+descriptions remain localized and retain their individual locale, provenance,
+and publication-rights decision. Legacy private drafts that recorded the title
+with a locale remain exportable when they contain exactly one confirmed title;
+new title writes use the language-neutral field. A confirmed description alone
+does not make an export package ready.
+
 The Metadata Sources settings surface shows bounded generation state together
 with release namespace, source label, and local-versus-official trust before a
 deliberate activation. It does not expose package upload from an
