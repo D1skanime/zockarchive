@@ -78,3 +78,23 @@ Catalog status and generation switching are administrator routes. They expose
 bounded status only, never package paths, raw provider payloads, private keys,
 or local ROM paths. Rollback explicitly selects a previously verified
 generation and does not delete local links or metadata.
+
+## Developer-only Root UAT fixture
+
+`backend/tools/generate_metadata_catalog_fixture.py` is an explicit developer
+tool, not a startup hook or a production seed. It generates a deterministic
+JSON manifest and JSONL shard using public Steam identifiers for Cyberpunk 2077
+and its Phantom Liberty expansion. The German and English descriptions are
+original ZA fixture text, never copied provider content. It performs no
+network requests and creates no library games, ROM files, components, or
+provider metadata.
+
+From `backend/`, generate a local package with:
+
+```bash
+uv run python tools/generate_metadata_catalog_fixture.py /safe/local/output
+```
+
+The output is for the protected Metadata Sources operator flow only. A catalog
+link can appear only when an existing local Windows ROM already has the matching
+Steam identifier, so importing it cannot create or mutate a personal game.

@@ -1,10 +1,21 @@
-"""Generate fictional, redistributable catalog JSON/JSONL UAT fixtures."""
+"""Generate redistributable Dev catalog fixtures without provider traffic.
+
+The titles and public Steam application identifiers are used solely to exercise
+the conservative local catalog link. The descriptions below are original test
+copy, not provider content. This tool is explicit opt-in and is never called by
+application startup or a normal installation.
+"""
 
 from __future__ import annotations
 
 import argparse
+import sys
 import uuid
 from pathlib import Path
+
+BACKEND_ROOT = Path(__file__).resolve().parents[1]
+if str(BACKEND_ROOT) not in sys.path:
+    sys.path.insert(0, str(BACKEND_ROOT))
 
 from handler.metadata_catalog.exporter import export_catalog
 from handler.metadata_catalog.package import CatalogEntryInput
@@ -14,6 +25,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("destination", type=Path)
     parser.add_argument("--entries", type=int, default=2)
+    parser.add_argument("--release", default="uat-cyberpunk-snapshot-1")
     args = parser.parse_args()
     if not 1 <= args.entries <= 100_000:
         parser.error("--entries must be between 1 and 100000")
@@ -23,13 +35,21 @@ def main() -> None:
             catalog_id="11111111-1111-4111-8111-111111111111",
             revision=1,
             kind="game",
-            title="ZA Fixture One",
-            platform_key="fixture-platform",
-            identifiers=[{"namespace": "fixture", "value": "ONE-001"}],
+            title="Cyberpunk 2077",
+            platform_key="win",
+            identifiers=[
+                {"namespace": "steam", "value": "1091500", "platform_key": "win"}
+            ],
             texts={
                 "description": [
-                    {"locale": "de-DE", "value": "Erfundener Text."},
-                    {"locale": "en", "value": "Fictional text."},
+                    {
+                        "locale": "de-DE",
+                        "value": "Originaler ZA-Entwurfstext für die lokale Katalogprüfung.",
+                    },
+                    {
+                        "locale": "en",
+                        "value": "Original ZA fixture text for local catalog verification.",
+                    },
                 ]
             },
         ),
@@ -37,10 +57,23 @@ def main() -> None:
             catalog_id="22222222-2222-4222-8222-222222222222",
             revision=1,
             kind="expansion",
-            title="ZA Fixture Expansion",
-            platform_key="fixture-platform",
-            identifiers=[{"namespace": "fixture", "value": "DLC-002"}],
-            texts={"description": [{"locale": "en", "value": "Fictional text."}]},
+            title="Cyberpunk 2077: Phantom Liberty",
+            platform_key="win",
+            identifiers=[
+                {"namespace": "steam", "value": "2138330", "platform_key": "win"}
+            ],
+            texts={
+                "description": [
+                    {
+                        "locale": "de-DE",
+                        "value": "Originaler ZA-DLC-Entwurfstext für die lokale Prüfung.",
+                    },
+                    {
+                        "locale": "en",
+                        "value": "Original ZA DLC fixture text for local verification.",
+                    },
+                ]
+            },
         ),
     ]
     for number in range(3, args.entries + 1):
@@ -49,14 +82,14 @@ def main() -> None:
                 catalog_id=str(uuid.uuid5(uuid.NAMESPACE_URL, f"za-fixture-{number}")),
                 revision=1,
                 kind="game",
-                title=f"ZA Fixture {number}",
-                platform_key="fixture-platform",
+                title=f"Synthetic catalog fixture {number}",
+                platform_key="win",
                 identifiers=[{"namespace": "fixture", "value": f"GAME-{number:06d}"}],
             )
         )
     package = export_catalog(
         namespace="za.fixture",
-        release_id="uat-fixture-1",
+        release_id=args.release,
         release_sequence=1,
         entries=entries,
     )
