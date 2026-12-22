@@ -11,6 +11,7 @@ import { ROUTES } from "@/plugins/router";
 import type { Events } from "@/types/emitter";
 import { FRONTEND_RESOURCES_PATH, formatBytes, toBrowserLocale } from "@/utils";
 import LocalizedDescriptionEditor from "@/v2/components/GameDetails/LocalizedDescriptionEditor.vue";
+import MetadataCatalogLinkControls from "@/v2/components/GameDetails/MetadataCatalogLinkControls.vue";
 import PcComponents from "@/v2/components/GameDetails/PcComponents.vue";
 import PcDlcFiles from "@/v2/components/GameDetails/PcDlcFiles.vue";
 import PcDlcMediaTab from "@/v2/components/GameDetails/PcDlcMediaTab.vue";
@@ -79,6 +80,9 @@ const description = computed(() => {
   return resolveDescription({
     manualMetadata: metadata?.manual_metadata,
     steamMetadata: metadata?.steam_metadata,
+    catalogDescription: props.component.catalog_resolution?.description,
+    catalogDescriptions:
+      props.component.catalog_resolution?.localized_descriptions,
     locale: locale.value,
     provider: "steam",
   });
@@ -267,6 +271,12 @@ function showMedia() {
                     component.component_metadata?.manual_metadata
                   "
                   :steam-metadata="component.component_metadata?.steam_metadata"
+                  :catalog-description="
+                    component.catalog_resolution?.description
+                  "
+                  :catalog-descriptions="
+                    component.catalog_resolution?.localized_descriptions
+                  "
                   provider="steam"
                   @saved="
                     () => {
@@ -277,6 +287,11 @@ function showMedia() {
                 />
               </template>
             </ZADialog>
+            <MetadataCatalogLinkControls
+              :component-id="component.id"
+              :link="component.catalog_link"
+              @changed="emit('refresh')"
+            />
             <dl class="pc-dlc-detail__facts">
               <div v-if="releaseDate" class="pc-dlc-detail__fact">
                 <dt>{{ t("rom.pc-release") }}</dt>

@@ -7,6 +7,12 @@ from sqlalchemy.orm import Session
 
 from decorators.database import begin_session
 from handler.database.base_handler import DBBaseHandler
+from handler.database.metadata_catalog_component_links import (
+    link_scanned_component_if_unique,
+)
+from handler.database.metadata_catalog_component_projection import (
+    MetadataCatalogComponentProjection,
+)
 from handler.metadata_catalog.curation import draft_to_export_entry
 from handler.metadata_catalog.exporter import CatalogExport, export_catalog
 from handler.metadata_catalog.importer import stage_package as stage_catalog_package
@@ -42,7 +48,7 @@ ROM_IDENTIFIER_COLUMNS = {
 }
 
 
-class DBMetadataCatalogHandler(DBBaseHandler):
+class DBMetadataCatalogHandler(MetadataCatalogComponentProjection, DBBaseHandler):
     """Expose only generation state, never package paths or raw catalog bytes."""
 
     @begin_session
@@ -176,6 +182,16 @@ class DBMetadataCatalogHandler(DBBaseHandler):
         session.add(link)
         session.flush()
         return link
+
+    @begin_session
+    def link_scanned_component_if_unique(
+        self,
+        component_id: int,
+        platform_slug: str,
+        *,
+        session: Session = None,
+    ) -> CatalogLocalLink | None:  # type: ignore
+        return link_scanned_component_if_unique(session, component_id, platform_slug)
 
     @begin_session
     def decide_local_link(

@@ -11,11 +11,13 @@ local paths, or publisher keys. Catalog text follows the documented
 local/catalog/provider locale-resolution order in `docs/METADATA_CATALOG.md`.
 The ROM overview and description editor consume the backend's effective
 projection plus its bounded localized catalog-description map when an active
-accepted link supplies it. Their shared resolver applies local, catalog, and
-provider priority for the selected locale and English fallback, so an editor
-language change remains catalog-aware without exposing package data. The
-initial detail-route request carries the active UI locale. A manual clear
-commits an explicit null override, awaits the canonical refresh, and then
+accepted link supplies it. The same read-only contract is present on an
+existing PC component and its DLC detail editor, with a separate visible link
+decision and protected rejection control. Their shared resolver applies local,
+catalog, and provider priority for the selected locale and English fallback,
+so an editor language change remains catalog-aware without exposing package
+data. The initial detail-route request carries the active UI locale. A manual
+clear commits an explicit null override, awaits the canonical refresh, and then
 closes, so the visible fallback changes without a browser reload.
 The metadata-catalog administration section distinguishes the manifest from
 its required JSONL shards, stops polling when an import reaches a terminal

@@ -36,7 +36,9 @@ Catalog identities consist of a namespace plus a stable catalog ID. Links point
 only to already present ROMs or components and never create files, games, DLCs,
 downloads, provider requests, or learning events. A link can be accepted,
 rejected, or inactive. Identifier matching is platform-contextual and title
-similarity alone does not create a link.
+similarity alone does not create a link. Component lookup is independent from
+its parent ROM and accepts only exact component metadata identifiers with a
+compatible catalog kind, such as a DLC with an expansion entry.
 
 Explicit local values win over catalog values, which win over provider values.
 Missing catalog fields never clear lower-priority data. Local exact/base locale
@@ -49,13 +51,14 @@ requested and resolved locale, plus the catalog revision when catalog text won.
 They also carry the bounded localized catalog-description map for the accepted
 active entry. This lets the description editor change its selected language
 without treating a provider fallback from the initial UI locale as catalog
-data. The projection reads only an accepted local link and the active
-generation in the same namespace. It never writes local metadata or provider
-payloads. The same bounded response also reports a persisted accepted,
-rejected, or inactive link decision, which lets an administrator reject a
-visible link without deleting its audit trail. The initial ROM-detail request
-preserves a valid UI locale for catalog text instead of applying a provider's
-coarser language mapping.
+data. The same component projection is attached to each existing PC component
+and never borrows the parent link. The projection reads only an accepted local
+link and the active generation in the same namespace. It never writes local
+metadata or provider payloads. The same bounded response also reports a
+persisted accepted, rejected, or inactive link decision, which lets an
+administrator reject a visible link without deleting its audit trail. The
+initial ROM-detail request preserves a valid UI locale for catalog text instead
+of applying a provider's coarser language mapping.
 
 Delta packages are a declared package mode. An omitted identity is not a
 deletion; a withdrawal has to be a tombstone for the same stable identity.

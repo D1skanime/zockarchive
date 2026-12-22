@@ -3,6 +3,8 @@
 /* tslint:disable */
 /* eslint-disable */
 import type { PcComponentLocalMediaSchema } from './PcComponentLocalMediaSchema';
+import type { CatalogLinkStatusSchema } from './CatalogLinkStatusSchema';
+import type { CatalogMetadataResolutionSchema } from './CatalogMetadataResolutionSchema';
 import type { PcComponentManifestMemberSchema } from './PcComponentManifestMemberSchema';
 import type { PcComponentMetadataSchema } from './PcComponentMetadataSchema';
 import type { PcComponentOwnedMediaSchema } from './PcComponentOwnedMediaSchema';
@@ -16,7 +18,8 @@ export type PcComponentSchema = {
     manual_path?: (string | null);
     manifest_members: Array<PcComponentManifestMemberSchema>;
     component_metadata?: (PcComponentMetadataSchema | null);
+    catalog_resolution?: (CatalogMetadataResolutionSchema | null);
+    catalog_link?: (CatalogLinkStatusSchema | null);
     local_media?: Array<PcComponentLocalMediaSchema>;
     owned_media?: Array<PcComponentOwnedMediaSchema>;
 };
-

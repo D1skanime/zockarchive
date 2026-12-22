@@ -37,11 +37,10 @@ from models.rom import (
 )
 
 from .base import BaseModel
+from .rom_catalog_detail import catalog_detail_fields
 from .rom_catalog_resolution import (
     CatalogLinkStatusSchema,
     CatalogMetadataResolutionSchema,
-    catalog_link_status_schema,
-    catalog_resolution_schema,
 )
 from .rom_media import (
     PcComponentSchema,
@@ -344,20 +343,8 @@ class DetailedRomSchema(RomSchema, OriginalCoverSourceSchema):
             )
             for s in shared_states
         ]
-        from handler.database import db_metadata_catalog_handler
-        from handler.metadata.metadata_locale import effective_catalog_locale
-
-        resolution = db_metadata_catalog_handler.resolve_rom_metadata(
-            db_rom,
-            requested_locale=effective_catalog_locale(metadata_locale),
-        )
         response = cls.model_validate(db_rom).model_copy(
-            update={
-                "catalog_resolution": catalog_resolution_schema(resolution),
-                "catalog_link": catalog_link_status_schema(
-                    db_metadata_catalog_handler.get_rom_link_status(db_rom)
-                ),
-            }
+            update=catalog_detail_fields(db_rom, metadata_locale)
         )
         selected_id = db_rom.active_owned_logo_media_id
         selected = next(

@@ -18,6 +18,16 @@ progress:
 
 ## Accumulated Context
 
+### Quick task 261222 catalog DLC projection (2026-12-22)
+
+Existing components now receive their own accepted-link catalog projection and
+visible decision state. Conservative post-scan linking requires an exact
+component metadata identifier plus a compatible DLC/expansion catalog kind.
+The retained Phantom Liberty fixture component 20 was linked through that
+domain path to active `za.fixture` identity `22222222-2222-4222-8222-222222222222`.
+Runtime response inspection returned the original DE and EN fixture text with
+catalog provenance. Root retains the tombstone and rollback browser UAT.
+
 ### Quick task 261222 catalog detail-response localization (2026-12-22)
 
 The ROM detail response now preserves the valid UI locale for catalog lookup

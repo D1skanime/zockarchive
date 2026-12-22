@@ -9,7 +9,8 @@ import { useConfirm } from "@/v2/composables/useConfirm";
 import { useSnackbar } from "@/v2/composables/useSnackbar";
 
 const props = defineProps<{
-  romId: number;
+  romId?: number;
+  componentId?: number;
   link: CatalogLinkStatusSchema | null | undefined;
 }>();
 const emit = defineEmits<{ changed: [] }>();
@@ -29,12 +30,19 @@ async function rejectLink() {
     confirmText: t("common.remove"),
   });
   if (!confirmed) return;
+  const target =
+    props.componentId !== undefined
+      ? { component_id: props.componentId }
+      : props.romId !== undefined
+        ? { rom_id: props.romId }
+        : null;
+  if (!target) return;
   saving.value = true;
   try {
     await configApi.put("/metadata-catalog/links", {
       namespace: link.namespace,
       catalog_id: link.catalog_id,
-      rom_id: props.romId,
+      ...target,
       state: "rejected",
     });
     emit("changed");
