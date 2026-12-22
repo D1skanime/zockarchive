@@ -92,8 +92,10 @@ unchanged. See
 `docs/METADATA_CATALOG.md` for trust, operating and data-boundary details.
 `DetailedRomSchema.from_orm_with_request()` is the catalog's canonical read
 projection: it resolves only accepted ROM links against the active generation,
-then reports effective description provenance and locale without changing ROM
-or provider fields. It also returns the bounded persisted local link decision,
+then reports effective description provenance, the bounded localized catalog
+description map, and locale without changing ROM or provider fields. It keeps
+a valid UI locale for catalog text rather than applying a provider-language
+mapping. It also returns the bounded persisted local link decision,
 including a rejection, so the UI can keep an explicit decision visible without
 revealing package data. Generation status includes bounded release provenance
 so an administrator can distinguish local from official data before activation.

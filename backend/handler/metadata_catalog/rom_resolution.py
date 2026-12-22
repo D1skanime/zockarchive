@@ -34,6 +34,7 @@ class CatalogRomResolution:
     title: object | None
     title_source: str
     description: ResolvedDescription
+    catalog_descriptions: dict[str, str]
     namespace: str | None
     catalog_id: str | None
 
@@ -141,12 +142,13 @@ def resolve_rom_metadata(
                 provider_texts=provider_texts,
                 catalog_revision=None,
             ),
+            catalog_descriptions={},
             namespace=None,
             catalog_id=None,
         )
     link, entry = link_and_entry
     texts = {
-        text.locale: text.value
+        normalize_locale(text.locale): text.value
         for text in session.scalars(
             select(CatalogLocalizedText).where(
                 CatalogLocalizedText.entry_id == entry.id,
@@ -171,6 +173,7 @@ def resolve_rom_metadata(
             provider_texts=provider_texts,
             catalog_revision=entry.revision,
         ),
+        catalog_descriptions=texts,
         namespace=link.namespace,
         catalog_id=link.catalog_id,
     )

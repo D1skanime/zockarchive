@@ -345,11 +345,11 @@ class DetailedRomSchema(RomSchema, OriginalCoverSourceSchema):
             for s in shared_states
         ]
         from handler.database import db_metadata_catalog_handler
-        from handler.metadata.metadata_locale import effective_metadata_locale
+        from handler.metadata.metadata_locale import effective_catalog_locale
 
         resolution = db_metadata_catalog_handler.resolve_rom_metadata(
             db_rom,
-            requested_locale=effective_metadata_locale(metadata_locale),
+            requested_locale=effective_catalog_locale(metadata_locale),
         )
         response = cls.model_validate(db_rom).model_copy(
             update={

@@ -18,6 +18,16 @@ progress:
 
 ## Accumulated Context
 
+### Quick task 261222 catalog detail-response localization (2026-12-22)
+
+The ROM detail response now preserves the valid UI locale for catalog lookup
+and includes a bounded localized catalog-description map. The shared overview
+and editor resolver uses local, catalog, provider priority for both the active
+UI locale and an editor-selected locale. Runtime read-only verification for
+ROM 24 returned the expected `za.fixture` German and English texts with catalog
+provenance. Root browser UAT remains responsible for confirming the surface;
+tombstone effect and ambiguity/rejection remain open.
+
 ### Roadmap Evolution
 
 ### Quick task 261222 catalog UAT download, rollback and scan repair (2026-12-22)

@@ -35,6 +35,7 @@ const props = withDefaults(
       requested_locale: string;
       resolved_locale: string | null;
     } | null;
+    catalogDescriptions?: Record<string, string> | null;
     provider: DescriptionProvider | null;
     canEdit?: boolean;
   }>(),
@@ -47,6 +48,7 @@ const props = withDefaults(
     ssMetadata: null,
     igdbSummary: null,
     catalogDescription: null,
+    catalogDescriptions: null,
   },
 );
 const emit = defineEmits<{
@@ -89,6 +91,7 @@ const resolution = computed(() =>
     ssMetadata: props.ssMetadata,
     igdbSummary: props.igdbSummary,
     catalogDescription: props.catalogDescription,
+    catalogDescriptions: props.catalogDescriptions,
     provider: props.provider,
     locale: selectedLocale.value,
   }),
@@ -103,11 +106,13 @@ const provenance = computed(() => {
     source:
       result.source === "manual"
         ? t("rom.description-manual-label")
-        : result.source === "steam"
-          ? "Steam"
-          : result.source === "igdb"
-            ? "IGDB"
-            : "ScreenScraper",
+        : result.source === "catalog"
+          ? t("settings.metadata-catalogs")
+          : result.source === "steam"
+            ? "Steam"
+            : result.source === "igdb"
+              ? "IGDB"
+              : "ScreenScraper",
     language: result.resolvedLocale
       ? (names.of(result.resolvedLocale) ?? result.resolvedLocale)
       : "",

@@ -29,6 +29,7 @@ export function useGameDetailsOverviewData({
       ssMetadata: rom?.ss_metadata,
       igdbSummary: rom?.igdb_id ? rom.summary : null,
       catalogDescription: rom?.catalog_resolution?.description,
+      catalogDescriptions: rom?.catalog_resolution?.localized_descriptions,
       locale: locale.value,
       provider: !rom ? null : isPcRom.value ? "steam" : "screenscraper",
     });

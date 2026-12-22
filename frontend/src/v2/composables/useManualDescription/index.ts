@@ -31,6 +31,7 @@ export interface LocalizedDescriptionInput {
     requested_locale: string;
     resolved_locale: string | null;
   } | null;
+  catalogDescriptions?: Record<string, string> | null;
   locale?: string | null;
   provider: DescriptionProvider | null;
 }
@@ -52,6 +53,7 @@ function manualCandidates(
 function selectDescription(
   locale: string | null | undefined,
   manual: DescriptionCandidate[],
+  catalog: DescriptionCandidate[],
   providers: DescriptionCandidate[],
 ): DescriptionResolution {
   const requestedLocale = descriptionLocale(locale) ?? "en";
@@ -60,8 +62,10 @@ function selectDescription(
   const english = ["en", "en-US", "en-GB"];
   for (const [candidates, locales] of [
     [manual, requested],
+    [catalog, requested],
     [providers, requested],
     [manual, english],
+    [catalog, english],
     [providers, english],
   ] as const) {
     for (const tag of locales) {
@@ -93,29 +97,30 @@ function selectDescription(
 export function resolveDescription(
   input: LocalizedDescriptionInput,
 ): DescriptionResolution {
-  if (input.catalogDescription?.source === "catalog") {
-    const requestedLocale = descriptionLocale(
-      input.catalogDescription.requested_locale,
-    );
-    const resolvedLocale = descriptionLocale(
-      input.catalogDescription.resolved_locale,
-    );
-    const text = descriptionText(input.catalogDescription.text);
-    if (requestedLocale && resolvedLocale && text) {
-      return {
-        text,
-        requestedLocale,
-        resolvedLocale,
-        source: "catalog",
-        match:
-          resolvedLocale === requestedLocale
-            ? "exact"
-            : resolvedLocale === requestedLocale.split("-", 1)[0]
-              ? "base"
-              : "english_fallback",
-      };
-    }
-  }
+  const catalog = Object.entries(input.catalogDescriptions ?? {}).flatMap(
+    ([tag, value]) => {
+      const locale = descriptionLocale(tag);
+      const text = descriptionText(value);
+      return locale && text
+        ? [{ locale, text, source: "catalog" as const }]
+        : [];
+    },
+  );
+  const resolvedCatalogLocale = descriptionLocale(
+    input.catalogDescription?.resolved_locale,
+  );
+  const resolvedCatalogText = descriptionText(input.catalogDescription?.text);
+  if (
+    input.catalogDescription?.source === "catalog" &&
+    resolvedCatalogLocale &&
+    resolvedCatalogText &&
+    !catalog.some((candidate) => candidate.locale === resolvedCatalogLocale)
+  )
+    catalog.push({
+      locale: resolvedCatalogLocale,
+      text: resolvedCatalogText,
+      source: "catalog",
+    });
   const providers =
     input.provider === "steam"
       ? providerCandidates(input.steamMetadata, "steam")
@@ -129,6 +134,7 @@ export function resolveDescription(
   return selectDescription(
     input.locale,
     manualCandidates(input.manualMetadata),
+    catalog,
     providers,
   );
 }

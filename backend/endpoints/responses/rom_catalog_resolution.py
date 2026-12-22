@@ -26,6 +26,7 @@ class CatalogMetadataResolutionSchema(BaseModel):
     title: str | None
     title_source: str
     description: CatalogDescriptionResolutionSchema
+    localized_descriptions: dict[str, str]
     namespace: str | None
     catalog_id: str | None
 
@@ -53,6 +54,7 @@ def catalog_resolution_schema(
             resolved_locale=resolution.description.resolved_locale,
             catalog_revision=resolution.description.catalog_revision,
         ),
+        localized_descriptions=resolution.catalog_descriptions,
         namespace=resolution.namespace,
         catalog_id=resolution.catalog_id,
     )

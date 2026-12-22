@@ -233,6 +233,7 @@ const youtubeVideoId = computed(() => {
           :ss-metadata="ssMetadata"
           :igdb-summary="rom.igdb_id ? rom.summary : null"
           :catalog-description="rom.catalog_resolution?.description"
+          :catalog-descriptions="rom.catalog_resolution?.localized_descriptions"
           :provider="descriptionProvider ?? null"
           @saved="refreshDescription"
         />

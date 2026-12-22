@@ -10,6 +10,7 @@ export type CatalogMetadataResolutionSchema = {
     title: (string | null);
     title_source: string;
     description: CatalogDescriptionResolutionSchema;
+    localized_descriptions: Record<string, string>;
     namespace: (string | null);
     catalog_id: (string | null);
 };

@@ -46,13 +46,16 @@ continues to remove its override and allows fallback.
 
 ROM detail responses expose this read-only effective projection with its source,
 requested and resolved locale, plus the catalog revision when catalog text won.
-The projection reads only an accepted local link and the active generation in
-the same namespace. It never writes local metadata or provider payloads. The
-same bounded response also reports a persisted accepted, rejected, or inactive
-link decision, which lets an administrator reject a visible link without
-deleting its audit trail. The initial ROM-detail request carries the active UI
-locale, so the backend projection and visible language select the same catalog
-text.
+They also carry the bounded localized catalog-description map for the accepted
+active entry. This lets the description editor change its selected language
+without treating a provider fallback from the initial UI locale as catalog
+data. The projection reads only an accepted local link and the active
+generation in the same namespace. It never writes local metadata or provider
+payloads. The same bounded response also reports a persisted accepted,
+rejected, or inactive link decision, which lets an administrator reject a
+visible link without deleting its audit trail. The initial ROM-detail request
+preserves a valid UI locale for catalog text instead of applying a provider's
+coarser language mapping.
 
 Delta packages are a declared package mode. An omitted identity is not a
 deletion; a withdrawal has to be a tombstone for the same stable identity.
