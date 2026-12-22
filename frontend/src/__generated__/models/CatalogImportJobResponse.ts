@@ -3,8 +3,8 @@
 /* tslint:disable */
 /* eslint-disable */
 export type CatalogImportJobResponse = {
-    error?: (string | null);
-    generation_id?: (number | null);
     job_id: string;
     state: string;
+    generation_id?: (number | null);
+    error?: (string | null);
 };

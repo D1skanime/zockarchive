@@ -93,8 +93,10 @@ unchanged. See
 `DetailedRomSchema.from_orm_with_request()` is the catalog's canonical read
 projection: it resolves only accepted ROM links against the active generation,
 then reports effective description provenance and locale without changing ROM
-or provider fields. Generation status includes bounded release provenance so
-an administrator can distinguish local from official data before activation.
+or provider fields. It also returns the bounded persisted local link decision,
+including a rejection, so the UI can keep an explicit decision visible without
+revealing package data. Generation status includes bounded release provenance
+so an administrator can distinguish local from official data before activation.
 
 ### Primary Request Path
 

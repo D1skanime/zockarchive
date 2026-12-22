@@ -11,7 +11,9 @@ from handler.metadata_catalog.curation import draft_to_export_entry
 from handler.metadata_catalog.exporter import CatalogExport, export_catalog
 from handler.metadata_catalog.importer import stage_package as stage_catalog_package
 from handler.metadata_catalog.rom_resolution import (
+    CatalogRomLinkStatus,
     CatalogRomResolution,
+    get_rom_link_status,
     resolve_rom_metadata,
 )
 from models.metadata_catalog import (
@@ -281,6 +283,13 @@ class DBMetadataCatalogHandler(DBBaseHandler):
         session: Session = None,
     ) -> CatalogRomResolution:  # type: ignore
         return resolve_rom_metadata(session, rom, requested_locale=requested_locale)
+
+    @begin_session
+    def get_rom_link_status(
+        self, rom: Rom, *, session: Session = None
+    ) -> CatalogRomLinkStatus | None:  # type: ignore
+        """Expose the deliberate local decision for the ROM detail surface."""
+        return get_rom_link_status(session, rom)
 
     @begin_session
     def write_draft_field(

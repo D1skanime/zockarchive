@@ -3,11 +3,11 @@
 /* tslint:disable */
 /* eslint-disable */
 export type CatalogGenerationResponse = {
-    entry_count: number;
     id: number;
+    state: string;
+    entry_count: number;
     manifest_digest: string;
     namespace: string;
-    source_label: string;
-    state: string;
     trust_level: string;
+    source_label: string;
 };

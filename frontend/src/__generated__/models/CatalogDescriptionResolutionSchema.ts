@@ -6,9 +6,9 @@
  * Read-only description projection with source and locale provenance.
  */
 export type CatalogDescriptionResolutionSchema = {
-    catalog_revision: (number | null);
+    text: (string | null);
+    source: string;
     requested_locale: string;
     resolved_locale: (string | null);
-    source: string;
-    text: (string | null);
+    catalog_revision: (number | null);
 };

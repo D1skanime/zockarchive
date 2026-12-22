@@ -5,7 +5,7 @@
 export type CatalogDraftFieldResponse = {
     field: string;
     locale: string;
+    value: string;
     provenance: Record<string, string>;
     rights_confirmed: boolean;
-    value: string;
 };

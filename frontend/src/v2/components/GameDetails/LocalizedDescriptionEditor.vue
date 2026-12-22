@@ -29,6 +29,12 @@ const props = withDefaults(
     steamMetadata?: SteamMetadataSchema | null;
     ssMetadata?: ProviderMetadata | null;
     igdbSummary?: string | null;
+    catalogDescription?: {
+      text: string | null;
+      source: string;
+      requested_locale: string;
+      resolved_locale: string | null;
+    } | null;
     provider: DescriptionProvider | null;
     canEdit?: boolean;
   }>(),
@@ -40,6 +46,7 @@ const props = withDefaults(
     steamMetadata: null,
     ssMetadata: null,
     igdbSummary: null,
+    catalogDescription: null,
   },
 );
 const emit = defineEmits<{
@@ -81,6 +88,7 @@ const resolution = computed(() =>
     steamMetadata: props.steamMetadata,
     ssMetadata: props.ssMetadata,
     igdbSummary: props.igdbSummary,
+    catalogDescription: props.catalogDescription,
     provider: props.provider,
     locale: selectedLocale.value,
   }),
@@ -107,8 +115,10 @@ const provenance = computed(() => {
       names.of(result.requestedLocale) ?? result.requestedLocale,
   });
 });
-function reset() {
-  if (canEdit.value && !saving.value) draft.value = "";
+async function clearOverride() {
+  if (!canEdit.value || saving.value) return;
+  draft.value = "";
+  await save();
 }
 async function save() {
   if (!canEdit.value) return;
@@ -187,8 +197,9 @@ async function save() {
       }}</ZABtn>
       <ZABtn
         variant="outlined"
-        :disabled="!draft || saving || !canEdit"
-        @click="reset"
+        :loading="saving"
+        :disabled="saving || !canEdit || !expectedVersion"
+        @click="clearOverride"
         >{{ t("rom.description-reset") }}</ZABtn
       >
       <ZABtn

@@ -47,7 +47,12 @@ continues to remove its override and allows fallback.
 ROM detail responses expose this read-only effective projection with its source,
 requested and resolved locale, plus the catalog revision when catalog text won.
 The projection reads only an accepted local link and the active generation in
-the same namespace. It never writes local metadata or provider payloads.
+the same namespace. It never writes local metadata or provider payloads. The
+same bounded response also reports a persisted accepted, rejected, or inactive
+link decision, which lets an administrator reject a visible link without
+deleting its audit trail. The initial ROM-detail request carries the active UI
+locale, so the backend projection and visible language select the same catalog
+text.
 
 Delta packages are a declared package mode. An omitted identity is not a
 deletion; a withdrawal has to be a tombstone for the same stable identity.
@@ -167,8 +172,11 @@ Root's browser sequence is:
    withdraws Phantom Liberty without treating an omitted delta identity as a
    deletion. Roll back to the verified snapshot before the next scenario.
 8. Before the ambiguity case, explicitly remove or reject the existing local
-   catalog link. Import and activate `ambiguous`, then run the ordinary local
-   scan. It deliberately offers two platform-scoped catalog entries for Steam
-   ID `1091500`; the cleared link must remain unassigned until an administrator
-   makes an explicit choice. It must never silently select the Ultimate Edition
+   catalog link from the visible **Community metadata catalog** card on the
+   Cyberpunk overview. Confirm the displayed namespace and catalog ID, choose
+   **Remove**, and confirm the decision. Import and activate `ambiguous`, then
+   run the ordinary local scan. It deliberately offers two platform-scoped
+   catalog entries for Steam ID `1091500`; the overview must show **Not linked**
+   and the cleared link must remain unassigned until an administrator makes an
+   explicit choice. It must never silently select the Ultimate Edition
    candidate.

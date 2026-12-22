@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
-from handler.metadata_catalog.rom_resolution import CatalogRomResolution
+from handler.metadata_catalog.rom_resolution import (
+    CatalogRomLinkStatus,
+    CatalogRomResolution,
+)
 
 from .base import BaseModel
 
@@ -27,6 +30,15 @@ class CatalogMetadataResolutionSchema(BaseModel):
     catalog_id: str | None
 
 
+class CatalogLinkStatusSchema(BaseModel):
+    """A local catalog-link decision that remains visible after rejection."""
+
+    namespace: str
+    catalog_id: str
+    state: str
+    source: str
+
+
 def catalog_resolution_schema(
     resolution: CatalogRomResolution,
 ) -> CatalogMetadataResolutionSchema:
@@ -43,4 +55,18 @@ def catalog_resolution_schema(
         ),
         namespace=resolution.namespace,
         catalog_id=resolution.catalog_id,
+    )
+
+
+def catalog_link_status_schema(
+    status: CatalogRomLinkStatus | None,
+) -> CatalogLinkStatusSchema | None:
+    """Keep a rejected or inactive local decision inspectable in the UI."""
+    if status is None:
+        return None
+    return CatalogLinkStatusSchema(
+        namespace=status.namespace,
+        catalog_id=status.catalog_id,
+        state=status.state.value,
+        source=status.source,
     )

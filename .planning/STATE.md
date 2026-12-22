@@ -3192,3 +3192,18 @@ now protects separate provider metadata and personal ZA collection paths.
 Provider collections remain chips in game information; personal collections
 remain independent collection-tile input. The targeted Vitest file passed all
 three tests. No product source or full suite changed.
+
+## Quick Task 261222-fix-catalog-game-display-links (2026-12-22)
+
+The ROM-detail route now passes the active UI locale to the backend catalog
+projection, and the description editor consumes that same projection. A manual
+clear now submits the intentional null override and awaits the canonical detail
+refresh before closing, so the local, catalog, provider fallback is visible
+without reload. Detail responses also carry a bounded persisted catalog-link
+decision; the overview exposes an administrator-only, confirmed rejection
+action while ambiguous and rejected entries remain visibly unlinked. Generated
+OpenAPI types, domain documentation, typecheck, backend compile, scoped Trunk,
+and whitespace validation passed. The production build compiled application
+chunks but its pre-existing VitePWA close-bundle configuration failed after
+compilation; no tests, browser automation, deployment, data mutation, merge,
+push, or release action ran.

@@ -156,7 +156,10 @@ const routes = [
           const romsStore = storeRoms();
           if (!romsStore.currentRom || romsStore.currentRom.id !== romId) {
             try {
-              const data = await romApi.getRom({ romId });
+              const data = await romApi.getRom({
+                romId,
+                metadataLocale: i18n.global.locale.value,
+              });
               romsStore.setCurrentRom(data.data);
             } catch (error) {
               console.error(error);

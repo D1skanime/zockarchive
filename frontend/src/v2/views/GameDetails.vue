@@ -343,6 +343,7 @@ const tabs = computed<ZATabNavItem[]>(() => [
                 :remakes="remakes"
                 :remasters="remasters"
                 :similar-games="visibleSimilarGames"
+                :refresh-rom="refreshPcDetails"
                 @refresh="refreshPcDetails"
               />
               <FilesTab

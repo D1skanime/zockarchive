@@ -38,7 +38,9 @@ from models.rom import (
 
 from .base import BaseModel
 from .rom_catalog_resolution import (
+    CatalogLinkStatusSchema,
     CatalogMetadataResolutionSchema,
+    catalog_link_status_schema,
     catalog_resolution_schema,
 )
 from .rom_media import (
@@ -201,6 +203,7 @@ class DetailedRomSchema(RomSchema, OriginalCoverSourceSchema):
     local_background_audio_file_ids: list[int] = Field(default_factory=list)
     owned_background_audio_media_ids: list[int] = Field(default_factory=list)
     catalog_resolution: CatalogMetadataResolutionSchema | None = None
+    catalog_link: CatalogLinkStatusSchema | None = None
 
     @classmethod
     def from_orm_with_request(
@@ -211,7 +214,6 @@ class DetailedRomSchema(RomSchema, OriginalCoverSourceSchema):
     ) -> DetailedRomSchema:
         user_id = request.user.id
         db_rom = cls.populate_properties(db_rom, request)
-
         prepare_folder_download_details(db_rom)
 
         sorted_siblings = sorted(
@@ -342,7 +344,6 @@ class DetailedRomSchema(RomSchema, OriginalCoverSourceSchema):
             )
             for s in shared_states
         ]
-
         from handler.database import db_metadata_catalog_handler
         from handler.metadata.metadata_locale import effective_metadata_locale
 
@@ -351,7 +352,12 @@ class DetailedRomSchema(RomSchema, OriginalCoverSourceSchema):
             requested_locale=effective_metadata_locale(metadata_locale),
         )
         response = cls.model_validate(db_rom).model_copy(
-            update={"catalog_resolution": catalog_resolution_schema(resolution)}
+            update={
+                "catalog_resolution": catalog_resolution_schema(resolution),
+                "catalog_link": catalog_link_status_schema(
+                    db_metadata_catalog_handler.get_rom_link_status(db_rom)
+                ),
+            }
         )
         selected_id = db_rom.active_owned_logo_media_id
         selected = next(

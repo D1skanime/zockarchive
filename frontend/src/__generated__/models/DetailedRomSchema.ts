@@ -2,6 +2,7 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
+import type { CatalogLinkStatusSchema } from './CatalogLinkStatusSchema';
 import type { CatalogMetadataResolutionSchema } from './CatalogMetadataResolutionSchema';
 import type { FolderDownloadCapabilitySchema } from './FolderDownloadCapabilitySchema';
 import type { ManualMetadata } from './ManualMetadata';
@@ -130,4 +131,5 @@ export type DetailedRomSchema = {
     local_background_audio_file_ids?: Array<number>;
     owned_background_audio_media_ids?: Array<number>;
     catalog_resolution?: (CatalogMetadataResolutionSchema | null);
+    catalog_link?: (CatalogLinkStatusSchema | null);
 };

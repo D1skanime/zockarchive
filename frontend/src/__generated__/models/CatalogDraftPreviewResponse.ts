@@ -4,11 +4,11 @@
 /* eslint-disable */
 import type { CatalogDraftFieldResponse } from './CatalogDraftFieldResponse';
 export type CatalogDraftPreviewResponse = {
-    catalog_id: string;
-    exportable_fields: number;
-    fields: Array<CatalogDraftFieldResponse>;
     id: number;
     namespace: string;
-    source_label: string;
+    catalog_id: string;
     status: string;
+    source_label: string;
+    exportable_fields: number;
+    fields: Array<CatalogDraftFieldResponse>;
 };

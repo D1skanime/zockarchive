@@ -38,6 +38,31 @@ class CatalogRomResolution:
     catalog_id: str | None
 
 
+@dataclass(frozen=True)
+class CatalogRomLinkStatus:
+    """A local link decision, including rejected links retained as evidence."""
+
+    namespace: str
+    catalog_id: str
+    state: CatalogLinkState
+    source: str
+
+
+def get_rom_link_status(session: Session, rom: Rom) -> CatalogRomLinkStatus | None:
+    """Return a persisted local decision without exposing package contents."""
+    link = session.scalar(
+        select(CatalogLocalLink).where(CatalogLocalLink.rom_id == rom.id)
+    )
+    if link is None:
+        return None
+    return CatalogRomLinkStatus(
+        namespace=link.namespace,
+        catalog_id=link.catalog_id,
+        state=link.state,
+        source=link.source,
+    )
+
+
 def _provider_description_texts(rom: Rom) -> dict[str, str]:
     """Extract stored provider variants without making provider requests."""
     values: dict[str, str] = {}
