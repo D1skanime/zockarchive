@@ -83,6 +83,9 @@ path-free generation and asynchronous package-job status plus explicit
 activation/rollback. Its curation-status route lets the client hide local
 curation actions unless the deployment enables them, while draft previews
 return each private field's provenance and publication-rights decision.
+The dedicated rollback path accepts a retired generation only after its stored
+entry count still matches its immutable projection, then atomically retires the
+current generation in that namespace without touching local links.
 Package content is staged below the owned temporary root
 for the low-priority RQ worker; a worker failure leaves the active generation
 unchanged. See

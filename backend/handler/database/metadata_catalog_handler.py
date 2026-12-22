@@ -2,7 +2,7 @@
 
 import uuid
 
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from decorators.database import begin_session
@@ -74,6 +74,34 @@ class DBMetadataCatalogHandler(DBBaseHandler):
             CatalogGenerationState.ACTIVE,
         }:
             raise ValueError("catalog generation is not verified")
+        return self._select_active_generation(session, generation)
+
+    @begin_session
+    def rollback(self, generation_id: int, *, session: Session = None) -> CatalogGeneration:  # type: ignore
+        """Rollback is explicit and may select only a previously verified release."""
+        generation = session.scalar(
+            select(CatalogGeneration)
+            .where(CatalogGeneration.id == generation_id)
+            .with_for_update()
+        )
+        if generation is None:
+            raise LookupError("catalog generation not found")
+        if generation.state is not CatalogGenerationState.RETIRED:
+            raise ValueError("only a retired catalog generation can be rolled back")
+        entry_count = session.scalar(
+            select(func.count(CatalogEntry.id)).where(
+                CatalogEntry.generation_id == generation.id
+            )
+        )
+        if entry_count != generation.entry_count:
+            raise ValueError("retired catalog generation is incomplete")
+        return self._select_active_generation(session, generation)
+
+    @staticmethod
+    def _select_active_generation(
+        session: Session, generation: CatalogGeneration
+    ) -> CatalogGeneration:
+        """Switch only between complete local projections in one namespace."""
         release = session.get(CatalogRelease, generation.release_id)
         assert release is not None
         namespace_release_ids = select(CatalogRelease.id).where(
@@ -90,11 +118,6 @@ class DBMetadataCatalogHandler(DBBaseHandler):
         generation.state = CatalogGenerationState.ACTIVE
         session.flush()
         return generation
-
-    @begin_session
-    def rollback(self, generation_id: int, *, session: Session = None) -> CatalogGeneration:  # type: ignore
-        """Rollback is explicit and may select only a previously verified release."""
-        return self.activate(generation_id, session=session)
 
     @begin_session
     def link_scanned_rom_if_unique(

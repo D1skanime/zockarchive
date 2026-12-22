@@ -83,8 +83,10 @@ untrusted browser, source credentials, or a public contribution flow.
 
 Catalog status and generation switching are administrator routes. They expose
 bounded status only, never package paths, raw provider payloads, private keys,
-or local ROM paths. Rollback explicitly selects a previously verified
-generation and does not delete local links or metadata.
+or local ROM paths. Normal activation accepts only verified generations. The
+dedicated rollback route reactivates a retired generation only after confirming
+its stored entry count remains complete, then retires the current generation in
+the same namespace. It does not delete local links or metadata.
 
 ## Developer-only Root UAT fixture
 
@@ -104,9 +106,11 @@ contacts a provider or downloads media.
 
 The stored seed tool remains available for deliberate developer fixture work;
 it is not part of Dev or production startup. The current retained Dev library
-already contains the Windows Cyberpunk 2077 record and the Phantom Liberty
-component used below. No bootstrap, scan configuration, or personal-library
-write is necessary for this UAT.
+contains the Windows Cyberpunk 2077 record and the Phantom Liberty component
+used below. Its two tracked marker files are copied only into the existing,
+ignored Dev source bind at `Games/win/roms/Cyberpunk 2077/`, so the read-only
+container mount can scan the established `win/roms` layout. This is deliberate
+UAT setup, not a bootstrap, scan configuration, or production-library write.
 
 The versioned, ready-to-upload fixture packages are in the canonical checkout:
 
@@ -153,8 +157,9 @@ Root's browser sequence is:
    that the catalog fallback becomes available again.
 5. In the visible developer curation area, select one existing target. Create
    a draft, explicitly choose original fixture provenance and rights for each
-   included field, inspect excluded fields, and export locally. Re-import its
-   manifest and every downloaded shard to confirm a complete V1 package.
+   included field, inspect excluded fields, and export locally. Download the
+   visible `manifest.json` control and every visible JSONL shard control, then
+   re-import those downloaded files to confirm a complete V1 package.
 6. Import `update` only after `snapshot` is active. Inspect and activate it,
    then use the explicit rollback action to return to `snapshot`. The updated
    original text changes only after activation; a local override still wins.

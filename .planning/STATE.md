@@ -20,6 +20,15 @@ progress:
 
 ### Roadmap Evolution
 
+### Quick task 261222 catalog UAT download, rollback and scan repair (2026-12-22)
+
+Catalog export now exposes deliberate per-file controls for the manifest and
+each JSONL shard, so Chromium cannot silently block a required shard. Retired
+complete generations can be explicitly rolled back, and retained Dev generation
+2 was restored from generation 3. The read-only Dev mount now contains only the
+two tracked Cyberpunk markers at its established `win/roms` layout; no scan or
+automatic bootstrap ran. Focused static checks and package validation passed.
+
 ### Quick task 261222 catalog draft export 422 repair (2026-12-22)
 
 Local catalog drafts now project a single confirmed title as the V1 scalar

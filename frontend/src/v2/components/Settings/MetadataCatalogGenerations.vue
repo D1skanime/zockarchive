@@ -6,6 +6,7 @@ import type { CatalogGenerationResponse } from "@/__generated__";
 import { configApi } from "@/services/api/config";
 import HiddenGamesPicker from "@/v2/components/Settings/HiddenGamesPicker.vue";
 import MetadataCatalogDraftDescriptionEditor from "@/v2/components/Settings/MetadataCatalogDraftDescriptionEditor.vue";
+import MetadataCatalogPackageDownloads from "@/v2/components/Settings/MetadataCatalogPackageDownloads.vue";
 import SettingsSection from "@/v2/components/Settings/SettingsSection.vue";
 import { useSnackbar } from "@/v2/composables/useSnackbar";
 
@@ -26,6 +27,10 @@ interface CatalogDraft {
   exportable_fields: number;
   fields: CatalogDraftField[];
 }
+interface CatalogExport {
+  manifest: string;
+  shards: Record<string, string>;
+}
 
 const { t } = useI18n();
 const snackbar = useSnackbar();
@@ -45,6 +50,7 @@ const draftProvenance = ref("");
 const rightsConfirmed = ref(false);
 const draft = ref<CatalogDraft | null>(null);
 const draftError = ref("");
+const exportPackage = ref<CatalogExport | null>(null);
 let pollTimer: number | undefined;
 
 const hasReviewedTitle = computed(() =>
@@ -209,30 +215,15 @@ function draftDescriptions() {
   );
 }
 
-function downloadFile(name: string, content: string, type: string) {
-  const url = URL.createObjectURL(new Blob([content], { type }));
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = name;
-  anchor.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
 async function exportDraft() {
   if (!draft.value) return;
   try {
-    const { data } = await configApi.post<{
-      manifest: string;
-      shards: Record<string, string>;
-    }>(
+    const { data } = await configApi.post<CatalogExport>(
       `/metadata-catalog/curation/drafts/${draft.value.id}/export`,
       undefined,
       { params: { release_id: `local-${Date.now()}`, release_sequence: 1 } },
     );
-    downloadFile("manifest.json", data.manifest, "application/json");
-    Object.entries(data.shards).forEach(([name, content]) =>
-      downloadFile(name, content, "application/x-ndjson"),
-    );
-    snackbar.success("Catalog package downloaded.");
+    exportPackage.value = data;
   } catch (error) {
     draftError.value = errorText(error);
     snackbar.error(draftError.value);
@@ -254,7 +245,9 @@ async function activate(generation: CatalogGenerationResponse) {
   activating.value = generation.id;
   try {
     await configApi.post(
-      `/metadata-catalog/generations/${generation.id}/activate`,
+      `/metadata-catalog/generations/${generation.id}/${
+        generation.state === "retired" ? "rollback" : "activate"
+      }`,
     );
     await loadGenerations();
     snackbar.success("Catalog generation activated.");
@@ -372,6 +365,11 @@ onBeforeUnmount(() => window.clearTimeout(pollTimer));
           <ZABtn :disabled="!hasReviewedTitle" @click="exportDraft"
             >Export local package</ZABtn
           >
+          <MetadataCatalogPackageDownloads
+            v-if="exportPackage"
+            :manifest="exportPackage.manifest"
+            :shards="exportPackage.shards"
+          />
         </template>
         <p v-if="draftError" class="ma-0 text-error" role="alert">
           {{ draftError }}

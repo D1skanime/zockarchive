@@ -120,7 +120,12 @@ def rollback_catalog_generation(
     request: Request, generation_id: int
 ) -> CatalogGenerationResponse:
     """Explicitly select a verified prior generation without touching local links."""
-    return activate_catalog_generation(request, generation_id)
+    try:
+        return _generation_response(db_metadata_catalog_handler.rollback(generation_id))
+    except LookupError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+    except ValueError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
 
 
 def _require_curation_enabled() -> None:
