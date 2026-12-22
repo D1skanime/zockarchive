@@ -20,6 +20,13 @@ progress:
 
 ### Roadmap Evolution
 
+### Quick task 261222-eqe GSD job binding repair (2026-12-22)
+
+Phase 83 now uses the standard `83-CONTEXT.md` artifact with an explicit
+`261221-5ec6` job identifier and a reference to the canonical ki-run map.
+This planning-only repair does not represent the still-pending Phase 83
+implementation as executed or verified.
+
 - Phase 83 added: ZA catalog developer seed cleanup and realistic Root UAT
   fixtures, bound to ki-run job 261221-5ec6.
 
@@ -2312,6 +2319,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261222-eqe | Bind Phase 83 explicitly to ki-run job 261221-5ec6 | 2026-12-22 | pending | [GSD job binding repair](./quick/261222-eqe-bind-phase-83-explicitly-to-job-261221-5/) |
 | 261221-kcz | Fix the Mypy type error in the asynchronous metadata catalog import task | 2026-12-21 | pending | [Catalog import Mypy repair](./quick/261221-kcz-fix-mypy-type-for-asynchronous-catalog-i/) |
 | 261221-i3f | Quality-Gate-Zeilenlimit in den Katalog-Runtime-Dateien durch Verantwortlichkeitsauslagerung korrigieren | 2026-12-21 | this commit | [Catalog line-limit repair](./quick/261221-i3f-quality-gate-zeilenlimit-metadata-catalog/) |
 | 261221-enz | Resolve independent Community Metadata Catalog review findings | 2026-12-21 | 6e5b29526 | [Catalog review fixes](./quick/261221-enz-unabh-ngige-review-befunde-am-community-/) |
