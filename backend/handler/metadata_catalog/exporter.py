@@ -23,6 +23,7 @@ def export_catalog(
     release_sequence: int,
     entries: Iterable[CatalogEntryInput],
     schema_version: str = "1",
+    mode: str = "snapshot",
 ) -> CatalogExport:
     """Serialize only validated catalog DTOs, never ORM or provider objects."""
     rows = [
@@ -41,7 +42,7 @@ def export_catalog(
         schema_version=schema_version,
         release_id=release_id,
         release_sequence=release_sequence,
-        mode="snapshot",
+        mode=mode,
         min_app_version="1",
         max_app_version="1",
         shards=[

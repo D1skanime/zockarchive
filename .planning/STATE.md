@@ -4,7 +4,7 @@ milestone: v1.2
 milestone_name: milestone
 status: awaiting_uat
 stopped_at: Completed 82-04-PLAN.md, Root UAT pending
-last_updated: "2026-12-21T16:00:00Z"
+last_updated: "2026-12-22T00:00:00Z"
 last_activity: 2026-12-21
 progress:
   total_phases: 83
@@ -19,6 +19,13 @@ progress:
 ## Accumulated Context
 
 ### Roadmap Evolution
+
+### Quick task 261222 Phase 83 Dev seed fixtures (2026-12-22)
+
+Phase 83 now supplies an opt-in developer marker-file seed helper and
+deterministic safe snapshot, update, tombstone, and ambiguity package inputs.
+The confirmed legacy-ROM cleanup is retained. The helper is not a startup or
+production seed, and Root retains the browser UAT.
 
 ### Quick task 261222-f72 catalog fixture E402 repair (2026-12-22)
 

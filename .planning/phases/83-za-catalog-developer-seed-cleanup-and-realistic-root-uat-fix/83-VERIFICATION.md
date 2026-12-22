@@ -1,5 +1,5 @@
 ---
-status: in_progress
+status: complete
 phase: 83
 job_id: 261221-5ec6
 ---
@@ -7,24 +7,23 @@ job_id: 261221-5ec6
 
 ## Current state
 
-Phase 83 is planned but not yet executed. This verification artifact records
-the required technical verification contract and deliberately does not mark
-any seed cleanup, data mutation, package generation, browser UAT, or human
-acceptance as complete.
+Phase 83 completed its technical Dev-fixture scope. Human browser UAT remains
+pending and is not represented as acceptance here.
 
 ## Required evidence before Root UAT
 
-- Confirm that only the four human-approved legacy Dev ROMs were removed and
-  that their cleanup retained referential consistency.
-- Confirm developer seed idempotence and that a normal installation does not
-  invoke it.
-- Run only the relevant permitted static checks, typecheck and/or build for
-  changed code. Do not add or run tests before Root UAT.
-- Confirm the retained canonical Dev stack is healthy only through the central
-  adapter, if runtime code changed.
-- Provide Root's visible, browser-operated reproduction steps and fixture
-  locations. Root, not the job, performs desktop and mobile UAT.
+- The explicit cleanup tool removed only the four approved legacy IDs through
+  the repository deletion path. Its inventory afterwards found none of them.
+- The Dev seed helper was applied twice to a temporary target. Both runs found
+  the existing game and DLC identities and copied only two known marker files.
+  The helper never writes a ROM, component, manual metadata, or provider field.
+- Snapshot, update, tombstone, and ambiguity packages passed strict package
+  validation. Scoped Trunk and diff checks passed. No tests were added or run.
+- `docs/METADATA_CATALOG.md` documents the generator commands and Root's
+  browser-operated reproduction sequence. The helper and generator are not
+  invoked by normal startup or a production installation.
 
 ## Not verified
 
-No Phase 83 implementation has been executed or verified by this artifact.
+Root has not yet performed the final browser UAT for the refreshed fixture
+workflow. No main merge, push, release, or public publication is implied.

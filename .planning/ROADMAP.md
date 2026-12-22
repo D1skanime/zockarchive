@@ -1951,10 +1951,12 @@ Plans:
 
 ### Phase 83: ZA catalog developer seed cleanup and realistic Root UAT fixtures
 
-**Goal:** [To be planned]
-**Requirements**: TBD
+**Goal:** Provide a safe, reproducible developer-only catalog fixture basis for Root UAT.
+**Requirements**: DEV-SEEDS, CATALOG-UAT
 **Depends on:** Phase 82
-**Plans:** 0 plans
+**Plans:** 3 plans
 
 Plans:
-- [ ] TBD (run /gsd-plan-phase 83 to break down)
+- [x] 83-01-PLAN.md - Remove only the approved legacy Dev fixtures safely
+- [x] 83-02-PLAN.md - Add idempotent developer fixture preparation
+- [x] 83-03-PLAN.md - Generate all safe catalog variants and Root handoff

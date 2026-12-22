@@ -81,18 +81,38 @@ generation and does not delete local links or metadata.
 
 ## Developer-only Root UAT fixture
 
-`backend/tools/generate_metadata_catalog_fixture.py` is an explicit developer
-tool, not a startup hook or a production seed. It generates a deterministic
-JSON manifest and JSONL shard using public Steam identifiers for Cyberpunk 2077
-and its Phantom Liberty expansion. The German and English descriptions are
-original ZA fixture text, never copied provider content. It performs no
-network requests and creates no library games, ROM files, components, or
-provider metadata.
+`backend/tools/seed_metadata_catalog_dev_fixture.py` and
+`backend/tools/generate_metadata_catalog_fixture.py` are explicit developer
+tools, not startup hooks or production seeds. The tracked developer fixture
+contains only two small marker files, never game content. The seed tool copies
+them only to an explicit developer target and verifies the existing local
+Cyberpunk 2077 (`1091500`) and Phantom Liberty component (`2138330`). It never
+writes a ROM identity, provider payload, or manual metadata. A normal
+installation does not invoke either command.
 
-From `backend/`, generate a local package with:
+The package tool generates deterministic JSON manifests and JSONL shards with
+those platform-scoped public identifiers. Its German and English descriptions
+are original ZA fixture text, never copied provider content. Neither tool
+contacts a provider or downloads media.
+
+For a retained Dev database, first make the small files available in the
+dedicated developer library target and check the current local identities:
 
 ```bash
-uv run python tools/generate_metadata_catalog_fixture.py /safe/local/output
+cd backend
+uv run python tools/seed_metadata_catalog_dev_fixture.py \
+  --apply --target /approved/dev-fixture-library
+```
+
+The platform mapping and ordinary local scan remain the existing Dev bootstrap
+responsibility. Re-running the command only compares/copies the two known
+marker files and reads the two stable IDs, so it cannot duplicate a game or
+overwrite a private value. Do not point `--target` at a personal library.
+
+Generate the complete local package set with:
+
+```bash
+uv run python tools/generate_metadata_catalog_fixture.py "$TMPDIR/za-catalog-uat"
 ```
 
 The output is for the protected Metadata Sources operator flow only. A catalog
@@ -101,15 +121,9 @@ Steam identifier, so importing it cannot create or mutate a personal game.
 
 ### Root live-UAT reproduction
 
-Generate separate packages by choosing distinct release IDs. Keep the generated
-directories in the approved temporary UAT area, rather than committing package
-bytes or placing them in a user library.
-
-```bash
-cd backend
-uv run python tools/generate_metadata_catalog_fixture.py "$TMPDIR/za-catalog-uat/snapshot" --release uat-cyberpunk-snapshot-1
-uv run python tools/generate_metadata_catalog_fixture.py "$TMPDIR/za-catalog-uat/update" --release uat-cyberpunk-update-2
-```
+The complete command produces `snapshot`, `update`, `tombstone`, and
+`ambiguous` subdirectories. Keep them in the approved temporary UAT area,
+rather than committing package bytes or placing them in a user library.
 
 Root's browser sequence is:
 
@@ -119,8 +133,9 @@ Root's browser sequence is:
    the source is local and `za.fixture`.
 2. Choose **Activate** deliberately. Re-import the exact snapshot and confirm
    that the existing generation is not duplicated.
-3. Open the existing Windows Cyberpunk 2077 record. If it already carries
-   Steam ID `1091500`, run the normal existing scan/refresh flow and confirm
+3. Open the existing Windows Cyberpunk 2077 record. It carries Steam ID
+   `1091500`; its separate Phantom Liberty component carries `2138330`. Run
+   the normal existing scan/refresh flow and confirm
    that the catalog is an optional source, not a newly created library game.
    Switch between German and English and inspect the displayed provenance.
 4. Add a local German description, save it, then return to the resolved view.
@@ -130,12 +145,15 @@ Root's browser sequence is:
    a draft, explicitly choose original fixture provenance and rights for each
    included field, inspect excluded fields, and export locally. Re-import its
    manifest and every downloaded shard to confirm a complete V1 package.
-6. Import `update`, inspect it before activation, activate it only after the
-   visible local trust/source information is correct, then use the explicit
-   rollback action to return to `snapshot`. Rejection or ambiguity must leave
-   the local link inactive rather than silently choosing a different entry.
-
-The fixture generator currently supplies deterministic snapshot and update
-inputs. Tombstone and ambiguous-identifier packages remain manual operator
-fixtures until their dedicated generator mode is added; do not fabricate them
-from provider data or modify a personal library to emulate them.
+6. Import `update` only after `snapshot` is active. Inspect and activate it,
+   then use the explicit rollback action to return to `snapshot`. The updated
+   original text changes only after activation; a local override still wins.
+7. Import `tombstone` only after `snapshot` is active. Its explicit delta
+   withdraws Phantom Liberty without treating an omitted delta identity as a
+   deletion. Roll back to the verified snapshot before the next scenario.
+8. Before the ambiguity case, explicitly remove or reject the existing local
+   catalog link. Import and activate `ambiguous`, then run the ordinary local
+   scan. It deliberately offers two platform-scoped catalog entries for Steam
+   ID `1091500`; the cleared link must remain unassigned until an administrator
+   makes an explicit choice. It must never silently select the Ultimate Edition
+   candidate.
