@@ -33,4 +33,4 @@ validation of the existing DLC catalog-link and localized description flow.
 
 ## Commit
 
-Pending this quick-task commit.
+`cb8fc6cff refactor: DLC-Uebersicht aus Detailansicht auslagern`
