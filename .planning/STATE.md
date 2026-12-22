@@ -20,6 +20,12 @@ progress:
 
 ### Roadmap Evolution
 
+### Quick task 261222-f72 catalog fixture E402 repair (2026-12-22)
+
+The developer fixture tool now documents its intentional post-bootstrap
+imports narrowly, restoring the focused Ruff check without altering fixture
+behavior or tests.
+
 ### Quick task 261222-f5h Phase 83 Plan 03 Root handoff (2026-12-22)
 
 Root's catalog fixture commands and visible UAT path are documented, including
@@ -2344,6 +2350,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261222-f72 | Fix Ruff E402 in metadata catalog fixture generator | 2026-12-22 | pending | [Catalog fixture E402 repair](./quick/261222-f72-fix-ruff-e402-in-metadata-catalog-fixtur/) |
 | 261222-f5h | Execute Phase 83 Plan 03 documentation and UAT fixture handoff | 2026-12-22 | pending | [Phase 83 Root handoff](./quick/261222-f5h-execute-phase-83-plan-03-documentation-a/) |
 | 261222-ews | Execute Phase 83 Plan 02 fixture work and record its result | 2026-12-22 | pending | [Phase 83 fixture execution](./quick/261222-ews-complete-phase83-plan02-fixture-execution/) |
 | 261222-evf | Add honest Phase 83 Plan 01 execution summary for job 261221-5ec6 | 2026-12-22 | pending | [Phase 83 Plan 01 summary](./quick/261222-evf-add-honest-phase-83-plan-01-execution-su/) |
