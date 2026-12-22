@@ -1948,3 +1948,13 @@ Plans:
 **Wave 1:** 82-01
 **Wave 2:** 82-02, 82-03
 **Wave 3:** 82-04
+
+### Phase 83: ZA catalog developer seed cleanup and realistic Root UAT fixtures
+
+**Goal:** [To be planned]
+**Requirements**: TBD
+**Depends on:** Phase 82
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 83 to break down)
