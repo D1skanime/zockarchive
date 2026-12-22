@@ -61,10 +61,9 @@ def main() -> int:
     if mismatches:
         raise RuntimeError("refusing to delete a non-approved fixture identity")
     with sync_session.begin() as session:
-        for item in records:
+        for rom_id, item in zip(EXPECTED, records, strict=True):
             if not item["found"]:
                 continue
-            rom_id = int(item["id"])
             session.execute(
                 text(
                     "DELETE archive_entry FROM download_manifest_archive_entries "
