@@ -1,9 +1,9 @@
 """Prepare the bounded developer fixture used by metadata catalog Root UAT.
 
 This tool is intentionally separate from application startup and migrations.
-It only copies tracked, tiny simulation files to an explicit developer target,
-then verifies the two existing catalog identities in the local database.  It
-never contacts a provider, changes manual metadata, or writes a ROM identity.
+It copies tracked, tiny simulation files to an explicit developer target, then
+ensures the two bounded catalog identities exist in a Dev database. It never
+contacts a provider or changes existing manual metadata.
 """
 
 from __future__ import annotations
@@ -21,8 +21,14 @@ if str(BACKEND_ROOT) not in sys.path:
     sys.path.insert(0, str(BACKEND_ROOT))
 
 from handler.database.base_handler import sync_session  # noqa: E402
+from models.platform import Platform  # noqa: E402
 from models.rom import Rom  # noqa: E402
-from models.rom._component import RomComponent, RomComponentMetadata  # noqa: E402
+from models.rom._component import (  # noqa: E402
+    RomComponent,
+    RomComponentMetadata,
+)
+from models.rom._file import RomFile  # noqa: E402
+from models.rom._shared import RomComponentKind  # noqa: E402
 
 FIXTURE_SOURCE = BACKEND_ROOT / "romm_test" / "metadata_catalog_dev"
 GAME_STEAM_ID = 1_091_500
@@ -48,12 +54,44 @@ def _copy_files(destination: Path) -> None:
         shutil.copyfile(source, target)
 
 
-def _inventory() -> dict[str, object]:
-    """Read only the stable IDs needed by the catalog fixture contract."""
+def _ensure_seed() -> dict[str, object]:
+    """Create only absent Dev rows, preserving all pre-existing local values."""
     with sync_session.begin() as session:
+        platform = session.scalar(select(Platform).where(Platform.fs_slug == "win"))
+        if platform is None:
+            platform = Platform(slug="win", fs_slug="win", name="Windows")
+            session.add(platform)
+            session.flush()
         rom = session.scalar(select(Rom).where(Rom.steam_id == GAME_STEAM_ID))
+        game_created = rom is None
         if rom is None:
-            return {"game_present": False, "dlc_present": False}
+            rom = Rom(
+                platform_id=platform.id,
+                steam_id=GAME_STEAM_ID,
+                fs_name="Cyberpunk 2077",
+                fs_name_no_tags="Cyberpunk 2077",
+                fs_name_no_ext="Cyberpunk 2077",
+                fs_extension="",
+                fs_path="Cyberpunk 2077",
+                name="Cyberpunk 2077",
+            )
+            session.add(rom)
+            session.flush()
+            session.add(
+                RomFile(
+                    rom_id=rom.id,
+                    file_name="Cyberpunk2077.fixture",
+                    file_path="Cyberpunk 2077/base",
+                    file_size_bytes=(FIXTURE_SOURCE / REQUIRED_FILES[0]).stat().st_size,
+                )
+            )
+            session.add(
+                RomComponent(
+                    rom_id=rom.id,
+                    relative_path="base",
+                    kind=RomComponentKind.BASE,
+                )
+            )
         dlc = session.scalar(
             select(RomComponent)
             .join(RomComponentMetadata)
@@ -62,11 +100,29 @@ def _inventory() -> dict[str, object]:
                 RomComponentMetadata.steam_id == DLC_STEAM_ID,
             )
         )
+        dlc_created = dlc is None
+        if dlc is None:
+            dlc = RomComponent(
+                rom_id=rom.id,
+                relative_path="DLC/Phantom Liberty",
+                kind=RomComponentKind.DLC,
+            )
+            session.add(dlc)
+            session.flush()
+            session.add(
+                RomComponentMetadata(
+                    component_id=dlc.id,
+                    steam_id=DLC_STEAM_ID,
+                    name="Cyberpunk 2077: Phantom Liberty",
+                )
+            )
         return {
             "game_present": True,
-            "dlc_present": dlc is not None,
+            "dlc_present": True,
             "rom_id": rom.id,
-            "component_id": dlc.id if dlc is not None else None,
+            "component_id": dlc.id,
+            "game_created": game_created,
+            "dlc_created": dlc_created,
         }
 
 
@@ -79,18 +135,15 @@ def main() -> int:
     )
     parser.add_argument("--apply", action="store_true")
     args = parser.parse_args()
-    if args.apply:
-        if args.target is None:
-            parser.error("--apply requires --target")
-        _copy_files(args.target.resolve())
-    result = _inventory()
+    if not args.apply or args.target is None:
+        parser.error("the Dev seed requires explicit --apply and --target")
+    _copy_files(args.target.resolve())
+    result = _ensure_seed()
     result["fixture_files_present"] = all(
         (FIXTURE_SOURCE / path).is_file() for path in REQUIRED_FILES
     )
-    result["files_copied"] = bool(args.apply)
+    result["files_copied"] = True
     print(json.dumps(result, sort_keys=True))
-    if not result["game_present"] or not result["dlc_present"]:
-        raise RuntimeError("catalog Dev seed identities are missing after bootstrap")
     return 0
 
 

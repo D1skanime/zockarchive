@@ -85,10 +85,10 @@ generation and does not delete local links or metadata.
 `backend/tools/generate_metadata_catalog_fixture.py` are explicit developer
 tools, not startup hooks or production seeds. The tracked developer fixture
 contains only two small marker files, never game content. The seed tool copies
-them only to an explicit developer target and verifies the existing local
-Cyberpunk 2077 (`1091500`) and Phantom Liberty component (`2138330`). It never
-writes a ROM identity, provider payload, or manual metadata. A normal
-installation does not invoke either command.
+them only to an explicit developer target and creates only missing local
+Cyberpunk 2077 (`1091500`) and Phantom Liberty component (`2138330`) seed rows.
+It never replaces an existing ROM identity, provider payload, or manual
+metadata. A normal installation does not invoke either command.
 
 The package tool generates deterministic JSON manifests and JSONL shards with
 those platform-scoped public identifiers. Its German and English descriptions
@@ -96,7 +96,7 @@ are original ZA fixture text, never copied provider content. Neither tool
 contacts a provider or downloads media.
 
 For a retained Dev database, first make the small files available in the
-dedicated developer library target and check the current local identities:
+dedicated developer library target and create only missing local identities:
 
 ```bash
 cd backend
@@ -106,8 +106,9 @@ uv run python tools/seed_metadata_catalog_dev_fixture.py \
 
 The platform mapping and ordinary local scan remain the existing Dev bootstrap
 responsibility. Re-running the command only compares/copies the two known
-marker files and reads the two stable IDs, so it cannot duplicate a game or
-overwrite a private value. Do not point `--target` at a personal library.
+marker files and reads or preserves the two stable IDs, so it cannot duplicate
+a game or overwrite a private value. Do not point `--target` at a personal
+library.
 
 Generate the complete local package set with:
 

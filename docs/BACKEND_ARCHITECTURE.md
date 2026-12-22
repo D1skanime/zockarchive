@@ -64,9 +64,10 @@ The metadata catalog is an optional local projection. Its developer-only UAT
 fixture source lives under `backend/romm_test/metadata_catalog_dev`; it has two
 small marker files for Cyberpunk 2077 and Phantom Liberty, not game content.
 `backend/tools/seed_metadata_catalog_dev_fixture.py` copies those files only to
-an explicit developer target and verifies existing platform-scoped Steam IDs.
-It is never run by startup, migrations, or a normal installation, and it never
-writes manual metadata or provider data. The paired package generator emits
+an explicit developer target and creates missing platform-scoped Steam IDs
+without replacing existing records. It is never run by startup, migrations, or
+a normal installation, and it never writes manual metadata or provider data.
+The paired package generator emits
 validated snapshot, delta update, tombstone, and ambiguous-identifier inputs
 with original fixture text for the protected operator workflow.
 

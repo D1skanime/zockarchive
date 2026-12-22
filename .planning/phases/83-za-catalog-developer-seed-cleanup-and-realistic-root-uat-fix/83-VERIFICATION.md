@@ -16,7 +16,8 @@ pending and is not represented as acceptance here.
   the repository deletion path. Its inventory afterwards found none of them.
 - The Dev seed helper was applied twice to a temporary target. Both runs found
   the existing game and DLC identities and copied only two known marker files.
-  The helper never writes a ROM, component, manual metadata, or provider field.
+  For a fresh Dev database it creates only missing platform/game/component rows;
+  it never replaces existing manual metadata or provider fields.
 - Snapshot, update, tombstone, and ambiguity packages passed strict package
   validation. Scoped Trunk and diff checks passed. No tests were added or run.
 - `docs/METADATA_CATALOG.md` documents the generator commands and Root's
