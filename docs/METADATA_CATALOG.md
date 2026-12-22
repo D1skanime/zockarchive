@@ -98,3 +98,44 @@ uv run python tools/generate_metadata_catalog_fixture.py /safe/local/output
 The output is for the protected Metadata Sources operator flow only. A catalog
 link can appear only when an existing local Windows ROM already has the matching
 Steam identifier, so importing it cannot create or mutate a personal game.
+
+### Root live-UAT reproduction
+
+Generate separate packages by choosing distinct release IDs. Keep the generated
+directories in the approved temporary UAT area, rather than committing package
+bytes or placing them in a user library.
+
+```bash
+cd backend
+uv run python tools/generate_metadata_catalog_fixture.py "$TMPDIR/za-catalog-uat/snapshot" --release uat-cyberpunk-snapshot-1
+uv run python tools/generate_metadata_catalog_fixture.py "$TMPDIR/za-catalog-uat/update" --release uat-cyberpunk-update-2
+```
+
+Root's browser sequence is:
+
+1. Open **Account menu > Metadata sources** as an administrator. Select the
+   clearly labelled manifest and JSONL shard from `snapshot`, then choose
+   **Upload**. Wait for the visible staged and verified state and check that
+   the source is local and `za.fixture`.
+2. Choose **Activate** deliberately. Re-import the exact snapshot and confirm
+   that the existing generation is not duplicated.
+3. Open the existing Windows Cyberpunk 2077 record. If it already carries
+   Steam ID `1091500`, run the normal existing scan/refresh flow and confirm
+   that the catalog is an optional source, not a newly created library game.
+   Switch between German and English and inspect the displayed provenance.
+4. Add a local German description, save it, then return to the resolved view.
+   The local value must win. Clear it through the existing editor and confirm
+   that the catalog fallback becomes available again.
+5. In the visible developer curation area, select one existing target. Create
+   a draft, explicitly choose original fixture provenance and rights for each
+   included field, inspect excluded fields, and export locally. Re-import its
+   manifest and every downloaded shard to confirm a complete V1 package.
+6. Import `update`, inspect it before activation, activate it only after the
+   visible local trust/source information is correct, then use the explicit
+   rollback action to return to `snapshot`. Rejection or ambiguity must leave
+   the local link inactive rather than silently choosing a different entry.
+
+The fixture generator currently supplies deterministic snapshot and update
+inputs. Tombstone and ambiguous-identifier packages remain manual operator
+fixtures until their dedicated generator mode is added; do not fabricate them
+from provider data or modify a personal library to emulate them.
