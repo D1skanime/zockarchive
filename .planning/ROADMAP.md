@@ -1960,3 +1960,19 @@ Plans:
 - [x] 83-01-PLAN.md - Remove only the approved legacy Dev fixtures safely
 - [x] 83-02-PLAN.md - Add idempotent developer fixture preparation
 - [x] 83-03-PLAN.md - Generate all safe catalog variants and Root handoff
+
+### Phase 84: ZA: Automatische Erst-Auswahl vorhandener Spielmedien
+
+**Goal:** On the first valid game identification or first confirmed manual mapping, activate bounded, role-correct existing owned media while preserving every manual selection or deliberate clear through later scan and provider lifecycle activity.
+**Requirements**: ZA-MEDIA-AUTO-84-INTENT, ZA-MEDIA-AUTO-84-SELECTION, ZA-MEDIA-AUTO-84-LIFECYCLE, ZA-MEDIA-AUTO-84-DOCS
+**Depends on:** Phase 83
+**Plans:** 3 plans
+
+Plans:
+- [ ] 84-01-PLAN.md - Persist independent automatic/manual initialization intent through the existing media setters.
+- [ ] 84-02-PLAN.md - Select bounded existing media and invoke it only on confirmed first-identity transitions.
+- [ ] 84-03-PLAN.md - Document the lifecycle, run permitted static checks and prepare Root UAT.
+
+**Wave 1:** 84-01
+**Wave 2:** 84-02
+**Wave 3:** 84-03
