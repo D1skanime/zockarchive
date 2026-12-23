@@ -30,7 +30,10 @@ def upgrade() -> None:
 def downgrade() -> None:
     """Collapse pending intent to the older automatic state before narrowing."""
     op.execute(
-        sa.text(f"UPDATE {_TABLE} SET origin = 'automatic' WHERE origin = '{_PENDING}'")
+        sa.text(
+            "UPDATE rom_owned_media_selection_states "
+            "SET origin = :automatic WHERE origin = :pending"
+        ).bindparams(automatic="automatic", pending=_PENDING)
     )
     op.alter_column(
         _TABLE,
