@@ -682,6 +682,7 @@ async def test_steam_scan_defers_automation_until_the_final_scan_write():
             side_effect=[
                 after_structured_overlay,
                 after_structured_overlay,
+                after_structured_overlay,
             ],
         ),
         patch(

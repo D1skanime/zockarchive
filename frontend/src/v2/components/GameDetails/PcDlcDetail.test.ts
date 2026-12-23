@@ -203,7 +203,7 @@ describe("PcDlcDetail", () => {
       },
     });
     expect(wrapper.text()).not.toContain("Legacy unknown text.");
-    expect(wrapper.find(".pc-dlc-detail__summary").exists()).toBe(false);
+    expect(wrapper.find(".pc-dlc-overview__summary").exists()).toBe(false);
     expect(wrapper.text()).not.toContain("rom.description-");
     await wrapper
       .get("[data-testid='pc-dlc-description-edit']")
@@ -248,8 +248,8 @@ describe("PcDlcDetail", () => {
           },
         },
       });
-      expect(wrapper.get(".pc-dlc-detail__summary").text()).toBe(text);
-      expect(wrapper.get(".pc-dlc-detail__summary").attributes("lang")).toBe(
+      expect(wrapper.get(".pc-dlc-overview__summary").text()).toBe(text);
+      expect(wrapper.get(".pc-dlc-overview__summary").attributes("lang")).toBe(
         lang,
       );
       expect(wrapper.text()).not.toContain("rom.description-");
@@ -266,7 +266,7 @@ describe("PcDlcDetail", () => {
       },
     });
 
-    expect(wrapper.find(".pc-dlc-detail__summary").exists()).toBe(false);
+    expect(wrapper.find(".pc-dlc-overview__summary").exists()).toBe(false);
     expect(wrapper.text()).not.toContain("rom.description-");
   });
 
@@ -283,7 +283,7 @@ describe("PcDlcDetail", () => {
         },
       },
     });
-    expect(wrapper.get(".pc-dlc-detail__summary").text()).toBe(text);
+    expect(wrapper.get(".pc-dlc-overview__summary").text()).toBe(text);
     expect(wrapper.find("script").exists()).toBe(false);
     await wrapper.setProps({
       component: { ...selectedDlc, id: 90, component_metadata: null },
@@ -322,17 +322,17 @@ describe("PcDlcDetail", () => {
 
   it("renders only active persisted component overview placements", () => {
     const source = readFileSync(
-      "src/v2/components/GameDetails/PcDlcDetail.vue",
+      "src/v2/components/GameDetails/PcDlcOverview.vue",
       "utf8",
     );
-    expect(source).toContain("overviewPlacements");
+    expect(source).toContain("const overviewMedia = computed");
     expect(source).toContain("placement.media_id === item.id");
     expect(source).toContain("a.placement.position - b.placement.position");
   });
 
   it("uses the shared overview grid contract for DLC overview media", () => {
     const source = readFileSync(
-      "src/v2/components/GameDetails/PcDlcDetail.vue",
+      "src/v2/components/GameDetails/PcDlcOverview.vue",
       "utf8",
     );
 
@@ -418,7 +418,7 @@ describe("PcDlcDetail", () => {
     await tabs[0].trigger("click");
     await nextTick();
     expect(wrapper.findAll("[data-testid='pc-dlc-media']")).toHaveLength(0);
-    expect(wrapper.get(".pc-dlc-detail__overview")).toBeDefined();
+    expect(wrapper.get(".pc-dlc-overview")).toBeDefined();
   });
 
   it("keeps the header above tabs to the title and DLC tag, with overview details below", () => {
@@ -428,8 +428,8 @@ describe("PcDlcDetail", () => {
     const title = titleRow.get("h1");
     const tag = titleRow.get("span");
     const panel = wrapper.get(".r-v2-det__panel");
-    const summary = panel.get(".pc-dlc-detail__summary");
-    const facts = panel.get(".pc-dlc-detail__facts");
+    const summary = panel.get(".pc-dlc-overview__summary");
+    const facts = panel.get(".pc-dlc-overview__facts");
 
     expect(hero.element.firstElementChild).toBe(titleRow.element);
     expect(hero.element.childElementCount).toBe(1);
@@ -438,8 +438,8 @@ describe("PcDlcDetail", () => {
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
     expect(tag.attributes("text")).toBe("DLC");
-    expect(hero.find(".pc-dlc-detail__summary").exists()).toBe(false);
-    expect(hero.find(".pc-dlc-detail__facts").exists()).toBe(false);
+    expect(hero.find(".pc-dlc-overview__summary").exists()).toBe(false);
+    expect(hero.find(".pc-dlc-overview__facts").exists()).toBe(false);
     expect(summary.text()).toBe("Only selected DLC metadata is visible.");
     expect(facts.text()).toContain("DLC/Expansion");
     expect(facts.text()).toContain("1");
@@ -674,7 +674,7 @@ describe("PcDlcDetail", () => {
       },
     });
 
-    expect(wrapper.get(".pc-dlc-detail__summary").text()).toBe(
+    expect(wrapper.get(".pc-dlc-overview__summary").text()).toBe(
       "Deutsche Steam-Beschreibung des DLC.",
     );
   });
@@ -698,7 +698,7 @@ describe("PcDlcDetail", () => {
       },
     });
 
-    expect(wrapper.get(".pc-dlc-detail__summary").text()).toBe(
+    expect(wrapper.get(".pc-dlc-overview__summary").text()).toBe(
       "Deutsche Steam-Beschreibung des DLC.",
     );
   });

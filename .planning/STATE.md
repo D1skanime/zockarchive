@@ -18,6 +18,14 @@ progress:
 
 ## Accumulated Context
 
+### Quick task 261223 catalog regression repair (2026-12-23)
+
+The post-acceptance regression contracts now follow the extracted DLC overview
+owner, reviewed catalog locale copy, and the final conservative scan-link
+lookup. The four reported frontend files passed 73 tests; the one reported
+MariaDB scan test passed in the isolated runner. No product behavior changed;
+ki-run retains the full regression.
+
 ### Quick task 261222 catalog DLC projection (2026-12-22)
 
 Existing components now receive their own accepted-link catalog projection and
