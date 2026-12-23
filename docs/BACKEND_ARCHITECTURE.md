@@ -696,6 +696,12 @@ Its stable idempotency key prevents a repeated save from adding duplicate
 evidence. Unchecked search candidates leave existing provider links and learning
 state untouched.
 
+The manual ScreenScraper setter re-fetches a selected native ID and requires its
+title to match the confirmed identity after Unicode transliteration and separator
+normalization. This keeps provider-specific display accents or punctuation from
+discarding an otherwise valid platform-filtered selection, while still rejecting
+different words such as sequels or editions before persistence.
+
 Learning never owns media. Only the validated provider application path may
 publish provider-qualified media, with its existing suppression, duplicate and
 per-role ten-item capacity checks. A learning suggestion cannot fetch foreign

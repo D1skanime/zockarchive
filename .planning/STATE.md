@@ -3265,3 +3265,14 @@ selection learns from the immutable ROM source context with stable deduplication
 Frontend typecheck, focused Python compile and diff whitespace validation passed.
 No tests, browser, provider, data, Docker, Portainer, deployment, merge, push,
 or release action ran. Root Live-UAT remains the acceptance boundary.
+
+## Quick Task 261223-multi-provider-native-id-persistence (2026-12-23)
+
+The existing ScreenScraper confirmation boundary now compares selected native
+provider titles after Unicode transliteration and separator normalization.
+This retains a user-confirmed platform-filtered ID when only accents or display
+punctuation differ, while differing words, sequels, and editions remain
+rejected. Focused Python compilation, scoped Trunk, and whitespace validation
+passed. No tests, browser, provider, data, Docker, Portainer, deployment,
+merge, push, or release action ran. Root Live-UAT remains the acceptance
+boundary.

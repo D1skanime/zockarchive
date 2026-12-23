@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, cast
+
+from unidecode import unidecode
 
 from handler.metadata import rom_media
 from models.rom import Rom
@@ -14,14 +17,20 @@ if TYPE_CHECKING:
     from .ss_handler import SSHandler
 
 
+def _comparable_title(value: object) -> str:
+    """Keep provider title checks stable across display-only spelling changes."""
+    return re.sub(r"[^a-z0-9]+", "", unidecode(str(value)).casefold())
+
+
 def accept_matching_ss_rom(ss_rom: SSRom, requested_name: str) -> SSRom:
-    """Keep a fetched ScreenScraper record only when its title is exact.
+    """Keep a fetched ScreenScraper record only when its title still matches.
 
     Explicit provider assignment must not turn a similarly named sequel into
-    the ROM's persistent association.
+    the ROM's persistent association. Accents and display punctuation are not
+    edition signals, so a confirmed native match may retain them differently.
     """
-    candidate_name = str(ss_rom.get("name") or "").casefold().strip()
-    if ss_rom.get("ss_id") and candidate_name == requested_name.casefold().strip():
+    candidate_name = _comparable_title(ss_rom.get("name"))
+    if ss_rom.get("ss_id") and candidate_name == _comparable_title(requested_name):
         return ss_rom
     return cast(SSRom, {"ss_id": None, "ss_metadata": {}})
 
