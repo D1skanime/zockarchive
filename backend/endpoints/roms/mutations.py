@@ -428,4 +428,10 @@ async def update_rom(
     refresh_affected_smart_collections([id])
     if media_error is not None:
         raise provider_media_conflict(media_error.stage) from None
-    return DetailedRomSchema.from_orm_with_request(rom, request)
+    # Catalog publication and first-selection locks intentionally hydrate only
+    # the media aggregate. The endpoint response needs the established detail
+    # aggregate, including user associations used by the serializer.
+    response_rom = db_rom_handler.get_rom(id)
+    if response_rom is None:
+        raise RomNotFoundInDatabaseException(id)
+    return DetailedRomSchema.from_orm_with_request(response_rom, request)
