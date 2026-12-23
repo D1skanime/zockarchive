@@ -107,6 +107,8 @@ async def finalize_manual_match(
     form_data: Any,
     captured_locale: str,
     previous_assignments: dict[str, tuple[str, str]] | None = None,
+    *,
+    was_identified: bool = False,
 ) -> tuple[Rom, rm.ProviderMediaOperationError | None]:
     """Finish a manual match, preserving media errors until all side effects run.
 
@@ -118,6 +120,13 @@ async def finalize_manual_match(
         rom = await rm.publish_igdb(rom, manual_igdb_media)
     except rm.ProviderMediaOperationError as exc:
         media_error = exc
+
+    if media_error is None and not was_identified and rom.is_identified:
+        # `publish_igdb` has completed the existing admission path. Selection
+        # reads that durable catalog only and does not request more media.
+        initialized = db_rom_handler.initialize_owned_media_selection(rom.id)
+        if initialized is not None:
+            rom = initialized
 
     for provider in ("ss", "steam"):
         field = provider + "_id"

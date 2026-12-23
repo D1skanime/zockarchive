@@ -43,6 +43,7 @@ async def update_rom(
 
     assert_rom_visible(request, rom)
     previous_metadata_assignments = capture_previous_metadata_assignments(rom)
+    was_identified_before_manual_match = rom.is_identified
 
     from handler.metadata.manual_description_refresh import refresh_manual_descriptions
     from handler.metadata.metadata_locale import effective_metadata_locale
@@ -420,6 +421,7 @@ async def update_rom(
         form_data,
         captured_locale,
         previous_metadata_assignments,
+        was_identified=was_identified_before_manual_match,
     )
 
     db_rom_handler.invalidate_filter_values_cache()
