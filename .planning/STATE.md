@@ -3,20 +3,30 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
 status: awaiting_uat
-stopped_at: Completed 82-04-PLAN.md, Root UAT pending
-last_updated: "2026-12-22T00:00:00Z"
-last_activity: 2026-12-21
+stopped_at: Completed 84-03-PLAN.md, Root UAT pending
+last_updated: "2026-12-23T00:00:00Z"
+last_activity: 2026-12-23
 progress:
   total_phases: 83
-  completed_phases: 69
-  total_plans: 497
-  completed_plans: 465
+  completed_phases: 72
+  total_plans: 507
+  completed_plans: 475
   percent: 87
 ---
 
 # Project State
 
 ## Accumulated Context
+
+### Phase 84 technical handoff (2026-12-23)
+
+First confirmed scan or manual identity can now initialize only already-published
+same-ROM owned media. Per-role state makes automatic selection, manual choice
+and deliberate manual emptiness distinct for Hero, Logo, Screenshots and
+Backgrounds; no historical rows were inferred or backfilled. The static backend
+compile and scoped Trunk gates passed. No tests, browser, provider, NAS,
+database, Docker or deployment action ran. Root owns browser UAT and the later
+authorized feature tests.
 
 ### Quick task 261223 catalog regression repair (2026-12-23)
 
@@ -154,8 +164,10 @@ The catalog draft-description editor now presents unwrapped composable refs
 and its i18n translator directly to the template, restoring strict Vue typing
 for its inputs and buttons. Focused Trunk and frontend typecheck passed; no
 tests ran before Root UAT.
+
 - Phase 81 added: ZA: Community Metadata Catalog – technisches Fundament,
   assigned to ki-run job 261221-5ec6.
+
 - Phase 80 added: ZA: Stabile Verbindungsueberwachung und langsame Antworten untersuchen.
 - Phase 79 added: ZA: Sitzungen bei Passwortaenderungen widerrufen und Passwortversuche begrenzen.
 - Phase 78 added: ZA: Dateikategorie manuell korrigieren.
