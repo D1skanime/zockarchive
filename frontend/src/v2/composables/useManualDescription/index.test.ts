@@ -141,6 +141,59 @@ describe("resolveDescription typed policy", () => {
       match: "base",
     });
   });
+  it("shows a requested catalog locale before provider text or manual English", () => {
+    expect(
+      resolveDescription({
+        provider: "steam",
+        locale: "de-DE",
+        manualMetadata: { descriptions: { en: "Private English" } },
+        catalogDescriptions: {
+          "de-DE": "Originaler ZA-Entwurfstext",
+          "en-US": "Original ZA fixture text",
+        },
+        steamMetadata,
+      }),
+    ).toMatchObject({
+      text: "Originaler ZA-Entwurfstext",
+      requestedLocale: "de-DE",
+      resolvedLocale: "de-DE",
+      source: "catalog",
+      match: "exact",
+    });
+  });
+  it("keeps Chinese catalog regions separate and retains local priority", () => {
+    expect(
+      resolveDescription({
+        provider: "steam",
+        locale: "zh-TW",
+        catalogDescriptions: { "zh-CN": "Simplified catalog text" },
+        steamMetadata: {
+          text_variants: {
+            "zh-TW": {
+              source_language: "schinese",
+              summary: "Traditional provider text",
+            },
+          },
+        },
+      }),
+    ).toMatchObject({
+      text: "Traditional provider text",
+      resolvedLocale: "zh-TW",
+      source: "steam",
+    });
+    expect(
+      resolveDescription({
+        provider: "steam",
+        locale: "zh-TW",
+        manualMetadata: { descriptions: { "zh-TW": "Private traditional" } },
+        catalogDescriptions: { "zh-TW": "Traditional catalog text" },
+      }),
+    ).toMatchObject({
+      text: "Private traditional",
+      source: "manual",
+      match: "exact",
+    });
+  });
   it("distinguishes manual and provider English fallback with actual regional locale", () => {
     expect(
       resolveDescription({
