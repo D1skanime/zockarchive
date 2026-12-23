@@ -304,6 +304,7 @@ async function onBodyConfirm(payload: ConfirmPayload) {
       targetRom,
       matchedRom: payload.matchedRom,
       cover: payload.cover,
+      confirmedProviders: payload.confirmedProviders ?? [],
       metadataLocale,
       expectedVersion: consoleExpectedVersion.value,
       isCurrent: () => matchLanguage.isCurrent(capture),

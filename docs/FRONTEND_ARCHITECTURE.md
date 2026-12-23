@@ -608,6 +608,13 @@ and canonical provider-game URL. The provider does not supply platform, release
 year, or edition metadata through this search contract, so the dialog does not
 invent those distinctions.
 
+Catalog matches separate the confirmed game identity from provider-ID and cover
+choices. Grid and list details show every platform-filtered provider ID on the
+candidate, preselect learned exact or suggestion candidates, and leave `open`
+candidates unchecked for operator review. Cover selection is independent. An
+unchecked candidate keeps an existing provider link, while a checked candidate
+replaces only that provider link. SteamGridDB remains cover-only.
+
 A manual-match retry after a server-confirmed scan replacement rebuilds its
 payload from the freshly fetched canonical ROM. It replays only the explicit
 candidate and cover selected in the dialog, preventing pre-scan metadata from

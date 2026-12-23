@@ -7,6 +7,7 @@
 // the backdrop or press Esc to close.
 import {
   ZABtn,
+  ZACheckbox,
   ZAChip,
   ZAEmptyState,
   ZAIcon,
@@ -19,11 +20,13 @@ import {
   type ConfirmPayload,
   firstAvailableCover,
   getMatchSources,
+  getMatchedProviders,
   learningLevelKey,
   learningReasonKeys,
   matchKey,
   steamGridDbGameUrl,
   type MatchSearchRom,
+  type MatchProviderKey,
   type MatchedSource,
 } from "@/v2/components/MatchRom/types";
 import type { SimpleRom } from "@/v2/data/adapters/legacy/stores/roms";
@@ -50,6 +53,7 @@ const { t } = useI18n();
 
 const activeKey = ref<string | null>(null);
 const selectedSource = ref<MatchedSource | undefined>(undefined);
+const selectedProviders = ref<MatchProviderKey[]>([]);
 
 const activeMatch = computed<MatchSearchRom | null>(
   () => props.results.find((r) => matchKey(r) === activeKey.value) ?? null,
@@ -66,18 +70,25 @@ const activeSources = computed<MatchedSource[]>(() =>
 const canConfirm = computed(
   () =>
     !!activeMatch.value &&
-    (activeSources.value.length === 0 || !!selectedSource.value),
+    (activeSources.value.length === 0 || !!selectedSource.value) &&
+    (getMatchedProviders(activeMatch.value).length === 0 ||
+      selectedProviders.value.length > 0),
 );
 
 function open(r: MatchSearchRom) {
   activeKey.value = matchKey(r);
   const sources = getMatchSources(r);
   selectedSource.value = sources.length === 1 ? sources[0] : undefined;
+  selectedProviders.value =
+    r.learning_level === "open"
+      ? []
+      : getMatchedProviders(r).map(({ key }) => key);
 }
 
 function close() {
   activeKey.value = null;
   selectedSource.value = undefined;
+  selectedProviders.value = [];
 }
 
 function confirm() {
@@ -85,6 +96,7 @@ function confirm() {
   emit("confirm", {
     matchedRom: activeMatch.value,
     cover: selectedSource.value,
+    confirmedProviders: selectedProviders.value,
   });
 }
 
@@ -220,6 +232,25 @@ watch(
           >
             SteamGridDB #{{ activeMatch.sgdb_id }}
           </a>
+
+          <div
+            v-if="getMatchedProviders(activeMatch).length"
+            class="d-flex flex-column ga-1"
+          >
+            <ZACheckbox
+              v-for="provider in getMatchedProviders(activeMatch)"
+              :key="provider.key"
+              :model-value="selectedProviders.includes(provider.key)"
+              :label="provider.label"
+              size="sm"
+              @update:model-value="
+                (selected) =>
+                  (selectedProviders = selected
+                    ? [...selectedProviders, provider.key]
+                    : selectedProviders.filter((key) => key !== provider.key))
+              "
+            />
+          </div>
 
           <p v-if="activeSources.length > 1" class="match-grid__sources-label">
             {{ t("rom.pick-cover") }}

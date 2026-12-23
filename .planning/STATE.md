@@ -3255,3 +3255,13 @@ and whitespace validation passed. The production build compiled application
 chunks but its pre-existing VitePWA close-bundle configuration failed after
 compilation; no tests, browser automation, deployment, data mutation, merge,
 push, or release action ran.
+
+## Quick Task 261223-multi-provider-manual-match (2026-12-23)
+
+The existing manual-match dialog now confirms platform-filtered provider IDs
+independently from the selected cover. Selected IDs update only their provider;
+unchecked candidates preserve current links. Every successful explicit provider
+selection learns from the immutable ROM source context with stable deduplication.
+Frontend typecheck, focused Python compile and diff whitespace validation passed.
+No tests, browser, provider, data, Docker, Portainer, deployment, merge, push,
+or release action ran. Root Live-UAT remains the acceptance boundary.

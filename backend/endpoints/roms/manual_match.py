@@ -42,17 +42,14 @@ def _record_learning_confirmation(
     provided_fields: set[str],
     previous_assignments: dict[str, tuple[str, str]],
 ) -> None:
-    """Record a completed explicit provider-ID choice, never a failed request."""
-    selected = next(
-        (
-            (provider, _safe_int_or_none(getattr(form_data, f"{provider}_id")))
-            for provider in LEARNING_PROVIDER_FIELDS
-            if f"{provider}_id" in provided_fields
-            and _safe_int_or_none(getattr(form_data, f"{provider}_id")) is not None
-        ),
-        None,
+    """Record each successfully confirmed provider link from immutable ROM context."""
+    selected = tuple(
+        (provider, _safe_int_or_none(getattr(form_data, f"{provider}_id")))
+        for provider in LEARNING_PROVIDER_FIELDS
+        if f"{provider}_id" in provided_fields
+        and _safe_int_or_none(getattr(form_data, f"{provider}_id")) is not None
     )
-    if selected is None:
+    if not selected:
         return
     from handler.metadata.learning import (
         LearningEvidence,
@@ -61,43 +58,46 @@ def _record_learning_confirmation(
         original_source_context,
     )
 
-    provider, target_id = selected
     # Retain the source filename, including its protected edition, region and
     # serial signals.  A provider title is never the source of a learning label.
     source = original_source_context(rom.fs_name, rom.fs_name_no_tags)
-    replaced = previous_assignments.get(provider)
-    replaced_id, replaced_name = replaced if replaced else (None, None)
-    is_replacement = replaced_id is not None and replaced_id != str(target_id)
-    evidence_key = sha256(
-        f"{rom.id}:{rom.updated_at.isoformat()}:{provider}:{target_id}:{replaced_id}".encode()
-    ).hexdigest()
-    MetadataLearningRepository().record_confirmation(
-        LearningEvidence(
-            idempotency_key=evidence_key,
-            platform_id=rom.platform_id,
-            rom_id=rom.id,
-            source_name=source,
-            source_context=source,
-            target_provider=provider,
-            target_id=str(target_id),
-            candidates={},
-            features={
-                "chosen_features": extract_features(source, rom.name).as_dict(),
-                "selected_title": (rom.name or source)[:700],
-                **(
-                    {
-                        "replaced_features": extract_features(
-                            source, replaced_name or source
-                        ).as_dict()
-                    }
-                    if is_replacement
-                    else {}
-                ),
-            },
-            replaced_provider=provider if is_replacement else None,
-            replaced_id=replaced_id if is_replacement else None,
+    repository = MetadataLearningRepository()
+    for provider, target_id in selected:
+        replaced = previous_assignments.get(provider)
+        replaced_id, replaced_name = replaced if replaced else (None, None)
+        is_replacement = replaced_id is not None and replaced_id != str(target_id)
+        # A repeated save of the same confirmed relation must not manufacture
+        # another example merely because the ROM update timestamp changed.
+        evidence_key = sha256(
+            f"{rom.id}:{rom.platform_id}:{source}:{provider}:{target_id}:{replaced_id}".encode()
+        ).hexdigest()
+        repository.record_confirmation(
+            LearningEvidence(
+                idempotency_key=evidence_key,
+                platform_id=rom.platform_id,
+                rom_id=rom.id,
+                source_name=source,
+                source_context=source,
+                target_provider=provider,
+                target_id=str(target_id),
+                candidates={},
+                features={
+                    "chosen_features": extract_features(source, rom.name).as_dict(),
+                    "selected_title": (rom.name or source)[:700],
+                    **(
+                        {
+                            "replaced_features": extract_features(
+                                source, replaced_name or source
+                            ).as_dict()
+                        }
+                        if is_replacement
+                        else {}
+                    ),
+                },
+                replaced_provider=provider if is_replacement else None,
+                replaced_id=replaced_id if is_replacement else None,
+            )
         )
-    )
 
 
 async def finalize_manual_match(

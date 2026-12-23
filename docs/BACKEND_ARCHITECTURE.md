@@ -689,6 +689,13 @@ hard guards. Repeated confirmation of the same ROM, context and provider target
 is not independent evidence. No scan result adds, replaces or retracts learning
 evidence, and no existing library is bulk-reclassified.
 
+A manual confirmation may include several explicitly selected provider IDs. The
+endpoint records one provider-qualified learning relation for each non-null
+selection after persistence, always from the original filename and platform.
+Its stable idempotency key prevents a repeated save from adding duplicate
+evidence. Unchecked search candidates leave existing provider links and learning
+state untouched.
+
 Learning never owns media. Only the validated provider application path may
 publish provider-qualified media, with its existing suppression, duplicate and
 per-role ten-item capacity checks. A learning suggestion cannot fetch foreign

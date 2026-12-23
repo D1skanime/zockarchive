@@ -149,6 +149,39 @@ export interface MatchedSource {
   logo_path: string;
 }
 
+export type MatchProviderKey =
+  "igdb" | "steam" | "moby" | "ss" | "flashpoint" | "launchbox" | "libretro";
+
+export interface MatchedProvider {
+  key: MatchProviderKey;
+  label: SourceName;
+}
+
+const MATCH_PROVIDER_DEFS: Readonly<
+  Array<{
+    key: MatchProviderKey;
+    idKey: keyof MatchSearchRom;
+    label: SourceName;
+  }>
+> = [
+  { key: "igdb", idKey: "igdb_id", label: "IGDB" },
+  { key: "steam", idKey: "steam_id", label: "Steam" },
+  { key: "moby", idKey: "moby_id", label: "Mobygames" },
+  { key: "ss", idKey: "ss_id", label: "Screenscraper" },
+  { key: "flashpoint", idKey: "flashpoint_id", label: "Flashpoint" },
+  { key: "launchbox", idKey: "launchbox_id", label: "Launchbox" },
+  { key: "libretro", idKey: "libretro_id", label: "Libretro" },
+];
+
+/** Provider IDs are an explicit match choice. SteamGridDB remains artwork-only. */
+export function getMatchedProviders(
+  matchedRom: MatchSearchRom,
+): MatchedProvider[] {
+  return MATCH_PROVIDER_DEFS.filter(({ idKey }) =>
+    Boolean(matchedRom[idKey]),
+  ).map(({ key, label }) => ({ key, label }));
+}
+
 interface SourceDef {
   urlKey: keyof MatchSearchRom;
   name: SourceName;
@@ -243,6 +276,7 @@ export function firstAvailableCover(r: MatchSearchRom): string | null {
 export interface ConfirmPayload {
   matchedRom: MatchSearchRom;
   cover: MatchedSource | undefined;
+  confirmedProviders?: MatchProviderKey[];
 }
 
 export { isUnchangedClassicMatchPayload } from "./classicMatch";
