@@ -91,33 +91,6 @@ class RomMediaPlacementMixin:
             return RomOwnedMediaSelectionRole.BACKGROUNDS
         return None
 
-    @staticmethod
-    def _eligible_media(rom: Rom, roles: set[RomOwnedMediaRole]) -> list:
-        return sorted(
-            (
-                media
-                for media in rom.owned_media
-                if media.role in roles
-                and media.state is RomOwnedMediaState.ACTIVE
-                and not media.operator_suppressed
-                and media.owned_path
-            ),
-            key=lambda media: media.id,
-        )
-
-    @staticmethod
-    def _interleave_backgrounds(artwork: list, screenshots: list) -> list:
-        """Mix both eligible categories deterministically, bounded by callers."""
-        mixed = []
-        groups = (artwork, screenshots)
-        first, second = groups if artwork[0].id <= screenshots[0].id else groups[::-1]
-        for index in range(max(len(first), len(second))):
-            if index < len(first):
-                mixed.append(first[index])
-            if index < len(second):
-                mixed.append(second[index])
-        return mixed
-
     @begin_session
     def initialize_owned_media_selection(
         self, rom_id: int, session: Session = None  # type: ignore
@@ -154,9 +127,14 @@ class RomMediaPlacementMixin:
                     RomOwnedMediaSelectionOrigin.MANUAL,
                 )
 
+        from handler.metadata.owned_media_initialization import (
+            select_initial_owned_media,
+        )
+
+        selection = select_initial_owned_media(rom)
+
         if self._selection_state(rom, RomOwnedMediaSelectionRole.HERO) is None:
-            candidates = self._eligible_media(rom, {RomOwnedMediaRole.HERO})
-            rom.active_owned_hero_media_id = candidates[0].id if candidates else None
+            rom.active_owned_hero_media_id = selection.hero_id
             self._record_selection_intent(
                 session,
                 rom,
@@ -164,8 +142,7 @@ class RomMediaPlacementMixin:
                 RomOwnedMediaSelectionOrigin.AUTOMATIC,
             )
         if self._selection_state(rom, RomOwnedMediaSelectionRole.LOGO) is None:
-            candidates = self._eligible_media(rom, {RomOwnedMediaRole.LOGO})
-            rom.active_owned_logo_media_id = candidates[0].id if candidates else None
+            rom.active_owned_logo_media_id = selection.logo_id
             self._record_selection_intent(
                 session,
                 rom,
@@ -173,15 +150,14 @@ class RomMediaPlacementMixin:
                 RomOwnedMediaSelectionOrigin.AUTOMATIC,
             )
         if self._selection_state(rom, RomOwnedMediaSelectionRole.SCREENSHOTS) is None:
-            candidates = self._eligible_media(rom, {RomOwnedMediaRole.SCREENSHOT})[:5]
             session.add_all(
                 RomOwnedMediaPlacement(
                     rom_id=rom.id,
-                    media_id=media.id,
+                    media_id=media_id,
                     surface=RomOwnedMediaSurface.OVERVIEW,
                     position=position,
                 )
-                for position, media in enumerate(candidates)
+                for position, media_id in enumerate(selection.screenshot_ids)
             )
             self._record_selection_intent(
                 session,
@@ -190,21 +166,14 @@ class RomMediaPlacementMixin:
                 RomOwnedMediaSelectionOrigin.AUTOMATIC,
             )
         if self._selection_state(rom, RomOwnedMediaSelectionRole.BACKGROUNDS) is None:
-            artwork = self._eligible_media(rom, {RomOwnedMediaRole.ARTWORK})
-            screenshots = self._eligible_media(rom, {RomOwnedMediaRole.SCREENSHOT})
-            candidates = (
-                self._interleave_backgrounds(artwork, screenshots)
-                if artwork and screenshots
-                else artwork or screenshots
-            )[:5]
             session.add_all(
                 RomOwnedMediaPlacement(
                     rom_id=rom.id,
-                    media_id=media.id,
+                    media_id=media_id,
                     surface=RomOwnedMediaSurface.BACKGROUND,
                     position=position,
                 )
-                for position, media in enumerate(candidates)
+                for position, media_id in enumerate(selection.background_ids)
             )
             self._record_selection_intent(
                 session,
