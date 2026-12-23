@@ -48,6 +48,9 @@ tombstone effect and ambiguity/rejection remain open.
 
 ### Roadmap Evolution
 
+- Phase 84 added: ZA: Automatische Erst-Auswahl vorhandener Spielmedien, bound
+  to ki-run job 261223-d4e0.
+
 ### Quick task 261222 catalog UAT download, rollback and scan repair (2026-12-22)
 
 Catalog export now exposes deliberate per-file controls for the manifest and
