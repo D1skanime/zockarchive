@@ -162,6 +162,7 @@ class RomOwnedMediaSelectionRole(enum.StrEnum):
 class RomOwnedMediaSelectionOrigin(enum.StrEnum):
     """Whether an initialized display decision came from policy or an editor."""
 
+    AUTOMATIC_PENDING = "automatic_pending"
     AUTOMATIC = "automatic"
     MANUAL = "manual"
 

@@ -9,14 +9,15 @@ from sqlalchemy.orm import Session
 
 from decorators.database import begin_session
 from handler.database.provider_media_suppression import is_suppressed
+from handler.database.roms_media_auto_selection import (
+    initialize_steam_automatic_gallery_selection,
+)
 from models.rom import (
     Rom,
     RomOwnedMedia,
     RomOwnedMediaOrigin,
-    RomOwnedMediaPlacement,
     RomOwnedMediaRole,
     RomOwnedMediaState,
-    RomOwnedMediaSurface,
     validate_owned_media_display_label,
 )
 
@@ -111,7 +112,6 @@ class RomMediaSteamMixin:
         inventory_by_id = {item.provider_media_id: item for item in inventory}
         changed = False
         retired: list[tuple[int, str]] = []
-        active_inventory: list[RomOwnedMedia] = []
         for item in inventory:
             media = steam_media.get(item.provider_media_id)
             if is_suppressed(
@@ -129,7 +129,7 @@ class RomMediaSteamMixin:
                     mime_type=item.mime_type,
                     owned_path=item.owned_path,
                 )
-                session.add(media)
+                rom.owned_media.append(media)
                 changed = True
             else:
                 if media.role != item.role:
@@ -148,8 +148,6 @@ class RomMediaSteamMixin:
                     media.mime_type = item.mime_type
                     media.display_label = item.display_label
                     changed = True
-            active_inventory.append(media)
-
         for identity, media in steam_media.items():
             if identity in inventory_by_id or media.state != RomOwnedMediaState.ACTIVE:
                 continue
@@ -162,55 +160,8 @@ class RomMediaSteamMixin:
             media.operator_suppressed = False
             changed = True
 
-        if not any(
-            item.surface == RomOwnedMediaSurface.OVERVIEW
-            for item in rom.owned_media_placements
-        ):
-            overview_media = [
-                *(
-                    item
-                    for item in active_inventory
-                    if item.role == RomOwnedMediaRole.ARTWORK
-                ),
-                *(
-                    item
-                    for item in active_inventory
-                    if item.role == RomOwnedMediaRole.SCREENSHOT
-                ),
-            ]
-            for position, media in enumerate(overview_media):
-                session.add(
-                    RomOwnedMediaPlacement(
-                        rom=rom,
-                        media=media,
-                        surface=RomOwnedMediaSurface.OVERVIEW,
-                        position=position,
-                    )
-                )
-            changed = changed or bool(overview_media)
-
-        if not any(
-            item.surface == RomOwnedMediaSurface.BACKGROUND
-            for item in rom.owned_media_placements
-        ):
-            media = next(
-                (
-                    item
-                    for item in active_inventory
-                    if item.role == RomOwnedMediaRole.SCREENSHOT
-                ),
-                None,
-            )
-            if media is not None:
-                session.add(
-                    RomOwnedMediaPlacement(
-                        rom=rom,
-                        media=media,
-                        surface=RomOwnedMediaSurface.BACKGROUND,
-                        position=0,
-                    )
-                )
-                changed = True
+        session.flush()
+        changed = initialize_steam_automatic_gallery_selection(session, rom) or changed
 
         if not changed:
             return ReconciledSteamOwnedMediaInventory(rom, [])

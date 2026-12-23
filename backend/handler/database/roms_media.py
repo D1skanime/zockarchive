@@ -20,6 +20,9 @@ from handler.database.provider_media_suppression import (
     is_suppressed,
     suppressed_candidates,
 )
+from handler.database.roms_media_auto_selection import (
+    fill_published_automatic_owned_media_selection,
+)
 from models.rom import (
     Rom,
     RomFileCategory,
@@ -177,7 +180,9 @@ class RomMediaMutationMixin:
             mime_type=mime_type,
             owned_path=owned_path,
         )
-        session.add(media)
+        rom.owned_media.append(media)
+        session.flush()
+        fill_published_automatic_owned_media_selection(session, rom)
         rom.updated_at = datetime.now(timezone.utc)
         session.flush()
         return AppliedOwnedMedia(rom, media, [])
@@ -240,7 +245,8 @@ class RomMediaMutationMixin:
                 provider=provider,
                 provider_media_id=provider_media_id,
             )
-            session.add(media)
+            rom.owned_media.append(media)
+            session.flush()
         else:
             if media.role != role:
                 return None
@@ -248,6 +254,7 @@ class RomMediaMutationMixin:
             media.operator_suppressed = False
             media.mime_type = mime_type
             media.owned_path = owned_path
+        fill_published_automatic_owned_media_selection(session, rom)
         rom.updated_at = datetime.now(timezone.utc)
         session.flush()
         return AppliedOwnedMedia(rom, media, [])
