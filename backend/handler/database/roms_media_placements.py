@@ -15,6 +15,10 @@ from sqlalchemy.orm import Session
 
 from decorators.database import begin_session
 from handler.database.roms_media import AppliedOwnedMedia
+from handler.database.roms_media_selection_helpers import (
+    has_placement,
+    selection_role_for_surface,
+)
 from models.rom import (
     Rom,
     RomOwnedMediaOrigin,
@@ -77,20 +81,6 @@ class RomMediaPlacementMixin:
         elif origin is RomOwnedMediaSelectionOrigin.MANUAL:
             state.origin = origin
 
-    @staticmethod
-    def _has_placement(rom: Rom, surface: RomOwnedMediaSurface) -> bool:
-        return any(item.surface is surface for item in rom.owned_media_placements)
-
-    @staticmethod
-    def _selection_role_for_surface(
-        surface: RomOwnedMediaSurface,
-    ) -> RomOwnedMediaSelectionRole | None:
-        if surface is RomOwnedMediaSurface.OVERVIEW:
-            return RomOwnedMediaSelectionRole.SCREENSHOTS
-        if surface is RomOwnedMediaSurface.BACKGROUND:
-            return RomOwnedMediaSelectionRole.BACKGROUNDS
-        return None
-
     @begin_session
     def initialize_owned_media_selection(
         self, rom_id: int, session: Session = None  # type: ignore
@@ -108,10 +98,10 @@ class RomMediaPlacementMixin:
         existing = {
             RomOwnedMediaSelectionRole.HERO: rom.active_owned_hero_media_id is not None,
             RomOwnedMediaSelectionRole.LOGO: rom.active_owned_logo_media_id is not None,
-            RomOwnedMediaSelectionRole.SCREENSHOTS: self._has_placement(
+            RomOwnedMediaSelectionRole.SCREENSHOTS: has_placement(
                 rom, RomOwnedMediaSurface.OVERVIEW
             ),
-            RomOwnedMediaSelectionRole.BACKGROUNDS: self._has_placement(
+            RomOwnedMediaSelectionRole.BACKGROUNDS: has_placement(
                 rom, RomOwnedMediaSurface.BACKGROUND
             ),
         }
@@ -234,13 +224,13 @@ class RomMediaPlacementMixin:
             ):
                 item.position = position
         else:
-            selection_role = self._selection_role_for_surface(surface)
+            selection_role = selection_role_for_surface(surface)
             if selection_role is not None:
                 self._record_selection_intent(
                     session, rom, selection_role, RomOwnedMediaSelectionOrigin.MANUAL
                 )
             return rom
-        selection_role = self._selection_role_for_surface(surface)
+        selection_role = selection_role_for_surface(surface)
         if selection_role is not None:
             self._record_selection_intent(
                 session, rom, selection_role, RomOwnedMediaSelectionOrigin.MANUAL
@@ -290,7 +280,7 @@ class RomMediaPlacementMixin:
             )
             for position, media_id in enumerate(media_ids)
         )
-        selection_role = self._selection_role_for_surface(surface)
+        selection_role = selection_role_for_surface(surface)
         if selection_role is not None:
             self._record_selection_intent(
                 session, rom, selection_role, RomOwnedMediaSelectionOrigin.MANUAL
