@@ -150,6 +150,22 @@ class RomOwnedMediaSurface(enum.StrEnum):
     SOUNDTRACK = "soundtrack"
 
 
+class RomOwnedMediaSelectionRole(enum.StrEnum):
+    """Independent display decisions that can be initialized once per ROM."""
+
+    HERO = "hero"
+    LOGO = "logo"
+    SCREENSHOTS = "screenshots"
+    BACKGROUNDS = "backgrounds"
+
+
+class RomOwnedMediaSelectionOrigin(enum.StrEnum):
+    """Whether an initialized display decision came from policy or an editor."""
+
+    AUTOMATIC = "automatic"
+    MANUAL = "manual"
+
+
 def derive_owned_media_display_label(
     filename: str, *, reject_unsafe_input: bool = False
 ) -> str:

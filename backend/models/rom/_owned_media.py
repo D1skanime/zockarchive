@@ -28,6 +28,8 @@ from models.rom._shared import (
     OWNED_MEDIA_PROVIDER_ID_MAX_LENGTH,
     RomOwnedMediaOrigin,
     RomOwnedMediaRole,
+    RomOwnedMediaSelectionOrigin,
+    RomOwnedMediaSelectionRole,
     RomOwnedMediaState,
     RomOwnedMediaSurface,
     validate_owned_media_display_label,
@@ -175,6 +177,43 @@ class RomOwnedMediaPlacement(BaseModel):
 
     rom: Mapped[Rom] = relationship(back_populates="owned_media_placements")
     media: Mapped[RomOwnedMedia] = relationship(back_populates="placements")
+
+
+class RomOwnedMediaSelectionState(BaseModel):
+    """Durable per-role selection intent, including an intentional empty choice."""
+
+    __tablename__ = "rom_owned_media_selection_states"
+
+    __table_args__ = (
+        UniqueConstraint(
+            "rom_id",
+            "selection_role",
+            name="uq_rom_owned_media_selection_state_role",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    rom_id: Mapped[int] = mapped_column(ForeignKey("roms.id", ondelete="CASCADE"))
+    selection_role: Mapped[RomOwnedMediaSelectionRole] = mapped_column(
+        SAEnum(
+            RomOwnedMediaSelectionRole,
+            values_callable=lambda roles: [role.value for role in roles],
+            name="romownedmediaselectionrole",
+            native_enum=False,
+            create_constraint=True,
+        )
+    )
+    origin: Mapped[RomOwnedMediaSelectionOrigin] = mapped_column(
+        SAEnum(
+            RomOwnedMediaSelectionOrigin,
+            values_callable=lambda origins: [origin.value for origin in origins],
+            name="romownedmediaselectionorigin",
+            native_enum=False,
+            create_constraint=True,
+        )
+    )
+
+    rom: Mapped[Rom] = relationship(back_populates="owned_media_selection_states")
 
 
 class RomOwnedBackgroundAudio(BaseModel):

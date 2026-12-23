@@ -92,6 +92,7 @@ from models.rom import (
     RomMetadata,
     RomNote,
     RomOwnedMedia,
+    RomOwnedMediaSelectionState,
     RomUser,
     SiblingRom,
     TrackMeta,

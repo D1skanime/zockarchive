@@ -65,6 +65,7 @@ if TYPE_CHECKING:
         RomOwnedBackgroundAudio,
         RomOwnedMedia,
         RomOwnedMediaPlacement,
+        RomOwnedMediaSelectionState,
     )
     from models.rom._social import RomNote, RomUser
     from models.rom._source_identity import RomSourceDirectoryIdentity
@@ -271,6 +272,14 @@ class Rom(RomPropertiesMixin, BaseModel):
         back_populates="rom",
         cascade="all, delete-orphan",
         order_by="RomOwnedMediaPlacement.position",
+    )
+    owned_media_selection_states: Mapped[list["RomOwnedMediaSelectionState"]] = (
+        relationship(
+            lazy="raise",
+            back_populates="rom",
+            cascade="all, delete-orphan",
+            order_by="RomOwnedMediaSelectionState.id",
+        )
     )
     local_background_audio: Mapped[list["RomLocalBackgroundAudio"]] = relationship(
         lazy="raise",
