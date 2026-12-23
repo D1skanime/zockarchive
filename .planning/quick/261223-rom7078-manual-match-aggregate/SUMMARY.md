@@ -41,6 +41,10 @@ no UI behavior was changed in this backend repair.
   running-service changes were performed. Browser UAT remains open under the
   repository rule.
 
+## Commit
+
+- `ce69d7bba fix: Detailaggregat nach Medienzuordnung neu laden`
+
 ## UAT status
 
 Open: repeat the ROM7078 manual IGDB confirmation only after checking its
