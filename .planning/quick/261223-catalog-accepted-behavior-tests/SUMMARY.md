@@ -47,4 +47,4 @@ existing size-before-digest validation order for a changed shard.
 
 ## Commit
 
-Pending this quick-task commit.
+`0275f69ae test: Katalog-UAT-Verhalten absichern`
