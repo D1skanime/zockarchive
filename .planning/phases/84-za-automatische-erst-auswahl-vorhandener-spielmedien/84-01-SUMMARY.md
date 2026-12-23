@@ -45,4 +45,3 @@ requirements-completed: [ZA-MEDIA-AUTO-84-INTENT]
 None. The locked aggregate loader was updated as required to make the new relation available at the existing setter boundary.
 
 ## Self-Check: PASSED
-

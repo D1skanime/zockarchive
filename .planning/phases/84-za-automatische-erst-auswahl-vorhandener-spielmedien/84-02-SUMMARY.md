@@ -48,4 +48,3 @@ requirements-completed: [ZA-MEDIA-AUTO-84-SELECTION, ZA-MEDIA-AUTO-84-LIFECYCLE]
    - The confirmed transition flag is created there and consumed after existing publication in `scan_rom_identification.py`, so selection can use only durable catalog rows.
 
 ## Self-Check: PASSED
-
