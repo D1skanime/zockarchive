@@ -5,21 +5,21 @@
 import type { RAProgression } from './RAProgression';
 import type { Role } from './Role';
 export type UserSchema = {
-    avatar_path: string;
-    created_at: string;
-    current_device_id?: (string | null);
+    id: number;
+    username: string;
     email: (string | null);
     enabled: boolean;
-    id: number;
-    last_active: (string | null);
-    last_login: (string | null);
-    oauth_scopes: Array<string>;
-    permission_group_id?: (number | null);
-    ra_progression?: (RAProgression | null);
-    ra_username?: (string | null);
     role: Role;
+    permission_group_id?: (number | null);
+    oauth_scopes: Array<string>;
+    avatar_path: string;
+    last_login: (string | null);
+    last_active: (string | null);
+    ra_username?: (string | null);
+    ra_progression?: (RAProgression | null);
     ui_settings?: (Record<string, any> | null);
+    current_device_id?: (string | null);
+    created_at: string;
     updated_at: string;
-    username: string;
 };
 

@@ -4,12 +4,12 @@
 /* eslint-disable */
 import type { WebrcadeFeedItemPropsSchema } from './WebrcadeFeedItemPropsSchema';
 export type WebrcadeFeedItemSchema = {
-    background?: string;
-    description?: string;
-    longTitle?: string;
-    props: WebrcadeFeedItemPropsSchema;
-    thumbnail?: string;
     title: string;
+    longTitle?: string;
+    description?: string;
     type: string;
+    thumbnail?: string;
+    background?: string;
+    props: WebrcadeFeedItemPropsSchema;
 };
 

@@ -6,7 +6,7 @@ import type { PermEntity } from './PermEntity';
 export type HiddenEntityCreate = {
     entity: PermEntity;
     entity_id: number;
-    group_id?: (number | null);
     user_id?: (number | null);
+    group_id?: (number | null);
 };
 

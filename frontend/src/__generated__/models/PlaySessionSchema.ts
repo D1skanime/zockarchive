@@ -3,16 +3,16 @@
 /* tslint:disable */
 /* eslint-disable */
 export type PlaySessionSchema = {
-    created_at: string;
-    device_id: (string | null);
-    duration_ms: number;
-    end_time: string;
     id: number;
+    user_id: number;
+    device_id: (string | null);
     rom_id: (number | null);
+    sync_session_id: (number | null);
     save_slot: (string | null);
     start_time: string;
-    sync_session_id: (number | null);
+    end_time: string;
+    duration_ms: number;
+    created_at: string;
     updated_at: string;
-    user_id: number;
 };
 

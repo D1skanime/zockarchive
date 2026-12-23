@@ -61,6 +61,21 @@ dürfen weiterhin die entsprechenden `ZA_`-Namen verwenden, zum Beispiel
 `ZA_IGDB_CLIENT_ID` oder `ZA_STEAM_API_ENABLED`. Wenn beide Varianten gesetzt sind,
 gilt der Name ohne `ZA_`.
 
+### Optionaler Community-Metadatenkatalog
+
+Der Katalog ist nach der Migration weiterhin optional und lädt beim Setup keine
+Daten aus dem Netz. Für eine gewöhnliche Installation bleibt der
+Kurationsmodus deaktiviert. Eine Entwicklungsinstanz kann ihn in den
+Portainer-Stack-Variablen mit `METADATA_CATALOG_CURATION_ENABLED=true`
+freischalten. Das ist zusätzlich zu der bestehenden Administratorberechtigung
+erforderlich, kein Ersatz dafür.
+
+Offizielle Pakete benötigen außerdem
+`METADATA_CATALOG_TRUSTED_PUBLIC_KEY`, den Base64-kodierten öffentlichen
+Ed25519-Herausgeberschlüssel. Lokale Testpakete werden dadurch nicht offiziell.
+Private Signaturschlüssel, Provider-Zugänge und Beispieldaten gehören niemals
+in Stack-Dateien oder das Image.
+
 ## 4. Aktualisieren
 
 Prüfen Sie die Release-Notizen. Ändern Sie nur `ZA_IMAGE_TAG` auf den exakten,

@@ -350,8 +350,6 @@ it("restores attached trigger focus after an exact-only clear becomes empty", as
   expect(document.activeElement).not.toBe(trigger.element);
   action("reset").click();
   await flushPromises();
-  action("save").click();
-  await flushPromises();
   expect(document.activeElement).toBe(trigger.element);
   expect(trigger.element.isConnected).toBe(true);
   await trigger.trigger("click");

@@ -37,6 +37,11 @@ from models.rom import (
 )
 
 from .base import BaseModel
+from .rom_catalog_detail import catalog_detail_fields
+from .rom_catalog_resolution import (
+    CatalogLinkStatusSchema,
+    CatalogMetadataResolutionSchema,
+)
 from .rom_media import (
     PcComponentSchema,
     ProviderMediaRefreshOutcome,
@@ -196,12 +201,18 @@ class DetailedRomSchema(RomSchema, OriginalCoverSourceSchema):
     )
     local_background_audio_file_ids: list[int] = Field(default_factory=list)
     owned_background_audio_media_ids: list[int] = Field(default_factory=list)
+    catalog_resolution: CatalogMetadataResolutionSchema | None = None
+    catalog_link: CatalogLinkStatusSchema | None = None
 
     @classmethod
-    def from_orm_with_request(cls, db_rom: Rom, request: Request) -> DetailedRomSchema:
+    def from_orm_with_request(
+        cls,
+        db_rom: Rom,
+        request: Request,
+        metadata_locale: str | None = None,
+    ) -> DetailedRomSchema:
         user_id = request.user.id
         db_rom = cls.populate_properties(db_rom, request)
-
         prepare_folder_download_details(db_rom)
 
         sorted_siblings = sorted(
@@ -332,8 +343,9 @@ class DetailedRomSchema(RomSchema, OriginalCoverSourceSchema):
             )
             for s in shared_states
         ]
-
-        response = cls.model_validate(db_rom)
+        response = cls.model_validate(db_rom).model_copy(
+            update=catalog_detail_fields(db_rom, metadata_locale)
+        )
         selected_id = db_rom.active_owned_logo_media_id
         selected = next(
             (

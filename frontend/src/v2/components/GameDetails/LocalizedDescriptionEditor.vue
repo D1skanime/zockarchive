@@ -29,6 +29,13 @@ const props = withDefaults(
     steamMetadata?: SteamMetadataSchema | null;
     ssMetadata?: ProviderMetadata | null;
     igdbSummary?: string | null;
+    catalogDescription?: {
+      text: string | null;
+      source: string;
+      requested_locale: string;
+      resolved_locale: string | null;
+    } | null;
+    catalogDescriptions?: Record<string, string> | null;
     provider: DescriptionProvider | null;
     canEdit?: boolean;
   }>(),
@@ -40,6 +47,8 @@ const props = withDefaults(
     steamMetadata: null,
     ssMetadata: null,
     igdbSummary: null,
+    catalogDescription: null,
+    catalogDescriptions: null,
   },
 );
 const emit = defineEmits<{
@@ -81,6 +90,8 @@ const resolution = computed(() =>
     steamMetadata: props.steamMetadata,
     ssMetadata: props.ssMetadata,
     igdbSummary: props.igdbSummary,
+    catalogDescription: props.catalogDescription,
+    catalogDescriptions: props.catalogDescriptions,
     provider: props.provider,
     locale: selectedLocale.value,
   }),
@@ -95,11 +106,13 @@ const provenance = computed(() => {
     source:
       result.source === "manual"
         ? t("rom.description-manual-label")
-        : result.source === "steam"
-          ? "Steam"
-          : result.source === "igdb"
-            ? "IGDB"
-            : "ScreenScraper",
+        : result.source === "catalog"
+          ? t("settings.metadata-catalogs")
+          : result.source === "steam"
+            ? "Steam"
+            : result.source === "igdb"
+              ? "IGDB"
+              : "ScreenScraper",
     language: result.resolvedLocale
       ? (names.of(result.resolvedLocale) ?? result.resolvedLocale)
       : "",
@@ -107,8 +120,10 @@ const provenance = computed(() => {
       names.of(result.requestedLocale) ?? result.requestedLocale,
   });
 });
-function reset() {
-  if (canEdit.value && !saving.value) draft.value = "";
+async function clearOverride() {
+  if (!canEdit.value || saving.value) return;
+  draft.value = "";
+  await save();
 }
 async function save() {
   if (!canEdit.value) return;
@@ -187,8 +202,9 @@ async function save() {
       }}</ZABtn>
       <ZABtn
         variant="outlined"
-        :disabled="!draft || saving || !canEdit"
-        @click="reset"
+        :loading="saving"
+        :disabled="saving || !canEdit || !expectedVersion"
+        @click="clearOverride"
         >{{ t("rom.description-reset") }}</ZABtn
       >
       <ZABtn

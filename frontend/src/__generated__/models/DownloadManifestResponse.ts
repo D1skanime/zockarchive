@@ -7,13 +7,13 @@ import type { DownloadManifestComponentSchema } from './DownloadManifestComponen
 import type { DownloadManifestMemberSchema } from './DownloadManifestMemberSchema';
 import type { DownloadManifestPlanSchema } from './DownloadManifestPlanSchema';
 export type DownloadManifestResponse = {
-    components: Array<DownloadManifestComponentSchema>;
+    schema_version?: number;
+    id: string;
     created_at: string;
     expires_at: string;
-    id: string;
+    components: Array<DownloadManifestComponentSchema>;
     members: Array<DownloadManifestMemberSchema>;
-    schema_version?: number;
-    standard_delivery?: (DownloadManifestAttachmentSchema | null);
     transfer_plan?: (DownloadManifestPlanSchema | null);
+    standard_delivery?: (DownloadManifestAttachmentSchema | null);
 };
 

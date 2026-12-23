@@ -4,7 +4,7 @@
 /* eslint-disable */
 import type { DownloadArchiveSetMemberRequest } from './DownloadArchiveSetMemberRequest';
 export type DownloadArchiveSetRequest = {
-    members: Array<DownloadArchiveSetMemberRequest>;
     name: string;
+    members: Array<DownloadArchiveSetMemberRequest>;
 };
 

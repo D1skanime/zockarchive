@@ -1,0 +1,19 @@
+{
+  "dataset_namespace": "za.fixture",
+  "license": {},
+  "max_app_version": "1",
+  "min_app_version": "1",
+  "mode": "snapshot",
+  "publisher": {},
+  "release_id": "uat-cyberpunk-ambiguous-1",
+  "release_sequence": 4,
+  "schema_version": "1",
+  "shards": [
+    {
+      "digest": "69c007b2d93f2f9ee7fd160c3fe3dee25d6f698aab864a2b26bf313423440378",
+      "entries": 3,
+      "name": "entries-00001.jsonl",
+      "size_bytes": 1727
+    }
+  ]
+}

@@ -5,14 +5,14 @@
 import type { JobStatus } from './JobStatus';
 import type { WatcherTaskMeta } from './WatcherTaskMeta';
 export type WatcherTaskStatusResponse = {
-    created_at: (string | null);
-    ended_at: (string | null);
-    enqueued_at: (string | null);
-    meta: WatcherTaskMeta;
-    started_at: (string | null);
-    status: JobStatus;
-    task_id: string;
     task_name: string;
+    task_id: string;
+    status: JobStatus;
+    created_at: (string | null);
+    enqueued_at: (string | null);
+    started_at: (string | null);
+    ended_at: (string | null);
     task_type: string;
+    meta: WatcherTaskMeta;
 };
 

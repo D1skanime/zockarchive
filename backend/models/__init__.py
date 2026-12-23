@@ -1,5 +1,13 @@
 from typing import TYPE_CHECKING
 
+from .metadata_catalog import (
+    CatalogEntry,
+    CatalogGeneration,
+    CatalogIdentifier,
+    CatalogLocalizedText,
+    CatalogLocalLink,
+    CatalogRelease,
+)
 from .metadata_learning import (
     MetadataLearningCandidate,
     MetadataLearningCandidateToken,
@@ -40,5 +48,11 @@ __all__ = [
     "ScanOperation",
     "ScanOperationItem",
     "SetupFolderExclusion",
+    "CatalogEntry",
+    "CatalogGeneration",
+    "CatalogIdentifier",
+    "CatalogLocalLink",
+    "CatalogLocalizedText",
+    "CatalogRelease",
     "RomVersionTransition",
 ]

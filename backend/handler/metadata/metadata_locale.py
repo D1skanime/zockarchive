@@ -22,6 +22,18 @@ def effective_metadata_locale(preference: object = None) -> str:
     )
 
 
+def effective_catalog_locale(preference: object = None) -> str:
+    """Keep a valid UI locale intact for catalog-localized text."""
+    if isinstance(preference, str):
+        try:
+            from handler.metadata.manual_description import normalize_locale
+
+            return normalize_locale(preference)
+        except ValueError:
+            pass
+    return effective_metadata_locale(preference)
+
+
 def capture_metadata_locale(envelope: dict) -> dict:
     captured = deepcopy(envelope)
     policy = dict(captured.get("request", captured.get("policies", {})))

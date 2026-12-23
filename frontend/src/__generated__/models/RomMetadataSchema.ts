@@ -5,24 +5,24 @@
 import type { MetadataCompanyRoleSchema } from './MetadataCompanyRoleSchema';
 import type { MetadataFacetOptionSchema } from './MetadataFacetOptionSchema';
 export type RomMetadataSchema = {
-    age_ratings: Array<string>;
-    average_rating: (number | null);
+    rom_id: number;
+    genres: Array<string>;
+    franchises: Array<string>;
     collections: Array<string>;
     companies: Array<string>;
-    company_roles?: Array<MetadataCompanyRoleSchema>;
-    first_release_date: (number | null);
-    franchises: Array<string>;
-    game_modes: Array<string>;
-    genre_ids?: Array<string>;
-    genre_options?: Array<MetadataFacetOptionSchema>;
-    genres: Array<string>;
     main_developer: (string | null);
-    pc_release_date: (number | null);
-    player_count: string;
     publishers?: Array<string>;
-    rom_id: number;
-    theme_ids?: Array<string>;
-    theme_options?: Array<MetadataFacetOptionSchema>;
     themes?: Array<string>;
+    genre_ids?: Array<string>;
+    theme_ids?: Array<string>;
+    genre_options?: Array<MetadataFacetOptionSchema>;
+    theme_options?: Array<MetadataFacetOptionSchema>;
+    company_roles?: Array<MetadataCompanyRoleSchema>;
+    game_modes: Array<string>;
+    age_ratings: Array<string>;
+    player_count: string;
+    first_release_date: (number | null);
+    pc_release_date: (number | null);
+    average_rating: (number | null);
 };
 

@@ -3,9 +3,9 @@
 /* tslint:disable */
 /* eslint-disable */
 export type DownloadTransferObservationRequest = {
-    error_code?: (string | null);
     event_type: string;
     observed_bytes?: number;
+    error_code?: (string | null);
     sha256?: (string | null);
 };
 

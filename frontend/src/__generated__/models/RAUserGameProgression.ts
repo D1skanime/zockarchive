@@ -4,12 +4,12 @@
 /* eslint-disable */
 import type { EarnedAchievement } from './EarnedAchievement';
 export type RAUserGameProgression = {
-    earned_achievements: Array<EarnedAchievement>;
-    highest_award_kind?: (string | null);
+    rom_ra_id: (number | null);
     max_possible: (number | null);
-    most_recent_awarded_date?: (string | null);
     num_awarded: (number | null);
     num_awarded_hardcore: (number | null);
-    rom_ra_id: (number | null);
+    most_recent_awarded_date?: (string | null);
+    highest_award_kind?: (string | null);
+    earned_achievements: Array<EarnedAchievement>;
 };
 

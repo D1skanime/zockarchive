@@ -12,8 +12,8 @@ import type { IGDBProviderMediaItem } from './IGDBProviderMediaItem';
  * them with native-ID entries.
  */
 export type IGDBProviderMedia = {
-    url_artworks: Array<(string | IGDBProviderMediaItem)>;
     url_covers: Array<(string | IGDBProviderMediaItem)>;
     url_screenshots: Array<(string | IGDBProviderMediaItem)>;
+    url_artworks: Array<(string | IGDBProviderMediaItem)>;
 };
 

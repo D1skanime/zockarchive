@@ -6,7 +6,11 @@ from typing import Any
 import socketio  # type: ignore
 
 from endpoints.responses.rom import SimpleRomSchema
-from handler.database import db_download_manifest_handler, db_rom_handler
+from handler.database import (
+    db_download_manifest_handler,
+    db_metadata_catalog_handler,
+    db_rom_handler,
+)
 from handler.database.download_source_evidence_preparation import (
     prepare_scanned_source_evidence,
     reusable_component_member_hashes,
@@ -128,6 +132,9 @@ async def scan_rom(
         )
 
     _added_rom = db_rom_handler.add_rom(Rom(**rom_attrs))
+    # Local catalog identity is consulted before any optional network provider.
+    # It can only add an exact existing identifier match and never creates ROMs.
+    db_metadata_catalog_handler.link_scanned_rom_if_unique(_added_rom.id, platform.slug)
     _added_rom.is_identifying = True
     if socket_manager:
         await socket_manager.emit(
@@ -365,7 +372,7 @@ async def scan_rom(
 
     from handler.scan_metadata_finalize import finalize_metadata_scan
 
-    return await finalize_metadata_scan(
+    scanned_rom = await finalize_metadata_scan(
         SimpleNamespace(
             rom_attrs=rom_attrs,
             rom=rom,
@@ -384,3 +391,17 @@ async def scan_rom(
         metadata_handlers,
         sys.modules[__name__],
     )
+    # The first local lookup avoids unnecessary provider work when inventory
+    # already has an exact identifier. Provider enrichment can add a new exact
+    # identifier, so consult the same conservative link policy once more after
+    # its durable result is applied. Existing accepted/rejected manual links win.
+    db_metadata_catalog_handler.link_scanned_rom_if_unique(
+        scanned_rom.id, platform.slug
+    )
+    refreshed_rom = db_rom_handler.get_rom(scanned_rom.id)
+    if refreshed_rom is not None:
+        for component in refreshed_rom.components:
+            db_metadata_catalog_handler.link_scanned_component_if_unique(
+                component.id, platform.slug
+            )
+    return scanned_rom

@@ -7,7 +7,7 @@ import type { DownloadManifestPlanEntrySchema } from './DownloadManifestPlanEntr
  * The shared order consumed by normal and enhanced browser download modes.
  */
 export type DownloadManifestPlanSchema = {
-    entries: Array<DownloadManifestPlanEntrySchema>;
     id: string;
     revision: string;
+    entries: Array<DownloadManifestPlanEntrySchema>;
 };

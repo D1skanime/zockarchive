@@ -4,12 +4,12 @@
 /* eslint-disable */
 export type Body_update_state_api_states__id__put = {
     /**
-     * Updated screenshot file.
-     */
-    screenshotFile?: (string | null);
-    /**
      * Updated state file content.
      */
     stateFile?: (string | null);
+    /**
+     * Updated screenshot file.
+     */
+    screenshotFile?: (string | null);
 };
 

@@ -3,8 +3,8 @@
 /* tslint:disable */
 /* eslint-disable */
 export type BulkOperationResponse = {
-    errors: Array<string>;
-    failed_ids: Array<number>;
     successful_items: number;
+    failed_ids: Array<number>;
+    errors: Array<string>;
 };
 

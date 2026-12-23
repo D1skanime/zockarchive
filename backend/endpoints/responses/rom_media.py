@@ -25,6 +25,10 @@ from models.rom import (
 )
 
 from .base import BaseModel, UTCDatetime
+from .rom_catalog_resolution import (
+    CatalogLinkStatusSchema,
+    CatalogMetadataResolutionSchema,
+)
 from .rom_types import PcComponentMetadataSchema, TrackMetaSchema
 
 
@@ -306,5 +310,7 @@ class PcComponentSchema(BaseModel):
         validation_alias="available_manifest_members"
     )
     component_metadata: PcComponentMetadataSchema | None = None
+    catalog_resolution: CatalogMetadataResolutionSchema | None = None
+    catalog_link: CatalogLinkStatusSchema | None = None
     local_media: list[PcComponentLocalMediaSchema] = Field(default_factory=list)
     owned_media: list[PcComponentOwnedMediaSchema] = Field(default_factory=list)

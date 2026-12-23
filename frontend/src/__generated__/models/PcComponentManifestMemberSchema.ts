@@ -4,9 +4,9 @@
 /* eslint-disable */
 import type { DownloadCategory } from './DownloadCategory';
 export type PcComponentManifestMemberSchema = {
-    download_category?: (DownloadCategory | null);
     id: number;
     relative_path: string;
-    sha256: string;
     size_bytes: number;
+    sha256: string;
+    download_category?: (DownloadCategory | null);
 };

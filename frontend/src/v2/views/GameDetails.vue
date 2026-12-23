@@ -67,7 +67,10 @@ onBeforeRouteUpdate(async (to) => {
   const sameRom = romsStore.currentRom?.id === nextId;
   if (!sameRom) {
     try {
-      const { data } = await romApi.getRom({ romId: nextId });
+      const { data } = await romApi.getRom({
+        romId: nextId,
+        metadataLocale: locale.value,
+      });
       romsStore.setCurrentRom(data);
     } catch (error) {
       console.error(error);
@@ -80,6 +83,18 @@ onBeforeRouteUpdate(async (to) => {
 });
 // Active tab — URL-persistent via `?tab=`.
 const tab = ref<string>((route.query.tab as string) || "overview");
+watch(locale, async () => {
+  if (!currentRom.value) return;
+  try {
+    const { data } = await romApi.getRom({
+      romId: currentRom.value.id,
+      metadataLocale: locale.value,
+    });
+    romsStore.setCurrentRom(data);
+  } catch (error) {
+    console.error(error);
+  }
+});
 watch(tab, (value) => {
   if (value !== "media") pdfDocumentActive.value = false;
   if (route.query.tab !== value) {
@@ -214,7 +229,10 @@ const {
 async function refreshPcDetails(): Promise<boolean> {
   if (!currentRom.value) return false;
   try {
-    const { data } = await romApi.getRom({ romId: currentRom.value.id });
+    const { data } = await romApi.getRom({
+      romId: currentRom.value.id,
+      metadataLocale: locale.value,
+    });
     romsStore.setCurrentRom(data);
     return true;
   } catch (error) {
@@ -325,6 +343,7 @@ const tabs = computed<ZATabNavItem[]>(() => [
                 :remakes="remakes"
                 :remasters="remasters"
                 :similar-games="visibleSimilarGames"
+                :refresh-rom="refreshPcDetails"
                 @refresh="refreshPcDetails"
               />
               <FilesTab

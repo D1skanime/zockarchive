@@ -19,6 +19,7 @@ function order(id: string): DownloadOrderResponse {
     manifest_id: `manifest-${id}`,
     rom_id: 25,
     rom_name: "Diablo IV",
+    platform_name: "PC",
     mode: "standard",
     status: "active",
     entries: [],

@@ -4,7 +4,7 @@
 /* eslint-disable */
 export type StorageDirectoryEntrySchema = {
     name: string;
-    navigable: boolean;
     relative_path: string;
+    navigable: boolean;
 };
 

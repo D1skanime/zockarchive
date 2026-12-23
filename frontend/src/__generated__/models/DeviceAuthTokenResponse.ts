@@ -5,7 +5,7 @@
 export type DeviceAuthTokenResponse = {
     access_token: string;
     device_id: string;
-    expires_at: (string | null);
     scopes: Array<string>;
+    expires_at: (string | null);
 };
 

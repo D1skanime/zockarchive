@@ -13,6 +13,7 @@
 //     for key-based providers (flag-only providers have no key to get).
 import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
+import MetadataCatalogGenerations from "@/v2/components/Settings/MetadataCatalogGenerations.vue";
 import MetadataLearningLinks from "@/v2/components/Settings/MetadataLearningLinks.vue";
 import MetadataSourceGroup from "@/v2/components/Settings/MetadataSourceGroup.vue";
 import storeConfig from "@/v2/data/adapters/legacy/stores/config";
@@ -258,6 +259,7 @@ onMounted(() => {
 <template>
   <div class="r-v2-section-stack">
     <MetadataLearningLinks />
+    <MetadataCatalogGenerations />
     <MetadataSourceGroup
       :title="t('settings.metadata-catalogs')"
       icon="mdi-database-search-outline"

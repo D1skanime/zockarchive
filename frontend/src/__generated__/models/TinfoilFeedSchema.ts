@@ -4,10 +4,10 @@
 /* eslint-disable */
 import type { TinfoilFeedFileSchema } from './TinfoilFeedFileSchema';
 export type TinfoilFeedSchema = {
-    directories: Array<string>;
-    error?: string;
     files: Array<TinfoilFeedFileSchema>;
-    success?: string;
+    directories: Array<string>;
     titledb?: Record<string, Record<string, any>>;
+    success?: string;
+    error?: string;
 };
 

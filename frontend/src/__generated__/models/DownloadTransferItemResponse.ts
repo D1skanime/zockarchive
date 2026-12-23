@@ -3,14 +3,14 @@
 /* tslint:disable */
 /* eslint-disable */
 export type DownloadTransferItemResponse = {
-    destination: string;
-    ended_at: (string | null);
-    expected_bytes: number;
     id: number;
-    last_activity_at: (string | null);
     manifest_member_id: string;
+    destination: string;
+    expected_bytes: number;
     observed_bytes: number;
-    started_at: (string | null);
     status: string;
+    started_at: (string | null);
+    last_activity_at: (string | null);
+    ended_at: (string | null);
 };
 

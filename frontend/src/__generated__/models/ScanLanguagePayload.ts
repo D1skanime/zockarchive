@@ -3,7 +3,7 @@
 /* tslint:disable */
 /* eslint-disable */
 export type ScanLanguagePayload = {
-    expected_language_priority: Array<string>;
     language_priority: Array<string>;
+    expected_language_priority: Array<string>;
 };
 

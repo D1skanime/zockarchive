@@ -5,8 +5,8 @@
 export type LearningLinkResponse = {
     id: number;
     platform_id: number;
+    source_context: string;
     provider: string;
     provider_id: string;
     reason: string;
-    source_context: string;
 };

@@ -5,12 +5,12 @@
 import type { PcMetadataMediaSchema } from './PcMetadataMediaSchema';
 import type { SteamMetadataSchema } from './SteamMetadataSchema';
 export type PcMetadataCandidateSchema = {
-    description_available: boolean;
     id: string;
-    media: Array<PcMetadataMediaSchema>;
     provider: string;
-    provider_ids: Record<string, (number | string)>;
-    steam_metadata?: (SteamMetadataSchema | null);
     title: string;
+    provider_ids: Record<string, (number | string)>;
+    description_available: boolean;
+    steam_metadata?: (SteamMetadataSchema | null);
+    media: Array<PcMetadataMediaSchema>;
 };
 

@@ -4,18 +4,18 @@
 /* eslint-disable */
 import type { StorageRootHealthSchema } from './StorageRootHealthSchema';
 export type StorageMappingPreviewStateSchema = {
-    budget_reason?: ('time_budget' | 'entry_budget' | null);
-    error_code?: (string | null);
-    health: StorageRootHealthSchema;
-    lower_bound: boolean;
     mapping_id: number;
     mapping_version: number;
-    observed_bytes: number;
-    observed_directories: number;
+    health: StorageRootHealthSchema;
+    state: 'pending' | 'partial' | 'complete';
     observed_files: number;
+    observed_directories: number;
+    observed_bytes: number;
+    lower_bound: boolean;
+    budget_reason?: ('time_budget' | 'entry_budget' | null);
+    timestamp?: (string | null);
     problems?: Record<string, number>;
     stale: boolean;
-    state: 'pending' | 'partial' | 'complete';
-    timestamp?: (string | null);
+    error_code?: (string | null);
 };
 

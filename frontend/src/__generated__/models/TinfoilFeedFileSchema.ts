@@ -3,7 +3,7 @@
 /* tslint:disable */
 /* eslint-disable */
 export type TinfoilFeedFileSchema = {
-    size: number;
     url: string;
+    size: number;
 };
 

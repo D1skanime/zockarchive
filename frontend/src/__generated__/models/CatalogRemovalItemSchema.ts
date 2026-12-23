@@ -3,12 +3,12 @@
 /* tslint:disable */
 /* eslint-disable */
 export type CatalogRemovalItemSchema = {
-    cleanup_pending: number;
-    exact_exclusion_committed: boolean;
+    rom_id: number;
     retained_catalog_id: number;
-    retained_play_sessions: number;
     retained_saves: number;
     retained_states: number;
-    rom_id: number;
+    retained_play_sessions: number;
+    cleanup_pending: number;
+    exact_exclusion_committed: boolean;
 };
 

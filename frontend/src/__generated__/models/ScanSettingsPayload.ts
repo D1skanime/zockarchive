@@ -11,17 +11,17 @@ import type { MetadataMediaType } from './MetadataMediaType';
  * `artwork_priority`.
  */
 export type ScanSettingsPayload = {
+    metadata_priority: Array<string>;
     artwork_priority: Array<string>;
     cover_priority?: (Array<string> | null);
-    gamelist_export: boolean;
-    gamelist_image: MetadataMediaType;
-    gamelist_thumbnail: MetadataMediaType;
-    language_priority: Array<string>;
-    manual_priority?: (Array<string> | null);
-    media: Array<MetadataMediaType>;
-    metadata_priority: Array<string>;
-    pegasus_export: boolean;
-    region_priority: Array<string>;
     screenshot_priority?: (Array<string> | null);
+    manual_priority?: (Array<string> | null);
+    region_priority: Array<string>;
+    language_priority: Array<string>;
+    media: Array<MetadataMediaType>;
+    gamelist_export: boolean;
+    gamelist_thumbnail: MetadataMediaType;
+    gamelist_image: MetadataMediaType;
+    pegasus_export: boolean;
 };
 

@@ -4,8 +4,8 @@
 /* eslint-disable */
 import type { RomOwnedMediaSurface } from './RomOwnedMediaSurface';
 export type RomOwnedMediaPlacementMutationRequest = {
-    expected_version: string;
     media_id: number;
     surface: RomOwnedMediaSurface;
+    expected_version: string;
 };
 

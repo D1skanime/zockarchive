@@ -3,8 +3,8 @@
 /* tslint:disable */
 /* eslint-disable */
 export type StorageMappingRemovalConfirmationSchema = {
-    confirmed: boolean;
-    expected_unreachable_catalog_count: number;
     expected_version: number;
+    expected_unreachable_catalog_count: number;
+    confirmed: boolean;
 };
 

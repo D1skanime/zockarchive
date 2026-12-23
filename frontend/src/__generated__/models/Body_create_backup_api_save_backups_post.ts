@@ -3,10 +3,10 @@
 /* tslint:disable */
 /* eslint-disable */
 export type Body_create_backup_api_save_backups_post = {
-    archive: string;
-    backup_name: string;
-    restore_path: string;
     rom_id: number;
+    backup_name: string;
     source_folder: string;
+    restore_path: string;
+    archive: string;
 };
 

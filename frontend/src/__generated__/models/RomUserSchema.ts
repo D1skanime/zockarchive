@@ -4,19 +4,19 @@
 /* eslint-disable */
 import type { RomUserStatus } from './RomUserStatus';
 export type RomUserSchema = {
-    backlogged: boolean;
-    completion: number;
-    created_at: string;
-    difficulty: number;
-    hidden: boolean;
     id: number;
-    is_main_sibling: boolean;
-    last_played: (string | null);
-    now_playing: boolean;
-    rating: number;
-    rom_id: number;
-    status: (RomUserStatus | null);
-    updated_at: string;
     user_id: number;
+    rom_id: number;
+    created_at: string;
+    updated_at: string;
+    last_played: (string | null);
+    is_main_sibling: boolean;
+    backlogged: boolean;
+    now_playing: boolean;
+    hidden: boolean;
+    rating: number;
+    difficulty: number;
+    completion: number;
+    status: (RomUserStatus | null);
 };
 

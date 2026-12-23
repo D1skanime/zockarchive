@@ -4,7 +4,7 @@
 /* eslint-disable */
 import type { RAUserGameProgression } from './RAUserGameProgression';
 export type RAProgression = {
-    results?: Array<RAUserGameProgression>;
     total?: number;
+    results?: Array<RAUserGameProgression>;
 };
 

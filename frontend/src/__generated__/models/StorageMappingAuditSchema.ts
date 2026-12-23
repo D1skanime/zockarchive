@@ -5,14 +5,14 @@
 import type { StorageMappingAuditAction } from './StorageMappingAuditAction';
 import type { StorageMappingSnapshotSchema } from './StorageMappingSnapshotSchema';
 export type StorageMappingAuditSchema = {
-    action: StorageMappingAuditAction;
-    actor_display_name: string;
-    actor_user_id: number;
-    created_at: string;
     id: number;
-    mapping_id: number;
-    new: (StorageMappingSnapshotSchema | null);
-    old: (StorageMappingSnapshotSchema | null);
+    actor_user_id: number;
+    actor_display_name: string;
     platform_id: number;
+    mapping_id: number;
+    action: StorageMappingAuditAction;
+    old: (StorageMappingSnapshotSchema | null);
+    new: (StorageMappingSnapshotSchema | null);
+    created_at: string;
 };
 

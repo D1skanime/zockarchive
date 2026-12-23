@@ -3,8 +3,8 @@
 /* tslint:disable */
 /* eslint-disable */
 export type NetplayICEServer = {
-    credential?: string;
     urls: string;
     username?: string;
+    credential?: string;
 };
 

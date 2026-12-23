@@ -8,7 +8,7 @@ import type { SetupRootHealthSchema } from './SetupRootHealthSchema';
 export type SetupFolderAssignmentResponse = {
     mappings: Array<SetupFolderMappingSchema>;
     ready: boolean;
-    recovery: SetupRecoverySnapshot;
     root_health: SetupRootHealthSchema;
+    recovery: SetupRecoverySnapshot;
 };
 

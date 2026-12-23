@@ -3,14 +3,14 @@
 /* tslint:disable */
 /* eslint-disable */
 export type ClientTokenCreateSchema = {
-    created_at: string;
-    device_id?: (string | null);
-    expires_at: (string | null);
     id: number;
-    last_used_at: (string | null);
     name: string;
-    raw_token: string;
     scopes: Array<string>;
+    expires_at: (string | null);
+    last_used_at: (string | null);
+    created_at: string;
     user_id: number;
+    device_id?: (string | null);
+    raw_token: string;
 };
 

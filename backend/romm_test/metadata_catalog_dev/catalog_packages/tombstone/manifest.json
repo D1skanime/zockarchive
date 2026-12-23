@@ -1,0 +1,19 @@
+{
+  "dataset_namespace": "za.fixture",
+  "license": {},
+  "max_app_version": "1",
+  "min_app_version": "1",
+  "mode": "delta",
+  "publisher": {},
+  "release_id": "uat-cyberpunk-tombstone-1",
+  "release_sequence": 3,
+  "schema_version": "1",
+  "shards": [
+    {
+      "digest": "db1bd958f244f7c749d7f66f6e53cca51bdc6c35aa11a1b28e2f1807119ed5ea",
+      "entries": 1,
+      "name": "entries-00001.jsonl",
+      "size_bytes": 238
+    }
+  ]
+}

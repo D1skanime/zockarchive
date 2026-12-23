@@ -3,10 +3,10 @@
 /* tslint:disable */
 /* eslint-disable */
 export type SetupFolderMappingSchema = {
-    disposition?: 'platform' | 'excluded';
     folder_name: string;
-    mapping_id?: (number | null);
+    disposition?: 'platform' | 'excluded';
     platform_slug?: (string | null);
+    mapping_id?: (number | null);
     relative_path: string;
 };
 

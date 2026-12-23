@@ -3,7 +3,7 @@
 /* tslint:disable */
 /* eslint-disable */
 export type SSAgeRating = {
-    category: string;
     rating: string;
+    category: string;
 };
 

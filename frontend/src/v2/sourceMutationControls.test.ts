@@ -565,15 +565,17 @@ describe("external source mutation authority inventory", () => {
         "src/v2/components/GameDetails/OverviewMediaSurfaces.vue",
       ),
       dlcDetail: source("src/v2/components/GameDetails/PcDlcDetail.vue"),
+      dlcOverview: source("src/v2/components/GameDetails/PcDlcOverview.vue"),
     };
     const forbiddenSeams =
       /\b(?:lookupProviderMetadata|applyProviderMetadata|selectLocalMedia|uploadLocalMedia|downloadIntoSource|deleteFromSource|mutateFilesystem)\b/;
 
     expect(files.parentOverview).toContain('url.startsWith("/api/roms/")');
     expect(files.parentOverview).not.toMatch(forbiddenSeams);
-    expect(files.dlcDetail).toContain("props.component.owned_media");
-    expect(files.dlcDetail).not.toContain("source_relative_path");
+    expect(files.dlcOverview).toContain("props.component.owned_media");
+    expect(files.dlcOverview).not.toContain("source_relative_path");
     expect(files.dlcDetail).not.toMatch(forbiddenSeams);
+    expect(files.dlcOverview).not.toMatch(forbiddenSeams);
   });
 
   it("keeps PC matcher confirmation and DLC resource launchers target-contained", () => {

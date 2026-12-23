@@ -5,8 +5,8 @@
 import type { DownloadArchiveSetMemberResponse } from './DownloadArchiveSetMemberResponse';
 export type DownloadArchiveSetResponse = {
     id: number;
-    members: Array<DownloadArchiveSetMemberResponse>;
-    name: string;
     rom_id: number;
+    name: string;
+    members: Array<DownloadArchiveSetMemberResponse>;
 };
 

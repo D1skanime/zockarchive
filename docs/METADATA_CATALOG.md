@@ -1,0 +1,188 @@
+# Community Metadata Catalog
+
+The ZockArchive metadata catalog is an optional, installation-local projection
+of curated, redistributable game metadata. It is not a ROM inventory, provider
+cache, media store, or user-data export. Installing no catalog keeps the normal
+library and scan behavior unchanged.
+
+## Trust and package boundary
+
+Version 1 accepts only UTF-8 JSON manifests and manifest-listed JSONL shards.
+The importer rejects duplicate JSON keys, unknown schema fields, path traversal,
+invalid UTF-8, excessive nesting, and values beyond the documented V1 limits.
+Packages are written to a bounded owned temporary job area and queued for
+validation before activation. The request returns job status immediately; the
+worker reports queued, running, staged, or failed state without a server path.
+An active generation remains
+available if a later import fails. Official packages must verify against an
+operator-configured Ed25519 public key; a package never supplies its own trusted
+key. Local/test packages remain visibly local and require an administrator's
+explicit activation.
+
+The deployment owns the two optional environment keys
+`METADATA_CATALOG_CURATION_ENABLED` and
+`METADATA_CATALOG_TRUSTED_PUBLIC_KEY`. Their values are configured through the
+runtime deployment, not through a checked-in environment file. The former is
+disabled by default. The latter is public verification material only; private
+signing material is never part of ZA.
+
+The first production publication, publisher key, data licence, and external
+source permissions remain decisions outside this repository. Fixtures must use
+invented or otherwise explicitly redistributable data.
+
+## Local ownership and resolution
+
+Catalog identities consist of a namespace plus a stable catalog ID. Links point
+only to already present ROMs or components and never create files, games, DLCs,
+downloads, provider requests, or learning events. A link can be accepted,
+rejected, or inactive. Identifier matching is platform-contextual and title
+similarity alone does not create a link. Component lookup is independent from
+its parent ROM and accepts only exact component metadata identifiers with a
+compatible catalog kind, such as a DLC with an expansion entry.
+
+Explicit local values win over catalog values, which win over provider values.
+Missing catalog fields never clear lower-priority data. Local exact/base locale
+text is selected before catalog exact/base text and then provider text; English
+fallback uses the same source priority. Clearing an existing local description
+continues to remove its override and allows fallback.
+
+ROM detail responses expose this read-only effective projection with its source,
+requested and resolved locale, plus the catalog revision when catalog text won.
+They also carry the bounded localized catalog-description map for the accepted
+active entry. This lets the description editor change its selected language
+without treating a provider fallback from the initial UI locale as catalog
+data. The same component projection is attached to each existing PC component
+and never borrows the parent link. The projection reads only an accepted local
+link and the active generation in the same namespace. It never writes local
+metadata or provider payloads. The same bounded response also reports a
+persisted accepted, rejected, or inactive link decision, which lets an
+administrator reject a visible link without deleting its audit trail. The
+initial ROM-detail request preserves a valid UI locale for catalog text instead
+of applying a provider's coarser language mapping.
+
+Delta packages are a declared package mode. An omitted identity is not a
+deletion; a withdrawal has to be a tombstone for the same stable identity.
+Neither a tombstone nor a rollback silently repoints a local link at another
+identity.
+
+## Curation boundary
+
+The curation endpoints are available only to an administrator on a developer
+installation that enables the curation setting. A draft selects exactly one
+existing ROM or component, receives a stable generated catalog identity, and
+keeps each proposed field's provenance and rights confirmation separately.
+Selecting the same namespace and exact local target again reuses that draft and
+its catalog identity. A distinct namespace or ROM/component remains distinct.
+Only rights-confirmed draft fields may be projected into the positive catalog
+DTO. An unresolved field is excluded without blocking separately confirmed
+fields in the same draft. Provider payloads, media, paths, user data, notes,
+learning events, and unknown nested values have no projection.
+
+The V1 entry title is one required, language-neutral display identity. Draft
+descriptions remain localized and retain their individual locale, provenance,
+and publication-rights decision. Legacy private drafts that recorded the title
+with a locale remain exportable when they contain exactly one confirmed title;
+new title writes use the language-neutral field. A confirmed description alone
+does not make an export package ready.
+
+The Metadata Sources settings surface shows bounded generation state together
+with release namespace, source label, and local-versus-official trust before a
+deliberate activation. It does not expose package upload from an
+untrusted browser, source credentials, or a public contribution flow.
+
+## Operating boundary
+
+Catalog status and generation switching are administrator routes. They expose
+bounded status only, never package paths, raw provider payloads, private keys,
+or local ROM paths. Normal activation accepts only verified generations. The
+dedicated rollback route reactivates a retired generation only after confirming
+its stored entry count remains complete, then retires the current generation in
+the same namespace. It does not delete local links or metadata.
+
+## Developer-only Root UAT fixture
+
+`backend/tools/seed_metadata_catalog_dev_fixture.py` and
+`backend/tools/generate_metadata_catalog_fixture.py` are explicit developer
+tools, not startup hooks or production seeds. The tracked developer fixture
+contains only two small marker files, never game content. The seed tool copies
+them only to an explicit developer target and creates only missing local
+Cyberpunk 2077 (`1091500`) and Phantom Liberty component (`2138330`) seed rows.
+It never replaces an existing ROM identity, provider payload, or manual
+metadata. A normal installation does not invoke either command.
+
+The package tool generates deterministic JSON manifests and JSONL shards with
+those platform-scoped public identifiers. Its German and English descriptions
+are original ZA fixture text, never copied provider content. Neither tool
+contacts a provider or downloads media.
+
+The stored seed tool remains available for deliberate developer fixture work;
+it is not part of Dev or production startup. The current retained Dev library
+contains the Windows Cyberpunk 2077 record and the Phantom Liberty component
+used below. Its two tracked marker files are copied only into the existing,
+ignored Dev source bind at `Games/win/roms/Cyberpunk 2077/`, so the read-only
+container mount can scan the established `win/roms` layout. This is deliberate
+UAT setup, not a bootstrap, scan configuration, or production-library write.
+
+The versioned, ready-to-upload fixture packages are in the canonical checkout:
+
+- `/home/d1sk/pc-game-download-portal/backend/romm_test/metadata_catalog_dev/catalog_packages/snapshot/`
+- `/home/d1sk/pc-game-download-portal/backend/romm_test/metadata_catalog_dev/catalog_packages/update/`
+- `/home/d1sk/pc-game-download-portal/backend/romm_test/metadata_catalog_dev/catalog_packages/tombstone/`
+- `/home/d1sk/pc-game-download-portal/backend/romm_test/metadata_catalog_dev/catalog_packages/ambiguous/`
+
+Each directory contains the explicitly named `manifest.json` and
+`entries-00001.jsonl` pair. They are versioned fixture data with original ZA
+texts, not provider exports or personal library data. The generator remains
+available when a fresh copy of the same deterministic package bytes is needed:
+
+```bash
+cd backend
+uv run python tools/generate_metadata_catalog_fixture.py "$TMPDIR/za-catalog-uat"
+```
+
+The output is for the protected Metadata Sources operator flow only. A catalog
+link can appear only when an existing local Windows ROM already has the matching
+Steam identifier, so importing it cannot create or mutate a personal game.
+
+### Root live-UAT reproduction
+
+Use the versioned directories above, rather than creating a personal-library
+copy. The generator produces byte-equivalent package variants under an
+approved temporary UAT area when required.
+
+Root's browser sequence is:
+
+1. Open **Account menu > Metadata sources** as an administrator. Select the
+   clearly labelled manifest and JSONL shard from `snapshot`, then choose
+   **Upload**. Wait for the visible staged and verified state and check that
+   the source is local and `za.fixture`.
+2. Choose **Activate** deliberately. Re-import the exact snapshot and confirm
+   that the existing generation is not duplicated.
+3. Open the existing Windows Cyberpunk 2077 record. It carries Steam ID
+   `1091500`; its separate Phantom Liberty component carries `2138330`. Run
+   the normal existing scan/refresh flow and confirm
+   that the catalog is an optional source, not a newly created library game.
+   Switch between German and English and inspect the displayed provenance.
+4. Add a local German description, save it, then return to the resolved view.
+   The local value must win. Clear it through the existing editor and confirm
+   that the catalog fallback becomes available again.
+5. In the visible developer curation area, select one existing target. Create
+   a draft, explicitly choose original fixture provenance and rights for each
+   included field, inspect excluded fields, and export locally. Download the
+   visible `manifest.json` control and every visible JSONL shard control, then
+   re-import those downloaded files to confirm a complete V1 package.
+6. Import `update` only after `snapshot` is active. Inspect and activate it,
+   then use the explicit rollback action to return to `snapshot`. The updated
+   original text changes only after activation; a local override still wins.
+7. Import `tombstone` only after `snapshot` is active. Its explicit delta
+   withdraws Phantom Liberty without treating an omitted delta identity as a
+   deletion. Roll back to the verified snapshot before the next scenario.
+8. Before the ambiguity case, explicitly remove or reject the existing local
+   catalog link from the visible **Community metadata catalog** card on the
+   Cyberpunk overview. Confirm the displayed namespace and catalog ID, choose
+   **Remove**, and confirm the decision. Import and activate `ambiguous`, then
+   run the ordinary local scan. It deliberately offers two platform-scoped
+   catalog entries for Steam ID `1091500`; the overview must show **Not linked**
+   and the cleared link must remain unassigned until an administrator makes an
+   explicit choice. It must never silently select the Ultimate Edition
+   candidate.

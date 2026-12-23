@@ -3,10 +3,10 @@
 /* tslint:disable */
 /* eslint-disable */
 export type StorageRootHealthSchema = {
-    checked_at: string;
-    error?: (string | null);
-    non_writable: (boolean | null);
     reachable: boolean;
     readable: boolean;
+    non_writable: (boolean | null);
+    checked_at: string;
+    error?: (string | null);
 };
 

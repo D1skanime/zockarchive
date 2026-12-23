@@ -3,8 +3,8 @@
 /* tslint:disable */
 /* eslint-disable */
 export type IGDBAgeRating = {
-    category: string;
     rating: string;
+    category: string;
     rating_cover_url: string;
 };
 

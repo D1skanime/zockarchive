@@ -26,6 +26,7 @@ import type { IGDBRelatedGame, RomHLTBMetadata } from "@/__generated__";
 import HLTBStrip from "@/v2/components/GameDetails/HLTBStrip.vue";
 import type { InfoGridSection } from "@/v2/components/GameDetails/InfoGrid.vue";
 import LocalizedDescriptionEditor from "@/v2/components/GameDetails/LocalizedDescriptionEditor.vue";
+import MetadataCatalogLinkControls from "@/v2/components/GameDetails/MetadataCatalogLinkControls.vue";
 import OverviewMediaSurfaces from "@/v2/components/GameDetails/OverviewMediaSurfaces.vue";
 import OverviewMetadataGroups from "@/v2/components/GameDetails/OverviewMetadataGroups.vue";
 import RelatedGamesGrid from "@/v2/components/GameDetails/RelatedGamesGrid.vue";
@@ -43,38 +44,44 @@ import { resolveRomArtwork } from "@/v2/utils/romArtwork";
 
 defineOptions({ inheritAttrs: false });
 
-const props = defineProps<{
-  rom: DetailedRom;
-  parentRomId: number;
-  description: DescriptionResolution;
-  descriptionProvider?: DescriptionProvider | null;
-  ssMetadata?: ProviderMetadata | null;
-  gameModes?: string[];
-  sections: InfoGridSection[];
-  playerCount: string | null;
-  userCollections: import("@/__generated__").UserCollectionSchema[];
-  hltb: RomHLTBMetadata | null | undefined;
-  lastPlayed: string | null;
-  revision: string | null;
-  screenshots: string[];
-  expansions: IGDBRelatedGame[];
-  dlcs: IGDBRelatedGame[];
-  localDlcCandidates: Array<{
-    igdbId: number;
-    componentId: number;
-    name: string;
-    coverUrl: string;
-  }>;
-  localExpansionCandidates: Array<{
-    igdbId: number;
-    componentId: number;
-    name: string;
-    coverUrl: string;
-  }>;
-  remakes: IGDBRelatedGame[];
-  remasters: IGDBRelatedGame[];
-  similarGames: SimilarGameLibraryEntry[];
-}>();
+const props = withDefaults(
+  defineProps<{
+    rom: DetailedRom;
+    parentRomId: number;
+    description: DescriptionResolution;
+    descriptionProvider?: DescriptionProvider | null;
+    ssMetadata?: ProviderMetadata | null;
+    gameModes?: string[];
+    sections: InfoGridSection[];
+    playerCount: string | null;
+    userCollections: import("@/__generated__").UserCollectionSchema[];
+    hltb: RomHLTBMetadata | null | undefined;
+    lastPlayed: string | null;
+    revision: string | null;
+    screenshots: string[];
+    expansions: IGDBRelatedGame[];
+    dlcs: IGDBRelatedGame[];
+    localDlcCandidates: Array<{
+      igdbId: number;
+      componentId: number;
+      name: string;
+      coverUrl: string;
+    }>;
+    localExpansionCandidates: Array<{
+      igdbId: number;
+      componentId: number;
+      name: string;
+      coverUrl: string;
+    }>;
+    remakes: IGDBRelatedGame[];
+    remasters: IGDBRelatedGame[];
+    similarGames: SimilarGameLibraryEntry[];
+    refreshRom?: () => Promise<boolean>;
+  }>(),
+  {
+    refreshRom: async () => true,
+  },
+);
 
 const emit = defineEmits<{ refresh: [] }>();
 
@@ -88,6 +95,11 @@ const editPermission = getActivePinia()
   : null;
 const canEdit = computed(() => editPermission?.value ?? false);
 const descriptionEditorOpen = ref(false);
+
+async function refreshDescription() {
+  await props.refreshRom();
+  descriptionEditorOpen.value = false;
+}
 
 // Mirror HLTBStrip's "has anything to show" so the section heading only
 // appears alongside the strip (which renders nothing without durations).
@@ -191,6 +203,14 @@ const youtubeVideoId = computed(() => {
         >
           {{ description.text }}
         </p>
+        <span
+          v-if="description.source === 'catalog'"
+          data-testid="catalog-description-provenance"
+        >
+          {{ t("settings.metadata-catalogs") }} ·
+          {{ description.resolvedLocale }} ·
+          {{ rom.catalog_resolution?.description.catalog_revision }}
+        </span>
       </div>
       <ZABtn
         v-if="canEdit"
@@ -212,16 +232,19 @@ const youtubeVideoId = computed(() => {
           :steam-metadata="rom.steam_metadata"
           :ss-metadata="ssMetadata"
           :igdb-summary="rom.igdb_id ? rom.summary : null"
+          :catalog-description="rom.catalog_resolution?.description"
+          :catalog-descriptions="rom.catalog_resolution?.localized_descriptions"
           :provider="descriptionProvider ?? null"
-          @saved="
-            () => {
-              descriptionEditorOpen = false;
-              emit('refresh');
-            }
-          "
+          @saved="refreshDescription"
         />
       </template>
     </ZADialog>
+
+    <MetadataCatalogLinkControls
+      :rom-id="rom.id"
+      :link="rom.catalog_link"
+      @changed="props.refreshRom"
+    />
 
     <OverviewMetadataGroups
       :rom="rom"

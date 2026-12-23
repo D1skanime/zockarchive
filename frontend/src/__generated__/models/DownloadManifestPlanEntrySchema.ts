@@ -6,16 +6,16 @@
  * Path-free immutable original-file or verification entry metadata.
  */
 export type DownloadManifestPlanEntrySchema = {
-    byte_length: number;
-    byte_offset: number;
-    destination: string;
-    download?: (string | null);
     entry_id: string;
     member_id: string;
-    evidence_block_end?: (number | null);
-    evidence_block_start?: (number | null);
-    evidence_sha256?: (string | null);
-    kind: 'archive_member' | 'original_companion' | 'transfer_part' | 'digest_block';
     ordinal: number;
+    kind: 'archive_member' | 'original_companion' | 'transfer_part' | 'digest_block';
+    destination: string;
     source_version_id: string;
+    byte_offset: number;
+    byte_length: number;
+    evidence_sha256?: (string | null);
+    evidence_block_start?: (number | null);
+    evidence_block_end?: (number | null);
+    download?: (string | null);
 };

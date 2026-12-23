@@ -9,6 +9,7 @@ from .firmware_handler import DBFirmwareHandler
 from .legacy_migration_handler import DBLegacyMigrationHandler
 from .manual_handler import DBPrimaryManualHandler
 from .mapping_previews_handler import DBMappingPreviewsHandler
+from .metadata_catalog_handler import DBMetadataCatalogHandler
 from .music_playlists_handler import DBMusicPlaylistsHandler
 from .permissions_handler import DBPermissionsHandler
 from .platforms_handler import DBPlatformsHandler
@@ -34,6 +35,7 @@ db_device_save_sync_handler = DBDeviceSaveSyncHandler()
 db_firmware_handler = DBFirmwareHandler()
 db_legacy_migration_handler = DBLegacyMigrationHandler()
 db_mapping_previews_handler = DBMappingPreviewsHandler()
+db_metadata_catalog_handler = DBMetadataCatalogHandler()
 db_primary_manual_handler = DBPrimaryManualHandler()
 db_music_playlist_handler = DBMusicPlaylistsHandler()
 db_permission_handler = DBPermissionsHandler()

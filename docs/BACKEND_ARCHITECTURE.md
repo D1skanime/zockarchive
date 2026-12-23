@@ -58,6 +58,50 @@ Phase 52 migration history is linear: `0149_folder_download_component_kind` prec
 
 ## Data Flow
 
+### Optional Community Metadata Catalog
+
+The metadata catalog is an optional local projection. Its developer-only UAT
+fixture source lives under `backend/romm_test/metadata_catalog_dev`; it has two
+small marker files for Cyberpunk 2077 and Phantom Liberty, not game content.
+`backend/tools/seed_metadata_catalog_dev_fixture.py` copies those files only to
+an explicit developer target and creates missing platform-scoped Steam IDs
+without replacing existing records. It is never run by startup, migrations, or
+a normal installation, and it never writes manual metadata or provider data.
+Versioned Root-UAT packages live alongside those markers. The paired generator emits
+validated snapshot, delta update, tombstone, and ambiguous-identifier inputs
+with original fixture text for the protected operator workflow.
+
+`backend/models/metadata_catalog.py` is an independent catalog persistence
+family. It stores imported releases, staged/verified/active generations,
+catalog entries, contextual identifiers, localized text, and explicit local
+ROM-or-component links without changing `Rom.manual_metadata`, provider JSON,
+files, downloads, or learning state. `handler/metadata_catalog/` owns strict
+JSON/JSONL validation, configured-key Ed25519 verification, bounded batch
+staging primitives, deterministic positive-list export, and catalog-aware
+priority resolution. `endpoints/metadata_catalog.py` exposes protected,
+path-free generation and asynchronous package-job status plus explicit
+activation/rollback. Its curation-status route lets the client hide local
+curation actions unless the deployment enables them, while draft previews
+return each private field's provenance and publication-rights decision.
+The dedicated rollback path accepts a retired generation only after its stored
+entry count still matches its immutable projection, then atomically retires the
+current generation in that namespace without touching local links.
+Package content is staged below the owned temporary root
+for the low-priority RQ worker; a worker failure leaves the active generation
+unchanged. See
+`docs/METADATA_CATALOG.md` for trust, operating and data-boundary details.
+`DetailedRomSchema.from_orm_with_request()` is the catalog's canonical read
+projection: it resolves accepted ROM and existing-component links independently
+against the active generation, then reports effective description provenance,
+the bounded localized catalog description map, and locale without changing ROM
+or provider fields. The conservative component scan lookup requires an exact
+component identifier and compatible entry kind. It keeps a valid UI locale for
+catalog text rather than applying a provider-language mapping. The response
+also returns each bounded persisted local link decision, including a rejection,
+so the UI can keep an explicit decision visible without revealing package data.
+Generation status includes bounded release provenance so an administrator can
+distinguish local from official data before activation.
+
 ### Primary Request Path
 
 1. frontend/src/plugins/router.ts loads a route and hydrates currentRom through the ROM API.

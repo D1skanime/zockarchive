@@ -5,8 +5,8 @@
 import type { MusicTrackSchema } from './MusicTrackSchema';
 export type MusicPage_MusicTrackSchema_ = {
     items: Array<MusicTrackSchema>;
+    total: number;
     limit: number;
     offset: number;
-    total: number;
 };
 

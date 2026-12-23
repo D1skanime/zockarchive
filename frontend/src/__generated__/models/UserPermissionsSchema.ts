@@ -8,9 +8,9 @@ import type { OverrideSchemaIO } from './OverrideSchemaIO';
  * Admin view of one user's permission assignment.
  */
 export type UserPermissionsSchema = {
-    hidden: Array<HiddenEntitySchema>;
-    overrides: Array<OverrideSchemaIO>;
-    permission_group_id: (number | null);
     user_id: number;
+    permission_group_id: (number | null);
+    overrides: Array<OverrideSchemaIO>;
+    hidden: Array<HiddenEntitySchema>;
 };
 

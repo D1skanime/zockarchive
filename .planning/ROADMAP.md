@@ -1764,8 +1764,8 @@ implementation starts.
 
 ### Phase 70: ZA: ROM-Endpunkt fachlich zerlegen für Lern-Lifecycle
 
-**Goal:** [To be planned]
-**Requirements**: TBD
+**Goal:** Deliver a separately versioned, multilingual local metadata-catalog layer with safe curation, import/export, conservative existing-game links and resolved provenance, without creating personal games or publishing data.
+**Requirements**: CATALOG-81, IMPORT-81, RESOLUTION-81, CURATION-81, UAT-81
 **Depends on:** Phase 68
 **Plans:** 1 plan
 
@@ -1774,8 +1774,10 @@ Plans:
 
 ### Phase 71: ZA: ROM-Datenbank-Handler fachlich zerlegen für Lern-Lifecycle
 
-**Goal:** [To be planned]
-**Requirements**: TBD
+**Goal:** An independent, locally importable and safely curated metadata
+catalog can enrich existing inventory without exporting or overwriting private
+library data.
+**Requirements**: CAT-01, CAT-02, CAT-03, CAT-04, CAT-05, CAT-06
 **Depends on:** Phase 70
 **Plans:** 1 plan
 
@@ -1806,8 +1808,8 @@ Plans:
 
 ### Phase 75: ZA: Standarddownload unveränderter Originaldateien, HTTP-Wiederaufnahme und ehrlicher Status
 
-**Goal:** [To be planned]
-**Requirements**: TBD
+**Goal:** Complete the approved metadata catalog operator flow with an owned-storage background import and a minimal protected v2 interface for staging, inspection, activation, curation, rights preview, and local export while preserving the Phase 81 data and runtime safety guarantees.
+**Requirements**: CATALOG-IMPORT-ASYNC, CATALOG-UI-PROTECTED, CATALOG-CURATION-UI, CATALOG-UAT-HANDOFF
 **Depends on:** Phase 74
 **Plans:** 4/4 plans complete
 
@@ -1906,3 +1908,55 @@ Plans:
 - [x] `80-02-PLAN.md` - Capture a bounded, sanitized Dev latency baseline and classification.
 - [x] `80-03-PLAN.md` - Apply only an evidence-gated media delivery refinement, or record the no-change operational boundary.
 - [x] `80-04-PLAN.md` - Update architecture documentation, run permitted static gates, and hand Root the live-UAT scenarios.
+
+### Phase 81: ZA: Community Metadata Catalog – technisches Fundament
+
+**Goal:** [To be planned]
+**Requirements**: TBD
+**Depends on:** Phase 80
+**Plans:** 8/8 plans complete
+
+Plans:
+- [x] `81-01-PLAN.md` - Catalog persistence and cross-dialect migration.
+- [x] `81-02-PLAN.md` - Strict package model, trust, staging, and streaming validation.
+- [x] `81-03-PLAN.md` - Atomic generation activation, rollback, and background import lifecycle.
+- [x] `81-04-PLAN.md` - Local catalog links and one shared metadata-resolution contract.
+- [x] `81-05-PLAN.md` - Positive-list curation drafts and deterministic local export.
+- [x] `81-06-PLAN.md` - Protected catalog API and generated frontend contract.
+- [x] `81-07-PLAN.md` - Minimal admin catalog and curation UI.
+- [x] `81-08-PLAN.md` - Architecture, operations, fixture/UAT material, and permitted static evidence.
+
+**Wave 1:** 81-01, 81-02
+**Wave 2:** 81-03, 81-04, 81-05
+**Wave 3:** 81-06
+**Wave 4:** 81-07
+**Wave 5:** 81-08
+
+### Phase 82: ZA: Community-Metadatenkatalog – asynchroner Import und geschützte Bedienung (Auftrag 261221-5ec6)
+
+**Goal:** [To be planned]
+**Requirements**: TBD
+**Depends on:** Phase 81
+**Plans:** 4/4 plans complete
+
+Plans:
+- [x] `82-01-PLAN.md` - Owned-storage asynchronous package import and durable status
+- [x] `82-02-PLAN.md` - Protected import, staging, inspection and activation UI
+- [x] `82-03-PLAN.md` - Protected curation selection, rights preview and local export UI
+- [x] `82-04-PLAN.md` - Documentation, safe fixture handoff and permitted technical evidence
+
+**Wave 1:** 82-01
+**Wave 2:** 82-02, 82-03
+**Wave 3:** 82-04
+
+### Phase 83: ZA catalog developer seed cleanup and realistic Root UAT fixtures
+
+**Goal:** Provide a safe, reproducible developer-only catalog fixture basis for Root UAT.
+**Requirements**: DEV-SEEDS, CATALOG-UAT
+**Depends on:** Phase 82
+**Plans:** 3 plans
+
+Plans:
+- [x] 83-01-PLAN.md - Remove only the approved legacy Dev fixtures safely
+- [x] 83-02-PLAN.md - Add idempotent developer fixture preparation
+- [x] 83-03-PLAN.md - Generate all safe catalog variants and Root handoff

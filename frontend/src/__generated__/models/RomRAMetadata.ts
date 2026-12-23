@@ -4,9 +4,9 @@
 /* eslint-disable */
 import type { RAGameRomAchievement } from './RAGameRomAchievement';
 export type RomRAMetadata = {
-    achievements?: Array<RAGameRomAchievement>;
-    companies?: Array<string>;
     first_release_date?: (number | null);
     genres?: Array<string>;
+    companies?: Array<string>;
+    achievements?: Array<RAGameRomAchievement>;
 };
 

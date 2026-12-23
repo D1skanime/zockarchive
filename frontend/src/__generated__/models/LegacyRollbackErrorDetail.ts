@@ -5,9 +5,9 @@
 import type { LegacyRollbackErrorCode } from './LegacyRollbackErrorCode';
 export type LegacyRollbackErrorDetail = {
     code: LegacyRollbackErrorCode;
-    current_version?: (number | null);
     message: string;
     migration_id?: (number | null);
     platform_id?: (number | null);
+    current_version?: (number | null);
 };
 

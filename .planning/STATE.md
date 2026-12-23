@@ -2,24 +2,157 @@
 gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
-status: verifying
-stopped_at: Completed 80-04-PLAN.md
-last_updated: "2026-12-20T20:18:39.812Z"
-last_activity: 2026-12-20
+status: awaiting_uat
+stopped_at: Completed 82-04-PLAN.md, Root UAT pending
+last_updated: "2026-12-22T00:00:00Z"
+last_activity: 2026-12-21
 progress:
-  total_phases: 79
-  completed_phases: 68
-  total_plans: 489
-  completed_plans: 457
-  percent: 86
+  total_phases: 83
+  completed_phases: 69
+  total_plans: 497
+  completed_plans: 465
+  percent: 87
 ---
 
 # Project State
 
 ## Accumulated Context
 
+### Quick task 261223 catalog regression repair (2026-12-23)
+
+The post-acceptance regression contracts now follow the extracted DLC overview
+owner, reviewed catalog locale copy, and the final conservative scan-link
+lookup. The four reported frontend files passed 73 tests; the one reported
+MariaDB scan test passed in the isolated runner. No product behavior changed;
+ki-run retains the full regression.
+
+### Quick task 261222 catalog DLC projection (2026-12-22)
+
+Existing components now receive their own accepted-link catalog projection and
+visible decision state. Conservative post-scan linking requires an exact
+component metadata identifier plus a compatible DLC/expansion catalog kind.
+The retained Phantom Liberty fixture component 20 was linked through that
+domain path to active `za.fixture` identity `22222222-2222-4222-8222-222222222222`.
+Runtime response inspection returned the original DE and EN fixture text with
+catalog provenance. Root retains the tombstone and rollback browser UAT.
+
+### Quick task 261222 catalog detail-response localization (2026-12-22)
+
+The ROM detail response now preserves the valid UI locale for catalog lookup
+and includes a bounded localized catalog-description map. The shared overview
+and editor resolver uses local, catalog, provider priority for both the active
+UI locale and an editor-selected locale. Runtime read-only verification for
+ROM 24 returned the expected `za.fixture` German and English texts with catalog
+provenance. Root browser UAT remains responsible for confirming the surface;
+tombstone effect and ambiguity/rejection remain open.
+
 ### Roadmap Evolution
 
+### Quick task 261222 catalog UAT download, rollback and scan repair (2026-12-22)
+
+Catalog export now exposes deliberate per-file controls for the manifest and
+each JSONL shard, so Chromium cannot silently block a required shard. Retired
+complete generations can be explicitly rolled back, and retained Dev generation
+2 was restored from generation 3. The read-only Dev mount now contains only the
+two tracked Cyberpunk markers at its established `win/roms` layout; no scan or
+automatic bootstrap ran. Focused static checks and package validation passed.
+
+### Quick task 261222 catalog draft export 422 repair (2026-12-22)
+
+Local catalog drafts now project a single confirmed title as the V1 scalar
+identity even if an older draft saved that title with a display locale. New
+title writes are language-neutral, descriptions remain localized, and the
+export control requires a confirmed title. A data-free export/reimport
+validation of the retained Cyberpunk UAT shape and focused static checks pass;
+Root retains browser UAT.
+
+### Quick task 261222 versioned catalog UAT packages (2026-12-22)
+
+The retained Dev library remains unchanged. Four versioned, deterministic
+catalog package pairs are now present in the canonical checkout and visible to
+the active Dev container for Root browser upload. No bootstrap or startup path
+was added.
+
+### Quick task 261222 Phase 83 Dev seed fixtures (2026-12-22)
+
+Phase 83 now supplies an opt-in developer marker-file seed helper and
+deterministic safe snapshot, update, tombstone, and ambiguity package inputs.
+The confirmed legacy-ROM cleanup is retained. The helper is not a startup or
+production seed, and Root retains the browser UAT.
+
+### Quick task 261222-f72 catalog fixture E402 repair (2026-12-22)
+
+The developer fixture tool now documents its intentional post-bootstrap
+imports narrowly, restoring the focused Ruff check without altering fixture
+behavior or tests.
+
+### Quick task 261222-f5h Phase 83 Plan 03 Root handoff (2026-12-22)
+
+Root's catalog fixture commands and visible UAT path are documented, including
+the supplied snapshot/update cases and the explicit tombstone/ambiguity limit.
+No browser acceptance is claimed.
+
+### Quick task 261222-ews Phase 83 Plan 02 fixture execution (2026-12-22)
+
+The opt-in developer catalog fixture generator now emits real-title,
+platform-scoped Cyberpunk 2077 and Phantom Liberty entries with original ZA
+text. It has no provider path and cannot create library records. A temporary
+package generation succeeded; Root retains browser UAT ownership.
+
+### Quick task 261222-evf Phase 83 Plan 01 summary (2026-12-22)
+
+Phase 83 now includes the required Plan 01 execution summary with its actual
+in-progress status. The retained-Dev backup and conservative cleanup are still
+pending; no database mutation is claimed by this artifact repair.
+
+### Quick task 261222-eu8 Phase 83 GSD artifact contract (2026-12-22)
+
+The job-bound Phase 83 now has a context, wave-based plans, and an explicit
+in-progress verification contract. The implementation and Root UAT remain
+pending and are not represented as complete.
+
+### Quick task 261222-eqe GSD job binding repair (2026-12-22)
+
+Phase 83 now uses the standard `83-CONTEXT.md` artifact with an explicit
+`261221-5ec6` job identifier and a reference to the canonical ki-run map.
+This planning-only repair does not represent the still-pending Phase 83
+implementation as executed or verified.
+
+- Phase 83 added: ZA catalog developer seed cleanup and realistic Root UAT
+  fixtures, bound to ki-run job 261221-5ec6.
+
+- Phase 82 added: ZA: Community-Metadatenkatalog – asynchroner Import und geschützte
+  Bedienung, bound to ki-run job 261221-5ec6 as the completion phase for the
+  already implemented Phase 81 foundation.
+
+### Phase 82 technical handoff (2026-12-21)
+
+The metadata catalog package route now uses owned temporary staging and a
+low-priority RQ worker, with bounded queued/running/staged/failed status in the
+existing Metadata Sources settings section. The curation flow preserves stable
+drafts and excludes only unconfirmed fields from local export. Backend compile,
+frontend typecheck/build and canonical adapter-managed retained-data startup
+passed. Root owns the pending browser UAT; no browser automation ran in the job.
+
+### Quick task 261221-ln8 Root-UAT operator-flow repair (2026-12-21)
+
+The metadata-catalog administration surface now distinguishes manifest and
+JSONL shard selection, exposes terminal import errors, and stops polling when
+the job finishes. Curation is visibly absent when the deployment disables it.
+When enabled, it reuses the library picker for one existing ROM, requires
+explicit provenance and rights confirmation per title or localized description,
+and shows fields excluded from export. A local export now downloads the V1
+manifest with every referenced JSONL shard for reimport. Static typecheck,
+build, locale validation and scoped Trunk passed; Root owns browser UAT.
+
+### Quick task 261221-m0n catalog draft editor type repair (2026-12-21)
+
+The catalog draft-description editor now presents unwrapped composable refs
+and its i18n translator directly to the template, restoring strict Vue typing
+for its inputs and buttons. Focused Trunk and frontend typecheck passed; no
+tests ran before Root UAT.
+- Phase 81 added: ZA: Community Metadata Catalog – technisches Fundament,
+  assigned to ki-run job 261221-5ec6.
 - Phase 80 added: ZA: Stabile Verbindungsueberwachung und langsame Antworten untersuchen.
 - Phase 79 added: ZA: Sitzungen bei Passwortaenderungen widerrufen und Passwortversuche begrenzen.
 - Phase 78 added: ZA: Dateikategorie manuell korrigieren.
@@ -1692,16 +1825,19 @@ Uncharted data remains pending until the supplied older Dev instance is updated.
 See: .planning/PROJECT.md (updated 2026-08-31)
 
 **Core value:** RomM adapts to an existing game archive without requiring or permitting any change to the archive's files, directories, or organization.
-**Current focus:** Phase 80 — ZA: Stabile Verbindungsueberwachung und langsame Antworten untersuchen
+**Current focus:** Phase 81 — ZA: Community Metadata Catalog – technisches Fundament
 
 ## Current Position
 
-Phase: 80 (ZA: Stabile Verbindungsueberwachung und langsame Antworten untersuchen) — READY FOR ROOT LIVE UAT
-Plan: 4 of 4
-Status: Verification passed (8/8). Root live UAT is pending; pre-UAT regression tests remain prohibited.
-authoritative full regression. Provider remediation remains deferred to a new
-job.
-Last activity: 2026-12-20
+Phase: 81 (ZA: Community Metadata Catalog – technisches Fundament) — AWAITING ROOT UAT
+Plan: 8 of 8
+Status: Catalog schema, strict package contract, generation boundary, resolver,
+protected status routes, fixture generator and UAT notes are implemented.
+Quality-Gate fixture conformance and independent-review repairs are committed;
+static checks pass. Root owns the pending live acceptance; pre-UAT regression
+tests remain prohibited. Provider remediation remains deferred to a new job.
+Last activity: 2026-12-21 - Resumed quick task 261221-enz and handed its
+fictional catalog fixture and exact Root UAT path over without claiming UAT.
 
 Phase40 belongs to ki-run job 261103-4b37. It retains the existing media implementation commits, corrects the exact Storybook language ledger, records the PC-component manual endpoint as owned-resource mutation authority, and refreshes stale DLC navigation source expectations. Targeted technical checks passed: catalog, focused behavior tests, 1,760 frontend tests through the prescribed targeted command, typecheck, temporary-output production build, Storybook build and 369 Storybook interactions. The final isolated MariaDB selection passed 350 tests with 0 failures, 0 errors, and 1 expected permission skip after the runner began copying and read-only mounting the canonical committed PC fixture. The deterministic gate's reproducing MariaDB CI shard 5 then passed 728 tests with 0 failures, errors, or skips after Config persistence rollback restored the original singleton state on serialization/replacement failures. Wave 8 decomposed component-only response, ORM, and database-mutation boundaries: its isolated MariaDB selection passed 20 tests with zero failures/errors/skips, and the prescribed backend targeted check passed 373 tests with one expected skip. Independent review correction Wave 9 moved main-game artwork and soundtrack upload to the documented media composites, filters local tracks by supported audio extension, adds the DLC gallery empty-state contract and repairs visible translations across all 18 locales. Wave 10 replaces the duplicate background Storybook fixture with distinct bright/dark art, adds fallback-only and interactively verified art-to-fallback states, and supplies the localized carousel close label for main-game artwork and DLC media. Its 29 focused tests, typecheck, scoped Trunk, Storybook build, and the 127-test frontend quick selection passed. The normal `frontend/dist` remains an unrelated non-writable generated directory, so the production build used `/tmp/za-261103-4b37-vite-build`; no generated project output was changed. Human UAT still needs `/rom/24?tab=media`, `/rom/24/dlc/20?tab=media`, and the Storybook media/background groups.
 
@@ -2274,6 +2410,18 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261223-catalog-accepted-behavior-tests | Add direct post-UAT catalog behavior coverage | 2026-12-23 | 0275f69ae | [Catalog accepted behavior tests](./quick/261223-catalog-accepted-behavior-tests/) |
+| 261222-dlc-overview-line-limit | Extract the DLC overview into a focused component below the runtime line limit | 2026-12-22 | cb8fc6cff | [DLC overview line-limit repair](./quick/261222-dlc-overview-line-limit/) |
+| 261222-f72 | Fix Ruff E402 in metadata catalog fixture generator | 2026-12-22 | pending | [Catalog fixture E402 repair](./quick/261222-f72-fix-ruff-e402-in-metadata-catalog-fixtur/) |
+| 261222-f5h | Execute Phase 83 Plan 03 documentation and UAT fixture handoff | 2026-12-22 | pending | [Phase 83 Root handoff](./quick/261222-f5h-execute-phase-83-plan-03-documentation-a/) |
+| 261222-ews | Execute Phase 83 Plan 02 fixture work and record its result | 2026-12-22 | pending | [Phase 83 fixture execution](./quick/261222-ews-complete-phase83-plan02-fixture-execution/) |
+| 261222-evf | Add honest Phase 83 Plan 01 execution summary for job 261221-5ec6 | 2026-12-22 | pending | [Phase 83 Plan 01 summary](./quick/261222-evf-add-honest-phase-83-plan-01-execution-su/) |
+| 261222-eu8 | Complete Phase 83 GSD artifact contract for job 261221-5ec6 | 2026-12-22 | pending | [Phase 83 artifact contract](./quick/261222-eu8-complete-phase-83-gsd-artifact-contract-/) |
+| 261222-eqe | Bind Phase 83 explicitly to ki-run job 261221-5ec6 | 2026-12-22 | pending | [GSD job binding repair](./quick/261222-eqe-bind-phase-83-explicitly-to-job-261221-5/) |
+| 261221-kcz | Fix the Mypy type error in the asynchronous metadata catalog import task | 2026-12-21 | pending | [Catalog import Mypy repair](./quick/261221-kcz-fix-mypy-type-for-asynchronous-catalog-i/) |
+| 261221-i3f | Quality-Gate-Zeilenlimit in den Katalog-Runtime-Dateien durch Verantwortlichkeitsauslagerung korrigieren | 2026-12-21 | this commit | [Catalog line-limit repair](./quick/261221-i3f-quality-gate-zeilenlimit-metadata-catalog/) |
+| 261221-enz | Resolve independent Community Metadata Catalog review findings | 2026-12-21 | 6e5b29526 | [Catalog review fixes](./quick/261221-enz-unabh-ngige-review-befunde-am-community-/) |
+| 261221-ed4 | Quality-Gate-Fehler TS2741 in den DownloadOrderResponse-Test-Fixtures beheben, ohne Tests abzuschwächen oder neue Tests hinzuzufügen | 2026-12-21 | a53e0f32b | [TS2741 Fixture Repair](./quick/261221-ed4-quality-gate-fehler-ts2741-in-den-downlo/) |
 | 261221-phase80-test-lint-repair | Replace explicit any in accepted Phase 80 recovery test fixture | 2026-12-21 | this commit | [Phase 80 test lint repair](./quick/261221-phase80-test-lint-repair/) |
 | 261221-phase80-accepted-behavior-tests | Add accepted Phase 80 direct connection and owned-media delivery coverage | 2026-12-21 | this commit | [Phase 80 accepted behavior tests](./quick/261221-phase80-accepted-behavior-tests/) |
 | 261220-reconnect-refresh-and-dev-measurement | Refresh config and current-user data after confirmed recovery and measure bounded Dev media latency | 2026-12-20 | this commit | [Recovery refresh and Dev measurement](./quick/261220-reconnect-refresh-and-dev-measurement/) |
@@ -3074,3 +3222,18 @@ now protects separate provider metadata and personal ZA collection paths.
 Provider collections remain chips in game information; personal collections
 remain independent collection-tile input. The targeted Vitest file passed all
 three tests. No product source or full suite changed.
+
+## Quick Task 261222-fix-catalog-game-display-links (2026-12-22)
+
+The ROM-detail route now passes the active UI locale to the backend catalog
+projection, and the description editor consumes that same projection. A manual
+clear now submits the intentional null override and awaits the canonical detail
+refresh before closing, so the local, catalog, provider fallback is visible
+without reload. Detail responses also carry a bounded persisted catalog-link
+decision; the overview exposes an administrator-only, confirmed rejection
+action while ambiguous and rejected entries remain visibly unlinked. Generated
+OpenAPI types, domain documentation, typecheck, backend compile, scoped Trunk,
+and whitespace validation passed. The production build compiled application
+chunks but its pre-existing VitePWA close-bundle configuration failed after
+compilation; no tests, browser automation, deployment, data mutation, merge,
+push, or release action ran.

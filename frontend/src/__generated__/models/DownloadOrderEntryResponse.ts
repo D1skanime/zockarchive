@@ -4,19 +4,19 @@
 /* eslint-disable */
 import type { DownloadOrderAttemptResponse } from './DownloadOrderAttemptResponse';
 export type DownloadOrderEntryResponse = {
-    attempts: Array<DownloadOrderAttemptResponse>;
-    download_category: string;
-    destination: string;
-    durable_bytes: number;
-    error_code: (string | null);
-    expected_bytes: number;
     id: string;
-    kind: string;
-    ordinal: number;
-    observed_bytes: number;
-    part_count: (number | null);
-    part_ordinal: (number | null);
     plan_entry_id: string;
+    ordinal: number;
+    destination: string;
+    download_category: string;
+    kind: string;
+    part_ordinal: (number | null);
+    part_count: (number | null);
+    expected_bytes: number;
     status: string;
+    observed_bytes: number;
+    durable_bytes: number;
     verified_bytes: number;
+    error_code: (string | null);
+    attempts: Array<DownloadOrderAttemptResponse>;
 };

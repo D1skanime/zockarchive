@@ -5,7 +5,7 @@
 import type { LearningLinkResponse } from './LearningLinkResponse';
 export type LearningLinksPageResponse = {
     items: Array<LearningLinkResponse>;
+    total: number;
     limit: number;
     offset: number;
-    total: number;
 };

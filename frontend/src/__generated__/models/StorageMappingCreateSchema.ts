@@ -4,7 +4,7 @@
 /* eslint-disable */
 export type StorageMappingCreateSchema = {
     platform_id: number;
-    relative_path: string;
     storage_root_id: number;
+    relative_path: string;
 };
 
