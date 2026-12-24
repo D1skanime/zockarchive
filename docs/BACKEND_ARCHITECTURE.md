@@ -93,7 +93,9 @@ The catalog evidence resolver exposes only read-only active-generation,
 platform/provider-qualified suggestions and its `(generation_id,
 community_projection_version, validity_boundary)` cache token. Validity uses
 canonical UTC timestamps and advances the token at the next window boundary;
-retractions and conflicts are filtered before scan code can use them. A
+retractions and conflicts are filtered before scan code can use them. The
+portable DTO permits a `retracted_evidence_key` only for a tombstoned record,
+so an inert conflict annotation cannot enter the catalog. A
 withdrawal also suppresses an upstream-identical active copy in another
 package namespace, even if the withdrawal is imported first; package-local
 generation activation and rollback remain independent. The shared namespace

@@ -292,8 +292,10 @@ class CatalogLearningEvidenceInput(BaseModel):
 
     @model_validator(mode="after")
     def retraction_matches_state(self) -> "CatalogLearningEvidenceInput":
-        if self.retracted_evidence_key and self.state == "active":
-            raise ValueError("active evidence cannot retract another evidence key")
+        if self.retracted_evidence_key and self.state != "tombstoned":
+            raise ValueError(
+                "only tombstoned evidence can retract another evidence key"
+            )
         return self
 
     @model_validator(mode="after")
