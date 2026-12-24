@@ -31,6 +31,7 @@ from .sony_serials import (
     prepare_ps3_serial_title_term,
 )
 from .ss_descriptions import valid_ss_id
+from .ss_main_file_candidates import select_ss_main_file_candidates
 from .ss_matching import SSMatchingMixin
 from .ss_media import (  # noqa: F401
     SSMetadata,
@@ -165,76 +166,65 @@ class SSHandler(SSMatchingMixin, MetadataHandler):
         if not platform_ss_id:
             return SSRom(ss_id=None), False
 
-        filtered_files = [
-            file
-            for file in files
-            if file.file_size_bytes > 0
-            and file.is_top_level
-            and (
-                UPS(rom.platform_slug)
-                not in ACCEPTABLE_FILE_EXTENSIONS_BY_PLATFORM_SLUG
-                or file.file_extension
-                in ACCEPTABLE_FILE_EXTENSIONS_BY_PLATFORM_SLUG[UPS(rom.platform_slug)]
-            )
-        ]
-
-        # Select the largest file by size, as it is most likely to be the main ROM file.
-        # This increases the accuracy of metadata lookups, since the largest file is
-        # expected to have the correct and complete hash values for external services.
-        first_file = max(filtered_files, key=lambda f: f.file_size_bytes, default=None)
-        if first_file is None:
-            return SSRom(ss_id=None), False
-
-        md5_hash = first_file.md5_hash
-        sha1_hash = first_file.sha1_hash
-        crc_hash = first_file.crc_hash
-        fs_size_bytes = first_file.file_size_bytes
-        rom_name = (
-            first_file.archive_members[0]["name"].split("/")[-1]
-            if first_file.archive_members is not None
-            and len(first_file.archive_members) == 1
-            else first_file.file_name
+        candidates = select_ss_main_file_candidates(
+            files,
+            platform_slug=rom.platform_slug,
+            game_root=rom.full_path,
         )
-
-        # Files on NON_HASHABLE_PLATFORMS (or any file when SKIP_HASH_CALCULATION
-        # is enabled) have no hashes. jeuInfos can still identify the game from the
-        # filename (romnom) + platform (systemeid) — a stronger matcher than the
-        # jeuRecherche name search the get_rom fallback uses — so only bail out when
-        # we have neither a hash nor a filename to match on.
-        if not (md5_hash or sha1_hash or crc_hash or rom_name):
-            log.info(
-                "No hashes or filename provided for ScreenScraper lookup. "
-                "At least one of md5_hash, sha1_hash, crc_hash, or a filename "
-                "is required."
-            )
+        if not candidates:
             return SSRom(ss_id=None), False
 
-        try:
-            res = await self.ss_service.get_game_info(
-                system_id=platform_ss_id,
-                md5=md5_hash,
-                sha1=sha1_hash,
-                crc=crc_hash,
-                rom_size_bytes=fs_size_bytes,
-                rom_name=rom_name,
-                rom_type=_get_rom_type(first_file),
+        log.debug(
+            "ScreenScraper hash candidates for %s: %s",
+            rom.fs_name,
+            ", ".join(candidate.audit_label for candidate in candidates),
+        )
+        for candidate in candidates:
+            file = candidate.file
+            rom_name = (
+                file.archive_members[0]["name"].split("/")[-1]
+                if file.archive_members is not None and len(file.archive_members) == 1
+                else file.file_name
             )
-        except HTTPException as exc:
-            # Daily quota exhausted: skip ScreenScraper for this ROM so the scan
-            # falls back to the other providers.
-            if not _is_daily_quota_error(exc):
-                raise
-            return SSRom(ss_id=None), False
-        if not res:
-            return SSRom(ss_id=None), False
 
-        if _is_notgame(res):
-            log.warning(
-                "ScreenScraper: Received notgame entry from hash lookup, ignoring"
-            )
-            return SSRom(ss_id=None), True
+            # Files on NON_HASHABLE_PLATFORMS (or any file when
+            # SKIP_HASH_CALCULATION is enabled) can still use the stronger
+            # jeuInfos filename and platform matcher.  A missing candidate name
+            # has no usable identity signal, so it must not consume a request.
+            if not (file.md5_hash or file.sha1_hash or file.crc_hash or rom_name):
+                continue
 
-        return build_ss_game(rom, res, metadata_locale=metadata_locale), False
+            try:
+                res = await self.ss_service.get_game_info(
+                    system_id=platform_ss_id,
+                    md5=file.md5_hash,
+                    sha1=file.sha1_hash,
+                    crc=file.crc_hash,
+                    rom_size_bytes=file.file_size_bytes,
+                    rom_name=rom_name,
+                    rom_type=(
+                        "rom" if candidate.is_folder_cartridge else _get_rom_type(file)
+                    ),
+                )
+            except HTTPException as exc:
+                # Daily quota exhausted: skip ScreenScraper for this ROM so the scan
+                # falls back to the other providers.
+                if not _is_daily_quota_error(exc):
+                    raise
+                return SSRom(ss_id=None), False
+
+            if not res:
+                continue
+            if _is_notgame(res):
+                log.warning(
+                    "ScreenScraper: Received terminal notgame evidence from hash lookup for %s",
+                    candidate.audit_label,
+                )
+                return SSRom(ss_id=None), True
+
+            return build_ss_game(rom, res, metadata_locale=metadata_locale), False
+
+        return SSRom(ss_id=None), False
 
     async def get_rom(
         self,

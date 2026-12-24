@@ -136,6 +136,19 @@ SFO evidence and normal filename, title-ID, and metadata fallback continues.
 Permission, mapping revision, root, policy, and safety failures keep their typed
 failure meaning and do not become optional absence.
 
+ScreenScraper hash lookup consumes these immutable `RomFile` facts before a
+text search. The main-file policy keeps the existing top-level rule for all
+unmapped platforms. It additionally permits only direct child cartridge files
+with configured extensions for the Game Boy, Game Boy Color, and Game Boy
+Advance source-folder layouts. Candidate order is deterministic: a direct
+source file, checksum completeness, then relative path. It never picks the
+largest nested file, recurses into a child directory, or treats manuals and
+soundtracks as a ROM. At most four candidates are sent sequentially; a
+ScreenScraper `notgame` response is terminal utility, homebrew, or non-game
+evidence and does not fall through to a title or BIOS identity. The reported
+GB mappings remain UAT evidence only, not fixtures, a metadata backup, or a
+promise that provider observations have been independently confirmed.
+
 Mapped nested-directory recovery uses an internal source identity, never a public
 path or provider identifier. `FSRomsHandler.get_roms()` captures every ordinary
 mapped nested directory through the shared authorized descriptor `STAT` seam, and
