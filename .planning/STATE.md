@@ -2428,6 +2428,7 @@ Recent decisions affecting current work:
 | 261223-rom7078-manual-match-aggregate | Reload the detailed ROM aggregate after manual-match media initialization before serializing the response | 2026-12-23 | ce69d7bba | [Manual-match response aggregate](./quick/261223-rom7078-manual-match-aggregate/) |
 | 261223-owned-media-selection-refill | Keep automatic owned-media roles pending and refill them after normal publication | 2026-12-23 | b952a14c2 | [Owned media automatic refill](./quick/261223-owned-media-selection-refill/) |
 | 261223-rom-media-placement-line-limit | Extract pure owned-media placement selection helpers to restore the runtime line limit | 2026-12-23 | pending | [ROM media placement line-limit repair](./quick/261223-rom-media-placement-line-limit/) |
+| 261224-refresh-dialog-typecheck-line-limit | Repair the refresh dialog i18n type overload and split its scan-state responsibility | 2026-12-24 | pending | [Refresh dialog gate repair](./quick/261224-refresh-dialog-typecheck-line-limit/) |
 | 261223-catalog-accepted-behavior-tests | Add direct post-UAT catalog behavior coverage | 2026-12-23 | 0275f69ae | [Catalog accepted behavior tests](./quick/261223-catalog-accepted-behavior-tests/) |
 | 261222-dlc-overview-line-limit | Extract the DLC overview into a focused component below the runtime line limit | 2026-12-22 | cb8fc6cff | [DLC overview line-limit repair](./quick/261222-dlc-overview-line-limit/) |
 | 261222-f72 | Fix Ruff E402 in metadata catalog fixture generator | 2026-12-22 | pending | [Catalog fixture E402 repair](./quick/261222-f72-fix-ruff-e402-in-metadata-catalog-fixtur/) |
@@ -3288,3 +3289,15 @@ remain visibly reported in the single-ROM dialog. Python compilation, frontend
 typecheck, scoped Trunk, and whitespace validation passed. No tests, browser,
 provider, data, Docker, Portainer, deployment, merge, push, or release action
 ran. Root Live-UAT remains the acceptance boundary.
+
+## Quick Task 261224-refresh-dialog-typecheck-line-limit (2026-12-24)
+
+`useRefreshMetadataDialog` now owns the refresh dialog's persisted provider
+choices, emitter lifecycle, and scoped scan request. The dialog remains the
+presentation owner and consumes an external scoped stylesheet, keeping both
+runtime TypeScript files below the gate. The i18n bridge omits its second
+argument when no interpolation map exists, satisfying strict `vue-tsc` without
+changing scan behavior. Frontend typecheck, focused Trunk, and whitespace
+validation passed. No tests, browser, provider, data, Docker, Portainer,
+deployment, merge, push, or release action ran. Root Live-UAT remains the
+acceptance boundary.

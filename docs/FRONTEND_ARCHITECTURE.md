@@ -432,8 +432,10 @@ keep the normal document-flow layout without a full-width backdrop band.
 
 Single-ROM media refreshes use the durable scan-operation lifecycle and reload
 the canonical ROM after every terminal state before later media mutations use
-its version. Their backend-classified terminal summary remains visible in the
-refresh dialog after the operation as well as being announced by the snackbar.
+its version. `useRefreshMetadataDialog` owns the dialog's provider preferences,
+emitter lifecycle, and scoped scan request, while `RefreshMetadataDialog` only
+renders that state. Their backend-classified terminal summary remains visible in
+the refresh dialog after the operation as well as being announced by the snackbar.
 Artwork and logo previews each use ZACarousel with a title that follows their
 role.
 
