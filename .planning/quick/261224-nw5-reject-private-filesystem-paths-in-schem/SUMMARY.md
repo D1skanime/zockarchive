@@ -3,7 +3,7 @@ quick_id: 261224-nw5
 job_id: 261224-3ae8
 status: complete
 completed: 2026-12-24
-commit: pending
+commit: 7b29c2565
 ---
 
 # Reject private filesystem paths in schema-2 community evidence imports
