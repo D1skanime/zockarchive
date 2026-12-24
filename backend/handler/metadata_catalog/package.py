@@ -355,7 +355,7 @@ class CatalogEntryInput(BaseModel):
 def stable_evidence_key(
     dataset_namespace: str, evidence: CatalogLearningEvidenceInput
 ) -> str:
-    """Derive the package semantic key so repeat imports never add proof weight."""
+    """Derive the package key from the scan-provider target, not its provenance spelling."""
     original_context = json.dumps(
         evidence.original_context.model_dump(mode="json"),
         ensure_ascii=False,
@@ -368,7 +368,7 @@ def stable_evidence_key(
             evidence.identity.namespace,
             evidence.identity.value,
             evidence.identity.platform_key,
-            evidence.provider.namespace,
+            normalize_catalog_provider_namespace(evidence.provider.namespace),
             evidence.provider.value,
             hashlib.sha256(original_context.encode("utf-8")).hexdigest(),
             evidence.provenance.source_namespace,

@@ -18,6 +18,15 @@ progress:
 
 ## Accumulated Context
 
+### Quick task 261224 canonical community evidence provider namespace (2026-12-24)
+
+Community-evidence semantic keys now use the same bounded catalog-to-scan
+provider namespace as their resolver. Thus catalog provenance may retain the
+external `screenscraper` spelling, while semantically identical `screenscraper`
+and `ss` records cannot inflate independent evidence. Focused Python compile,
+scoped Trunk, and whitespace validation passed. No tests, runtime, browser,
+provider, data, Docker, NAS, or deployment action ran.
+
 ### Phase 84 technical handoff (2026-12-23)
 
 First confirmed scan or manual identity can now initialize only already-published
