@@ -255,6 +255,10 @@ def apply_provider_metadata(context: Any, resolved: tuple[Any, ...], _runtime: A
             }
         )
 
+    # Steam scan updates originate from the configured Steam source policy,
+    # independently of metadata returned by another provider. Manual matching
+    # never enters this application path, so an IGDB external reference cannot
+    # become a hidden Steam confirmation there.
     if steam_updates:
         for field in ("steam_id", "steam_metadata", "name", "summary"):
             if field in steam_updates:

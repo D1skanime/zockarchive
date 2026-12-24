@@ -765,6 +765,19 @@ warning rather than retried as a false no-result, so the dialog can keep other
 provider candidates selectable. SteamGridDB remains a separate cover source and
 is never used to merge or replace catalog metadata.
 
+Manual match persistence accepts provider identities only from the IDs explicitly
+submitted by the operator. IGDB external-game references may describe related
+records, but they cannot overwrite a selected or unselected Steam identity when
+an IGDB result is merged into a manual update. The scan path remains separate:
+it applies Steam only from the configured Steam-source policy. Match-result
+presentation may place compatible provider candidates together, but retains
+each provider namespace, ID, platform ID, cover origin, and localized
+description independently. This is a search aid, not an identity or media
+merge. Provider descriptions remain source facts: a confirmed provider link
+does not make its text universally correct. The Jurassic Park report is a
+confirmed provider-text conflict; the reported Monopoly and Montezuma text
+observations require origin tracing before being treated as faults.
+
 The manual ScreenScraper setter re-fetches a selected native ID and requires its
 title to match the confirmed identity after Unicode transliteration and separator
 normalization. This keeps provider-specific display accents or punctuation from
