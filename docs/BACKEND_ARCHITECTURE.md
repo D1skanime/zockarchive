@@ -75,7 +75,10 @@ with original fixture text for the protected operator workflow.
 family. It stores imported releases, staged/verified/active generations,
 catalog entries, contextual identifiers, localized text, and explicit local
 ROM-or-component links without changing `Rom.manual_metadata`, provider JSON,
-files, downloads, or learning state. `handler/metadata_catalog/` owns strict
+files, downloads, or learning state. Schema-2 catalog generations additionally
+store portable community identity links and declarative learning evidence. That
+evidence is lower-priority suggestion data, never a local confirmation, model,
+or mutable personal link. `handler/metadata_catalog/` owns strict
 JSON/JSONL validation, configured-key Ed25519 verification, bounded batch
 staging primitives, deterministic positive-list export, and catalog-aware
 priority resolution. `endpoints/metadata_catalog.py` exposes protected,
@@ -86,6 +89,12 @@ return each private field's provenance and publication-rights decision.
 The dedicated rollback path accepts a retired generation only after its stored
 entry count still matches its immutable projection, then atomically retires the
 current generation in that namespace without touching local links.
+The catalog evidence resolver exposes only read-only active-generation,
+platform/provider-qualified suggestions and its `(generation_id,
+community_projection_version)` cache token. Activation and rollback advance
+that token, while retractions and conflicts are filtered before scan code can
+use them. Personal learning evidence remains outside the catalog tables and
+always has precedence.
 Package content is staged below the owned temporary root
 for the low-priority RQ worker; a worker failure leaves the active generation
 unchanged. See

@@ -123,6 +123,12 @@ class DBMetadataCatalogHandler(MetadataCatalogComponentProjection, DBBaseHandler
             )
             .values(state=CatalogGenerationState.RETIRED)
         )
+        current_version = session.scalar(
+            select(func.max(CatalogGeneration.community_projection_version))
+            .join(CatalogRelease, CatalogGeneration.release_id == CatalogRelease.id)
+            .where(CatalogRelease.namespace == release.namespace)
+        )
+        generation.community_projection_version = (current_version or 0) + 1
         generation.state = CatalogGenerationState.ACTIVE
         session.flush()
         return generation

@@ -15,6 +15,9 @@ from handler.metadata_catalog.resolution import (
     resolve_value,
 )
 from models.metadata_catalog import (
+    CatalogCommunityEvidence,
+    CatalogCommunityEvidenceState,
+    CatalogCommunityIdentityLink,
     CatalogEntry,
     CatalogEntryState,
     CatalogGeneration,
@@ -47,6 +50,100 @@ class CatalogRomLinkStatus:
     catalog_id: str
     state: CatalogLinkState
     source: str
+
+
+@dataclass(frozen=True)
+class CatalogCommunityEvidenceSuggestion:
+    """One lower-priority, provider-qualified community search suggestion."""
+
+    evidence_key: str
+    catalog_id: str
+    identity_namespace: str
+    identity_value: str
+    platform_key: str
+    provider_namespace: str
+    provider_id: str
+    original_context: dict[str, object]
+    aliases: tuple[str, ...]
+    revision: int
+
+
+@dataclass(frozen=True)
+class CatalogCommunityEvidenceSnapshot:
+    """Immutable active-generation evidence and the cache invalidation token."""
+
+    generation_id: int | None
+    community_projection_version: int
+    suggestions: tuple[CatalogCommunityEvidenceSuggestion, ...]
+
+
+def get_active_community_evidence_snapshot(
+    session: Session,
+    *,
+    namespace: str,
+    platform_key: str,
+    provider_namespace: str,
+) -> CatalogCommunityEvidenceSnapshot:
+    """Read only active catalog evidence, never personal learning projections.
+
+    Consumers must include the returned generation and projection version in
+    their cache key. Retractions and conflicted records are excluded before
+    they can become search variants or identifiers.
+    """
+    generation = session.scalar(
+        select(CatalogGeneration)
+        .join(CatalogRelease, CatalogGeneration.release_id == CatalogRelease.id)
+        .where(
+            CatalogRelease.namespace == namespace,
+            CatalogGeneration.state == CatalogGenerationState.ACTIVE,
+        )
+    )
+    if generation is None:
+        return CatalogCommunityEvidenceSnapshot(None, 0, ())
+    retracted_keys = set(
+        session.scalars(
+            select(CatalogCommunityEvidence.retracted_evidence_key).where(
+                CatalogCommunityEvidence.generation_id == generation.id,
+                CatalogCommunityEvidence.retracted_evidence_key.is_not(None),
+            )
+        )
+    )
+    rows = session.execute(
+        select(CatalogCommunityEvidence, CatalogCommunityIdentityLink)
+        .join(
+            CatalogCommunityIdentityLink,
+            CatalogCommunityEvidence.identity_link_id
+            == CatalogCommunityIdentityLink.id,
+        )
+        .where(
+            CatalogCommunityEvidence.generation_id == generation.id,
+            CatalogCommunityEvidence.platform_key == platform_key,
+            CatalogCommunityEvidence.provider_namespace == provider_namespace,
+            CatalogCommunityEvidence.state == CatalogCommunityEvidenceState.ACTIVE,
+        )
+        .order_by(CatalogCommunityEvidence.evidence_key)
+    )
+    suggestions = tuple(
+        CatalogCommunityEvidenceSuggestion(
+            evidence_key=evidence.evidence_key,
+            catalog_id=identity.catalog_id,
+            identity_namespace=identity.identity_namespace,
+            identity_value=identity.identity_value,
+            platform_key=evidence.platform_key,
+            provider_namespace=evidence.provider_namespace,
+            provider_id=evidence.provider_id,
+            original_context=evidence.original_context,
+            aliases=tuple(evidence.aliases),
+            revision=evidence.revision,
+        )
+        for evidence, identity in rows
+        if evidence.evidence_key not in retracted_keys
+    )
+    return CatalogCommunityEvidenceSnapshot(
+        generation.id,
+        generation.community_projection_version,
+        suggestions,
+    )
 
 
 def get_rom_link_status(session: Session, rom: Rom) -> CatalogRomLinkStatus | None:

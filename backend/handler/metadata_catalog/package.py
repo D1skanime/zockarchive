@@ -11,9 +11,9 @@ import json
 from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import PurePosixPath
-from typing import Any, Mapping
+from typing import Any, Literal, Mapping
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from handler.metadata.manual_description import DESCRIPTION_MAX_LENGTH, normalize_locale
 
@@ -27,7 +27,23 @@ MAX_TEXTS = 32
 MAX_ALIASES = 64
 MAX_IDENTIFIERS = 64
 MAX_RELATIONSHIPS = 64
+MAX_COMMUNITY_EVIDENCE = 64
 BATCH_SIZE = 250
+PORTABLE_EVIDENCE_FIELDS = frozenset(
+    {
+        "identity",
+        "provider",
+        "original_context",
+        "aliases",
+        "provenance",
+        "revision",
+        "valid_from",
+        "valid_until",
+        "state",
+        "retracted_evidence_key",
+        "conflict_reason",
+    }
+)
 
 
 class CatalogPackageError(ValueError):
@@ -105,6 +121,13 @@ class CatalogManifest(BaseModel):
             raise ValueError("package exceeds size limit")
         return value
 
+    @field_validator("schema_version")
+    @classmethod
+    def supported_schema_version(cls, value: str) -> str:
+        if value not in {"1", "2"}:
+            raise ValueError("unsupported catalog schema version")
+        return value
+
 
 class CatalogIdentifierInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -128,6 +151,81 @@ class CatalogTextInput(BaseModel):
         return normalize_locale(value)
 
 
+class CatalogStableIdentityInput(BaseModel):
+    """Portable game identity, never an installation-local database reference."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    namespace: str = Field(pattern=r"^[a-z0-9][a-z0-9._-]{0,119}$")
+    value: str = Field(min_length=1, max_length=255)
+    platform_key: str = Field(min_length=1, max_length=120)
+
+
+class CatalogProviderTargetInput(BaseModel):
+    """A provider-native target reference without payload or media bytes."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    namespace: str = Field(pattern=r"^[a-z0-9][a-z0-9._-]{0,119}$")
+    value: str = Field(min_length=1, max_length=255)
+
+
+class CatalogOriginalContextInput(BaseModel):
+    """Bounded original naming signals used only to derive search suggestions."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    title: str = Field(min_length=1, max_length=700)
+    region: str | None = Field(default=None, max_length=120)
+    language: str | None = Field(default=None, max_length=35)
+    serial: str | None = Field(default=None, max_length=120)
+    edition: str | None = Field(default=None, max_length=120)
+    sequel: str | None = Field(default=None, max_length=120)
+
+
+class CatalogEvidenceProvenanceInput(BaseModel):
+    """Reviewable release provenance, deliberately excluding accounts and paths."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    source_namespace: str = Field(pattern=r"^[a-z0-9][a-z0-9._-]{0,119}$")
+    source_release: str = Field(min_length=1, max_length=120)
+    review_reference: str = Field(min_length=1, max_length=160)
+
+
+class CatalogLearningEvidenceInput(BaseModel):
+    """A declarative community suggestion, never a learned model or confirmation."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    identity: CatalogStableIdentityInput
+    provider: CatalogProviderTargetInput
+    original_context: CatalogOriginalContextInput
+    aliases: list[str] = Field(default_factory=list, max_length=MAX_ALIASES)
+    provenance: CatalogEvidenceProvenanceInput
+    revision: int = Field(ge=0)
+    valid_from: str | None = Field(default=None, max_length=40)
+    valid_until: str | None = Field(default=None, max_length=40)
+    state: Literal["active", "tombstoned", "conflicted"] = "active"
+    retracted_evidence_key: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
+    conflict_reason: str | None = Field(default=None, max_length=400)
+
+    @field_validator("aliases")
+    @classmethod
+    def aliases_are_bounded(cls, value: list[str]) -> list[str]:
+        if any(not alias or len(alias) > 700 for alias in value):
+            raise ValueError("evidence aliases must be non-empty bounded strings")
+        if len(set(value)) != len(value):
+            raise ValueError("evidence aliases must be unique")
+        return value
+
+    @model_validator(mode="after")
+    def retraction_matches_state(self) -> "CatalogLearningEvidenceInput":
+        if self.retracted_evidence_key and self.state == "active":
+            raise ValueError("active evidence cannot retract another evidence key")
+        return self
+
+
 class CatalogEntryInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -147,6 +245,9 @@ class CatalogEntryInput(BaseModel):
         default_factory=list, max_length=MAX_RELATIONSHIPS
     )
     fields: dict[str, str | int | bool | None] = Field(default_factory=dict)
+    learning_evidence: list[CatalogLearningEvidenceInput] = Field(
+        default_factory=list, max_length=MAX_COMMUNITY_EVIDENCE
+    )
     tombstone: bool = False
 
     @field_validator("relationships")
@@ -172,6 +273,33 @@ class CatalogEntryInput(BaseModel):
             if not field or len({text.locale for text in texts}) != len(texts):
                 raise ValueError("localized text fields need unique non-empty locales")
         return value
+
+
+def stable_evidence_key(
+    dataset_namespace: str, evidence: CatalogLearningEvidenceInput
+) -> str:
+    """Derive the package semantic key so repeat imports never add proof weight."""
+    original_context = json.dumps(
+        evidence.original_context.model_dump(mode="json"),
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
+    )
+    key_material = "\x1f".join(
+        (
+            dataset_namespace,
+            evidence.identity.namespace,
+            evidence.identity.value,
+            evidence.identity.platform_key,
+            evidence.provider.namespace,
+            evidence.provider.value,
+            hashlib.sha256(original_context.encode("utf-8")).hexdigest(),
+            evidence.provenance.source_namespace,
+            evidence.provenance.source_release,
+            str(evidence.revision),
+        )
+    )
+    return hashlib.sha256(key_material.encode("utf-8")).hexdigest()
 
 
 @dataclass(frozen=True)
@@ -221,4 +349,15 @@ def validate_package_files(
         entries.extend(validate_shard(shard, raw))
         if len(entries) > ENTRY_MAX_COUNT:
             raise CatalogPackageError("package contains too many entries")
+    if manifest.schema_version == "1" and any(
+        entry.learning_evidence for entry in entries
+    ):
+        raise CatalogPackageError("learning evidence requires catalog schema version 2")
+    evidence_keys = [
+        stable_evidence_key(manifest.dataset_namespace, evidence)
+        for entry in entries
+        for evidence in entry.learning_evidence
+    ]
+    if len(evidence_keys) != len(set(evidence_keys)):
+        raise CatalogPackageError("package repeats a community evidence key")
     return manifest, entries

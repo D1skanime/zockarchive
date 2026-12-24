@@ -5,16 +5,20 @@ from __future__ import annotations
 import hashlib
 from collections.abc import Iterable, Mapping
 
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from handler.metadata_catalog.package import (
     BATCH_SIZE,
     CatalogEntryInput,
+    stable_evidence_key,
     validate_package_files,
 )
 from handler.metadata_catalog.trust import verify_ed25519_signature
 from models.metadata_catalog import (
+    CatalogCommunityEvidence,
+    CatalogCommunityEvidenceState,
+    CatalogCommunityIdentityLink,
     CatalogEntry,
     CatalogEntryState,
     CatalogGeneration,
@@ -112,6 +116,41 @@ def _entry_input_from_database(
                 "provenance": text.provenance,
             }
         )
+    evidence_rows = session.execute(
+        select(CatalogCommunityEvidence, CatalogCommunityIdentityLink)
+        .join(
+            CatalogCommunityIdentityLink,
+            CatalogCommunityEvidence.identity_link_id
+            == CatalogCommunityIdentityLink.id,
+        )
+        .where(CatalogCommunityEvidence.generation_id == entry.generation_id)
+    )
+    learning_evidence = []
+    for evidence, identity_link in evidence_rows:
+        if identity_link.catalog_id != entry.catalog_id:
+            continue
+        learning_evidence.append(
+            {
+                "identity": {
+                    "namespace": identity_link.identity_namespace,
+                    "value": identity_link.identity_value,
+                    "platform_key": identity_link.platform_key,
+                },
+                "provider": {
+                    "namespace": evidence.provider_namespace,
+                    "value": evidence.provider_id,
+                },
+                "original_context": evidence.original_context,
+                "aliases": evidence.aliases,
+                "provenance": evidence.provenance,
+                "revision": evidence.revision,
+                "valid_from": evidence.valid_from,
+                "valid_until": evidence.valid_until,
+                "state": evidence.state.value,
+                "retracted_evidence_key": evidence.retracted_evidence_key,
+                "conflict_reason": evidence.conflict_reason,
+            }
+        )
     return CatalogEntryInput(
         catalog_id=entry.catalog_id,
         revision=entry.revision,
@@ -143,6 +182,7 @@ def _entry_input_from_database(
             )
         ],
         fields=entry.fields,
+        learning_evidence=learning_evidence,
         tombstone=entry.state is CatalogEntryState.TOMBSTONED,
     )
 
@@ -251,6 +291,67 @@ def _stage_entry(
                 relation=relationship["relation"],
             )
         )
+    for evidence in value.learning_evidence:
+        identity_link = session.scalar(
+            select(CatalogCommunityIdentityLink).where(
+                CatalogCommunityIdentityLink.generation_id == generation_id,
+                CatalogCommunityIdentityLink.catalog_id == value.catalog_id,
+                CatalogCommunityIdentityLink.identity_namespace
+                == evidence.identity.namespace,
+                CatalogCommunityIdentityLink.identity_value == evidence.identity.value,
+                CatalogCommunityIdentityLink.platform_key
+                == evidence.identity.platform_key,
+                CatalogCommunityIdentityLink.provider_namespace
+                == evidence.provider.namespace,
+                CatalogCommunityIdentityLink.provider_id == evidence.provider.value,
+            )
+        )
+        if identity_link is None:
+            identity_link = CatalogCommunityIdentityLink(
+                generation_id=generation_id,
+                catalog_id=value.catalog_id,
+                identity_namespace=evidence.identity.namespace,
+                identity_value=evidence.identity.value,
+                platform_key=evidence.identity.platform_key,
+                provider_namespace=evidence.provider.namespace,
+                provider_id=evidence.provider.value,
+                revision=evidence.revision,
+            )
+            session.add(identity_link)
+            session.flush()
+        session.add(
+            CatalogCommunityEvidence(
+                generation_id=generation_id,
+                identity_link_id=identity_link.id,
+                evidence_key=stable_evidence_key(
+                    _generation_namespace(session, generation_id), evidence
+                ),
+                platform_key=evidence.identity.platform_key,
+                provider_namespace=evidence.provider.namespace,
+                provider_id=evidence.provider.value,
+                original_context=evidence.original_context.model_dump(mode="json"),
+                aliases=evidence.aliases,
+                provenance=evidence.provenance.model_dump(mode="json"),
+                revision=evidence.revision,
+                valid_from=evidence.valid_from,
+                valid_until=evidence.valid_until,
+                state=CatalogCommunityEvidenceState(evidence.state),
+                retracted_evidence_key=evidence.retracted_evidence_key,
+                conflict_reason=evidence.conflict_reason,
+            )
+        )
+
+
+def _generation_namespace(session: Session, generation_id: int) -> str:
+    """Resolve the release namespace once staging has assigned a generation ID."""
+    namespace = session.scalar(
+        select(CatalogRelease.namespace)
+        .join(CatalogGeneration, CatalogGeneration.release_id == CatalogRelease.id)
+        .where(CatalogGeneration.id == generation_id)
+    )
+    if namespace is None:
+        raise CatalogImportConflict("generation has no catalog namespace")
+    return namespace
 
 
 def activate_generation(session: Session, generation_id: int) -> CatalogGeneration:
@@ -274,5 +375,34 @@ def activate_generation(session: Session, generation_id: int) -> CatalogGenerati
         )
         .values(state=CatalogGenerationState.RETIRED)
     )
+    current_version = session.scalar(
+        select(func.max(CatalogGeneration.community_projection_version))
+        .join(CatalogRelease, CatalogGeneration.release_id == CatalogRelease.id)
+        .where(CatalogRelease.namespace == release.namespace)
+    )
+    generation.community_projection_version = (current_version or 0) + 1
     generation.state = CatalogGenerationState.ACTIVE
+    return generation
+
+
+def fail_generation(
+    session: Session, generation_id: int, *, reason: str
+) -> CatalogGeneration:
+    """Invalidate a failed inactive projection without altering personal evidence."""
+    generation = session.get(CatalogGeneration, generation_id)
+    if generation is None or generation.state not in {
+        CatalogGenerationState.STAGED,
+        CatalogGenerationState.VERIFIED,
+    }:
+        raise ValueError("only an inactive catalog generation can fail")
+    release = session.get(CatalogRelease, generation.release_id)
+    assert release is not None
+    current_version = session.scalar(
+        select(func.max(CatalogGeneration.community_projection_version))
+        .join(CatalogRelease, CatalogGeneration.release_id == CatalogRelease.id)
+        .where(CatalogRelease.namespace == release.namespace)
+    )
+    generation.community_projection_version = (current_version or 0) + 1
+    generation.state = CatalogGenerationState.FAILED
+    generation.failure_reason = reason[:1000]
     return generation

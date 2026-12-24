@@ -7,9 +7,12 @@ library and scan behavior unchanged.
 
 ## Trust and package boundary
 
-Version 1 accepts only UTF-8 JSON manifests and manifest-listed JSONL shards.
+Catalog schema versions 1 and 2 accept only UTF-8 JSON manifests and
+manifest-listed JSONL shards. Schema 2 additionally permits bounded,
+declarative community-learning evidence. The importer rejects unsupported
+schema versions and keeps the V1 entry contract unchanged.
 The importer rejects duplicate JSON keys, unknown schema fields, path traversal,
-invalid UTF-8, excessive nesting, and values beyond the documented V1 limits.
+invalid UTF-8, excessive nesting, and values beyond the documented version limits.
 Packages are written to a bounded owned temporary job area and queued for
 validation before activation. The request returns job status immediately; the
 worker reports queued, running, staged, or failed state without a server path.
@@ -64,6 +67,37 @@ Delta packages are a declared package mode. An omitted identity is not a
 deletion; a withdrawal has to be a tombstone for the same stable identity.
 Neither a tombstone nor a rollback silently repoints a local link at another
 identity.
+
+## Portable community-learning evidence
+
+Schema 2 evidence is a reviewable, generation-local suggestion substrate. Each
+record has a stable platform/game identity, provider namespace and native ID,
+bounded original naming signals, aliases, release provenance, revision,
+validity and an explicit active, tombstoned, or conflicted state. Its semantic
+key includes the identity, provider target, original-context digest,
+provenance, and revision. Re-importing the same release therefore cannot add
+independent proof weight.
+
+The package DTO is an allow-list. It excludes ROM and user IDs, source paths,
+accounts, credentials, media bytes, provider payloads, arbitrary JSON
+extensions, executable objects, and model coefficients. Provider IDs are only
+references. A later ordinary provider policy may fetch media, but a catalog
+package neither contains media nor acts as a backup of a library, DB, cache, or
+learning ledger.
+
+Evidence is projected only in the imported generation and is visible to scan
+code through a read-only, namespace/platform/provider-qualified snapshot. The
+snapshot returns the active generation and a projection version; callers must
+invalidate cached suggestions when either changes. Activation and rollback
+advance the version. Tombstones, retractions, conflicts, and a failed staged
+generation never write or delete local links or personal learning events.
+Personal confirmations remain the higher-priority authority. Community facts
+can suggest a query or provider identifier, but never become a human
+confirmation and cannot override a local correction.
+
+Official publication is still a human-controlled operational process. ZA has
+no public contribution upload or distribution service: submissions remain
+external proposals until a human creates and signs an approved package.
 
 ## Curation boundary
 
