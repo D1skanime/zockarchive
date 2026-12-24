@@ -3433,3 +3433,19 @@ activation and rollback remain isolated. Focused Python compilation, scoped
 Trunk, and whitespace validation passed. No tests, browser, provider, runtime,
 data, Docker, NAS, Portainer, deployment, merge, push, or release action ran.
 Root Live-UAT remains the acceptance boundary.
+
+## Quick Task 261224-migration-0172-existing-mariadb-repair (2026-12-24)
+
+Migration 0172 now establishes its provider-qualified unique key and a
+legacy-shape non-unique FK support index before retiring the old context-only
+unique key, which makes interrupted MariaDB DDL restart-safe without deleting
+learning events or materialized links. The subsequent Dev restart exposed the
+same MariaDB auto-index behaviour in pending migration 0173; it now creates an
+explicit generation FK support index before its wider identity unique key.
+A recoverable pre-write Dev database backup was retained under the declared
+temporary UAT path. Focused Python compilation, scoped Trunk, and whitespace
+validation passed. The central Portainer ki-run adapter restarted the existing
+Dev stack successfully: Alembic reached 0173, the server/worker/Vite became
+ready, and the existing HTTP endpoint returned 200. No tests, browser
+automation, external provider, NAS, reset, merge, push, release, or human
+Live-UAT occurred; Root Live-UAT remains pending.

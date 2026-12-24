@@ -45,6 +45,19 @@ def _create_index_if_absent(
         op.create_index(name, table_name, columns, unique=unique)
 
 
+def _create_foreign_key_index_if_absent(
+    name: str, table_name: str, columns: list[str]
+) -> None:
+    """Keep MariaDB from replacing an FK's auto-index during a wider unique key.
+
+    MariaDB may attempt to retire an automatically named single-column FK
+    index when a wider unique index starts with that column.  An explicit
+    support index makes the following DDL safe on both fresh and partially
+    migrated databases.
+    """
+    _create_index_if_absent(name, table_name, columns)
+
+
 def upgrade() -> None:
     """Add generation-local declarative records without touching personal state."""
     inspector = sa.inspect(op.get_bind())
@@ -79,6 +92,11 @@ def upgrade() -> None:
         sa.Column("provider_id", sa.String(255), nullable=False),
         sa.Column("revision", sa.Integer(), nullable=False),
         *_timestamps(),
+    )
+    _create_foreign_key_index_if_absent(
+        "idx_metadata_catalog_community_identity_generation",
+        "metadata_catalog_community_identity_links",
+        ["generation_id"],
     )
     _create_index_if_absent(
         "uq_metadata_catalog_community_identity_link",
