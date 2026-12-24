@@ -494,9 +494,18 @@ def test_d08_steam_inventory_only_places_unclaimed_surfaces(rom):
         for item in reconciled.rom.owned_media_placements
         if item.surface == RomOwnedMediaSurface.OVERVIEW
     ] == [existing.media.id]
-    assert [item.surface for item in reconciled.rom.owned_media_placements].count(
-        RomOwnedMediaSurface.BACKGROUND
-    ) == 1
+    backgrounds = [
+        item
+        for item in reconciled.rom.owned_media_placements
+        if item.surface == RomOwnedMediaSurface.BACKGROUND
+    ]
+    roles_by_id = {item.id: item.role for item in reconciled.rom.owned_media}
+    assert [roles_by_id[item.media_id] for item in backgrounds] == [
+        RomOwnedMediaRole.ARTWORK,
+        RomOwnedMediaRole.SCREENSHOT,
+        RomOwnedMediaRole.ARTWORK,
+    ]
+    assert len({item.media_id for item in backgrounds}) == len(backgrounds)
 
 
 def test_steam_inventory_places_cover_and_every_screenshot_on_unclaimed_overview(rom):
@@ -537,8 +546,18 @@ def test_steam_inventory_places_cover_and_every_screenshot_on_unclaimed_overview
         ),
         key=lambda item: item.position,
     )
-    assert [item.position for item in overview] == [0, 1, 2]
-    assert [item.media.role for item in overview] == [
+    assert [item.position for item in overview] == [0, 1]
+    roles_by_id = {item.id: item.role for item in reconciled.rom.owned_media}
+    assert [roles_by_id[item.media_id] for item in overview] == [
+        RomOwnedMediaRole.SCREENSHOT,
+        RomOwnedMediaRole.SCREENSHOT,
+    ]
+    backgrounds = [
+        item
+        for item in reconciled.rom.owned_media_placements
+        if item.surface == RomOwnedMediaSurface.BACKGROUND
+    ]
+    assert [roles_by_id[item.media_id] for item in backgrounds] == [
         RomOwnedMediaRole.ARTWORK,
         RomOwnedMediaRole.SCREENSHOT,
         RomOwnedMediaRole.SCREENSHOT,

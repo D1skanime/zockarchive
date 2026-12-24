@@ -78,6 +78,7 @@ describe("createClassicMatchPayload", () => {
         logo_path: "/steam.svg",
         url_cover: "https://images.example/t_cover_big/selected.jpg",
       },
+      ["igdb", "steam", "ss", "moby", "flashpoint", "launchbox", "libretro"],
     );
 
     expect(result).toMatchObject({
