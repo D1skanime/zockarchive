@@ -1861,19 +1861,21 @@ Uncharted data remains pending until the supplied older Dev instance is updated.
 See: .planning/PROJECT.md (updated 2026-08-31)
 
 **Core value:** RomM adapts to an existing game archive without requiring or permitting any change to the archive's files, directories, or organization.
-**Current focus:** Phase 81 — ZA: Community Metadata Catalog – technisches Fundament
+**Current focus:** Phase 85 — ZA: Lerntransfer, reale GB-Befunde und Community-Lernwissen
 
 ## Current Position
 
-Phase: 81 (ZA: Community Metadata Catalog – technisches Fundament) — AWAITING ROOT UAT
-Plan: 8 of 8
-Status: Catalog schema, strict package contract, generation boundary, resolver,
-protected status routes, fixture generator and UAT notes are implemented.
-Quality-Gate fixture conformance and independent-review repairs are committed;
-static checks pass. Root owns the pending live acceptance; pre-UAT regression
-tests remain prohibited. Provider remediation remains deferred to a new job.
-Last activity: 2026-12-21 - Resumed quick task 261221-enz and handed its
-fictional catalog fixture and exact Root UAT path over without claiming UAT.
+Phase: 85 (ZA: Lerntransfer, reale GB-Befunde und Community-Lernwissen) — AWAITING ROOT UAT
+Plan: 7 of 7
+Status: Provider-qualified evidence lifecycle, bounded transferable lookup variants,
+GB-folder hash candidates, explicit provider selection, versioned community evidence,
+portable catalog export, and deterministic animated-Hero preference are implemented.
+The final technical verification is 21/21 and the focused review is clean. Root owns
+the pending live acceptance; pre-UAT regression tests remain prohibited. No deployment,
+merge, push, release, live provider request, DB mutation, NAS mutation, or browser
+verification is claimed.
+Last activity: 2026-12-24 - Completed Phase 85 technical verification and clean review;
+live UAT and the explicitly deferred backup/restore experiment remain pending.
 
 Phase40 belongs to ki-run job 261103-4b37. It retains the existing media implementation commits, corrects the exact Storybook language ledger, records the PC-component manual endpoint as owned-resource mutation authority, and refreshes stale DLC navigation source expectations. Targeted technical checks passed: catalog, focused behavior tests, 1,760 frontend tests through the prescribed targeted command, typecheck, temporary-output production build, Storybook build and 369 Storybook interactions. The final isolated MariaDB selection passed 350 tests with 0 failures, 0 errors, and 1 expected permission skip after the runner began copying and read-only mounting the canonical committed PC fixture. The deterministic gate's reproducing MariaDB CI shard 5 then passed 728 tests with 0 failures, errors, or skips after Config persistence rollback restored the original singleton state on serialization/replacement failures. Wave 8 decomposed component-only response, ORM, and database-mutation boundaries: its isolated MariaDB selection passed 20 tests with zero failures/errors/skips, and the prescribed backend targeted check passed 373 tests with one expected skip. Independent review correction Wave 9 moved main-game artwork and soundtrack upload to the documented media composites, filters local tracks by supported audio extension, adds the DLC gallery empty-state contract and repairs visible translations across all 18 locales. Wave 10 replaces the duplicate background Storybook fixture with distinct bright/dark art, adds fallback-only and interactively verified art-to-fallback states, and supplies the localized carousel close label for main-game artwork and DLC media. Its 29 focused tests, typecheck, scoped Trunk, Storybook build, and the 127-test frontend quick selection passed. The normal `frontend/dist` remains an unrelated non-writable generated directory, so the production build used `/tmp/za-261103-4b37-vite-build`; no generated project output was changed. Human UAT still needs `/rom/24?tab=media`, `/rom/24/dlc/20?tab=media`, and the Storybook media/background groups.
 

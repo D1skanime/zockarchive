@@ -1982,16 +1982,16 @@ Plans:
 **Goal:** Confirmed personal corrections and approved community evidence improve safe metadata lookup for genuinely unseen names while preserving provider-qualified evidence, hash and platform boundaries, source provenance, and revocation.
 **Requirements**: LRN-01, LRN-02, GB-01, META-01, CAT-01, MEDIA-01, DOC-01
 **Depends on:** Phase 84
-**Plans:** 7 plans
+**Plans:** 7/7 plans complete
 
 Plans:
-- [ ] `85-01-PLAN.md` - Provider-qualified personal learning evidence and safe lifecycle migration
-- [ ] `85-02-PLAN.md` - Bounded transferable query transformations in the scan path
-- [ ] `85-03-PLAN.md` - Game Boy-aware ScreenScraper hash candidate policy
-- [ ] `85-04-PLAN.md` - Explicit provider mutation, aliases, and source-conflict handling
-- [ ] `85-05-PLAN.md` - Versioned community evidence schema and staged generation projection
-- [ ] `85-06-PLAN.md` - Community export/import operator contract and portable-data UI
-- [ ] `85-07-PLAN.md` - Deterministic automatic animated-Hero selection and provenance completion
+- [x] `85-01-PLAN.md` - Provider-qualified personal learning evidence and safe lifecycle migration
+- [x] `85-02-PLAN.md` - Bounded transferable query transformations in the scan path
+- [x] `85-03-PLAN.md` - Game Boy-aware ScreenScraper hash candidate policy
+- [x] `85-04-PLAN.md` - Explicit provider mutation, aliases, and source-conflict handling
+- [x] `85-05-PLAN.md` - Versioned community evidence schema and staged generation projection
+- [x] `85-06-PLAN.md` - Community export/import operator contract and portable-data UI
+- [x] `85-07-PLAN.md` - Deterministic automatic animated-Hero selection and provenance completion
 
 **Wave 1:** 85-01, 85-03
 **Wave 2:** 85-05

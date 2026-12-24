@@ -1,8 +1,8 @@
 ---
 phase: 85-za-lerntransfer-reale-gb-befunde-und-community-lernwissen
-reviewed: 2026-12-24T18:20:00Z
+reviewed: 2026-12-24T20:15:00Z
 depth: deep
-files_reviewed: 52
+files_reviewed: 53
 files_reviewed_list:
   - backend/alembic/versions/0172_provider_qualified_learning_links.py
   - backend/alembic/versions/0173_catalog_learning_evidence.py
@@ -20,6 +20,7 @@ files_reviewed_list:
   - backend/handler/metadata/ss_main_file_candidates.py
   - backend/handler/metadata/steam_merge.py
   - backend/handler/metadata_catalog/curation.py
+  - backend/handler/metadata_catalog/community_retractions.py
   - backend/handler/metadata_catalog/importer.py
   - backend/handler/metadata_catalog/package.py
   - backend/handler/metadata_catalog/provider_namespaces.py
@@ -66,30 +67,26 @@ status: clean
 
 # Phase 85: Code Review Report
 
-**Reviewed:** 2026-12-24T18:20:00Z
+**Reviewed:** 2026-12-24T20:15:00Z
 **Depth:** deep
-**Files Reviewed:** 52
+**Files Reviewed:** 53
 **Status:** clean
 
 ## Summary
 
-The review was repeated after quick commit `32099075b`, including its effects on
-the Phase 85 evidence merger and active catalog snapshot. The four previously
-reported findings are resolved: validity values are canonical UTC timestamps,
-the snapshot excludes evidence outside its window and carries the next relevant
-boundary into its token, portable namespaces map to real scan consumers, and
-private-path checks trim input and reject `file:` URIs. Personal evidence now
-suppresses community evidence only for a differing target in the same normalized
-provider context. No further correctness, security, or maintainability defect
-was found in the reviewed Phase 85 flow.
+The review was repeated after quick commit `802a4b4a3`, focused on the complete
+withdrawal lifecycle. The DTO now permits a withdrawal key only for tombstoned
+evidence, and both local and global suppression consume tombstones only.
+Conflicted evidence cannot suppress an active record. Canonical and legacy
+provider aliases remain validated, while the portable independence key suppresses
+only an exact upstream copy across package namespaces, including a target
+imported after its withdrawal. Different source contexts, provenance, revisions,
+active generations, and rollback boundaries remain separate.
+
+All reviewed files meet quality standards. No issues found.
 
 ## Narrative Findings (AI reviewer)
 
-All reviewed files meet the applicable correctness, security, and quality
-requirements. No issues found.
-
----
-
-_Reviewed: 2026-12-24T18:20:00Z_
+_Reviewed: 2026-12-24T20:15:00Z_
 _Reviewer: the agent (gsd-code-reviewer)_
 _Depth: deep_
