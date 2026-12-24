@@ -4,11 +4,17 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from datetime import UTC, datetime
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from handler.metadata.manual_description import normalize_locale
+from handler.metadata_catalog.package import parse_utc_timestamp
+from handler.metadata_catalog.provider_namespaces import (
+    catalog_provider_namespaces_for_search,
+    normalize_catalog_provider_namespace,
+)
 from handler.metadata_catalog.resolution import (
     ResolvedDescription,
     resolve_description,
@@ -74,6 +80,7 @@ class CatalogCommunityEvidenceSnapshot:
 
     generation_id: int | None
     community_projection_version: int
+    validity_boundary: str | None
     suggestions: tuple[CatalogCommunityEvidenceSuggestion, ...]
 
 
@@ -83,13 +90,18 @@ def get_active_community_evidence_snapshot(
     namespace: str,
     platform_key: str,
     provider_namespace: str,
+    now: datetime | None = None,
 ) -> CatalogCommunityEvidenceSnapshot:
     """Read only active catalog evidence, never personal learning projections.
 
-    Consumers must include the returned generation and projection version in
-    their cache key. Retractions and conflicted records are excluded before
-    they can become search variants or identifiers.
+    Consumers must include the returned generation, projection version, and
+    validity boundary in their cache key. Retractions, conflicted records, and
+    evidence outside its UTC validity window are excluded before they can
+    become search variants or identifiers.
     """
+    search_provider = normalize_catalog_provider_namespace(provider_namespace)
+    stored_provider_namespaces = catalog_provider_namespaces_for_search(search_provider)
+    current_time = now.astimezone(UTC) if now else datetime.now(UTC)
     generation = session.scalar(
         select(CatalogGeneration)
         .join(CatalogRelease, CatalogGeneration.release_id == CatalogRelease.id)
@@ -99,7 +111,7 @@ def get_active_community_evidence_snapshot(
         )
     )
     if generation is None:
-        return CatalogCommunityEvidenceSnapshot(None, 0, ())
+        return CatalogCommunityEvidenceSnapshot(None, 0, None, ())
     retracted_keys = set(
         session.scalars(
             select(CatalogCommunityEvidence.retracted_evidence_key).where(
@@ -118,32 +130,59 @@ def get_active_community_evidence_snapshot(
         .where(
             CatalogCommunityEvidence.generation_id == generation.id,
             CatalogCommunityEvidence.platform_key == platform_key,
-            CatalogCommunityEvidence.provider_namespace == provider_namespace,
+            CatalogCommunityEvidence.provider_namespace.in_(stored_provider_namespaces),
             CatalogCommunityEvidence.state == CatalogCommunityEvidenceState.ACTIVE,
         )
         .order_by(CatalogCommunityEvidence.evidence_key)
     )
-    suggestions = tuple(
-        CatalogCommunityEvidenceSuggestion(
-            evidence_key=evidence.evidence_key,
-            catalog_id=identity.catalog_id,
-            identity_namespace=identity.identity_namespace,
-            identity_value=identity.identity_value,
-            platform_key=evidence.platform_key,
-            provider_namespace=evidence.provider_namespace,
-            provider_id=evidence.provider_id,
-            original_context=evidence.original_context,
-            aliases=tuple(evidence.aliases),
-            revision=evidence.revision,
+    suggestions: list[CatalogCommunityEvidenceSuggestion] = []
+    boundaries: list[str] = []
+    for evidence, identity in rows:
+        valid_from = _validity_timestamp(evidence.valid_from)
+        valid_until = _validity_timestamp(evidence.valid_until)
+        if (evidence.valid_from and valid_from is None) or (
+            evidence.valid_until and valid_until is None
+        ):
+            continue
+        if valid_from and valid_from > current_time:
+            boundaries.append(evidence.valid_from)
+            continue
+        if valid_until and valid_until <= current_time:
+            continue
+        if valid_until:
+            boundaries.append(evidence.valid_until)
+        if evidence.evidence_key in retracted_keys:
+            continue
+        suggestions.append(
+            CatalogCommunityEvidenceSuggestion(
+                evidence_key=evidence.evidence_key,
+                catalog_id=identity.catalog_id,
+                identity_namespace=identity.identity_namespace,
+                identity_value=identity.identity_value,
+                platform_key=evidence.platform_key,
+                provider_namespace=search_provider,
+                provider_id=evidence.provider_id,
+                original_context=evidence.original_context,
+                aliases=tuple(evidence.aliases),
+                revision=evidence.revision,
+            )
         )
-        for evidence, identity in rows
-        if evidence.evidence_key not in retracted_keys
-    )
     return CatalogCommunityEvidenceSnapshot(
         generation.id,
         generation.community_projection_version,
-        suggestions,
+        min(boundaries, default=None),
+        tuple(suggestions),
     )
+
+
+def _validity_timestamp(value: str | None) -> datetime | None:
+    """Fail closed for legacy rows that predate the canonical package DTO."""
+    if value is None:
+        return None
+    try:
+        return parse_utc_timestamp(value)
+    except ValueError:
+        return None
 
 
 def get_rom_link_status(session: Session, rom: Rom) -> CatalogRomLinkStatus | None:

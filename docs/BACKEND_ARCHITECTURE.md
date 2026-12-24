@@ -91,10 +91,13 @@ entry count still matches its immutable projection, then atomically retires the
 current generation in that namespace without touching local links.
 The catalog evidence resolver exposes only read-only active-generation,
 platform/provider-qualified suggestions and its `(generation_id,
-community_projection_version)` cache token. Activation and rollback advance
-that token, while retractions and conflicts are filtered before scan code can
-use them. Personal learning evidence remains outside the catalog tables and
-always has precedence.
+community_projection_version, validity_boundary)` cache token. Validity uses
+canonical UTC timestamps and advances the token at the next window boundary;
+retractions and conflicts are filtered before scan code can use them. The
+shared namespace policy retains catalog provenance such as `screenscraper` but
+normalizes it to the scan key `ss`, rejecting names with no scan consumer.
+Personal learning evidence remains outside the catalog tables and has precedence
+only for a conflicting provider-qualified normalized source context.
 Package content is staged below the owned temporary root
 for the low-priority RQ worker; a worker failure leaves the active generation
 unchanged. See

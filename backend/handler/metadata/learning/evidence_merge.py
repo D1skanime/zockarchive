@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from sqlalchemy import func, select
 
 from handler.database.base_handler import sync_session
+from handler.metadata_catalog.provider_namespaces import SEARCH_PROVIDER_NAMESPACES
 from handler.metadata_catalog.rom_resolution import (
     CatalogCommunityEvidenceSuggestion,
     get_active_community_evidence_snapshot,
@@ -15,7 +16,7 @@ from models.metadata_catalog import CatalogGeneration, CatalogRelease
 
 from .candidates import LearningCandidate
 
-COMMUNITY_PROVIDER_NAMESPACES = ("igdb", "launchbox", "moby", "ss")
+COMMUNITY_PROVIDER_NAMESPACES = SEARCH_PROVIDER_NAMESPACES
 
 
 @dataclass(frozen=True)
@@ -36,7 +37,7 @@ class MergedEvidenceSnapshot:
     """A versioned read-only view that must fail open on any token change."""
 
     personal_derived_state_version: int
-    community_generations: tuple[tuple[int | None, int], ...]
+    community_generations: tuple[tuple[int | None, int, str | None], ...]
     evidence: tuple[MergedEvidence, ...]
 
     @property
@@ -55,8 +56,7 @@ class LearningEvidenceMerger:
         platform_key: str,
     ) -> MergedEvidenceSnapshot:
         personal = tuple(self._personal(candidate) for candidate in personal_candidates)
-        personal_providers = {evidence.provider for evidence in personal}
-        community, versions = self._community(platform_key, personal_providers)
+        community, versions = self._community(platform_key, personal)
         return MergedEvidenceSnapshot(
             personal_derived_state_version=personal_derived_state_version,
             community_generations=versions,
@@ -79,11 +79,13 @@ class LearningEvidenceMerger:
         )
 
     def _community(
-        self, platform_key: str, personal_providers: set[str]
-    ) -> tuple[tuple[MergedEvidence, ...], tuple[tuple[int | None, int], ...]]:
+        self, platform_key: str, personal: tuple[MergedEvidence, ...]
+    ) -> tuple[
+        tuple[MergedEvidence, ...], tuple[tuple[int | None, int, str | None], ...]
+    ]:
         """Read active releases only, grouping repeated imports by package evidence key."""
         evidence: list[MergedEvidence] = []
-        versions: list[tuple[int | None, int]] = []
+        versions: list[tuple[int | None, int, str | None]] = []
         with sync_session() as session:
             namespaces = tuple(
                 session.scalars(select(CatalogRelease.namespace).distinct()).all()
@@ -97,10 +99,12 @@ class LearningEvidenceMerger:
                         provider_namespace=provider,
                     )
                     versions.append(
-                        (snapshot.generation_id, snapshot.community_projection_version)
+                        (
+                            snapshot.generation_id,
+                            snapshot.community_projection_version,
+                            snapshot.validity_boundary,
+                        )
                     )
-                    if provider in personal_providers:
-                        continue
                     evidence.extend(
                         self._community_entry(item) for item in snapshot.suggestions
                     )
@@ -108,7 +112,14 @@ class LearningEvidenceMerger:
                 select(func.max(CatalogGeneration.community_projection_version))
             )
             if lifecycle_version is not None:
-                versions.append((None, lifecycle_version))
+                versions.append((None, lifecycle_version, None))
+        evidence = [
+            item
+            for item in evidence
+            if not any(
+                self._contradicts(personal_item, item) for personal_item in personal
+            )
+        ]
         unique = {item.independence_key: item for item in evidence}
         return tuple(unique[key] for key in sorted(unique)), tuple(
             sorted(set(versions))
@@ -134,3 +145,20 @@ class LearningEvidenceMerger:
             independence_key=f"community:{item.evidence_key}",
             origin="community",
         )
+
+    @staticmethod
+    def _contradicts(personal: MergedEvidence, community: MergedEvidence) -> bool:
+        """Keep community evidence unless one active local choice conflicts in context."""
+        personal_context = LearningEvidenceMerger._context_key(personal.source_context)
+        return (
+            personal.provider == community.provider
+            and personal.provider_id != community.provider_id
+            and bool(personal_context)
+            and personal_context
+            == LearningEvidenceMerger._context_key(community.source_context)
+        )
+
+    @staticmethod
+    def _context_key(value: str) -> str:
+        """Normalize only spacing and case for a conservative conflict key."""
+        return " ".join(value.split()).casefold()

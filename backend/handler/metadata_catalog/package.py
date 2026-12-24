@@ -11,12 +11,16 @@ import json
 import re
 from collections.abc import Iterable
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import PurePosixPath
 from typing import Any, Literal, Mapping
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from handler.metadata.manual_description import DESCRIPTION_MAX_LENGTH, normalize_locale
+from handler.metadata_catalog.provider_namespaces import (
+    normalize_catalog_provider_namespace,
+)
 
 MANIFEST_MAX_BYTES = 1 * 1024 * 1024
 SHARD_MAX_BYTES = 64 * 1024 * 1024
@@ -45,7 +49,10 @@ PORTABLE_EVIDENCE_FIELDS = frozenset(
         "conflict_reason",
     }
 )
-PRIVATE_FILESYSTEM_PATH = re.compile(r"^(?:/|[A-Za-z]:[\\\\/]|\\\\)")
+PRIVATE_FILESYSTEM_PATH = re.compile(
+    r"^(?:/|[A-Za-z]:[\\\\/]|\\\\|file:)", re.IGNORECASE
+)
+UTC_TIMESTAMP_FORMAT = "%Y-%m-%dT%H:%M:%SZ"
 
 
 class CatalogPackageError(ValueError):
@@ -58,7 +65,22 @@ def is_private_filesystem_path(value: str) -> bool:
     Drive letters are only paths when followed by a Windows separator, so a
     portable title such as ``C: The Game`` remains valid.
     """
-    return bool(PRIVATE_FILESYSTEM_PATH.match(value))
+    return bool(PRIVATE_FILESYSTEM_PATH.match(value.strip()))
+
+
+def parse_utc_timestamp(value: str) -> datetime:
+    """Parse the one portable validity format, always as an aware UTC instant."""
+    try:
+        return datetime.strptime(value, UTC_TIMESTAMP_FORMAT).replace(tzinfo=UTC)
+    except ValueError as error:
+        raise ValueError(
+            "timestamps must use UTC RFC3339 seconds ending in Z"
+        ) from error
+
+
+def format_utc_timestamp(value: datetime) -> str:
+    """Serialize an aware UTC instant in the catalog's canonical validity format."""
+    return value.astimezone(UTC).strftime(UTC_TIMESTAMP_FORMAT)
 
 
 def _no_duplicate_pairs(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -180,6 +202,12 @@ class CatalogProviderTargetInput(BaseModel):
     namespace: str = Field(pattern=r"^[a-z0-9][a-z0-9._-]{0,119}$")
     value: str = Field(min_length=1, max_length=255)
 
+    @field_validator("namespace")
+    @classmethod
+    def namespace_has_search_consumer(cls, value: str) -> str:
+        normalize_catalog_provider_namespace(value)
+        return value
+
 
 class CatalogOriginalContextInput(BaseModel):
     """Bounded original naming signals used only to derive search suggestions."""
@@ -221,6 +249,13 @@ class CatalogLearningEvidenceInput(BaseModel):
     retracted_evidence_key: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
     conflict_reason: str | None = Field(default=None, max_length=400)
 
+    @field_validator("valid_from", "valid_until")
+    @classmethod
+    def validity_timestamp_is_canonical(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        return format_utc_timestamp(parse_utc_timestamp(value))
+
     @field_validator("aliases")
     @classmethod
     def aliases_are_bounded(cls, value: list[str]) -> list[str]:
@@ -259,6 +294,12 @@ class CatalogLearningEvidenceInput(BaseModel):
     def retraction_matches_state(self) -> "CatalogLearningEvidenceInput":
         if self.retracted_evidence_key and self.state == "active":
             raise ValueError("active evidence cannot retract another evidence key")
+        return self
+
+    @model_validator(mode="after")
+    def validity_window_is_ordered(self) -> "CatalogLearningEvidenceInput":
+        if self.valid_from and self.valid_until and self.valid_from > self.valid_until:
+            raise ValueError("valid_from must not be after valid_until")
         return self
 
 

@@ -85,15 +85,25 @@ references. A later ordinary provider policy may fetch media, but a catalog
 package neither contains media nor acts as a backup of a library, DB, cache, or
 learning ledger.
 
+Evidence validity uses UTC RFC3339 timestamps with seconds and a trailing `Z`.
+An active window includes `valid_from` and excludes `valid_until`; the snapshot
+exposes its next validity boundary so callers invalidate cached suggestions when
+the window changes. Provider namespaces are an allow-list of scan consumers:
+`screenscraper` remains the package provenance spelling but maps to internal
+`ss`; unsupported provider namespaces are rejected. Portable text is checked
+after trimming, and absolute, drive-qualified, UNC, and `file:` URI paths are
+rejected.
+
 Evidence is projected only in the imported generation and is visible to scan
 code through a read-only, namespace/platform/provider-qualified snapshot. The
 snapshot returns the active generation and a projection version; callers must
 invalidate cached suggestions when either changes. Activation and rollback
 advance the version. Tombstones, retractions, conflicts, and a failed staged
 generation never write or delete local links or personal learning events.
-Personal confirmations remain the higher-priority authority. Community facts
-can suggest a query or provider identifier, but never become a human
-confirmation and cannot override a local correction.
+Personal confirmations remain the higher-priority authority only when the same
+provider and normalized source context select a different target. Community
+facts outside that conflict remain available as lower-priority suggestions; they
+never become a human confirmation or override a local correction.
 
 Official publication is still a human-controlled operational process. ZA has
 no public contribution upload or distribution service: submissions remain

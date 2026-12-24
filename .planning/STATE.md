@@ -3358,3 +3358,16 @@ while POSIX and drive-letter detection keep their existing behavior. Focused
 Python compilation, scoped Trunk, and whitespace validation passed. No tests,
 browser, provider, runtime, data, Docker, Portainer, deployment, merge, push,
 or release action ran.
+
+## Quick Task 261224-phase85-review-findings (2026-12-24)
+
+Catalog learning evidence now validates canonical UTC validity windows and
+expires cached scan suggestions at the next window boundary. Its provider policy
+retains the external `screenscraper` provenance spelling but maps it to the
+internal `ss` scan provider, rejecting namespaces without a consumer. Portable
+evidence rejects whitespace-prefixed absolute paths and `file:` URIs. Personal
+learning suppresses community evidence only for the same normalized source
+context and provider with a conflicting target. Focused Python compilation,
+scoped Trunk, and whitespace validation passed. No tests, browser, provider,
+runtime, data, Docker, Portainer, deployment, merge, push, or release action
+ran. Root Live-UAT remains the acceptance boundary.
