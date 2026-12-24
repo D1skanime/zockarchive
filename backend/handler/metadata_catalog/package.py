@@ -372,6 +372,38 @@ def stable_evidence_key(
     )
 
 
+def community_evidence_independence_key(
+    *,
+    identity_namespace: str,
+    identity_value: str,
+    platform_key: str,
+    provider_namespace: str,
+    provider_id: str,
+    original_context: Mapping[str, object],
+    provenance_source_namespace: str,
+    provenance_source_release: str,
+    revision: int,
+) -> str:
+    """Correlate one upstream observation across independently named packages.
+
+    The package namespace stays in :func:`stable_evidence_key` for release and
+    rollback isolation. It must not make a copied upstream observation count
+    as a second independent learning example.
+    """
+    return _evidence_key(
+        "community-independence-v1",
+        identity_namespace=identity_namespace,
+        identity_value=identity_value,
+        platform_key=platform_key,
+        provider_namespace=normalize_catalog_provider_namespace(provider_namespace),
+        provider_id=provider_id,
+        original_context=original_context,
+        provenance_source_namespace=provenance_source_namespace,
+        provenance_source_release=provenance_source_release,
+        revision=revision,
+    )
+
+
 def legacy_evidence_key(
     dataset_namespace: str,
     *,

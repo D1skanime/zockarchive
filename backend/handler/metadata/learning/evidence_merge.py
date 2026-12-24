@@ -83,7 +83,7 @@ class LearningEvidenceMerger:
     ) -> tuple[
         tuple[MergedEvidence, ...], tuple[tuple[int | None, int, str | None], ...]
     ]:
-        """Read active releases only, grouping repeated imports by package evidence key."""
+        """Read active releases only, grouping repeated upstream observations."""
         evidence: list[MergedEvidence] = []
         versions: list[tuple[int | None, int, str | None]] = []
         with sync_session() as session:
@@ -142,7 +142,7 @@ class LearningEvidenceMerger:
             source_context=source_context,
             selected_title=selected_title,
             aliases=item.aliases,
-            independence_key=f"community:{item.evidence_key}",
+            independence_key=f"community:{item.independence_key}",
             origin="community",
         )
 

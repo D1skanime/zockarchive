@@ -10,7 +10,11 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from handler.metadata.manual_description import normalize_locale
-from handler.metadata_catalog.package import legacy_evidence_key, parse_utc_timestamp
+from handler.metadata_catalog.package import (
+    community_evidence_independence_key,
+    legacy_evidence_key,
+    parse_utc_timestamp,
+)
 from handler.metadata_catalog.provider_namespaces import (
     catalog_provider_namespaces_for_search,
     normalize_catalog_provider_namespace,
@@ -63,6 +67,7 @@ class CatalogCommunityEvidenceSuggestion:
     """One lower-priority, provider-qualified community search suggestion."""
 
     evidence_key: str
+    independence_key: str
     catalog_id: str
     identity_namespace: str
     identity_value: str
@@ -158,9 +163,24 @@ def get_active_community_evidence_snapshot(
             retracted_keys=retracted_keys,
         ):
             continue
+        try:
+            independence_key = community_evidence_independence_key(
+                identity_namespace=identity.identity_namespace,
+                identity_value=identity.identity_value,
+                platform_key=evidence.platform_key,
+                provider_namespace=evidence.provider_namespace,
+                provider_id=evidence.provider_id,
+                original_context=evidence.original_context,
+                provenance_source_namespace=evidence.provenance["source_namespace"],
+                provenance_source_release=evidence.provenance["source_release"],
+                revision=evidence.revision,
+            )
+        except (KeyError, TypeError, ValueError):
+            continue
         suggestions.append(
             CatalogCommunityEvidenceSuggestion(
                 evidence_key=evidence.evidence_key,
+                independence_key=independence_key,
                 catalog_id=identity.catalog_id,
                 identity_namespace=identity.identity_namespace,
                 identity_value=identity.identity_value,

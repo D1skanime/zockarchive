@@ -73,11 +73,13 @@ identity.
 Schema 2 evidence is a reviewable, generation-local suggestion substrate. Each
 record has a stable platform/game identity, provider namespace and native ID,
 bounded original naming signals, aliases, release provenance, revision,
-validity and an explicit active, tombstoned, or conflicted state. Its semantic
-key includes the identity, provider target, original-context digest,
-provenance, and revision. Re-importing the same release therefore cannot add
-independent proof weight. Provider aliases use their scan-provider namespace
-in new semantic keys. A schema-2 withdrawal keeps its supplied hash verbatim,
+validity and an explicit active, tombstoned, or conflicted state. Its package
+semantic key includes the release namespace, identity, provider target,
+original-context digest, provenance, and revision. A separate independence key
+excludes the package namespace while retaining the upstream provenance and
+semantic fields, so copied packages cannot manufacture a second independent
+learning example. Provider aliases use their scan-provider namespace in new
+semantic keys. A schema-2 withdrawal keeps its supplied hash verbatim,
 and lookup compares every accepted pre-normalization provider-spelling hash,
 so either an older `screenscraper` withdrawal or a newer `ss` withdrawal
 continues to suppress the same evidence after either provenance spelling is

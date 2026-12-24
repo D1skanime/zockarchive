@@ -2456,6 +2456,7 @@ Recent decisions affecting current work:
 | 261224-nw5-reject-private-filesystem-paths-in-schem | Reject private filesystem paths in schema-2 community evidence imports | 2026-12-24 | 7b29c2565 | [Schema-2 evidence path boundary](./quick/261224-nw5-reject-private-filesystem-paths-in-schem/) |
 | 261224-o1r-korrigiere-die-unc-erkennung-an-der-sche | Correct UNC detection at the schema-2 package boundary | 2026-12-24 | a9afe7203 | [Schema-2 UNC boundary repair](./quick/261224-o1r-korrigiere-die-unc-erkennung-an-der-sche/) |
 | 261224-alias-complete-community-withdrawals | Preserve community-evidence withdrawals across equivalent provider spellings | 2026-12-24 | pending | [Alias-complete community withdrawals](./quick/261224-alias-complete-community-withdrawals/) |
+| 261224-community-evidence-independence-key | Deduplicate copied community evidence by its upstream semantic correlation | 2026-12-24 | pending | [Community evidence independence](./quick/261224-community-evidence-independence-key/) |
 | 261223-catalog-accepted-behavior-tests | Add direct post-UAT catalog behavior coverage | 2026-12-23 | 0275f69ae | [Catalog accepted behavior tests](./quick/261223-catalog-accepted-behavior-tests/) |
 | 261222-dlc-overview-line-limit | Extract the DLC overview into a focused component below the runtime line limit | 2026-12-22 | cb8fc6cff | [DLC overview line-limit repair](./quick/261222-dlc-overview-line-limit/) |
 | 261222-f72 | Fix Ruff E402 in metadata catalog fixture generator | 2026-12-22 | pending | [Catalog fixture E402 repair](./quick/261222-f72-fix-ruff-e402-in-metadata-catalog-fixtur/) |
@@ -3403,3 +3404,14 @@ evidence. Focused Python compilation, scoped Trunk, and whitespace validation
 passed. No tests, browser, provider, runtime, data, Docker, NAS, Portainer,
 deployment, merge, push, or release action ran. Root Live-UAT remains the
 acceptance boundary.
+
+## Quick Task 261224-community-evidence-independence-key (2026-12-24)
+
+Community learning now derives an independence key that excludes only the
+package namespace while retaining the upstream provenance and semantic evidence
+fields. A copied package therefore cannot manufacture a second independent
+training example, while separate upstream sources, personal evidence, package
+lifecycle, and withdrawal boundaries remain distinct. Focused Python
+compilation, scoped Trunk, and whitespace validation passed. No tests, browser,
+provider, runtime, data, Docker, NAS, Portainer, deployment, merge, push, or
+release action ran. Root Live-UAT remains the acceptance boundary.
