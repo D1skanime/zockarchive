@@ -13,7 +13,8 @@ commit: 7b29c2565
 - Added the shared `is_private_filesystem_path` predicate to the package
   contract. It recognizes absolute POSIX paths, Windows drive paths with a
   separator, and UNC paths without treating ordinary colon-containing titles
-  as paths.
+  as paths. Follow-up quick task 261224-o1r corrected its UNC alternative to
+  match the normal two-leading-backslash form.
 - Applied the predicate to schema-2 learning evidence model validation before
   the package importer can stage entries. Original context, aliases, and
   provenance are all covered.

@@ -2435,6 +2435,7 @@ Recent decisions affecting current work:
 | 261224-accepted-uat-logic-tests | Add direct post-UAT coverage for media selection and manual matching | 2026-12-24 | pending | [Accepted UAT logic tests](./quick/261224-accepted-uat-logic-tests/) |
 | 261224-regression-test-contract-repair | Repair full-regression test contracts for accepted match behavior | 2026-12-24 | pending | [Accepted-match regression repair](./quick/261224-regression-test-contract-repair/) |
 | 261224-nw5-reject-private-filesystem-paths-in-schem | Reject private filesystem paths in schema-2 community evidence imports | 2026-12-24 | 7b29c2565 | [Schema-2 evidence path boundary](./quick/261224-nw5-reject-private-filesystem-paths-in-schem/) |
+| 261224-o1r-korrigiere-die-unc-erkennung-an-der-sche | Correct UNC detection at the schema-2 package boundary | 2026-12-24 | a9afe7203 | [Schema-2 UNC boundary repair](./quick/261224-o1r-korrigiere-die-unc-erkennung-an-der-sche/) |
 | 261223-catalog-accepted-behavior-tests | Add direct post-UAT catalog behavior coverage | 2026-12-23 | 0275f69ae | [Catalog accepted behavior tests](./quick/261223-catalog-accepted-behavior-tests/) |
 | 261222-dlc-overview-line-limit | Extract the DLC overview into a focused component below the runtime line limit | 2026-12-22 | cb8fc6cff | [DLC overview line-limit repair](./quick/261222-dlc-overview-line-limit/) |
 | 261222-f72 | Fix Ruff E402 in metadata catalog fixture generator | 2026-12-22 | pending | [Catalog fixture E402 repair](./quick/261222-f72-fix-ruff-e402-in-metadata-catalog-fixtur/) |
@@ -3348,3 +3349,12 @@ export boundary. Portable title text with a colon but no path separator remains
 valid. Focused Python compilation, scoped Trunk, and whitespace validation
 passed. No tests, browser, provider, data, Docker, Portainer, deployment,
 merge, push, or release action ran.
+
+## Quick Task 261224-o1r-korrigiere-die-unc-erkennung-an-der-sche (2026-12-24)
+
+The schema-2 private-path predicate now recognizes the normal Windows UNC form
+with two leading backslashes. The repair only changes that regex alternative,
+while POSIX and drive-letter detection keep their existing behavior. Focused
+Python compilation, scoped Trunk, and whitespace validation passed. No tests,
+browser, provider, runtime, data, Docker, Portainer, deployment, merge, push,
+or release action ran.
