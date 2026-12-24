@@ -678,8 +678,16 @@ matches and IDs of unknown origin never become labels.
 
 `MetadataLearningRepository` rebuilds the active exact-link and
 provider-qualified scan-candidate projections in the confirmation or retraction
-transaction. Retraction is idempotent and removes all active evidence for that
-ROM context, then advances the derived-state version. The scanner reads that
+transaction. A manual confirmation can retain compatible native provider links
+together for one ROM context. A provider correction retracts only that ROM's
+old link for the corrected provider, while an explicit whole-ROM unmatch is the
+only operation that retracts every active relation in its ROM context. Repeated
+imports or duplicate files with the same platform, context and provider target
+remain one semantic observation, not independent training evidence. Retraction
+is idempotent and derived rows are rebuilt only from surviving confirmations,
+so withdrawn evidence cannot reappear. A context with several provider targets
+is intentionally not forced through a single-target exact decision; it fails
+open until a provider-aware consumer can use it. The scanner reads that
 versioned, platform-local projection through `ScanDecisionResolver` before its
 normal provider fallback. The resolver first checks an exact context link, then
 retrieves at most `MAX_CANDIDATES` token-indexed candidates and caches only a

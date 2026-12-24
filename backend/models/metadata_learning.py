@@ -3,7 +3,17 @@
 import enum
 from datetime import datetime
 
-from sqlalchemy import JSON, Boolean, Enum, ForeignKey, Index, Integer, String, Text
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    Enum,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from models.base import BaseModel
@@ -51,15 +61,16 @@ class MetadataLearningEvent(BaseModel):
 
 
 class MetadataLearningLink(BaseModel):
-    """Materialized active exact evidence, scoped to platform and source context."""
+    """Materialized active evidence, qualified by its native provider target."""
 
     __tablename__ = "metadata_learning_links"
     __table_args__ = (
-        Index(
-            "uq_metadata_learning_link_context",
+        UniqueConstraint(
             "platform_id",
             "source_context",
-            unique=True,
+            "provider",
+            "provider_id",
+            name="uq_metadata_learning_link_target",
         ),
     )
 
@@ -104,6 +115,14 @@ class MetadataLearningCandidate(BaseModel):
             "provider_id",
         ),
         Index("idx_metadata_learning_candidate_event", "event_id", unique=True),
+        Index(
+            "uq_metadata_learning_candidate_target",
+            "platform_id",
+            "source_context",
+            "provider",
+            "provider_id",
+            unique=True,
+        ),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)

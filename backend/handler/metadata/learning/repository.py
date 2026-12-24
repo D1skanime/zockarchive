@@ -95,16 +95,20 @@ class MetadataLearningRepository:
             select(MetadataLearningEvent).where(
                 MetadataLearningEvent.kind == MetadataLearningEventKind.CONFIRM,
                 MetadataLearningEvent.platform_id == evidence.platform_id,
+                MetadataLearningEvent.rom_id == evidence.rom_id,
                 MetadataLearningEvent.source_context == context,
+                MetadataLearningEvent.target_provider == evidence.target_provider,
                 MetadataLearningEvent.is_active.is_(True),
             )
         )
         for prior in prior_events:
-            if (prior.target_provider, prior.target_id) != (
-                evidence.target_provider,
-                evidence.target_id,
-            ):
-                prior.is_active = False
+            if prior.target_id != evidence.target_id:
+                self._record_retraction(
+                    original=prior,
+                    idempotency_key=f"{evidence.idempotency_key}:replace:{prior.id}",
+                    actor_id=evidence.actor_id,
+                    session=session,
+                )
         event = MetadataLearningEvent(
             idempotency_key=evidence.idempotency_key[:64],
             kind=MetadataLearningEventKind.CONFIRM,
@@ -251,38 +255,58 @@ class MetadataLearningRepository:
         """Deactivate a bounded evidence group and rebuild it exactly once."""
         did_retract = False
         for original in originals:
-            event_key = sha256(f"{idempotency_key}:{original.id}".encode()).hexdigest()
-            existing = session.scalar(
-                select(MetadataLearningEvent).where(
-                    MetadataLearningEvent.idempotency_key == event_key
-                )
+            did_retract |= self._record_retraction(
+                original=original,
+                idempotency_key=f"{idempotency_key}:{original.id}",
+                actor_id=actor_id,
+                session=session,
             )
-            if existing is not None:
-                continue
-            original.is_active = False
-            session.add(
-                MetadataLearningEvent(
-                    idempotency_key=event_key,
-                    kind=MetadataLearningEventKind.RETRACT,
-                    platform_id=original.platform_id,
-                    rom_id=original.rom_id,
-                    source_name=original.source_name,
-                    source_context=original.source_context,
-                    target_provider=original.target_provider,
-                    target_id=original.target_id,
-                    replaced_provider=original.replaced_provider,
-                    replaced_id=original.replaced_id,
-                    candidates=original.candidates,
-                    features=original.features,
-                    actor_id=actor_id,
-                    model_version=LocalLearningRanker.version,
-                    retracted_event_id=original.id,
-                )
-            )
-            did_retract = True
         if did_retract:
             session.flush()
             self._rebuild(session)
+
+    @staticmethod
+    def _record_retraction(
+        *,
+        original: MetadataLearningEvent,
+        idempotency_key: str,
+        actor_id: int | None,
+        session: Session,
+    ) -> bool:
+        """Withdraw one provider target without weakening other providers.
+
+        A correction only invalidates the selected provider relation.  Whole-ROM
+        unmatch calls this helper for every active relation explicitly.
+        """
+        event_key = sha256(idempotency_key.encode()).hexdigest()
+        existing = session.scalar(
+            select(MetadataLearningEvent).where(
+                MetadataLearningEvent.idempotency_key == event_key
+            )
+        )
+        if existing is not None:
+            return False
+        original.is_active = False
+        session.add(
+            MetadataLearningEvent(
+                idempotency_key=event_key,
+                kind=MetadataLearningEventKind.RETRACT,
+                platform_id=original.platform_id,
+                rom_id=original.rom_id,
+                source_name=original.source_name,
+                source_context=original.source_context,
+                target_provider=original.target_provider,
+                target_id=original.target_id,
+                replaced_provider=original.replaced_provider,
+                replaced_id=original.replaced_id,
+                candidates=original.candidates,
+                features=original.features,
+                actor_id=actor_id,
+                model_version=LocalLearningRanker.version,
+                retracted_event_id=original.id,
+            )
+        )
+        return True
 
     @begin_session
     def exact_link(
@@ -292,14 +316,20 @@ class MetadataLearningRepository:
         source_context: str,
         session: Session = None,  # type: ignore
     ) -> MetadataLearningLink | None:
-        return session.scalar(
-            select(MetadataLearningLink).where(
-                MetadataLearningLink.platform_id == platform_id,
-                MetadataLearningLink.source_context
-                == normalized_context(source_context),
-                MetadataLearningLink.is_active.is_(True),
+        links = list(
+            session.scalars(
+                select(MetadataLearningLink).where(
+                    MetadataLearningLink.platform_id == platform_id,
+                    MetadataLearningLink.source_context
+                    == normalized_context(source_context),
+                    MetadataLearningLink.is_active.is_(True),
+                )
             )
         )
+        # A shared context can deliberately retain IGDB, ScreenScraper and
+        # LaunchBox links.  Existing exact-decision callers can consume one
+        # target only, so ambiguity fails open instead of discarding evidence.
+        return links[0] if len(links) == 1 else None
 
     @begin_session
     def active_links(
@@ -377,12 +407,19 @@ class MetadataLearningRepository:
         )
         session.query(MetadataLearningLink).delete(synchronize_session=False)
         LearningCandidateProjection.rebuild(session, active_events)
-        active_links: dict[tuple[int, str], MetadataLearningEvent] = {}
+        active_links: dict[tuple[int, str, str, str], MetadataLearningEvent] = {}
         for event in active_events:
-            active_links[(event.platform_id, event.source_context)] = event
-        for event in active_links.values():
             if event.target_provider is None or event.target_id is None:
                 continue
+            active_links[
+                (
+                    event.platform_id,
+                    event.source_context,
+                    event.target_provider,
+                    event.target_id,
+                )
+            ] = event
+        for event in active_links.values():
             session.add(
                 MetadataLearningLink(
                     platform_id=event.platform_id,
@@ -417,7 +454,17 @@ class MetadataLearningRepository:
         replaces a known earlier assignment.
         """
         examples: list[TrainingExample] = []
+        seen_targets: set[tuple[int, str, str | None, str | None]] = set()
         for event in events:
+            semantic_key = (
+                event.platform_id,
+                event.source_context,
+                event.target_provider,
+                event.target_id,
+            )
+            if semantic_key in seen_targets:
+                continue
+            seen_targets.add(semantic_key)
             chosen = event.features.get("chosen_features")
             if isinstance(chosen, dict):
                 examples.append(TrainingExample(MatchFeatures.from_dict(chosen), True))
