@@ -46,6 +46,20 @@ const emit = defineEmits<{
 }>();
 const { t } = useI18n();
 const isPcRom = computed(() => isPcPlatform(props.rom));
+const ownedMediaProviders = computed(() =>
+  [
+    ...new Set(
+      (props.rom.owned_media ?? [])
+        .filter(
+          (media) =>
+            media.state === "active" &&
+            media.origin === "provider" &&
+            Boolean(media.provider),
+        )
+        .map((media) => media.provider as string),
+    ),
+  ].sort(),
+);
 
 // ---------- Subtab state ----------
 // Mirrored to `?subtab=` so the SoundtrackMiniPlayer can detect when the full
@@ -220,6 +234,13 @@ const coverTarget = computed<PcCoverMediaTarget>(() => ({
     </aside>
 
     <div class="r-v2-media__content">
+      <p v-if="ownedMediaProviders.length" class="r-v2-media__provenance">
+        {{
+          t("rom.owned-media-provenance-provider", {
+            provider: ownedMediaProviders.join(", "),
+          })
+        }}
+      </p>
       <section
         id="media-panel-cover"
         v-show="subTab === 'cover'"
@@ -365,6 +386,12 @@ const coverTarget = computed<PcCoverMediaTarget>(() => ({
   display: flex;
   flex-direction: column;
   min-height: 0;
+}
+
+.r-v2-media__provenance {
+  margin: 0 0 var(--r-space-2);
+  color: var(--r-color-fg-muted);
+  font-size: var(--r-font-size-sm);
 }
 
 /* Panels — each subtab section fills the content height so its
