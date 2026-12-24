@@ -13,7 +13,10 @@ from handler.database.metadata_catalog_component_links import (
 from handler.database.metadata_catalog_component_projection import (
     MetadataCatalogComponentProjection,
 )
-from handler.metadata_catalog.curation import draft_to_export_entry
+from handler.metadata_catalog.curation import (
+    draft_to_export_entry,
+    is_portable_draft_field,
+)
 from handler.metadata_catalog.exporter import CatalogExport, export_catalog
 from handler.metadata_catalog.importer import stage_package as stage_catalog_package
 from handler.metadata_catalog.rom_resolution import (
@@ -364,16 +367,13 @@ class DBMetadataCatalogHandler(MetadataCatalogComponentProjection, DBBaseHandler
 
     @begin_session
     def count_exportable_fields(self, draft_id: int, *, session: Session = None) -> int:  # type: ignore
-        return len(
-            list(
-                session.scalars(
-                    select(CatalogCurationField).where(
-                        CatalogCurationField.draft_id == draft_id,
-                        CatalogCurationField.rights_confirmed.is_(True),
-                    )
-                )
+        reviewed_fields = session.scalars(
+            select(CatalogCurationField).where(
+                CatalogCurationField.draft_id == draft_id,
+                CatalogCurationField.rights_confirmed.is_(True),
             )
         )
+        return sum(is_portable_draft_field(field) for field in reviewed_fields)
 
     @begin_session
     def list_draft_fields(
@@ -415,6 +415,7 @@ class DBMetadataCatalogHandler(MetadataCatalogComponentProjection, DBBaseHandler
             release_id=release_id,
             release_sequence=release_sequence,
             entries=[draft_to_export_entry(draft, fields)],
+            schema_version="2",
         )
 
     @begin_session

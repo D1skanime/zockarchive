@@ -112,6 +112,18 @@ DTO. An unresolved field is excluded without blocking separately confirmed
 fields in the same draft. Provider payloads, media, paths, user data, notes,
 learning events, and unknown nested values have no projection.
 
+Local draft export writes a schema-2 package only after the operator has
+reviewed every projected field. The projection has a fixed allow-list: display
+identity, platform key, aliases, stable identifiers, localized descriptions,
+and declarative learning evidence. A learning-evidence field must itself pass
+the schema-2 portable DTO validation, including its stable identity, provider
+reference, original naming signals, provenance, revision, and lifecycle state.
+An absolute or drive-qualified path in that original context is rejected.
+Unrecognised draft fields and fields without confirmed rights remain visible to
+the operator but are not exported. This prevents local mappings, automatic
+matches, hidden model state, or an implicit confirmation from becoming a
+community fact.
+
 The V1 entry title is one required, language-neutral display identity. Draft
 descriptions remain localized and retain their individual locale, provenance,
 and publication-rights decision. Legacy private drafts that recorded the title
@@ -123,6 +135,31 @@ The Metadata Sources settings surface shows bounded generation state together
 with release namespace, source label, and local-versus-official trust before a
 deliberate activation. It does not expose package upload from an
 untrusted browser, source credentials, or a public contribution flow.
+It also states the personal-over-community precedence, the reversible local
+learning-link action, the staged generation boundary, the absence of package
+media bytes, and the absence of a public upload or distribution service.
+
+## Operator workflow
+
+1. Review a local curation draft and explicitly confirm publication rights for
+   every portable field. Exporting creates a local schema-2 package only; it
+   does not publish it or change a local ROM.
+2. Import the manifest and every listed JSONL shard through Metadata Sources.
+   The package is staged and validated under the existing trust policy. An
+   official package still needs a human-approved signature and configured
+   public key.
+3. Inspect the bounded generation state, namespace, source label, digest, and
+   trust level. Activate a verified generation deliberately. Later updates use
+   the same staging flow; rollback selects an intact retired generation.
+4. Revoke a personal learning link only when that local confirmation should no
+   longer influence suggestions. Community evidence remains generation-local,
+   revocable by its own package lifecycle, and cannot delete or override a
+   personal correction.
+
+Provider IDs in a package are references only. Later media retrieval follows
+the normal provider-media policy, if any, and is not performed by import or
+export. Catalog packages contain no media bytes and are not a full backup of a
+library, database, cache, personal learning ledger, or user data.
 
 ## Operating boundary
 

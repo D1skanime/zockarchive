@@ -58,6 +58,19 @@ const hasReviewedTitle = computed(() =>
     (field) => field.field === "title" && field.rights_confirmed,
   ),
 );
+const portableDraftFields = new Set([
+  "aliases",
+  "description",
+  "identifiers",
+  "kind",
+  "learning_evidence",
+  "platform_key",
+  "title",
+]);
+
+function isExportableDraftField(field: CatalogDraftField) {
+  return field.rights_confirmed && portableDraftFields.has(field.field);
+}
 
 function errorText(error: unknown) {
   return error instanceof Error ? error.message : String(error);
@@ -270,6 +283,12 @@ onBeforeUnmount(() => window.clearTimeout(pollTimer));
     icon="mdi-database-lock-outline"
   >
     <div class="d-flex flex-column ga-4 pa-4">
+      <p class="ma-0 text-medium-emphasis">
+        {{ t("settings.metadata-catalog-portable-boundary") }}
+      </p>
+      <p class="ma-0 text-medium-emphasis">
+        {{ t("settings.metadata-catalog-publication-boundary") }}
+      </p>
       <section
         class="d-flex flex-column ga-2"
         aria-labelledby="catalog-import-title"
@@ -305,6 +324,9 @@ onBeforeUnmount(() => window.clearTimeout(pollTimer));
         </div>
         <p v-if="importState" class="ma-0" aria-live="polite">
           {{ importState }}
+        </p>
+        <p class="ma-0 text-medium-emphasis">
+          {{ t("settings.metadata-catalog-import-status") }}
         </p>
         <p v-if="importError" class="ma-0 text-error" role="alert">
           {{ importError }}
@@ -356,7 +378,7 @@ onBeforeUnmount(() => window.clearTimeout(pollTimer));
             >
               {{ field.field }} ({{ field.locale || "default" }}):
               {{
-                field.rights_confirmed
+                isExportableDraftField(field)
                   ? "included"
                   : "excluded until rights are confirmed"
               }}
@@ -385,6 +407,9 @@ onBeforeUnmount(() => window.clearTimeout(pollTimer));
         <h3 id="catalog-generations-title" class="text-subtitle-1">
           Staged catalog generations
         </h3>
+        <p class="ma-0 text-medium-emphasis">
+          {{ t("settings.metadata-catalog-personal-precedence") }}
+        </p>
         <div
           v-for="generation in generations"
           :key="generation.id"
