@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 import json
-import re
 
 from handler.metadata_catalog.package import (
     CatalogEntryInput,
     CatalogIdentifierInput,
     CatalogLearningEvidenceInput,
     CatalogTextInput,
+    is_private_filesystem_path,
 )
 from models.metadata_catalog import CatalogCurationDraft, CatalogCurationField
 
@@ -29,7 +29,6 @@ _ENTRY_FIELD_NAMES = frozenset(
         "title",
     }
 )
-_PRIVATE_PATH = re.compile(r"^(?:[A-Za-z]:[\\/]|/|\\\\)")
 
 
 def is_portable_draft_field(field: CatalogCurationField) -> bool:
@@ -52,7 +51,7 @@ def _parse_evidence(field: CatalogCurationField) -> list[CatalogLearningEvidence
     except ValueError as error:
         raise CatalogRightsError("invalid reviewed learning evidence") from error
     if any(
-        _PRIVATE_PATH.match(value)
+        is_private_filesystem_path(value)
         for value in evidence.original_context.model_dump().values()
         if isinstance(value, str)
     ):

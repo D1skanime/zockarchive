@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import PurePosixPath
@@ -44,10 +45,20 @@ PORTABLE_EVIDENCE_FIELDS = frozenset(
         "conflict_reason",
     }
 )
+PRIVATE_FILESYSTEM_PATH = re.compile(r"^(?:/|[A-Za-z]:[\\\\/]|\\\\\\\\)")
 
 
 class CatalogPackageError(ValueError):
     """A package violates the catalog contract and must remain inactive."""
+
+
+def is_private_filesystem_path(value: str) -> bool:
+    """Identify absolute host path shapes that cannot travel in community evidence.
+
+    Drive letters are only paths when followed by a Windows separator, so a
+    portable title such as ``C: The Game`` remains valid.
+    """
+    return bool(PRIVATE_FILESYSTEM_PATH.match(value))
 
 
 def _no_duplicate_pairs(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -218,6 +229,31 @@ class CatalogLearningEvidenceInput(BaseModel):
         if len(set(value)) != len(value):
             raise ValueError("evidence aliases must be unique")
         return value
+
+    @model_validator(mode="after")
+    def excludes_private_filesystem_paths(self) -> "CatalogLearningEvidenceInput":
+        """Reject machine-specific paths before package staging or export."""
+        portable_values = (
+            self.identity.namespace,
+            self.identity.value,
+            self.identity.platform_key,
+            self.provider.namespace,
+            self.provider.value,
+            *(
+                value
+                for value in self.original_context.model_dump().values()
+                if isinstance(value, str)
+            ),
+            *self.aliases,
+            *self.provenance.model_dump().values(),
+            *(value for value in (self.valid_from, self.valid_until) if value),
+            *(value for value in (self.conflict_reason,) if value),
+        )
+        if any(is_private_filesystem_path(value) for value in portable_values):
+            raise ValueError(
+                "learning evidence cannot contain a private filesystem path"
+            )
+        return self
 
     @model_validator(mode="after")
     def retraction_matches_state(self) -> "CatalogLearningEvidenceInput":
