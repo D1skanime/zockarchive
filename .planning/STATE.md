@@ -58,6 +58,8 @@ tombstone effect and ambiguity/rejection remain open.
 
 ### Roadmap Evolution
 
+- Phase 85 added: ZA: Lerntransfer, reale GB-Befunde und Community-Lernwissen,
+  bound to ki-run job 261224-3ae8.
 - Phase 84 added: ZA: Automatische Erst-Auswahl vorhandener Spielmedien, bound
   to ki-run job 261223-d4e0.
 

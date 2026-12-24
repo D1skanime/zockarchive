@@ -1976,3 +1976,13 @@ Plans:
 **Wave 1:** 84-01
 **Wave 2:** 84-02
 **Wave 3:** 84-03
+
+### Phase 85: ZA: Lerntransfer, reale GB-Befunde und Community-Lernwissen
+
+**Goal:** [To be planned]
+**Requirements**: TBD
+**Depends on:** Phase 84
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 85 to break down)
