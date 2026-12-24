@@ -17,6 +17,7 @@ from handler.metadata_catalog.provider_namespaces import (
 )
 from models.metadata_catalog import (
     CatalogCommunityEvidence,
+    CatalogCommunityEvidenceState,
     CatalogCommunityIdentityLink,
     CatalogGeneration,
     CatalogGenerationState,
@@ -91,6 +92,7 @@ def get_active_community_retraction_independence_keys(session: Session) -> set[s
         .join(CatalogRelease, CatalogGeneration.release_id == CatalogRelease.id)
         .where(
             CatalogGeneration.state == CatalogGenerationState.ACTIVE,
+            CatalogCommunityEvidence.state == CatalogCommunityEvidenceState.TOMBSTONED,
             CatalogCommunityEvidence.retracted_evidence_key.is_not(None),
         )
     )

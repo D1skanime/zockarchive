@@ -123,6 +123,8 @@ def get_active_community_evidence_snapshot(
         session.scalars(
             select(CatalogCommunityEvidence.retracted_evidence_key).where(
                 CatalogCommunityEvidence.generation_id == generation.id,
+                CatalogCommunityEvidence.state
+                == CatalogCommunityEvidenceState.TOMBSTONED,
                 CatalogCommunityEvidence.retracted_evidence_key.is_not(None),
             )
         )

@@ -73,7 +73,9 @@ identity.
 Schema 2 evidence is a reviewable, generation-local suggestion substrate. Each
 record has a stable platform/game identity, provider namespace and native ID,
 bounded original naming signals, aliases, release provenance, revision,
-validity and an explicit active, tombstoned, or conflicted state. Its package
+validity and an explicit active, tombstoned, or conflicted state. Only a
+tombstoned record can withdraw evidence; conflicted records remain excluded
+from scan use without suppressing another record. Its package
 semantic key includes the release namespace, identity, provider target,
 original-context digest, provenance, and revision. A separate independence key
 excludes the package namespace while retaining the upstream provenance and
