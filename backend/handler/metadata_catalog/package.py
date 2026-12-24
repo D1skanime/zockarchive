@@ -45,7 +45,7 @@ PORTABLE_EVIDENCE_FIELDS = frozenset(
         "conflict_reason",
     }
 )
-PRIVATE_FILESYSTEM_PATH = re.compile(r"^(?:/|[A-Za-z]:[\\\\/]|\\\\\\\\)")
+PRIVATE_FILESYSTEM_PATH = re.compile(r"^(?:/|[A-Za-z]:[\\\\/]|\\\\)")
 
 
 class CatalogPackageError(ValueError):
