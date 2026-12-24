@@ -7,6 +7,9 @@ from dataclasses import dataclass
 from sqlalchemy import func, select
 
 from handler.database.base_handler import sync_session
+from handler.metadata_catalog.community_retractions import (
+    get_active_community_retraction_independence_keys,
+)
 from handler.metadata_catalog.provider_namespaces import SEARCH_PROVIDER_NAMESPACES
 from handler.metadata_catalog.rom_resolution import (
     CatalogCommunityEvidenceSuggestion,
@@ -87,6 +90,9 @@ class LearningEvidenceMerger:
         evidence: list[MergedEvidence] = []
         versions: list[tuple[int | None, int, str | None]] = []
         with sync_session() as session:
+            retracted_independence_keys = (
+                get_active_community_retraction_independence_keys(session)
+            )
             namespaces = tuple(
                 session.scalars(select(CatalogRelease.namespace).distinct()).all()
             )
@@ -97,6 +103,7 @@ class LearningEvidenceMerger:
                         namespace=namespace,
                         platform_key=platform_key,
                         provider_namespace=provider,
+                        retracted_independence_keys=retracted_independence_keys,
                     )
                     versions.append(
                         (

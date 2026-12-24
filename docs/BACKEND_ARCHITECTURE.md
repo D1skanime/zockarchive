@@ -93,8 +93,11 @@ The catalog evidence resolver exposes only read-only active-generation,
 platform/provider-qualified suggestions and its `(generation_id,
 community_projection_version, validity_boundary)` cache token. Validity uses
 canonical UTC timestamps and advances the token at the next window boundary;
-retractions and conflicts are filtered before scan code can use them. The
-shared namespace policy retains catalog provenance such as `screenscraper` but
+retractions and conflicts are filtered before scan code can use them. A
+withdrawal also suppresses an upstream-identical active copy in another
+package namespace, even if the withdrawal is imported first; package-local
+generation activation and rollback remain independent. The shared namespace
+policy retains catalog provenance such as `screenscraper` but
 normalizes it to the scan key `ss`, rejecting names with no scan consumer.
 Personal learning evidence remains outside the catalog tables and has precedence
 only for a conflicting provider-qualified normalized source context.
