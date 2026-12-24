@@ -2455,6 +2455,7 @@ Recent decisions affecting current work:
 | 261224-regression-test-contract-repair | Repair full-regression test contracts for accepted match behavior | 2026-12-24 | pending | [Accepted-match regression repair](./quick/261224-regression-test-contract-repair/) |
 | 261224-nw5-reject-private-filesystem-paths-in-schem | Reject private filesystem paths in schema-2 community evidence imports | 2026-12-24 | 7b29c2565 | [Schema-2 evidence path boundary](./quick/261224-nw5-reject-private-filesystem-paths-in-schem/) |
 | 261224-o1r-korrigiere-die-unc-erkennung-an-der-sche | Correct UNC detection at the schema-2 package boundary | 2026-12-24 | a9afe7203 | [Schema-2 UNC boundary repair](./quick/261224-o1r-korrigiere-die-unc-erkennung-an-der-sche/) |
+| 261224-alias-complete-community-withdrawals | Preserve community-evidence withdrawals across equivalent provider spellings | 2026-12-24 | pending | [Alias-complete community withdrawals](./quick/261224-alias-complete-community-withdrawals/) |
 | 261223-catalog-accepted-behavior-tests | Add direct post-UAT catalog behavior coverage | 2026-12-23 | 0275f69ae | [Catalog accepted behavior tests](./quick/261223-catalog-accepted-behavior-tests/) |
 | 261222-dlc-overview-line-limit | Extract the DLC overview into a focused component below the runtime line limit | 2026-12-22 | cb8fc6cff | [DLC overview line-limit repair](./quick/261222-dlc-overview-line-limit/) |
 | 261222-f72 | Fix Ruff E402 in metadata catalog fixture generator | 2026-12-22 | pending | [Catalog fixture E402 repair](./quick/261222-f72-fix-ruff-e402-in-metadata-catalog-fixtur/) |
@@ -3390,3 +3391,15 @@ context and provider with a conflicting target. Focused Python compilation,
 scoped Trunk, and whitespace validation passed. No tests, browser, provider,
 runtime, data, Docker, Portainer, deployment, merge, push, or release action
 ran. Root Live-UAT remains the acceptance boundary.
+
+## Quick Task 261224-alias-complete-community-withdrawals (2026-12-24)
+
+Community-evidence withdrawal matching now derives the old semantic hash for
+every accepted external spelling of the record's internal scan provider. A
+historical `screenscraper` withdrawal therefore still suppresses later `ss`
+provenance, and the reverse transition is covered too. The raw provider
+spelling remains provenance; it is neither rewritten nor counted as separate
+evidence. Focused Python compilation, scoped Trunk, and whitespace validation
+passed. No tests, browser, provider, runtime, data, Docker, NAS, Portainer,
+deployment, merge, push, or release action ran. Root Live-UAT remains the
+acceptance boundary.

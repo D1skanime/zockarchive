@@ -78,9 +78,10 @@ key includes the identity, provider target, original-context digest,
 provenance, and revision. Re-importing the same release therefore cannot add
 independent proof weight. Provider aliases use their scan-provider namespace
 in new semantic keys. A schema-2 withdrawal keeps its supplied hash verbatim,
-and lookup also compares the pre-normalization provider-spelling hash, so an
-older `screenscraper` withdrawal continues to suppress its canonical `ss`
-evidence without altering external provenance.
+and lookup compares every accepted pre-normalization provider-spelling hash,
+so either an older `screenscraper` withdrawal or a newer `ss` withdrawal
+continues to suppress the same evidence after either provenance spelling is
+published. This does not alter external provenance.
 
 The package DTO is an allow-list. It excludes ROM and user IDs, source paths,
 accounts, credentials, media bytes, provider payloads, arbitrary JSON

@@ -197,21 +197,26 @@ def _is_retracted_community_evidence(
     if evidence.evidence_key in retracted_keys:
         return True
     try:
-        legacy_key = legacy_evidence_key(
-            dataset_namespace,
-            identity_namespace=identity.identity_namespace,
-            identity_value=identity.identity_value,
-            platform_key=evidence.platform_key,
-            provider_namespace=evidence.provider_namespace,
-            provider_id=evidence.provider_id,
-            original_context=evidence.original_context,
-            provenance_source_namespace=evidence.provenance["source_namespace"],
-            provenance_source_release=evidence.provenance["source_release"],
-            revision=evidence.revision,
-        )
+        legacy_keys = {
+            legacy_evidence_key(
+                dataset_namespace,
+                identity_namespace=identity.identity_namespace,
+                identity_value=identity.identity_value,
+                platform_key=evidence.platform_key,
+                provider_namespace=provider_namespace,
+                provider_id=evidence.provider_id,
+                original_context=evidence.original_context,
+                provenance_source_namespace=evidence.provenance["source_namespace"],
+                provenance_source_release=evidence.provenance["source_release"],
+                revision=evidence.revision,
+            )
+            for provider_namespace in catalog_provider_namespaces_for_search(
+                normalize_catalog_provider_namespace(evidence.provider_namespace)
+            )
+        }
     except (KeyError, TypeError, ValueError):
         return True
-    return legacy_key in retracted_keys
+    return bool(legacy_keys & retracted_keys)
 
 
 def _validity_timestamp(value: str | None) -> datetime | None:
