@@ -2448,6 +2448,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261224-phase85-review-round1 | Repair confirmed Phase 85 review regressions in GB archive lookup, provider-qualified exact reuse, and rollback-safe withdrawals | 2026-12-24 | this commit | [Phase 85 review round 1](./quick/261224-phase85-review-round1/) |
 | 261224-phase85-line-limit-repair | Restore the four Phase 85 runtime modules below the 450-line quality gate through cohesive responsibility extraction | 2026-12-24 | this commit | [Phase 85 line-limit repair](./quick/261224-phase85-line-limit-repair/) |
 | 261223-rom7078-manual-match-aggregate | Reload the detailed ROM aggregate after manual-match media initialization before serializing the response | 2026-12-23 | ce69d7bba | [Manual-match response aggregate](./quick/261223-rom7078-manual-match-aggregate/) |
 | 261223-owned-media-selection-refill | Keep automatic owned-media roles pending and refill them after normal publication | 2026-12-23 | b952a14c2 | [Owned media automatic refill](./quick/261223-owned-media-selection-refill/) |

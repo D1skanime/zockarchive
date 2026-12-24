@@ -94,6 +94,18 @@ class ScanDecision:
     rank_separation: float | None
     reasons: tuple[str, ...]
     query_variants: tuple[LearnedQueryVariant, ...] = ()
+    exact_targets: tuple[ProviderQualifiedTarget, ...] = ()
+
+    def exact_target_for(self, provider: str) -> ProviderQualifiedTarget | None:
+        """Return one confirmed target only when that provider is unambiguous."""
+        matching = tuple(
+            target for target in self.exact_targets if target.provider == provider
+        )
+        if len(matching) == 1:
+            return matching[0]
+        if self.level is ScanDecisionLevel.EXACT and self.target is not None:
+            return self.target if self.target.provider == provider else None
+        return None
 
     def variants_for(self, provider: str) -> tuple[LearnedQueryVariant, ...]:
         """Expose only the precomputed finite lookup attempts for one provider."""
@@ -137,10 +149,7 @@ class ScanDecisionResolver:
             before = repository.model_state()
             if before is None or before.derived_state_version is None:
                 return self._open(source, reasons=("missing_learning_state",))
-            exact = repository.exact_link(
-                platform_id=source.platform_id,
-                source_context=source.original_source_context,
-            )
+            exact_links = self._exact_links_for(repository, source)
             candidates = repository.candidates(
                 platform_id=source.platform_id,
                 source_context=source.original_source_context,
@@ -182,17 +191,22 @@ class ScanDecisionResolver:
         if cached is not None:
             return cached
 
-        if exact is not None:
+        exact_targets = self._provider_qualified_exact_targets(exact_links)
+        if exact_targets:
             decision = ScanDecision(
                 level=ScanDecisionLevel.EXACT,
                 source=source,
-                target=ProviderQualifiedTarget(exact.provider, exact.provider_id),
+                # Keep the historic single-target field fail-open. Provider
+                # consumers use exact_target_for() so independent confirmed
+                # links never become a cross-provider identity assertion.
+                target=exact_targets[0] if len(exact_targets) == 1 else None,
                 model_version=before.model_version,
                 index_version=before.derived_state_version,
                 bounded_candidate_count=0,
                 ranked_candidates=(),
                 rank_separation=None,
                 reasons=("active_exact_context_link",),
+                exact_targets=exact_targets,
             )
             return self._cache_decision(cache_key, decision)
 
@@ -224,6 +238,44 @@ class ScanDecisionResolver:
             }
         )
         return self._cache_decision(cache_key, decision)
+
+    @staticmethod
+    def _exact_links_for(
+        repository: MetadataLearningRepository,
+        source: ScanSourceEvidence,
+    ) -> tuple[object, ...]:
+        """Read provider-qualified links, retaining legacy test-double support."""
+        exact_links = getattr(repository, "exact_links", None)
+        if callable(exact_links):
+            return tuple(
+                exact_links(
+                    platform_id=source.platform_id,
+                    source_context=source.original_source_context,
+                )
+            )
+        exact = repository.exact_link(
+            platform_id=source.platform_id,
+            source_context=source.original_source_context,
+        )
+        return (exact,) if exact is not None else ()
+
+    @staticmethod
+    def _provider_qualified_exact_targets(
+        links: tuple[object, ...],
+    ) -> tuple[ProviderQualifiedTarget, ...]:
+        """Keep exactly one active target per provider, otherwise fail open."""
+        targets_by_provider: dict[str, set[str]] = {}
+        for link in links:
+            provider = getattr(link, "provider", None)
+            provider_id = getattr(link, "provider_id", None)
+            if not isinstance(provider, str) or not isinstance(provider_id, str):
+                continue
+            targets_by_provider.setdefault(provider, set()).add(provider_id)
+        return tuple(
+            ProviderQualifiedTarget(provider, next(iter(provider_ids)))
+            for provider, provider_ids in sorted(targets_by_provider.items())
+            if len(provider_ids) == 1
+        )
 
     def _rank_candidates(
         self,

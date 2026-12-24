@@ -108,8 +108,11 @@ Evidence is projected only in the imported generation and is visible to scan
 code through a read-only, namespace/platform/provider-qualified snapshot. The
 snapshot returns the active generation and a projection version; callers must
 invalidate cached suggestions when either changes. Activation and rollback
-advance the version. Tombstones, retractions, conflicts, and a failed staged
-generation never write or delete local links or personal learning events.
+advance the version. A valid withdrawal in a later generation of the same
+namespace remains in the effective projection after selecting an older
+generation, so rollback cannot revive it. Tombstones, retractions, conflicts,
+and a failed staged generation never write or delete local links or personal
+learning events.
 Personal confirmations remain the higher-priority authority only when the same
 provider and normalized source context select a different target. Community
 facts outside that conflict remain available as lower-priority suggestions; they

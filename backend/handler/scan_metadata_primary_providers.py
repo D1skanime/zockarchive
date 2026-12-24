@@ -45,11 +45,10 @@ def _learned_exact_id(
     """Return a usable learned ID without replacing a current assignment."""
     if decision is None:
         return None
-    target = decision.target
+    target = decision.exact_target_for(provider)
     if (
         decision.level is not ScanDecisionLevel.EXACT
         or target is None
-        or target.provider != provider
         or current_id is not None
     ):
         return None

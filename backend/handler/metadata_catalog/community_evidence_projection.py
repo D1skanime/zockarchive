@@ -11,7 +11,8 @@ from sqlalchemy.orm import Session
 
 from handler.metadata_catalog.community_retractions import (
     community_evidence_independence_key_for,
-    get_active_community_retraction_independence_keys,
+    get_effective_community_retraction_independence_keys,
+    get_valid_generation_retraction_keys,
     is_retracted_community_evidence,
 )
 from handler.metadata_catalog.package import parse_utc_timestamp
@@ -85,20 +86,18 @@ def get_active_community_evidence_snapshot(
     )
     if generation is None:
         return CatalogCommunityEvidenceSnapshot(None, 0, None, ())
-    retracted_keys = set(
-        session.scalars(
-            select(CatalogCommunityEvidence.retracted_evidence_key).where(
-                CatalogCommunityEvidence.generation_id == generation.id,
-                CatalogCommunityEvidence.state
-                == CatalogCommunityEvidenceState.TOMBSTONED,
-                CatalogCommunityEvidence.retracted_evidence_key.is_not(None),
-            )
-        )
+    retracted_keys = get_valid_generation_retraction_keys(
+        session,
+        generation_id=generation.id,
+        dataset_namespace=namespace,
     )
-    if retracted_independence_keys is None:
-        retracted_independence_keys = get_active_community_retraction_independence_keys(
-            session
-        )
+    effective_retraction_keys = get_effective_community_retraction_independence_keys(
+        session,
+        namespace=namespace,
+        generation_id=generation.id,
+    )
+    if retracted_independence_keys is not None:
+        effective_retraction_keys.update(retracted_independence_keys)
     rows = session.execute(
         select(CatalogCommunityEvidence, CatalogCommunityIdentityLink)
         .join(
@@ -135,7 +134,7 @@ def get_active_community_evidence_snapshot(
             identity,
             dataset_namespace=namespace,
             retracted_keys=retracted_keys,
-            retracted_independence_keys=retracted_independence_keys,
+            retracted_independence_keys=effective_retraction_keys,
         ):
             continue
         try:

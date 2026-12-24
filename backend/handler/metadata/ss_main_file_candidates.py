@@ -79,9 +79,9 @@ def select_ss_main_file_candidates(
         )
 
         if folder_extensions is not None:
-            if not (is_direct_game_file or is_folder_cartridge):
-                continue
-            if extension not in folder_extensions:
+            # The extension allowlist only narrows the new folder-member path.
+            # Direct source files retain their established archive eligibility.
+            if not is_direct_game_file and not is_folder_cartridge:
                 continue
         elif not file.is_top_level:
             continue

@@ -107,6 +107,82 @@ def get_active_community_retraction_independence_keys(session: Session) -> set[s
     return keys
 
 
+def get_effective_community_retraction_independence_keys(
+    session: Session,
+    *,
+    namespace: str,
+    generation_id: int,
+) -> set[str]:
+    """Keep valid later withdrawals effective when an older release is selected.
+
+    A rollback selects an immutable older projection, but it must not undo a
+    withdrawal recorded by a later generation in that namespace.  Active
+    withdrawals from other namespaces retain their existing cross-package
+    behaviour; retired rows are deliberately considered only for generations
+    created after the selected local projection.
+    """
+    keys = get_active_community_retraction_independence_keys(session)
+    rows = session.execute(
+        select(
+            CatalogCommunityEvidence,
+            CatalogCommunityIdentityLink,
+            CatalogRelease.namespace,
+        )
+        .join(
+            CatalogCommunityIdentityLink,
+            CatalogCommunityEvidence.identity_link_id
+            == CatalogCommunityIdentityLink.id,
+        )
+        .join(
+            CatalogGeneration,
+            CatalogCommunityEvidence.generation_id == CatalogGeneration.id,
+        )
+        .join(CatalogRelease, CatalogGeneration.release_id == CatalogRelease.id)
+        .where(
+            CatalogRelease.namespace == namespace,
+            CatalogGeneration.id > generation_id,
+            CatalogGeneration.state.in_(
+                (CatalogGenerationState.ACTIVE, CatalogGenerationState.RETIRED)
+            ),
+            CatalogCommunityEvidence.state == CatalogCommunityEvidenceState.TOMBSTONED,
+            CatalogCommunityEvidence.retracted_evidence_key.is_not(None),
+        )
+    )
+    for evidence, identity, dataset_namespace in rows:
+        if not _is_semantic_retraction(evidence, identity, dataset_namespace):
+            continue
+        try:
+            keys.add(community_evidence_independence_key_for(evidence, identity))
+        except (KeyError, TypeError, ValueError):
+            continue
+    return keys
+
+
+def get_valid_generation_retraction_keys(
+    session: Session, *, generation_id: int, dataset_namespace: str
+) -> set[str | None]:
+    """Return only tombstone keys that match their declared semantic target."""
+    rows = session.execute(
+        select(CatalogCommunityEvidence, CatalogCommunityIdentityLink)
+        .join(
+            CatalogCommunityIdentityLink,
+            CatalogCommunityEvidence.identity_link_id
+            == CatalogCommunityIdentityLink.id,
+        )
+        .where(
+            CatalogCommunityEvidence.generation_id == generation_id,
+            CatalogCommunityEvidence.state == CatalogCommunityEvidenceState.TOMBSTONED,
+            CatalogCommunityEvidence.retracted_evidence_key.is_not(None),
+        )
+    )
+    return {
+        evidence.retracted_evidence_key
+        for evidence, identity in rows
+        if _is_semantic_retraction(evidence, identity, dataset_namespace)
+        and evidence.retracted_evidence_key is not None
+    }
+
+
 def community_evidence_independence_key_for(
     evidence: CatalogCommunityEvidence, identity: CatalogCommunityIdentityLink
 ) -> str:

@@ -238,6 +238,37 @@ class MetadataLearningRepository:
             self._rebuild(session)
 
     @begin_session
+    def exact_links(
+        self,
+        *,
+        platform_id: int,
+        source_context: str,
+        session: Session = None,  # type: ignore
+    ) -> tuple[MetadataLearningLink, ...]:
+        """Return every active provider-qualified target in stable order.
+
+        A single manual context may deliberately confirm matching metadata from
+        several providers. Consumers must keep those targets in their native
+        provider namespaces rather than collapsing them into one game identity.
+        """
+        return tuple(
+            session.scalars(
+                select(MetadataLearningLink)
+                .where(
+                    MetadataLearningLink.platform_id == platform_id,
+                    MetadataLearningLink.source_context
+                    == normalized_context(source_context),
+                    MetadataLearningLink.is_active.is_(True),
+                )
+                .order_by(
+                    MetadataLearningLink.provider.asc(),
+                    MetadataLearningLink.provider_id.asc(),
+                    MetadataLearningLink.id.asc(),
+                )
+            )
+        )
+
+    @begin_session
     def exact_link(
         self,
         *,
@@ -245,15 +276,11 @@ class MetadataLearningRepository:
         source_context: str,
         session: Session = None,  # type: ignore
     ) -> MetadataLearningLink | None:
-        links = list(
-            session.scalars(
-                select(MetadataLearningLink).where(
-                    MetadataLearningLink.platform_id == platform_id,
-                    MetadataLearningLink.source_context
-                    == normalized_context(source_context),
-                    MetadataLearningLink.is_active.is_(True),
-                )
-            )
+        """Return the legacy unqualified target only when it is unambiguous."""
+        links = self.exact_links(
+            platform_id=platform_id,
+            source_context=source_context,
+            session=session,
         )
         # A shared context can deliberately retain IGDB, ScreenScraper and
         # LaunchBox links.  Existing exact-decision callers can consume one
