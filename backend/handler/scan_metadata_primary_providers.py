@@ -62,9 +62,25 @@ def _learned_exact_id(
 def _learned_suggestion_title(
     decision: ScanDecision | None, provider: str
 ) -> str | None:
-    """Keep learned suggestions out of automatic provider lookup and assignment."""
-    del decision, provider
-    return None
+    """Return only a supported transformed title, never an inferred identity."""
+    if decision is None:
+        return None
+    variants = decision.variants_for(provider)
+    return next((item.title for item in variants if item.index > 0), None)
+
+
+def _learned_query_titles(
+    decision: ScanDecision | None,
+    provider: str,
+    fallback: str,
+    *,
+    allow_variants: bool,
+) -> tuple[str, ...]:
+    """Keep provider requests finite and leave QUICK/non-UNMATCHED unchanged."""
+    if not allow_variants or decision is None:
+        return (fallback,)
+    titles = tuple(item.title for item in decision.variants_for(provider))
+    return titles or (fallback,)
 
 
 async def primary_provider_fetches(
@@ -146,17 +162,20 @@ async def primary_provider_fetches(
                 return await meta_igdb_handler.get_rom_by_id(rom, rom.igdb_id)
             else:
                 # If no matches found, use the file name to get the IGDB ID
-                lookup_name = (
-                    _learned_suggestion_title(learning_decision, "igdb")
-                    or rom_attrs["fs_name"]
-                )
-                if platform.slug == UPS.WIN:
-                    lookup_name = _windows_igdb_lookup_name(lookup_name)
-                return await meta_igdb_handler.get_rom(
-                    rom,
-                    lookup_name,
-                    main_platform_igdb_id or platform.igdb_id,
-                )
+                for lookup_name in _learned_query_titles(
+                    learning_decision,
+                    "igdb",
+                    rom_attrs["fs_name"],
+                    allow_variants=scan_type == ScanType.UNMATCHED,
+                ):
+                    if platform.slug == UPS.WIN:
+                        lookup_name = _windows_igdb_lookup_name(lookup_name)
+                    result = await meta_igdb_handler.get_rom(
+                        rom, lookup_name, main_platform_igdb_id or platform.igdb_id
+                    )
+                    if result.get("igdb_id"):
+                        return result
+                return IGDBRom(igdb_id=None)
 
         return IGDBRom(igdb_id=None)
 
@@ -282,11 +301,18 @@ async def primary_provider_fetches(
                 )
                 return await meta_moby_handler.get_rom_by_id(playmatch_rom["moby_id"])
 
-            return await meta_moby_handler.get_rom(
-                _learned_suggestion_title(learning_decision, "moby")
-                or rom_attrs["fs_name"],
-                platform_moby_id=platform.moby_id,
-            )
+            for lookup_name in _learned_query_titles(
+                learning_decision,
+                "moby",
+                rom_attrs["fs_name"],
+                allow_variants=scan_type == ScanType.UNMATCHED,
+            ):
+                result = await meta_moby_handler.get_rom(
+                    lookup_name, platform_moby_id=platform.moby_id
+                )
+                if result.get("moby_id"):
+                    return result
+            return MobyGamesRom(moby_id=None)
 
         return MobyGamesRom(moby_id=None)
 

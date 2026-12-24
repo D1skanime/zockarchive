@@ -728,6 +728,24 @@ hard guards. Repeated confirmation of the same ROM, context and provider target
 is not independent evidence. No scan result adds, replaces or retracts learning
 evidence, and no existing library is bulk-reclassified.
 
+For an `UNMATCHED` scan only, the resolver can expose a finite,
+provider-specific lookup grammar: the original provider-safe name, its
+deterministic Unicode transliteration when different, and at most one
+independently supported transformation. These are lookup inputs, not title
+equivalence or assignments. Hash and exact provider-ID paths run first, every
+provider retains its platform validation, and ambiguous, conflicting or
+withdrawn evidence leaves the scan open. The resolver merges active personal
+evidence ahead of read-only approved catalog evidence. Community observations
+are independent by stable package evidence key, never by package row, ROM, or
+import count. Cache entries contain the platform, source digest, provider and
+variant index plus the personal derived-state version and active community
+generation/projection tokens. Activation, rollback, retraction,
+failed-generation transition, or concurrent token change fails open.
+`LocalLearningRanker` remains a deterministic ordering model. LogisticRegression
+was considered but would add a dependency and still would not calibrate sparse,
+revocable evidence, so ranks are never probabilities. Measuring unseen-name and
+multi-platform transfer quality remains live UAT, not evidence claimed here.
+
 A manual confirmation may include several explicitly selected provider IDs. The
 endpoint records one provider-qualified learning relation for each non-null
 selection after persistence, always from the original filename and platform.

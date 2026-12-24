@@ -10,6 +10,8 @@ from dataclasses import asdict, dataclass
 from difflib import SequenceMatcher
 from typing import Any, Hashable, TypeVar
 
+from unidecode import unidecode
+
 TOKEN_PATTERN = re.compile(r"[a-z0-9]+")
 SERIAL_PATTERN = re.compile(r"\b(?:[a-z]{2,8}[\s_-]?\d{3,8}|\d{3,8}[a-z]{2,8})\b")
 ROMAN = {"i": 1, "ii": 2, "iii": 3, "iv": 4, "v": 5, "vi": 6, "vii": 7}
@@ -90,6 +92,18 @@ class MatchFeatures:
 def normalized_context(value: str) -> str:
     """Return a bounded lookup key without treating it as the source of truth."""
     return " ".join(TOKEN_PATTERN.findall(value.lower()))[:700]
+
+
+def provider_safe_title(value: str) -> str:
+    """Keep a bounded display query without making it an identity assertion."""
+    collapsed = " ".join(value.strip().split())
+    return collapsed[:700]
+
+
+def transliterated_title(value: str) -> str | None:
+    """Return the existing ASCII-compatible lookup spelling when it differs."""
+    transliterated = provider_safe_title(unidecode(value))
+    return transliterated if transliterated and transliterated != value else None
 
 
 def original_source_context(fs_name: str | None, fs_name_no_tags: str | None) -> str:
