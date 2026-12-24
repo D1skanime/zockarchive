@@ -3276,3 +3276,15 @@ rejected. Focused Python compilation, scoped Trunk, and whitespace validation
 passed. No tests, browser, provider, data, Docker, Portainer, deployment,
 merge, push, or release action ran. Root Live-UAT remains the acceptance
 boundary.
+
+## Quick Task 261224-rom-media-refresh-source-scope (2026-12-24)
+
+ROM-scoped media operations now select only the active mapping that owns each
+persisted source path, so same-platform local and NAS roots cannot checkpoint
+the wrong ROM. Legacy URL media with explicit ScreenScraper, SteamGridDB, or
+LaunchBox identity reaches the normal actual-origin lookup instead of failing
+before it. Media lookup failures are retained as provider-media warnings and
+remain visibly reported in the single-ROM dialog. Python compilation, frontend
+typecheck, scoped Trunk, and whitespace validation passed. No tests, browser,
+provider, data, Docker, Portainer, deployment, merge, push, or release action
+ran. Root Live-UAT remains the acceptance boundary.

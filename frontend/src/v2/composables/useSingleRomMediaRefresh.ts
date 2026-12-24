@@ -10,7 +10,7 @@ interface SingleRomMediaRefreshOptions<TCanonicalRom> {
   applyCanonicalRom: (rom: TCanonicalRom) => void;
   actionError: Readonly<Ref<string | null>>;
   errorMessage: (error: unknown) => string;
-  translate: (key: string) => string;
+  translate: (key: string, values?: { n: number }) => string;
   notify: {
     success: (message: string) => void;
     warning: (message: string) => void;
@@ -28,23 +28,40 @@ export function useSingleRomMediaRefresh<TCanonicalRom>(
 ) {
   const refreshingMedia = ref(false);
   const lastOutcome = ref<string | null>(null);
+  const lastOutcomeType = ref<"success" | "warning" | null>(null);
+  const lastFailure = ref<string | null>(null);
+
+  function terminalFailureMessage(terminal: OperationResult): string {
+    const cause = terminal.confirmed?.cause_code;
+    if (cause?.startsWith("source_") || cause === "mapping_changed")
+      return options.translate("scan.recovery-cause-source");
+    if (cause?.startsWith("provider_media_"))
+      return options.translate("scan.provider-media-provider_failure", {
+        n: 1,
+      });
+    return options.translate("scan.recovery-failed");
+  }
 
   async function refresh(rom: SimpleRom): Promise<boolean> {
     if (refreshingMedia.value) return false;
     refreshingMedia.value = true;
     lastOutcome.value = null;
+    lastOutcomeType.value = null;
+    lastFailure.value = null;
     try {
       const operation = await options.startOperation(rom);
       if (
         operation.status === "failed" ||
         operation.status === "permission-denied"
       ) {
-        options.notify.error(options.errorMessage(options.actionError.value));
+        lastFailure.value = options.errorMessage(options.actionError.value);
+        options.notify.error(lastFailure.value);
         return false;
       }
       return await settle(operation.operationId, rom.id);
     } catch (error) {
-      options.notify.error(options.errorMessage(error));
+      lastFailure.value = options.errorMessage(error);
+      options.notify.error(lastFailure.value);
       return false;
     } finally {
       refreshingMedia.value = false;
@@ -56,7 +73,8 @@ export function useSingleRomMediaRefresh<TCanonicalRom>(
     try {
       options.applyCanonicalRom(await options.refreshRom(romId));
     } catch (error) {
-      options.notify.error(options.errorMessage(error));
+      lastFailure.value = options.errorMessage(error);
+      options.notify.error(lastFailure.value);
       return false;
     }
 
@@ -67,21 +85,31 @@ export function useSingleRomMediaRefresh<TCanonicalRom>(
     if (terminal.status === "completed") {
       lastOutcome.value =
         providerMessage ?? options.translate("scan.recovery-completed");
+      lastOutcomeType.value = "success";
       options.notify.success(lastOutcome.value);
       return true;
     } else if (terminal.status === "completed-with-warnings") {
       lastOutcome.value =
         providerMessage ??
         options.translate("scan.recovery-completed-with-warnings");
+      lastOutcomeType.value = "warning";
       options.notify.warning(lastOutcome.value);
       return true;
     } else if (terminal.status === "permission-denied") {
-      options.notify.error(options.translate("scan.recovery-cause-permission"));
+      lastFailure.value = options.translate("scan.recovery-cause-permission");
+      options.notify.error(lastFailure.value);
     } else {
-      options.notify.error(options.translate("scan.recovery-failed"));
+      lastFailure.value = terminalFailureMessage(terminal);
+      options.notify.error(lastFailure.value);
     }
     return false;
   }
 
-  return { lastOutcome, refreshingMedia, refresh };
+  return {
+    lastOutcome,
+    lastOutcomeType,
+    lastFailure,
+    refreshingMedia,
+    refresh,
+  };
 }

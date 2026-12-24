@@ -10,7 +10,7 @@ interface RefreshMetadataDialogMediaOptions<TCanonicalRom> {
   refreshRom: (romId: number) => Promise<TCanonicalRom>;
   applyCanonicalRom: (rom: TCanonicalRom) => void;
   actionError: Readonly<Ref<string | null>>;
-  translate: (key: string) => string;
+  translate: (key: string, values?: { n: number }) => string;
   notify: {
     success: (message: string) => void;
     warning: (message: string) => void;

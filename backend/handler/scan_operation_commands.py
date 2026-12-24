@@ -3,7 +3,7 @@
 from dataclasses import asdict
 
 from endpoints.responses.scan_operations import ScanOperationRequest
-from handler.database import db_platform_handler, db_rom_handler
+from handler.database import db_platform_handler, db_rom_handler, db_storage_handler
 from handler.filesystem.storage_policy import StorageOperation
 from handler.scan_command import ScanScope, ScanTrigger
 from handler.storage.read_context import MappingReadContext
@@ -47,6 +47,23 @@ def normalize_scan_request(body: ScanOperationRequest) -> dict:
         platform_fs_slugs=payload["platform_fs_slugs"],
         filesystem_scope_paths=body.filesystem_scope_paths,
     )
+    selected_roms = []
+    source_mapping_ids: set[int] = set()
+    for identity in body.roms_ids:
+        rom = db_rom_handler.get_rom(identity)
+        if rom is None:
+            raise ValueError("rom_outside_scan_scope")
+        selected_roms.append(rom)
+        source_mapping_ids.add(
+            db_storage_handler.path_mapping(rom.platform_id, rom.full_path).id
+        )
+    if selected_roms:
+        # A platform can own several roots. A ROM-targeted operation must run
+        # only in the root that owns the persisted source, otherwise the
+        # immutable checkpoint correctly rejects it as outside that mapping.
+        commands = [
+            command for command in commands if command.mapping_id in source_mapping_ids
+        ]
     if not commands:
         raise ValueError("missing_scan_scope")
     mapped_platforms = set()
@@ -57,11 +74,15 @@ def normalize_scan_request(body: ScanOperationRequest) -> dict:
         relative = dict(command.options).get("relative_path", "")
         with context.open(StorageOperation.RESOLVE, relative):
             pass
-    if (ids or slugs) and mapped_platforms != {p.id for p in selected}:
+    expected_platforms = (
+        {rom.platform_id for rom in selected_roms}
+        if selected_roms
+        else {platform.id for platform in selected}
+    )
+    if (ids or slugs) and mapped_platforms != expected_platforms:
         raise ValueError("mapping_not_ready")
-    for identity in body.roms_ids:
-        rom = db_rom_handler.get_rom(identity)
-        if rom is None or rom.platform_id not in mapped_platforms:
+    for rom in selected_roms:
+        if rom.platform_id not in mapped_platforms:
             raise ValueError("rom_outside_scan_scope")
     from handler.scan_collection_policy import get_validated_promotion
 

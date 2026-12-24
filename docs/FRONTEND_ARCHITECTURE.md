@@ -373,7 +373,7 @@ The MediaManagement catalogue renders the productive `MediaTab` and `PcDlcMediaT
 
 ### Scan and library management
 
-Scan.vue supports discovery, metadata-only, media-only, hash, update, and complete operation choices. It exposes catalog providers plus Hasheous and Playmatch gates, persists choices, displays platform statistics, and builds requests with preview, retry, cancellation, resume, separate UI/metadata locales, and fileMutation false.
+Scan.vue supports discovery, metadata-only, media-only, hash, update, and complete operation choices. It exposes catalog providers plus Hasheous and Playmatch gates, persists choices, displays platform statistics, and builds requests with preview, retry, cancellation, resume, separate UI/metadata locales, and fileMutation false. A single-ROM media refresh keeps its terminal provider-media summary visible in the dialog: successful publication uses a success state, while an unavailable catalog or publication failure remains a warning after the action button becomes available again. A blocked or failed operation also remains in the dialog as an error with its safe source or provider category, rather than disappearing with the in-flight button state.
 
 ### Media, saves, states, and downloads
 

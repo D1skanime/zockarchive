@@ -203,6 +203,15 @@ its supported resume action.
 
 On a ROM's first confirmed identity transition, `handler/metadata/owned_media_initialization.py` deterministically chooses from the already published owned-media catalog only. It can activate one Hero and Logo, up to five screenshot-only Overview placements, and up to five duplicate-free Background placements interleaved from artwork and screenshots. Candidate rows must belong to the ROM, remain active, have an owned path, and not be operator-suppressed. The locked media setter persists one independent initialization state for Hero, Logo, Screenshots and Backgrounds. A role without an initial candidate is explicitly automatic-pending, rather than a deliberate clear. The normal locked provider, upload and Steam publication boundaries fill only pending Hero or Logo roles and append automatic galleries up to five without rotating prior choices. Steam marks only its own empty-gallery initializer as automatic. A manual select or explicit clear changes only its own role to manual intent, including an intentionally empty role, so later scans, metadata refreshes and provider changes cannot restore it. Legacy rows are never backfilled or inferred from null pointers: a historical populated selection becomes conservative manual authority only when an explicit future first-identity transition reaches the policy. The policy neither fetches nor downloads media; provider admission, inventory bounds, suppression and deletion remain the existing authorities.
 
+A ROM-targeted media-only operation resolves each selected ROM through the existing
+longest-path storage mapping before the worker starts. It therefore never runs a
+NAS ROM through a same-platform local-root command, while the immutable
+checkpoint remains responsible for detecting a genuinely changed or external
+source. When a legacy media URL has no retained inventory yet, an explicit
+ScreenScraper, SteamGridDB, or LaunchBox identity permits the normal selected
+provider lookup to establish its actual-origin inventory; no URL is guessed as a
+provider association.
+
 ### Provider image deletion and placement
 
 Deleting parent provider media keeps its catalog identity as a tombstone with

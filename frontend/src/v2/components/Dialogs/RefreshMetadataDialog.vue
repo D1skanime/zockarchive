@@ -298,6 +298,8 @@ const singleRomTitle = computed(() => {
 
 const {
   lastOutcome: singleRomMediaOutcome,
+  lastOutcomeType: singleRomMediaOutcomeType,
+  lastFailure: singleRomMediaFailure,
   refreshingMedia,
   refresh: refreshSingleRomMedia,
 } = useRefreshMetadataDialogMedia({
@@ -309,7 +311,7 @@ const {
     romsStore.currentRom = rom;
   },
   actionError: libraryOperation.actionError,
-  translate: (key) => t(key),
+  translate: (key, values) => t(key, values),
   notify: snackbar,
 });
 
@@ -683,11 +685,19 @@ function closeDialog() {
         </ZAAlert>
         <ZAAlert
           v-if="singleRomMediaOutcome"
-          type="success"
+          :type="singleRomMediaOutcomeType ?? 'success'"
           density="compact"
           class="r-v2-refresh__hint"
         >
           {{ singleRomMediaOutcome }}
+        </ZAAlert>
+        <ZAAlert
+          v-if="singleRomMediaFailure"
+          type="error"
+          density="compact"
+          class="r-v2-refresh__hint"
+        >
+          {{ singleRomMediaFailure }}
         </ZAAlert>
       </div>
     </template>
