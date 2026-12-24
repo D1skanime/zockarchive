@@ -18,6 +18,16 @@ progress:
 
 ## Accumulated Context
 
+### Quick task 261224 legacy community-evidence withdrawal compatibility (2026-12-24)
+
+Schema-2 withdrawals using a pre-normalization `screenscraper` evidence hash
+now continue to suppress the corresponding canonical `ss` evidence during
+read-only catalog projection. New evidence keys remain canonical and submitted
+provider provenance remains unchanged; malformed legacy rows fail closed.
+Focused Python compile, scoped Trunk, and whitespace validation passed. No
+tests, runtime, browser, provider, data, Docker, NAS, Portainer, or deployment
+action ran.
+
 ### Quick task 261224 canonical community evidence provider namespace (2026-12-24)
 
 Community-evidence semantic keys now use the same bounded catalog-to-scan

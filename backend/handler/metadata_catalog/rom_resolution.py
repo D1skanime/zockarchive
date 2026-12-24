@@ -10,7 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from handler.metadata.manual_description import normalize_locale
-from handler.metadata_catalog.package import parse_utc_timestamp
+from handler.metadata_catalog.package import legacy_evidence_key, parse_utc_timestamp
 from handler.metadata_catalog.provider_namespaces import (
     catalog_provider_namespaces_for_search,
     normalize_catalog_provider_namespace,
@@ -151,7 +151,12 @@ def get_active_community_evidence_snapshot(
             continue
         if valid_until:
             boundaries.append(evidence.valid_until)
-        if evidence.evidence_key in retracted_keys:
+        if _is_retracted_community_evidence(
+            evidence,
+            identity,
+            dataset_namespace=namespace,
+            retracted_keys=retracted_keys,
+        ):
             continue
         suggestions.append(
             CatalogCommunityEvidenceSuggestion(
@@ -173,6 +178,40 @@ def get_active_community_evidence_snapshot(
         min(boundaries, default=None),
         tuple(suggestions),
     )
+
+
+def _is_retracted_community_evidence(
+    evidence: CatalogCommunityEvidence,
+    identity: CatalogCommunityIdentityLink,
+    *,
+    dataset_namespace: str,
+    retracted_keys: set[str | None],
+) -> bool:
+    """Preserve schema-2 withdrawals created before provider-key normalization.
+
+    A package stores the supplied withdrawal hash verbatim.  The old semantic
+    key used the external provenance spelling, while current evidence uses the
+    scan-provider spelling.  Compare the old alias only while consuming the
+    record, so provenance and newly staged evidence stay unchanged.
+    """
+    if evidence.evidence_key in retracted_keys:
+        return True
+    try:
+        legacy_key = legacy_evidence_key(
+            dataset_namespace,
+            identity_namespace=identity.identity_namespace,
+            identity_value=identity.identity_value,
+            platform_key=evidence.platform_key,
+            provider_namespace=evidence.provider_namespace,
+            provider_id=evidence.provider_id,
+            original_context=evidence.original_context,
+            provenance_source_namespace=evidence.provenance["source_namespace"],
+            provenance_source_release=evidence.provenance["source_release"],
+            revision=evidence.revision,
+        )
+    except (KeyError, TypeError, ValueError):
+        return True
+    return legacy_key in retracted_keys
 
 
 def _validity_timestamp(value: str | None) -> datetime | None:

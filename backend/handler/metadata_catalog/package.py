@@ -356,8 +356,70 @@ def stable_evidence_key(
     dataset_namespace: str, evidence: CatalogLearningEvidenceInput
 ) -> str:
     """Derive the package key from the scan-provider target, not its provenance spelling."""
-    original_context = json.dumps(
-        evidence.original_context.model_dump(mode="json"),
+    return _evidence_key(
+        dataset_namespace,
+        identity_namespace=evidence.identity.namespace,
+        identity_value=evidence.identity.value,
+        platform_key=evidence.identity.platform_key,
+        provider_namespace=normalize_catalog_provider_namespace(
+            evidence.provider.namespace
+        ),
+        provider_id=evidence.provider.value,
+        original_context=evidence.original_context.model_dump(mode="json"),
+        provenance_source_namespace=evidence.provenance.source_namespace,
+        provenance_source_release=evidence.provenance.source_release,
+        revision=evidence.revision,
+    )
+
+
+def legacy_evidence_key(
+    dataset_namespace: str,
+    *,
+    identity_namespace: str,
+    identity_value: str,
+    platform_key: str,
+    provider_namespace: str,
+    provider_id: str,
+    original_context: Mapping[str, object],
+    provenance_source_namespace: str,
+    provenance_source_release: str,
+    revision: int,
+) -> str:
+    """Recreate the pre-normalization schema-2 key for withdrawal compatibility.
+
+    The returned hash is only an alias for matching a stored withdrawal. New
+    evidence keys must use :func:`stable_evidence_key`.
+    """
+    return _evidence_key(
+        dataset_namespace,
+        identity_namespace=identity_namespace,
+        identity_value=identity_value,
+        platform_key=platform_key,
+        provider_namespace=provider_namespace,
+        provider_id=provider_id,
+        original_context=original_context,
+        provenance_source_namespace=provenance_source_namespace,
+        provenance_source_release=provenance_source_release,
+        revision=revision,
+    )
+
+
+def _evidence_key(
+    dataset_namespace: str,
+    *,
+    identity_namespace: str,
+    identity_value: str,
+    platform_key: str,
+    provider_namespace: str,
+    provider_id: str,
+    original_context: Mapping[str, object],
+    provenance_source_namespace: str,
+    provenance_source_release: str,
+    revision: int,
+) -> str:
+    """Hash explicitly supplied semantic evidence fields without storing an alias."""
+    original_context_json = json.dumps(
+        original_context,
         ensure_ascii=False,
         sort_keys=True,
         separators=(",", ":"),
@@ -365,15 +427,15 @@ def stable_evidence_key(
     key_material = "\x1f".join(
         (
             dataset_namespace,
-            evidence.identity.namespace,
-            evidence.identity.value,
-            evidence.identity.platform_key,
-            normalize_catalog_provider_namespace(evidence.provider.namespace),
-            evidence.provider.value,
-            hashlib.sha256(original_context.encode("utf-8")).hexdigest(),
-            evidence.provenance.source_namespace,
-            evidence.provenance.source_release,
-            str(evidence.revision),
+            identity_namespace,
+            identity_value,
+            platform_key,
+            provider_namespace,
+            provider_id,
+            hashlib.sha256(original_context_json.encode("utf-8")).hexdigest(),
+            provenance_source_namespace,
+            provenance_source_release,
+            str(revision),
         )
     )
     return hashlib.sha256(key_material.encode("utf-8")).hexdigest()
