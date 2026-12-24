@@ -610,6 +610,12 @@ and canonical provider-game URL. The provider does not supply platform, release
 year, or edition metadata through this search contract, so the dialog does not
 invent those distinctions.
 
+The dialog retains usable manual-match results when one provider fails and
+shows the affected provider as a warning above the grid or list. This is
+distinct from the empty-result state. `matchSearchResults` keeps localized
+ScreenScraper and Steam descriptions as a presentation concern, while native
+provider IDs and cover selection remain unchanged.
+
 Catalog matches separate the confirmed game identity from provider-ID and cover
 choices. Grid and list details show every platform-filtered provider ID on the
 candidate, preselect learned exact or suggestion candidates, and leave `open`

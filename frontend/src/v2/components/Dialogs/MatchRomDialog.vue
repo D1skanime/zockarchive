@@ -8,7 +8,9 @@ import { useRoute } from "vue-router";
 import type { Events } from "@/types/emitter";
 import MatchRomBodyGrid from "@/v2/components/MatchRom/MatchRomBodyGrid.vue";
 import MatchRomBodyList from "@/v2/components/MatchRom/MatchRomBodyList.vue";
+import MatchRomProviderWarning from "@/v2/components/MatchRom/MatchRomProviderWarning.vue";
 import MatchRomToolbar from "@/v2/components/MatchRom/MatchRomToolbar.vue";
+import { matchSearchResults } from "@/v2/components/MatchRom/matchSearchResults";
 import { matchSuccessMessage } from "@/v2/components/MatchRom/matchSuccessMessage";
 import { getPcCandidateCover } from "@/v2/components/MatchRom/types";
 import type {
@@ -56,6 +58,7 @@ const searchText = ref("");
 const searchBy = ref<"Name" | "ID">("Name");
 const searched = ref(false);
 const matchedRoms = ref<MatchSearchRom[]>([]);
+const providerWarningHeader = ref("");
 const emitter = inject<Emitter<Events>>("emitter");
 const snackbar = useSnackbar();
 const {
@@ -89,6 +92,7 @@ const openHandler = (romToSearch: SimpleRom) => {
   rom.value = romToSearch;
   show.value = true;
   matchedRoms.value = [];
+  providerWarningHeader.value = "";
   searched.value = false;
   searchText.value = romToSearch.is_identified
     ? (romToSearch.name ?? "")
@@ -107,6 +111,7 @@ const openPcHandler = ({ target, refresh }: Events["showPcMatchRomDialog"]) => {
   rom.value = null;
   show.value = true;
   matchedRoms.value = [];
+  providerWarningHeader.value = "";
   searched.value = false;
   searchText.value = target.label;
 };
@@ -125,6 +130,7 @@ async function searchRom() {
   const expectedVersion = rom.value?.updated_at;
   matchedRoms.value = [];
   pcCandidates.value = new Map();
+  providerWarningHeader.value = "";
 
   const inputElement = document.getElementById("r-v2-match-search");
   inputElement?.blur();
@@ -191,18 +197,9 @@ async function searchRom() {
       if (!matchLanguage.accept(capture)) return;
       candidateQuery.value = query;
       consoleExpectedVersion.value = expectedVersion;
-      matchedRoms.value = response.data.map((candidate) => ({
-        ...candidate,
-        summary:
-          candidate.ss_id || candidate.steam_id
-            ? (resolveDescription({
-                steamMetadata: candidate.steam_metadata,
-                ssMetadata: candidate.ss_metadata,
-                provider: candidate.ss_id ? "screenscraper" : "steam",
-                locale: metadataLocale,
-              }).text ?? undefined)
-            : candidate.summary,
-      }));
+      providerWarningHeader.value =
+        response.headers["x-zockarchive-provider-warnings"] ?? "";
+      matchedRoms.value = matchSearchResults(response.data, metadataLocale);
     }
   } catch (error: unknown) {
     if (!matchLanguage.isCurrent(capture)) return;
@@ -351,6 +348,7 @@ function closeDialog() {
   show.value = false;
   searching.value = false;
   searched.value = false;
+  providerWarningHeader.value = "";
   searchBy.value = "Name";
 }
 </script>
@@ -404,6 +402,7 @@ function closeDialog() {
           role="alert"
           :text="matchError"
         />
+        <MatchRomProviderWarning :provider-header="providerWarningHeader" />
         <component
           :is="variantComponent"
           :rom="rom"

@@ -2429,6 +2429,7 @@ Recent decisions affecting current work:
 | 261223-owned-media-selection-refill | Keep automatic owned-media roles pending and refill them after normal publication | 2026-12-23 | b952a14c2 | [Owned media automatic refill](./quick/261223-owned-media-selection-refill/) |
 | 261223-rom-media-placement-line-limit | Extract pure owned-media placement selection helpers to restore the runtime line limit | 2026-12-23 | pending | [ROM media placement line-limit repair](./quick/261223-rom-media-placement-line-limit/) |
 | 261224-refresh-dialog-typecheck-line-limit | Repair the refresh dialog i18n type overload and split its scan-state responsibility | 2026-12-24 | pending | [Refresh dialog gate repair](./quick/261224-refresh-dialog-typecheck-line-limit/) |
+| 261224-manual-match-provider-variants | Add bounded provider-specific title fallbacks to manual console matching | 2026-12-24 | pending | [Manual match provider variants](./quick/261224-manual-match-provider-variants/) |
 | 261223-catalog-accepted-behavior-tests | Add direct post-UAT catalog behavior coverage | 2026-12-23 | 0275f69ae | [Catalog accepted behavior tests](./quick/261223-catalog-accepted-behavior-tests/) |
 | 261222-dlc-overview-line-limit | Extract the DLC overview into a focused component below the runtime line limit | 2026-12-22 | cb8fc6cff | [DLC overview line-limit repair](./quick/261222-dlc-overview-line-limit/) |
 | 261222-f72 | Fix Ruff E402 in metadata catalog fixture generator | 2026-12-22 | pending | [Catalog fixture E402 repair](./quick/261222-f72-fix-ruff-e402-in-metadata-catalog-fixtur/) |
@@ -3298,6 +3299,19 @@ presentation owner and consumes an external scoped stylesheet, keeping both
 runtime TypeScript files below the gate. The i18n bridge omits its second
 argument when no interpolation map exists, satisfying strict `vue-tsc` without
 changing scan behavior. Frontend typecheck, focused Trunk, and whitespace
+validation passed. No tests, browser, provider, data, Docker, Portainer,
+deployment, merge, push, or release action ran. Root Live-UAT remains the
+acceptance boundary.
+
+## Quick Task 261224-manual-match-provider-variants (2026-12-24)
+
+Console manual matching now retries only empty, enabled providers with a small,
+sequential title-variant set. It retains numbers, editions and platform terms,
+uses confirmed canonical/alternative names when present, and accepts fallback
+candidates only when their title does not add a suffix such as DX, Redux or
+Remake. Provider-native IDs remain isolated and SteamGridDB remains cover-only.
+Partial provider failures preserve usable results and are visible in the match
+dialog. Python compilation, frontend typecheck, focused Trunk, and whitespace
 validation passed. No tests, browser, provider, data, Docker, Portainer,
 deployment, merge, push, or release action ran. Root Live-UAT remains the
 acceptance boundary.

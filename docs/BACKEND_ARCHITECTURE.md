@@ -705,6 +705,18 @@ Its stable idempotency key prevents a repeated save from adding duplicate
 evidence. Unchecked search candidates leave existing provider links and learning
 state untouched.
 
+Manual console searches ask every enabled provider once with the operator's
+title. Only a provider with no result receives a small sequential fallback set
+from `manual_match_search_variants`: article ordering, Unicode punctuation and
+one characteristic post-separator title, including a confirmed ROM's canonical
+name and retained alternative names when available. The helper never drops numbers,
+edition markers or platform terms, rejects fallback candidates whose title adds
+a suffix such as DX, Redux or Remake, and deduplicates only within the same
+provider-native ID. A provider exception is retained as a bounded response
+warning rather than retried as a false no-result, so the dialog can keep other
+provider candidates selectable. SteamGridDB remains a separate cover source and
+is never used to merge or replace catalog metadata.
+
 The manual ScreenScraper setter re-fetches a selected native ID and requires its
 title to match the confirmed identity after Unicode transliteration and separator
 normalization. This keeps provider-specific display accents or punctuation from
