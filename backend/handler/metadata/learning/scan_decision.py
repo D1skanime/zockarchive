@@ -13,21 +13,15 @@ from enum import StrEnum
 from typing import TYPE_CHECKING
 
 from .candidates import MAX_CANDIDATES, LearningCandidate
-from .evidence_merge import (
-    COMMUNITY_PROVIDER_NAMESPACES,
-    LearningEvidenceMerger,
-    MergedEvidence,
-    MergedEvidenceSnapshot,
-)
+from .evidence_merge import LearningEvidenceMerger
 from .features import (
     MatchFeatures,
     extract_features,
     has_dominating_candidate_evidence,
     has_meaningful_context_overlap,
     normalized_context,
-    provider_safe_title,
-    transliterated_title,
 )
+from .query_variants import LearnedQueryVariant, build_query_variants
 from .ranker import LocalLearningRanker
 
 if TYPE_CHECKING:
@@ -84,16 +78,6 @@ class RankedCandidateEvidence:
     independent_evidence_count: int
     features: MatchFeatures
     reasons: tuple[str, ...]
-
-
-@dataclass(frozen=True)
-class LearnedQueryVariant:
-    """One bounded lookup input, never an identity or probability claim."""
-
-    provider: str
-    title: str
-    index: int
-    provenance: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -226,7 +210,13 @@ class ScanDecisionResolver:
                 ),
             )
         decision = self._rank_candidates(source, before, candidates)
-        variants = self._query_variants(source, stable_snapshot)
+        variants = build_query_variants(
+            platform_id=source.platform_id,
+            normalized_lookup_key=source.normalized_lookup_key,
+            source_context=source.original_source_context,
+            snapshot=stable_snapshot,
+            cache=self._variant_cache,
+        )
         decision = ScanDecision(
             **{
                 **decision.__dict__,
@@ -234,78 +224,6 @@ class ScanDecisionResolver:
             }
         )
         return self._cache_decision(cache_key, decision)
-
-    def _query_variants(
-        self, source: ScanSourceEvidence, snapshot: MergedEvidenceSnapshot
-    ) -> tuple[LearnedQueryVariant, ...]:
-        """Create at most three provider queries, gated by durable source signals."""
-        variants: list[LearnedQueryVariant] = []
-        providers = set(COMMUNITY_PROVIDER_NAMESPACES)
-        providers.update(item.provider for item in snapshot.evidence)
-        original = provider_safe_title(source.original_source_context)
-        for provider in sorted(providers):
-            titles = [(original, ("original_provider_safe_title",))]
-            ascii_title = transliterated_title(original)
-            if ascii_title:
-                titles.append((ascii_title, ("unicode_transliteration",)))
-            learned = self._supported_transformation(
-                source, provider, snapshot.evidence
-            )
-            if learned and learned not in {title for title, _ in titles}:
-                titles.append((learned, ("independent_learned_transformation",)))
-            for index, (title, provenance) in enumerate(titles[:3]):
-                key = (
-                    source.platform_id,
-                    source.normalized_lookup_key,
-                    provider,
-                    index,
-                    *snapshot.cache_token,
-                )
-                variants.append(
-                    self._variant_cache.setdefault(
-                        key,
-                        LearnedQueryVariant(provider, title, index, provenance),
-                    )
-                )
-        return tuple(variants)
-
-    @staticmethod
-    def _supported_transformation(
-        source: ScanSourceEvidence,
-        provider: str,
-        evidence: tuple[MergedEvidence, ...],
-    ) -> str | None:
-        matching = [item for item in evidence if item.provider == provider]
-        by_target: dict[tuple[str, str], list[MergedEvidence]] = {}
-        for item in matching:
-            if not item.source_context or not item.selected_title:
-                continue
-            features = extract_features(
-                source.original_source_context, item.source_context
-            )
-            if not all(
-                (
-                    features.sequel_agrees,
-                    features.edition_agrees,
-                    features.serial_agrees,
-                    features.region_agrees,
-                    features.language_agrees,
-                )
-            ) or not has_meaningful_context_overlap(
-                source.original_source_context, item.source_context
-            ):
-                continue
-            by_target.setdefault((item.provider_id, item.selected_title), []).append(
-                item
-            )
-        supported = [
-            (target, items)
-            for target, items in by_target.items()
-            if len({item.independence_key for item in items}) >= 2
-        ]
-        if len(supported) != 1:
-            return None
-        return provider_safe_title(supported[0][0][1]) or None
 
     def _rank_candidates(
         self,

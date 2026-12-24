@@ -2448,6 +2448,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261224-phase85-line-limit-repair | Restore the four Phase 85 runtime modules below the 450-line quality gate through cohesive responsibility extraction | 2026-12-24 | this commit | [Phase 85 line-limit repair](./quick/261224-phase85-line-limit-repair/) |
 | 261223-rom7078-manual-match-aggregate | Reload the detailed ROM aggregate after manual-match media initialization before serializing the response | 2026-12-23 | ce69d7bba | [Manual-match response aggregate](./quick/261223-rom7078-manual-match-aggregate/) |
 | 261223-owned-media-selection-refill | Keep automatic owned-media roles pending and refill them after normal publication | 2026-12-23 | b952a14c2 | [Owned media automatic refill](./quick/261223-owned-media-selection-refill/) |
 | 261223-rom-media-placement-line-limit | Extract pure owned-media placement selection helpers to restore the runtime line limit | 2026-12-23 | pending | [ROM media placement line-limit repair](./quick/261223-rom-media-placement-line-limit/) |
