@@ -2430,6 +2430,7 @@ Recent decisions affecting current work:
 | 261223-rom-media-placement-line-limit | Extract pure owned-media placement selection helpers to restore the runtime line limit | 2026-12-23 | pending | [ROM media placement line-limit repair](./quick/261223-rom-media-placement-line-limit/) |
 | 261224-refresh-dialog-typecheck-line-limit | Repair the refresh dialog i18n type overload and split its scan-state responsibility | 2026-12-24 | pending | [Refresh dialog gate repair](./quick/261224-refresh-dialog-typecheck-line-limit/) |
 | 261224-manual-match-provider-variants | Add bounded provider-specific title fallbacks to manual console matching | 2026-12-24 | pending | [Manual match provider variants](./quick/261224-manual-match-provider-variants/) |
+| 261224-accepted-uat-logic-tests | Add direct post-UAT coverage for media selection and manual matching | 2026-12-24 | pending | [Accepted UAT logic tests](./quick/261224-accepted-uat-logic-tests/) |
 | 261223-catalog-accepted-behavior-tests | Add direct post-UAT catalog behavior coverage | 2026-12-23 | 0275f69ae | [Catalog accepted behavior tests](./quick/261223-catalog-accepted-behavior-tests/) |
 | 261222-dlc-overview-line-limit | Extract the DLC overview into a focused component below the runtime line limit | 2026-12-22 | cb8fc6cff | [DLC overview line-limit repair](./quick/261222-dlc-overview-line-limit/) |
 | 261222-f72 | Fix Ruff E402 in metadata catalog fixture generator | 2026-12-22 | pending | [Catalog fixture E402 repair](./quick/261222-f72-fix-ruff-e402-in-metadata-catalog-fixtur/) |
@@ -3315,3 +3316,12 @@ dialog. Python compilation, frontend typecheck, focused Trunk, and whitespace
 validation passed. No tests, browser, provider, data, Docker, Portainer,
 deployment, merge, push, or release action ran. Root Live-UAT remains the
 acceptance boundary.
+
+## Quick Task 261224-accepted-uat-logic-tests (2026-12-24)
+
+After explicit Live-UAT approval, direct tests now cover deferred automatic
+owned-media selection, bounded provider-title fallback, partial failures, and
+manual-match first-identification effects. The disposable guarded MariaDB run
+passed 12 tests; focused Trunk and whitespace checks passed. No product source,
+browser, external provider, Dev data, NAS, Portainer, deployment, merge, push,
+or release action ran.

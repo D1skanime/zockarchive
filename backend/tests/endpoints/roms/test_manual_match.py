@@ -16,6 +16,7 @@ def _rom(**overrides: object) -> SimpleNamespace:
         "id": 41,
         "ss_id": 73,
         "steam_id": 570,
+        "is_identified": False,
         "updated_at": "persisted-version",
     }
     values.update(overrides)
@@ -126,6 +127,59 @@ async def test_successful_publication_still_refreshes_matching_descriptions(
     refresh.assert_awaited_once_with(persisted, "ss", "en", "persisted-version")
     submit.assert_called_once_with(canonical)
     assert len(queued) == 1
+
+
+async def test_first_successful_identification_initializes_published_owned_media(
+    monkeypatch,
+) -> None:
+    persisted = _rom(id=91, is_identified=True)
+    selected = _rom(id=91, is_identified=True, updated_at="selection-version")
+    form_data = SimpleNamespace(model_fields_set=set())
+
+    monkeypatch.setattr(
+        manual_match.rm, "publish_igdb", AsyncMock(return_value=persisted)
+    )
+    initialize = Mock(return_value=selected)
+    monkeypatch.setattr(
+        manual_match.db_rom_handler, "initialize_owned_media_selection", initialize
+    )
+    monkeypatch.setattr(
+        manual_match.meta_playmatch_handler, "is_manual_match", lambda _: False
+    )
+
+    returned, error = await manual_match.finalize_manual_match(
+        cast(Rom, persisted), None, set(), form_data, "de", was_identified=False
+    )
+
+    assert error is None
+    assert returned is selected
+    initialize.assert_called_once_with(91)
+
+
+async def test_existing_identification_does_not_restart_automatic_media_selection(
+    monkeypatch,
+) -> None:
+    persisted = _rom(id=91, is_identified=True)
+    form_data = SimpleNamespace(model_fields_set=set())
+
+    monkeypatch.setattr(
+        manual_match.rm, "publish_igdb", AsyncMock(return_value=persisted)
+    )
+    initialize = Mock()
+    monkeypatch.setattr(
+        manual_match.db_rom_handler, "initialize_owned_media_selection", initialize
+    )
+    monkeypatch.setattr(
+        manual_match.meta_playmatch_handler, "is_manual_match", lambda _: False
+    )
+
+    returned, error = await manual_match.finalize_manual_match(
+        cast(Rom, persisted), None, set(), form_data, "de", was_identified=True
+    )
+
+    assert error is None
+    assert returned is persisted
+    initialize.assert_not_called()
 
 
 async def test_non_eligible_provider_values_skip_description_refresh_but_queue_suggestion(
