@@ -43,6 +43,7 @@ async def update_rom(
 
     assert_rom_visible(request, rom)
     previous_metadata_assignments = capture_previous_metadata_assignments(rom)
+    was_identified_before_manual_match = rom.is_identified
 
     from handler.metadata.manual_description_refresh import refresh_manual_descriptions
     from handler.metadata.metadata_locale import effective_metadata_locale
@@ -420,10 +421,17 @@ async def update_rom(
         form_data,
         captured_locale,
         previous_metadata_assignments,
+        was_identified=was_identified_before_manual_match,
     )
 
     db_rom_handler.invalidate_filter_values_cache()
     refresh_affected_smart_collections([id])
     if media_error is not None:
         raise provider_media_conflict(media_error.stage) from None
-    return DetailedRomSchema.from_orm_with_request(rom, request)
+    # Catalog publication and first-selection locks intentionally hydrate only
+    # the media aggregate. The endpoint response needs the established detail
+    # aggregate, including user associations used by the serializer.
+    response_rom = db_rom_handler.get_rom(id)
+    if response_rom is None:
+        raise RomNotFoundInDatabaseException(id)
+    return DetailedRomSchema.from_orm_with_request(response_rom, request)

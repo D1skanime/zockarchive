@@ -130,6 +130,19 @@ async def scan_platforms(
         )
         semaphore = asyncio.Semaphore(SCAN_WORKERS)
 
+        async def record_media_warning(rom: Rom, cause_code: str) -> None:
+            """Keep a failed media catalog visible without weakening checkpoints."""
+            from handler.scan_operation_checkpoint import record_checked_game
+
+            record_checked_game(rom, outcome="warning", cause_code=cause_code)
+            await scan_stats.increment(
+                socket_manager=socket_manager,
+                scanned_roms=1,
+                identified_roms=1 if rom.is_identified else 0,
+                provider_media_provider_failure=1,
+            )
+            await _emit_scanning_rom(socket_manager, rom)
+
         async def refresh_existing_rom(rom: Rom) -> None:
             async with semaphore:
                 try:
@@ -147,9 +160,7 @@ async def scan_platforms(
                         rom.id,
                         type(exc).__name__,
                     )
-                    from handler.scan_operation_checkpoint import record_checked_game
-
-                    record_checked_game(rom, outcome="warning")
+                    await record_media_warning(rom, "provider_media_transport")
                     return
                 except ProviderMediaOperationError as exc:
                     log.warning(
@@ -157,15 +168,11 @@ async def scan_platforms(
                         rom.id,
                         exc.stage,
                     )
-                    from handler.scan_operation_checkpoint import record_checked_game
-
-                    record_checked_game(rom, outcome="warning")
+                    await record_media_warning(rom, f"provider_media_{exc.stage}")
                     return
                 except (ValueError, OSError) as exc:
                     log.warning("Media-only refresh failed for %s: %s", rom.id, exc)
-                    from handler.scan_operation_checkpoint import record_checked_game
-
-                    record_checked_game(rom, outcome="warning")
+                    await record_media_warning(rom, "provider_media_processing")
                     return
                 for failure in media_failures:
                     log.warning(

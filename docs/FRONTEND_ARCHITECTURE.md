@@ -373,7 +373,7 @@ The MediaManagement catalogue renders the productive `MediaTab` and `PcDlcMediaT
 
 ### Scan and library management
 
-Scan.vue supports discovery, metadata-only, media-only, hash, update, and complete operation choices. It exposes catalog providers plus Hasheous and Playmatch gates, persists choices, displays platform statistics, and builds requests with preview, retry, cancellation, resume, separate UI/metadata locales, and fileMutation false.
+Scan.vue supports discovery, metadata-only, media-only, hash, update, and complete operation choices. It exposes catalog providers plus Hasheous and Playmatch gates, persists choices, displays platform statistics, and builds requests with preview, retry, cancellation, resume, separate UI/metadata locales, and fileMutation false. A single-ROM media refresh keeps its terminal provider-media summary visible in the dialog: successful publication uses a success state, while an unavailable catalog or publication failure remains a warning after the action button becomes available again. A blocked or failed operation also remains in the dialog as an error with its safe source or provider category, rather than disappearing with the in-flight button state.
 
 ### Media, saves, states, and downloads
 
@@ -432,8 +432,10 @@ keep the normal document-flow layout without a full-width backdrop band.
 
 Single-ROM media refreshes use the durable scan-operation lifecycle and reload
 the canonical ROM after every terminal state before later media mutations use
-its version. Their backend-classified terminal summary remains visible in the
-refresh dialog after the operation as well as being announced by the snackbar.
+its version. `useRefreshMetadataDialog` owns the dialog's provider preferences,
+emitter lifecycle, and scoped scan request, while `RefreshMetadataDialog` only
+renders that state. Their backend-classified terminal summary remains visible in
+the refresh dialog after the operation as well as being announced by the snackbar.
 Artwork and logo previews each use ZACarousel with a title that follows their
 role.
 
@@ -607,6 +609,19 @@ Both grid and list detail layouts expose a SteamGridDB candidate's native ID
 and canonical provider-game URL. The provider does not supply platform, release
 year, or edition metadata through this search contract, so the dialog does not
 invent those distinctions.
+
+The dialog retains usable manual-match results when one provider fails and
+shows the affected provider as a warning above the grid or list. This is
+distinct from the empty-result state. `matchSearchResults` keeps localized
+ScreenScraper and Steam descriptions as a presentation concern, while native
+provider IDs and cover selection remain unchanged.
+
+Catalog matches separate the confirmed game identity from provider-ID and cover
+choices. Grid and list details show every platform-filtered provider ID on the
+candidate, preselect learned exact or suggestion candidates, and leave `open`
+candidates unchecked for operator review. Cover selection is independent. An
+unchecked candidate keeps an existing provider link, while a checked candidate
+replaces only that provider link. SteamGridDB remains cover-only.
 
 A manual-match retry after a server-confirmed scan replacement rebuilds its
 payload from the freshly fetched canonical ROM. It replays only the explicit

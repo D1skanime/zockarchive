@@ -1,6 +1,7 @@
 import asyncio
+from typing import cast
 
-from fastapi import HTTPException, Request, status
+from fastapi import HTTPException, Request, Response, status
 
 from decorators.auth import protected_route
 from endpoints.responses.search import SearchCoverSchema, SearchRomSchema
@@ -23,6 +24,9 @@ from handler.metadata.igdb_contracts import IGDBRom
 from handler.metadata.launchbox_handler.types import LaunchboxRom
 from handler.metadata.learning.features import original_source_context
 from handler.metadata.libretro_handler import LibretroRom
+from handler.metadata.manual_match_search_variants import (
+    search_missing_provider_variants,
+)
 from handler.metadata.moby_handler import MobyGamesRom
 from handler.metadata.ss_handler import SSRom
 from handler.scan_handler import (
@@ -45,6 +49,7 @@ router = APIRouter(
 @protected_route(router.get, "/roms", [Scope.ROMS_READ])
 async def search_rom(
     request: Request,
+    response: Response,
     rom_id: int,
     search_term: str | None = None,
     search_by: str = "name",
@@ -150,36 +155,67 @@ async def search_rom(
             launchbox_matched_roms = [lb_rom] if lb_rom else []
             sgdb_matched_roms = [sgdb_rom] if sgdb_rom else []
     elif search_by.lower() == "name":
-        (
-            igdb_matched_roms,
-            moby_matched_roms,
-            ss_matched_roms,
-            flashpoint_matched_roms,
-            launchbox_matched_roms,
-            steam_matched_roms,
-        ) = await asyncio.gather(
-            meta_igdb_handler.get_matched_roms_by_name(
-                rom, search_term, get_main_platform_igdb_id(rom.platform)
-            ),
-            meta_moby_handler.get_matched_roms_by_name(
-                search_term, rom.platform.moby_id
-            ),
-            meta_ss_handler.get_matched_roms_by_name(
-                rom, search_term, rom.platform.ss_id, metadata_locale=captured_locale
-            ),
-            meta_flashpoint_handler.get_matched_roms_by_name(
-                search_term, rom.platform.slug
-            ),
-            meta_launchbox_handler.get_matched_roms_by_name(
-                search_term, rom.platform.slug
-            ),
-            meta_steam_handler.get_matched_roms_by_name(
-                search_term, rom.platform_slug, metadata_locale=captured_locale
-            ),
+        outcomes, provider_failures = await search_missing_provider_variants(
+            search_term,
+            {
+                "igdb": lambda term: meta_igdb_handler.get_matched_roms_by_name(
+                    rom, term, get_main_platform_igdb_id(rom.platform)
+                ),
+                "moby": lambda term: meta_moby_handler.get_matched_roms_by_name(
+                    term, rom.platform.moby_id
+                ),
+                "ss": lambda term: meta_ss_handler.get_matched_roms_by_name(
+                    rom,
+                    term,
+                    rom.platform.ss_id,
+                    metadata_locale=captured_locale,
+                ),
+                "flashpoint": lambda term: meta_flashpoint_handler.get_matched_roms_by_name(
+                    term, rom.platform.slug
+                ),
+                "launchbox": lambda term: meta_launchbox_handler.get_matched_roms_by_name(
+                    term, rom.platform.slug
+                ),
+                "steam": lambda term: meta_steam_handler.get_matched_roms_by_name(
+                    term, rom.platform_slug, metadata_locale=captured_locale
+                ),
+                "sgdb": lambda term: meta_sgdb_handler.get_matched_roms_by_name(term),
+            },
+            {
+                "igdb": "igdb_id",
+                "moby": "moby_id",
+                "ss": "ss_id",
+                "flashpoint": "flashpoint_id",
+                "launchbox": "launchbox_id",
+                "steam": "steam_id",
+                "sgdb": "sgdb_id",
+            },
+            {
+                "igdb": meta_igdb_handler.is_enabled(),
+                "moby": meta_moby_handler.is_enabled(),
+                "ss": meta_ss_handler.is_enabled(),
+                "flashpoint": meta_flashpoint_handler.is_enabled(),
+                "launchbox": meta_launchbox_handler.is_enabled(),
+                "steam": meta_steam_handler.is_enabled(),
+                "sgdb": meta_sgdb_handler.is_enabled(),
+            },
+            tuple(filter(None, (rom.name, *rom.alternative_names))),
         )
-        sgdb_matched_roms = await meta_sgdb_handler.get_matched_roms_by_name(
-            search_term
+        if provider_failures:
+            response.headers["X-ZockArchive-Provider-Warnings"] = ",".join(
+                provider_failures
+            )
+        igdb_matched_roms = cast(list[IGDBRom], outcomes["igdb"].candidates)
+        moby_matched_roms = cast(list[MobyGamesRom], outcomes["moby"].candidates)
+        ss_matched_roms = cast(list[SSRom], outcomes["ss"].candidates)
+        flashpoint_matched_roms = cast(
+            list[FlashpointRom], outcomes["flashpoint"].candidates
         )
+        launchbox_matched_roms = cast(
+            list[LaunchboxRom], outcomes["launchbox"].candidates
+        )
+        steam_matched_roms = outcomes["steam"].candidates
+        sgdb_matched_roms = outcomes["sgdb"].candidates
 
     merged_dict: dict[str, dict] = {}
 
@@ -227,6 +263,18 @@ async def search_rom(
         metadata_sources=list(source_configs.keys()), priority_type="metadata"
     )
 
+    fallback_ids_by_source: dict[MetadataSource, frozenset[str]] = (
+        {
+            source: outcomes[source.value].fallback_ids
+            for source in source_configs
+            if source != MetadataSource.SGDB
+        }
+        if search_by.lower() == "name"
+        else {}
+    )
+    canonical_search_key = meta_igdb_handler.normalize_search_term(
+        search_term, remove_articles=False
+    )
     for meta_source in ordered_sources:
         source_matched_roms, meta_handler, id_key, cover_key = source_configs[
             meta_source
@@ -242,6 +290,10 @@ async def search_rom(
                     if meta_source == MetadataSource.SGDB
                     else normalized_name
                 )
+                if str(source_rom[id_key]) in fallback_ids_by_source.get(
+                    meta_source, frozenset()
+                ):
+                    result_key = canonical_search_key
                 merged_dict[result_key] = {
                     **source_rom,
                     "is_identified": True,

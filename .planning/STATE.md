@@ -3,20 +3,30 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
 status: awaiting_uat
-stopped_at: Completed 82-04-PLAN.md, Root UAT pending
-last_updated: "2026-12-22T00:00:00Z"
-last_activity: 2026-12-21
+stopped_at: Completed 84-03-PLAN.md, Root UAT pending
+last_updated: "2026-12-23T00:00:00Z"
+last_activity: 2026-12-23
 progress:
   total_phases: 83
-  completed_phases: 69
-  total_plans: 497
-  completed_plans: 465
+  completed_phases: 72
+  total_plans: 507
+  completed_plans: 475
   percent: 87
 ---
 
 # Project State
 
 ## Accumulated Context
+
+### Phase 84 technical handoff (2026-12-23)
+
+First confirmed scan or manual identity can now initialize only already-published
+same-ROM owned media. Per-role state makes automatic selection, manual choice
+and deliberate manual emptiness distinct for Hero, Logo, Screenshots and
+Backgrounds; no historical rows were inferred or backfilled. The static backend
+compile and scoped Trunk gates passed. No tests, browser, provider, NAS,
+database, Docker or deployment action ran. Root owns browser UAT and the later
+authorized feature tests.
 
 ### Quick task 261223 catalog regression repair (2026-12-23)
 
@@ -47,6 +57,9 @@ provenance. Root browser UAT remains responsible for confirming the surface;
 tombstone effect and ambiguity/rejection remain open.
 
 ### Roadmap Evolution
+
+- Phase 84 added: ZA: Automatische Erst-Auswahl vorhandener Spielmedien, bound
+  to ki-run job 261223-d4e0.
 
 ### Quick task 261222 catalog UAT download, rollback and scan repair (2026-12-22)
 
@@ -151,8 +164,10 @@ The catalog draft-description editor now presents unwrapped composable refs
 and its i18n translator directly to the template, restoring strict Vue typing
 for its inputs and buttons. Focused Trunk and frontend typecheck passed; no
 tests ran before Root UAT.
+
 - Phase 81 added: ZA: Community Metadata Catalog – technisches Fundament,
   assigned to ki-run job 261221-5ec6.
+
 - Phase 80 added: ZA: Stabile Verbindungsueberwachung und langsame Antworten untersuchen.
 - Phase 79 added: ZA: Sitzungen bei Passwortaenderungen widerrufen und Passwortversuche begrenzen.
 - Phase 78 added: ZA: Dateikategorie manuell korrigieren.
@@ -2410,6 +2425,13 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261223-rom7078-manual-match-aggregate | Reload the detailed ROM aggregate after manual-match media initialization before serializing the response | 2026-12-23 | ce69d7bba | [Manual-match response aggregate](./quick/261223-rom7078-manual-match-aggregate/) |
+| 261223-owned-media-selection-refill | Keep automatic owned-media roles pending and refill them after normal publication | 2026-12-23 | b952a14c2 | [Owned media automatic refill](./quick/261223-owned-media-selection-refill/) |
+| 261223-rom-media-placement-line-limit | Extract pure owned-media placement selection helpers to restore the runtime line limit | 2026-12-23 | pending | [ROM media placement line-limit repair](./quick/261223-rom-media-placement-line-limit/) |
+| 261224-refresh-dialog-typecheck-line-limit | Repair the refresh dialog i18n type overload and split its scan-state responsibility | 2026-12-24 | pending | [Refresh dialog gate repair](./quick/261224-refresh-dialog-typecheck-line-limit/) |
+| 261224-manual-match-provider-variants | Add bounded provider-specific title fallbacks to manual console matching | 2026-12-24 | pending | [Manual match provider variants](./quick/261224-manual-match-provider-variants/) |
+| 261224-accepted-uat-logic-tests | Add direct post-UAT coverage for media selection and manual matching | 2026-12-24 | pending | [Accepted UAT logic tests](./quick/261224-accepted-uat-logic-tests/) |
+| 261224-regression-test-contract-repair | Repair full-regression test contracts for accepted match behavior | 2026-12-24 | pending | [Accepted-match regression repair](./quick/261224-regression-test-contract-repair/) |
 | 261223-catalog-accepted-behavior-tests | Add direct post-UAT catalog behavior coverage | 2026-12-23 | 0275f69ae | [Catalog accepted behavior tests](./quick/261223-catalog-accepted-behavior-tests/) |
 | 261222-dlc-overview-line-limit | Extract the DLC overview into a focused component below the runtime line limit | 2026-12-22 | cb8fc6cff | [DLC overview line-limit repair](./quick/261222-dlc-overview-line-limit/) |
 | 261222-f72 | Fix Ruff E402 in metadata catalog fixture generator | 2026-12-22 | pending | [Catalog fixture E402 repair](./quick/261222-f72-fix-ruff-e402-in-metadata-catalog-fixtur/) |
@@ -3237,3 +3259,79 @@ and whitespace validation passed. The production build compiled application
 chunks but its pre-existing VitePWA close-bundle configuration failed after
 compilation; no tests, browser automation, deployment, data mutation, merge,
 push, or release action ran.
+
+## Quick Task 261223-multi-provider-manual-match (2026-12-23)
+
+The existing manual-match dialog now confirms platform-filtered provider IDs
+independently from the selected cover. Selected IDs update only their provider;
+unchecked candidates preserve current links. Every successful explicit provider
+selection learns from the immutable ROM source context with stable deduplication.
+Frontend typecheck, focused Python compile and diff whitespace validation passed.
+No tests, browser, provider, data, Docker, Portainer, deployment, merge, push,
+or release action ran. Root Live-UAT remains the acceptance boundary.
+
+## Quick Task 261223-multi-provider-native-id-persistence (2026-12-23)
+
+The existing ScreenScraper confirmation boundary now compares selected native
+provider titles after Unicode transliteration and separator normalization.
+This retains a user-confirmed platform-filtered ID when only accents or display
+punctuation differ, while differing words, sequels, and editions remain
+rejected. Focused Python compilation, scoped Trunk, and whitespace validation
+passed. No tests, browser, provider, data, Docker, Portainer, deployment,
+merge, push, or release action ran. Root Live-UAT remains the acceptance
+boundary.
+
+## Quick Task 261224-rom-media-refresh-source-scope (2026-12-24)
+
+ROM-scoped media operations now select only the active mapping that owns each
+persisted source path, so same-platform local and NAS roots cannot checkpoint
+the wrong ROM. Legacy URL media with explicit ScreenScraper, SteamGridDB, or
+LaunchBox identity reaches the normal actual-origin lookup instead of failing
+before it. Media lookup failures are retained as provider-media warnings and
+remain visibly reported in the single-ROM dialog. Python compilation, frontend
+typecheck, scoped Trunk, and whitespace validation passed. No tests, browser,
+provider, data, Docker, Portainer, deployment, merge, push, or release action
+ran. Root Live-UAT remains the acceptance boundary.
+
+## Quick Task 261224-refresh-dialog-typecheck-line-limit (2026-12-24)
+
+`useRefreshMetadataDialog` now owns the refresh dialog's persisted provider
+choices, emitter lifecycle, and scoped scan request. The dialog remains the
+presentation owner and consumes an external scoped stylesheet, keeping both
+runtime TypeScript files below the gate. The i18n bridge omits its second
+argument when no interpolation map exists, satisfying strict `vue-tsc` without
+changing scan behavior. Frontend typecheck, focused Trunk, and whitespace
+validation passed. No tests, browser, provider, data, Docker, Portainer,
+deployment, merge, push, or release action ran. Root Live-UAT remains the
+acceptance boundary.
+
+## Quick Task 261224-manual-match-provider-variants (2026-12-24)
+
+Console manual matching now retries only empty, enabled providers with a small,
+sequential title-variant set. It retains numbers, editions and platform terms,
+uses confirmed canonical/alternative names when present, and accepts fallback
+candidates only when their title does not add a suffix such as DX, Redux or
+Remake. Provider-native IDs remain isolated and SteamGridDB remains cover-only.
+Partial provider failures preserve usable results and are visible in the match
+dialog. Python compilation, frontend typecheck, focused Trunk, and whitespace
+validation passed. No tests, browser, provider, data, Docker, Portainer,
+deployment, merge, push, or release action ran. Root Live-UAT remains the
+acceptance boundary.
+
+## Quick Task 261224-accepted-uat-logic-tests (2026-12-24)
+
+After explicit Live-UAT approval, direct tests now cover deferred automatic
+owned-media selection, bounded provider-title fallback, partial failures, and
+manual-match first-identification effects. The disposable guarded MariaDB run
+passed 12 tests; focused Trunk and whitespace checks passed. No product source,
+browser, external provider, Dev data, NAS, Portainer, deployment, merge, push,
+or release action ran.
+
+## Quick Task 261224-regression-test-contract-repair (2026-12-24)
+
+The full-regression failures came from stale test contracts after accepted
+explicit provider confirmation and automatic media role selection, not from a
+product regression. Targeted frontend tests pass 30 tests; the targeted owned
+media test passes 34 tests; focused Trunk and whitespace checks pass. No
+production source, browser, external provider, Dev data, NAS, Portainer,
+deployment, merge, push, or release action ran.

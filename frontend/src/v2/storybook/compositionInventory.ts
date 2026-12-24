@@ -83,6 +83,9 @@ export const compositionInventory = {
       "ZAProgressCircular",
     ],
   },
+  "components/MatchRom/MatchRomProviderWarning.stories.ts": {
+    primitives: ["ZAAlert"],
+  },
   "lib/data/ZATable/ZATable.stories.ts": {
     primitives: ["ZABtn", "ZAIcon", "ZASkeletonBlock"],
   },

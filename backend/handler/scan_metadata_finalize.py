@@ -53,6 +53,7 @@ async def finalize_metadata_scan(
     ) = resolved
     rom_attrs = context.rom_attrs
     rom = context.rom
+    had_confirmed_identity = rom.is_identified
     fs_rom = context.fs_rom
     platform = context.platform
     metadata_sources = context.metadata_sources
@@ -158,6 +159,11 @@ async def finalize_metadata_scan(
             )
     rom_attrs["missing_from_fs"] = False
     scanned_rom = Rom(**rom_attrs)
+    # The post-publication stage needs this durable before/after fact. It runs
+    # after provider inventory admission, when the owned catalog is available.
+    scanned_rom._initialize_owned_media_on_first_identity = (
+        not had_confirmed_identity and scanned_rom.is_identified
+    )
     # A confirmed Libretro match with no Named Title is a real empty result,
     # not a transport failure. Carry that distinction through media-reference
     # preservation so the old title-screen path is retired, while an absent

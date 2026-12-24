@@ -21,6 +21,7 @@ class RomCoreMixin:
             .options(
                 selectinload(Rom.owned_media).selectinload(RomOwnedMedia.placements),
                 selectinload(Rom.owned_media_placements),
+                selectinload(Rom.owned_media_selection_states),
                 selectinload(Rom.owned_background_audio),
             )
             .where(and_(*predicates))

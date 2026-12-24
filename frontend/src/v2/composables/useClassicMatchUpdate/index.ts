@@ -3,8 +3,10 @@ import {
   createClassicMatchPayload,
   isUnchangedClassicMatchPayload,
 } from "@/v2/components/MatchRom/classicMatch";
+import { getMatchedProviders } from "@/v2/components/MatchRom/types";
 import type {
   ConfirmPayload,
+  MatchProviderKey,
   MatchSearchRom,
 } from "@/v2/components/MatchRom/types";
 import {
@@ -19,6 +21,7 @@ type ClassicMatchUpdateOptions = {
   targetRom: SimpleRom;
   matchedRom: MatchSearchRom;
   cover: ConfirmPayload["cover"];
+  confirmedProviders?: MatchProviderKey[];
   metadataLocale: string;
   expectedVersion?: string;
   isCurrent: () => boolean;
@@ -34,12 +37,18 @@ export function useClassicMatchUpdate() {
     targetRom,
     matchedRom,
     cover,
+    confirmedProviders = getMatchedProviders(matchedRom).map(({ key }) => key),
     metadataLocale,
     expectedVersion,
     isCurrent,
     onScanReplacementRecovered,
   }: ClassicMatchUpdateOptions): Promise<OwnedMediaRefreshSettlement | null> {
-    const updatedRom = createClassicMatchPayload(targetRom, matchedRom, cover);
+    const updatedRom = createClassicMatchPayload(
+      targetRom,
+      matchedRom,
+      cover,
+      confirmedProviders,
+    );
     if (isUnchangedClassicMatchPayload(targetRom, updatedRom)) {
       return refreshOwnedMedia(
         targetRom.id,
@@ -72,6 +81,7 @@ export function useClassicMatchUpdate() {
         recovery.rom,
         matchedRom,
         cover,
+        confirmedProviders,
       );
       return {
         status: "success",

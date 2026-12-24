@@ -201,6 +201,17 @@ its supported resume action.
 - Library images are RomComponentLocalMedia; uploaded/provider media is copied to owned resources as RomOwnedMedia or RomComponentOwnedMedia, with roles and placements. Manual IGDB matching retains the selected cover, screenshot and artwork inventory in IGDB metadata before legacy paths are generated. `handler/metadata/rom_media.py` then uses the same suppression-aware owned-media publisher to populate and later refresh the managed catalog.
 - backend/endpoints/roms/media.py and backend/endpoints/roms/pc_component_resources.py expose owned media. `endpoints.responses.rom` remains the compatibility import facade, while `rom_requests`, `rom_types`, `rom_media`, `rom_schema`, and `rom_detail` own respectively request payloads, shared metadata types, file/media types, common ROM projection, and detailed/simple projections. This keeps Pydantic class identities and existing public imports intact. The v2 detail view selects overview, background and audio placements. A normal parent `pc-metadata-selection` downloads one selected provider or scraper Cover through the bounded HTTPS owned-image store, preserving its verified GIF, WebP, JPEG, or PNG bytes and MIME as a parent-owned `cover` candidate. It then selects that exact row with the existing version-checked parent Cover mutation. The active hero reads `/api/roms/{rom_id}/media/{media_id}/content`, not a generated `path_cover_*` derivative. Parent owned media verifies images with Pillow and accepts a libmagic-confirmed, bounded `video/webm` container only for the `hero` role, so WebM cannot relax image admission for covers, artwork, screenshots, or logos. The lightweight `SimpleRomSchema` factory uses that same endpoint for an eligible selected parent Cover, including scan socket payloads, without exposing the owned path. Component selection retains the corresponding component-owned candidate, and its detail hero reads `/api/roms/{rom_id}/pc-components/{component_id}/media/{media_id}/content`; neither flow can substitute a sibling or parent row. The separate legacy provider/scraper cover downloader preserves an `image/gif` or `image/webp` large cover as validated raw bytes at a matching `.gif` or `.webp` resource path, so its assets-backed hero receives the real MIME and can animate. Its small preview and other static cover inputs retain the existing generated derivatives. Header and decoded-image formats must agree before publication. Generated static thumbnails remain valid for legacy/list use, but do not replace an active owned hero source. Migration 0146 records an existing current cover only for rows whose original-source fields were all absent, preserving recoverable legacy media without creating assets or changing selected candidates. A legacy static derivative without a retained original URL or path is irrecoverable and must not be advertised as an original.
 
+On a ROM's first confirmed identity transition, `handler/metadata/owned_media_initialization.py` deterministically chooses from the already published owned-media catalog only. It can activate one Hero and Logo, up to five screenshot-only Overview placements, and up to five duplicate-free Background placements interleaved from artwork and screenshots. Candidate rows must belong to the ROM, remain active, have an owned path, and not be operator-suppressed. The locked media setter persists one independent initialization state for Hero, Logo, Screenshots and Backgrounds. A role without an initial candidate is explicitly automatic-pending, rather than a deliberate clear. The normal locked provider, upload and Steam publication boundaries fill only pending Hero or Logo roles and append automatic galleries up to five without rotating prior choices. Steam marks only its own empty-gallery initializer as automatic. A manual select or explicit clear changes only its own role to manual intent, including an intentionally empty role, so later scans, metadata refreshes and provider changes cannot restore it. Legacy rows are never backfilled or inferred from null pointers: a historical populated selection becomes conservative manual authority only when an explicit future first-identity transition reaches the policy. The policy neither fetches nor downloads media; provider admission, inventory bounds, suppression and deletion remain the existing authorities.
+
+A ROM-targeted media-only operation resolves each selected ROM through the existing
+longest-path storage mapping before the worker starts. It therefore never runs a
+NAS ROM through a same-platform local-root command, while the immutable
+checkpoint remains responsible for detecting a genuinely changed or external
+source. When a legacy media URL has no retained inventory yet, an explicit
+ScreenScraper, SteamGridDB, or LaunchBox identity permits the normal selected
+provider lookup to establish its actual-origin inventory; no URL is guessed as a
+provider association.
+
 ### Provider image deletion and placement
 
 Deleting parent provider media keeps its catalog identity as a tombstone with
@@ -687,6 +698,31 @@ hard guards. Repeated confirmation of the same ROM, context and provider target
 is not independent evidence. No scan result adds, replaces or retracts learning
 evidence, and no existing library is bulk-reclassified.
 
+A manual confirmation may include several explicitly selected provider IDs. The
+endpoint records one provider-qualified learning relation for each non-null
+selection after persistence, always from the original filename and platform.
+Its stable idempotency key prevents a repeated save from adding duplicate
+evidence. Unchecked search candidates leave existing provider links and learning
+state untouched.
+
+Manual console searches ask every enabled provider once with the operator's
+title. Only a provider with no result receives a small sequential fallback set
+from `manual_match_search_variants`: article ordering, Unicode punctuation and
+one characteristic post-separator title, including a confirmed ROM's canonical
+name and retained alternative names when available. The helper never drops numbers,
+edition markers or platform terms, rejects fallback candidates whose title adds
+a suffix such as DX, Redux or Remake, and deduplicates only within the same
+provider-native ID. A provider exception is retained as a bounded response
+warning rather than retried as a false no-result, so the dialog can keep other
+provider candidates selectable. SteamGridDB remains a separate cover source and
+is never used to merge or replace catalog metadata.
+
+The manual ScreenScraper setter re-fetches a selected native ID and requires its
+title to match the confirmed identity after Unicode transliteration and separator
+normalization. This keeps provider-specific display accents or punctuation from
+discarding an otherwise valid platform-filtered selection, while still rejecting
+different words such as sequels or editions before persistence.
+
 Learning never owns media. Only the validated provider application path may
 publish provider-qualified media, with its existing suppression, duplicate and
 per-role ten-item capacity checks. A learning suggestion cannot fetch foreign
@@ -696,7 +732,7 @@ sweep. `backend/tools/phase72_learning_measurement.py` supplies a disposable
 observations are not a production quality or latency claim; browser UAT remains
 the acceptance boundary for an isolated fixture scan.
 
-Manual IGDB matching retains its complete cover, screenshot and artwork source inventory in `igdb_metadata.provider_media`. The explicit parent-media refresh chooses that retained provider inventory before legacy URL fields. For older manual matches that retain only a known IGDB id, it restores this inventory from that same provider record before reconciling screenshots and artwork. Provider-media suppressions remain durable and are checked before every candidate is republished.
+Manual IGDB matching retains its complete cover, screenshot and artwork source inventory in `igdb_metadata.provider_media`. The explicit parent-media refresh chooses that retained provider inventory before legacy URL fields. For older manual matches that retain only a known IGDB id, it restores this inventory from that same provider record before reconciling screenshots and artwork. Provider-media suppressions remain durable and are checked before every candidate is republished. Media publication and first-selection writes use a deliberately narrow locked aggregate; the manual-match PUT reloads the standard detailed aggregate before serialization, so response-only relations remain eager-loaded without weakening lazy-load guards.
 
 Provider-owned media is serialized through `RomOwnedMediaSchema` with its concrete
 `provider`, `provider_media_id`, and role. The persisted inventory is keyed by

@@ -15,17 +15,28 @@ from sqlalchemy.orm import Session
 
 from decorators.database import begin_session
 from handler.database.roms_media import AppliedOwnedMedia
+from handler.database.roms_media_auto_selection import (
+    initialize_automatic_owned_media_selection,
+    record_selection_intent,
+)
+from handler.database.roms_media_selection_helpers import (
+    selection_role_for_surface,
+)
 from models.rom import (
     Rom,
     RomOwnedMediaOrigin,
     RomOwnedMediaPlacement,
     RomOwnedMediaRole,
+    RomOwnedMediaSelectionOrigin,
+    RomOwnedMediaSelectionRole,
     RomOwnedMediaState,
     RomOwnedMediaSurface,
 )
 
 
 class RomMediaPlacementMixin:
+    """Own locked display placement and first-selection intent mutations."""
+
     def _get_locked_owned_media_rom(
         self,
         session: Session,
@@ -41,6 +52,20 @@ class RomMediaPlacementMixin:
         if surface == RomOwnedMediaSurface.SOUNDTRACK:
             return role == RomOwnedMediaRole.SOUNDTRACK
         return role in {RomOwnedMediaRole.SCREENSHOT, RomOwnedMediaRole.ARTWORK}
+
+    @begin_session
+    def initialize_owned_media_selection(
+        self, rom_id: int, session: Session = None  # type: ignore
+    ) -> Rom | None:
+        """Apply one first-identity selection from the persisted owned catalog."""
+        rom = self._get_locked_owned_media_rom(session, rom_id)
+        if rom is None:
+            return None
+
+        initialize_automatic_owned_media_selection(session, rom)
+        rom.updated_at = datetime.now(timezone.utc)
+        session.flush()
+        return rom
 
     @begin_session
     def set_owned_media_placement(
@@ -91,7 +116,17 @@ class RomMediaPlacementMixin:
             ):
                 item.position = position
         else:
+            selection_role = selection_role_for_surface(surface)
+            if selection_role is not None:
+                record_selection_intent(
+                    rom, selection_role, RomOwnedMediaSelectionOrigin.MANUAL
+                )
             return rom
+        selection_role = selection_role_for_surface(surface)
+        if selection_role is not None:
+            record_selection_intent(
+                rom, selection_role, RomOwnedMediaSelectionOrigin.MANUAL
+            )
         rom.updated_at = datetime.now(timezone.utc)
         session.flush()
         return rom
@@ -137,6 +172,11 @@ class RomMediaPlacementMixin:
             )
             for position, media_id in enumerate(media_ids)
         )
+        selection_role = selection_role_for_surface(surface)
+        if selection_role is not None:
+            record_selection_intent(
+                rom, selection_role, RomOwnedMediaSelectionOrigin.MANUAL
+            )
         rom.updated_at = datetime.now(timezone.utc)
         session.flush()
         return rom
@@ -170,6 +210,11 @@ class RomMediaPlacementMixin:
             rom.active_owned_logo_media_id = media.id
         else:
             rom.active_owned_logo_media_id = None
+        record_selection_intent(
+            rom,
+            RomOwnedMediaSelectionRole.LOGO,
+            RomOwnedMediaSelectionOrigin.MANUAL,
+        )
         rom.updated_at = datetime.now(timezone.utc)
         session.flush()
         return rom
@@ -203,6 +248,11 @@ class RomMediaPlacementMixin:
             rom.active_owned_hero_media_id = media.id
         else:
             rom.active_owned_hero_media_id = None
+        record_selection_intent(
+            rom,
+            RomOwnedMediaSelectionRole.HERO,
+            RomOwnedMediaSelectionOrigin.MANUAL,
+        )
         rom.updated_at = datetime.now(timezone.utc)
         session.flush()
         return rom

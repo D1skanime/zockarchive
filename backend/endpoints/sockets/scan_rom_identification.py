@@ -352,6 +352,10 @@ async def _identify_rom(
         socket_manager=socket_manager,
         scan_stats=scan_stats,
     )
+    if getattr(scanned_rom, "_initialize_owned_media_on_first_identity", False):
+        # Publication is complete, so initialization consumes only the durable
+        # owned catalog and cannot cause a second provider request.
+        db_rom_handler.initialize_owned_media_selection(_added_rom.id)
     identity = _completed_source_directory_identity(fs_rom)
     if identity is not None:
         outcome = persist_completed_identity(_added_rom.id, identity)

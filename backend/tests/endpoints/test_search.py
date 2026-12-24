@@ -171,7 +171,7 @@ def test_search_uses_original_context_for_exact_learning_reuse(
         launchbox_search,
     )
     monkeypatch.setattr(
-        type(search.meta_launchbox_handler), "is_cloud_enabled", lambda _self: True
+        type(search.meta_launchbox_handler), "is_cloud_enabled", lambda: True
     )
     monkeypatch.setattr(
         type(search.meta_libretro_handler),
@@ -244,7 +244,7 @@ def test_search_keeps_dominated_similar_candidate_open_after_learning(
         ),
     )
     monkeypatch.setattr(
-        type(search.meta_launchbox_handler), "is_cloud_enabled", lambda _self: True
+        type(search.meta_launchbox_handler), "is_cloud_enabled", lambda: True
     )
     monkeypatch.setattr(
         type(search.meta_libretro_handler),

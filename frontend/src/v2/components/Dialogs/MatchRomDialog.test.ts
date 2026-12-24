@@ -8,6 +8,7 @@ import type { SimpleRom } from "@/stores/roms";
 import type { Events } from "@/types/emitter";
 import MatchRomDialog from "@/v2/components/Dialogs/MatchRomDialog.vue";
 import {
+  getMatchedProviders,
   isPcMatchTarget,
   isUnchangedClassicMatchPayload,
   type PcMatchTarget,
@@ -268,6 +269,9 @@ function mountDialog() {
     body().vm.$emit("confirm", {
       matchedRom: body().props("results")[0],
       cover: undefined,
+      confirmedProviders: getMatchedProviders(body().props("results")[0]).map(
+        ({ key }) => key,
+      ),
     });
     await flushPromises();
   };
@@ -279,7 +283,7 @@ describe("matching captured language event flow", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     dialogMocks.locale.value = "de";
-    dialogMocks.searchRom.mockResolvedValue({ data: [matched] });
+    dialogMocks.searchRom.mockResolvedValue({ data: [matched], headers: {} });
     dialogMocks.searchPcMetadataCandidates.mockResolvedValue({
       expectedVersion: version,
       candidates: [pcCandidate],
@@ -344,7 +348,10 @@ describe("matching captured language event flow", () => {
 
   it("refreshes an exact same-IGDB confirmation without issuing an update", async () => {
     const ui = setup();
-    dialogMocks.searchRom.mockResolvedValueOnce({ data: [sameIgdbMatch] });
+    dialogMocks.searchRom.mockResolvedValueOnce({
+      data: [sameIgdbMatch],
+      headers: {},
+    });
     ui.emitter.emit("showMatchRomDialog", sameIdTarget);
     await ui.search();
     await ui.confirm();
@@ -371,7 +378,10 @@ describe("matching captured language event flow", () => {
       rom: recovered,
     });
     const ui = setup();
-    dialogMocks.searchRom.mockResolvedValueOnce({ data: [sameIgdbMatch] });
+    dialogMocks.searchRom.mockResolvedValueOnce({
+      data: [sameIgdbMatch],
+      headers: {},
+    });
     ui.emitter.emit("showMatchRomDialog", {
       ...sameIdTarget,
       manual_metadata: { descriptions: { en: "Keep this" } },

@@ -655,6 +655,7 @@ def _rom_update_fixture() -> SimpleNamespace:
         url_cover="",
         url_manual="",
         active_owned_cover_media_id=None,
+        is_identified=False,
     )
 
 

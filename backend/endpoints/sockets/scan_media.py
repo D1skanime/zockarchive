@@ -60,7 +60,7 @@ async def _hydrate_media_urls(
             inventories["igdb"] = persisted_provider_media(rom, "igdb")
         elif rom.steam_id:
             inventories["steam"] = persisted_provider_media(rom, "steam")
-        else:
+        elif not any((rom.ss_id, rom.sgdb_id, rom.launchbox_id)):
             raise ProviderMediaOperationError(
                 "lookup", "Provider media origin is unknown"
             )

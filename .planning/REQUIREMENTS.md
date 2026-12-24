@@ -180,6 +180,13 @@
 
 ## Future Requirements
 
+### Phase 84: Automatic initial selection of existing game media
+
+- [ ] **ZA-MEDIA-AUTO-84-INTENT**: Per-ROM Hero, Logo, Screenshot and Background selection intent distinguishes never-initialized from automatic and manual intent, including an explicit manual clear, without backfilling or reinterpreting legacy selections.
+- [ ] **ZA-MEDIA-AUTO-84-SELECTION**: A first valid identification or first confirmed manual mapping selects only existing active same-ROM media: one Hero, one Logo, at most five screenshot placements from screenshots, and at most five deterministic duplicate-free backgrounds from artwork/screenshots.
+- [ ] **ZA-MEDIA-AUTO-84-LIFECYCLE**: Repeated scans, refreshes, provider changes and mappings preserve manual selections/clears, provider suppression, ownership, active validity and the existing ten-per-role admission boundary without media downloads merely for selection.
+- [ ] **ZA-MEDIA-AUTO-84-DOCS**: Architecture documentation and pre-UAT evidence explain the initial-selection lifecycle, include Root UAT checks, and use static checks only before explicit live acceptance.
+
 ### Broader Visual Redesign
 
 - **UX-01**: Existing RomM v2 surfaces beyond the new storage workflows adopt the approved visual direction in a dedicated milestone.

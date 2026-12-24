@@ -7,6 +7,7 @@
 // In xs the columns stack with the detail panel below the list.
 import {
   ZABtn,
+  ZACheckbox,
   ZAChip,
   ZAEmptyState,
   ZAIcon,
@@ -18,11 +19,13 @@ import {
   type ConfirmPayload,
   firstAvailableCover,
   getMatchSources,
+  getMatchedProviders,
   learningLevelKey,
   learningReasonKeys,
   matchKey,
   steamGridDbGameUrl,
   type MatchSearchRom,
+  type MatchProviderKey,
   type MatchedSource,
 } from "@/v2/components/MatchRom/types";
 import type { SimpleRom } from "@/v2/data/adapters/legacy/stores/roms";
@@ -44,6 +47,7 @@ const { t } = useI18n();
 
 const selectedKey = ref<string | null>(null);
 const selectedSource = ref<MatchedSource | undefined>(undefined);
+const selectedProviders = ref<MatchProviderKey[]>([]);
 
 const selectedMatch = computed<MatchSearchRom | null>(
   () => props.results.find((r) => matchKey(r) === selectedKey.value) ?? null,
@@ -60,7 +64,9 @@ const selectedSources = computed<MatchedSource[]>(() =>
 const canConfirm = computed(
   () =>
     !!selectedMatch.value &&
-    (selectedSources.value.length === 0 || !!selectedSource.value),
+    (selectedSources.value.length === 0 || !!selectedSource.value) &&
+    (getMatchedProviders(selectedMatch.value).length === 0 ||
+      selectedProviders.value.length > 0),
 );
 
 function providerLogos(
@@ -77,6 +83,10 @@ function select(r: MatchSearchRom) {
   selectedKey.value = matchKey(r);
   const sources = getMatchSources(r);
   selectedSource.value = sources.length === 1 ? sources[0] : undefined;
+  selectedProviders.value =
+    r.learning_level === "open"
+      ? []
+      : getMatchedProviders(r).map(({ key }) => key);
 }
 
 function confirm() {
@@ -84,6 +94,7 @@ function confirm() {
   emit("confirm", {
     matchedRom: selectedMatch.value,
     cover: selectedSource.value,
+    confirmedProviders: selectedProviders.value,
   });
 }
 
@@ -92,6 +103,7 @@ watch(
   () => {
     selectedKey.value = null;
     selectedSource.value = undefined;
+    selectedProviders.value = [];
   },
 );
 </script>
@@ -213,6 +225,24 @@ watch(
           >
             SteamGridDB #{{ selectedMatch.sgdb_id }}
           </a>
+          <div
+            v-if="getMatchedProviders(selectedMatch).length"
+            class="d-flex flex-column ga-1"
+          >
+            <ZACheckbox
+              v-for="provider in getMatchedProviders(selectedMatch)"
+              :key="provider.key"
+              :model-value="selectedProviders.includes(provider.key)"
+              :label="provider.label"
+              size="sm"
+              @update:model-value="
+                (selected) =>
+                  (selectedProviders = selected
+                    ? [...selectedProviders, provider.key]
+                    : selectedProviders.filter((key) => key !== provider.key))
+              "
+            />
+          </div>
         </header>
 
         <div class="match-list__detail-scroll">
