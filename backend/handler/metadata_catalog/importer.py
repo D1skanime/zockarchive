@@ -98,11 +98,11 @@ def _materialize_delta(
         .order_by(CatalogEntry.id)
     )
     for entry in base_entries:
-        yield updates.pop(entry.catalog_id, _entry_input_from_database(session, entry))
+        yield updates.pop(entry.catalog_id, entry_input_from_database(session, entry))
     yield from updates.values()
 
 
-def _entry_input_from_database(
+def entry_input_from_database(
     session: Session, entry: CatalogEntry
 ) -> CatalogEntryInput:
     texts: dict[str, list[dict[str, object]]] = {}

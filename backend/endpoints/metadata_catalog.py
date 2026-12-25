@@ -7,11 +7,13 @@ from rq.job import Job
 from config import METADATA_CATALOG_CURATION_ENABLED
 from decorators.auth import protected_route
 from endpoints.responses.metadata_catalog import (
+    CatalogCommunityEvidenceResponse,
     CatalogCurationStatusResponse,
     CatalogDraftCreate,
     CatalogDraftFieldResponse,
     CatalogDraftFieldWrite,
     CatalogDraftPreviewResponse,
+    CatalogDraftProposalResponse,
     CatalogExportResponse,
     CatalogGenerationResponse,
     CatalogImportJobResponse,
@@ -191,6 +193,24 @@ def write_catalog_draft_field(
         )
     except LookupError as error:
         raise HTTPException(status_code=404, detail=str(error)) from error
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+
+
+@protected_route(
+    router.get, "/curation/drafts/{draft_id}/proposals", [Scope.USERS_READ]
+)
+def list_catalog_draft_proposals(
+    request: Request, draft_id: int
+) -> CatalogDraftProposalResponse:
+    """Show private, path-free proposals before an operator releases a field."""
+    _require_curation_enabled()
+    try:
+        return CatalogDraftProposalResponse(
+            fields=db_metadata_catalog_handler.list_draft_proposals(draft_id)
+        )
+    except LookupError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
 
 
 @protected_route(router.post, "/curation/drafts/{draft_id}/export", [Scope.USERS_WRITE])
@@ -207,6 +227,51 @@ def export_catalog_draft(
             draft_id,
             release_id=release_id,
             release_sequence=release_sequence,
+        )
+    except LookupError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    return CatalogExportResponse(
+        manifest=package.manifest.decode("utf-8"),
+        shards={
+            name: content.decode("utf-8") for name, content in package.shards.items()
+        },
+    )
+
+
+@protected_route(
+    router.get,
+    "/generations/{generation_id}/community-evidence",
+    [Scope.USERS_READ],
+)
+def list_catalog_community_evidence(
+    request: Request, generation_id: int
+) -> list[CatalogCommunityEvidenceResponse]:
+    """List review-safe evidence rows for an explicit local withdrawal decision."""
+    try:
+        return [
+            CatalogCommunityEvidenceResponse(**item)
+            for item in db_metadata_catalog_handler.list_generation_community_evidence(
+                generation_id
+            )
+        ]
+    except LookupError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+
+
+@protected_route(
+    router.post,
+    "/generations/{generation_id}/community-evidence/{evidence_key}/withdrawal/export",
+    [Scope.USERS_WRITE],
+)
+def export_catalog_community_withdrawal(
+    request: Request, generation_id: int, evidence_key: str
+) -> CatalogExportResponse:
+    """Build a local delta withdrawal package without importing or activating it."""
+    try:
+        package = db_metadata_catalog_handler.export_community_withdrawal(
+            generation_id, evidence_key
         )
     except LookupError as error:
         raise HTTPException(status_code=404, detail=str(error)) from error

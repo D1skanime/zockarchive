@@ -88,6 +88,31 @@ class CatalogDraftPreviewResponse(CatalogDraftResponse):
     fields: list[CatalogDraftFieldResponse]
 
 
+class CatalogDraftProposalFieldResponse(BaseModel):
+    """One private, reviewable value derived from confirmed local evidence."""
+
+    field: str
+    locale: str
+    value: str
+    provenance: dict[str, str]
+
+
+class CatalogDraftProposalResponse(BaseModel):
+    fields: list[CatalogDraftProposalFieldResponse]
+
+
+class CatalogCommunityEvidenceResponse(BaseModel):
+    """Bounded operator review data for one imported evidence record."""
+
+    evidence_key: str
+    catalog_id: str
+    provider_namespace: str
+    provider_id: str
+    original_title: str
+    state: str
+    withdrawn: bool
+
+
 class CatalogExportResponse(BaseModel):
     """Small local export envelope, with manifest and named JSONL shard text."""
 

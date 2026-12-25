@@ -3434,6 +3434,19 @@ Trunk, and whitespace validation passed. No tests, browser, provider, runtime,
 data, Docker, NAS, Portainer, deployment, merge, push, or release action ran.
 Root Live-UAT remains the acceptance boundary.
 
+## Quick Task 261225-community-curation-operator-flow (2026-12-25)
+
+Metadata Sources now projects existing confirmed provider links as private,
+path-free schema-2 curation proposals. Operators review and explicitly release
+each title, platform, provider-reference, alias, identifier, or learning
+evidence field; no ROM/user IDs, paths, media or raw provider payloads enter
+the package. Active community evidence can prepare a local delta withdrawal
+package without import, activation, deletion, or publication. Switching the
+selected draft clears prior title, provenance, rights and downloads. Focused
+Python compilation, frontend typecheck, scoped Trunk, and whitespace checks
+passed; no tests, browser automation, external providers, NAS writes, reset,
+or Live-UAT ran.
+
 ## Quick Task 261224-migration-0172-existing-mariadb-repair (2026-12-24)
 
 Migration 0172 now establishes its provider-qualified unique key and a

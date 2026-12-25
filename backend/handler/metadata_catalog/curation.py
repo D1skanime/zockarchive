@@ -39,24 +39,33 @@ def is_portable_draft_field(field: CatalogCurationField) -> bool:
 def _parse_json_field(
     field: CatalogCurationField, model: type[CatalogIdentifierInput]
 ) -> list[CatalogIdentifierInput]:
+    """Accept one reviewed object or the proposal endpoint's bounded array."""
     try:
-        return [model.model_validate_json(field.value)]
+        raw_value = json.loads(field.value)
+        values = raw_value if isinstance(raw_value, list) else [raw_value]
+        return [model.model_validate(value) for value in values]
     except ValueError as error:
         raise CatalogRightsError(f"invalid reviewed {field.field} field") from error
 
 
 def _parse_evidence(field: CatalogCurationField) -> list[CatalogLearningEvidenceInput]:
+    """Validate every explicitly reviewed evidence proposal independently."""
     try:
-        evidence = CatalogLearningEvidenceInput.model_validate_json(field.value)
+        raw_value = json.loads(field.value)
+        values = raw_value if isinstance(raw_value, list) else [raw_value]
+        evidence_items = [
+            CatalogLearningEvidenceInput.model_validate(value) for value in values
+        ]
     except ValueError as error:
         raise CatalogRightsError("invalid reviewed learning evidence") from error
     if any(
         is_private_filesystem_path(value)
+        for evidence in evidence_items
         for value in evidence.original_context.model_dump().values()
         if isinstance(value, str)
     ):
         raise CatalogRightsError("learning evidence cannot contain a private path")
-    return [evidence]
+    return evidence_items
 
 
 def draft_to_export_entry(

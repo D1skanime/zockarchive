@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { ZABtn, ZASwitch, ZATextField } from "@v2/lib";
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import type { CatalogGenerationResponse } from "@/__generated__";
 import { configApi } from "@/services/api/config";
 import HiddenGamesPicker from "@/v2/components/Settings/HiddenGamesPicker.vue";
+import MetadataCatalogCommunityWithdrawals from "@/v2/components/Settings/MetadataCatalogCommunityWithdrawals.vue";
 import MetadataCatalogDraftDescriptionEditor from "@/v2/components/Settings/MetadataCatalogDraftDescriptionEditor.vue";
+import MetadataCatalogDraftProposals from "@/v2/components/Settings/MetadataCatalogDraftProposals.vue";
 import MetadataCatalogPackageDownloads from "@/v2/components/Settings/MetadataCatalogPackageDownloads.vue";
 import SettingsSection from "@/v2/components/Settings/SettingsSection.vue";
 import { useSnackbar } from "@/v2/composables/useSnackbar";
@@ -82,6 +84,15 @@ function setShards(files: FileList | null) {
   shardFiles.value = files ? Array.from(files) : [];
 }
 
+function resetDraftForm() {
+  draft.value = null;
+  draftTitle.value = "";
+  draftProvenance.value = "";
+  rightsConfirmed.value = false;
+  draftError.value = "";
+  exportPackage.value = null;
+}
+
 async function queueImport() {
   if (!manifestFile.value || shardFiles.value.length === 0) return;
   importing.value = true;
@@ -147,6 +158,7 @@ async function createDraft() {
     draftError.value = "Choose one library game before creating a draft.";
     return;
   }
+  resetDraftForm();
   try {
     draft.value = (
       await configApi.post<CatalogDraft>("/metadata-catalog/curation/drafts", {
@@ -161,6 +173,11 @@ async function createDraft() {
     draftError.value = errorText(error);
     snackbar.error(draftError.value);
   }
+}
+
+function updateDraft(nextDraft: CatalogDraft) {
+  draft.value = nextDraft;
+  exportPackage.value = null;
 }
 
 async function saveDraftField() {
@@ -270,6 +287,7 @@ async function activate(generation: CatalogGenerationResponse) {
     activating.value = null;
   }
 }
+watch(targetRomIds, resetDraftForm);
 onMounted(() => {
   void loadGenerations();
   void loadCurationStatus();
@@ -367,6 +385,10 @@ onBeforeUnmount(() => window.clearTimeout(pollTimer));
             :descriptions="draftDescriptions()"
             @save="saveDraftDescription"
           />
+          <MetadataCatalogDraftProposals
+            :draft-id="draft.id"
+            @saved="updateDraft"
+          />
           <p v-if="draft.fields.length" class="ma-0 text-medium-emphasis">
             {{ draft.exportable_fields }} of {{ draft.fields.length }} reviewed
             fields are exportable.
@@ -431,8 +453,14 @@ onBeforeUnmount(() => window.clearTimeout(pollTimer));
             :loading="activating === generation.id"
             :disabled="busy"
             @click="activate(generation)"
-            >Activate</ZABtn
+            >{{
+              generation.state === "retired" ? "Rollback" : "Activate"
+            }}</ZABtn
           >
+          <MetadataCatalogCommunityWithdrawals
+            :generation-id="generation.id"
+            :active="generation.state === 'active'"
+          />
         </div>
         <p v-if="!busy && generations.length === 0" class="ma-0">
           {{ t("common.no-results") }}

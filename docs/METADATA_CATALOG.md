@@ -135,6 +135,22 @@ DTO. An unresolved field is excluded without blocking separately confirmed
 fields in the same draft. Provider payloads, media, paths, user data, notes,
 learning events, and unknown nested values have no projection.
 
+For a ROM with active human-confirmed provider links, Metadata Sources also
+shows private review proposals for its platform key, provider references,
+aliases and schema-2 learning evidence. Each proposal needs its own explicit
+rights confirmation before export. Proposal construction rejects path-shaped
+context and never exports ROM IDs, event IDs, accounts, media, provider
+payloads, or model state. Changing the selected draft target clears unsaved
+form values, rights switches, and downloaded package data from the previous
+draft.
+
+An active generation exposes bounded community-evidence rows and can prepare a
+local delta withdrawal package for one active row. Preparing that package does
+not import, activate, publish, or delete anything. The normal protected import
+and activation flow remains a separate operator decision. The tombstone uses
+the evidence's stable key, so existing cross-package suppression, reimport,
+rollback, and personal-learning precedence policies continue to apply.
+
 Local draft export writes a schema-2 package only after the operator has
 reviewed every projected field. The projection has a fixed allow-list: display
 identity, platform key, aliases, stable identifiers, localized descriptions,
