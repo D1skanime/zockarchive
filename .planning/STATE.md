@@ -18,6 +18,15 @@ progress:
 
 ## Accumulated Context
 
+### Quick task 261225 community-curation line-limit repair (2026-12-25)
+
+Private draft curation and evidence withdrawal now live in their own database
+boundary, while the catalog handler owns lifecycle state. The operator view now
+delegates generation state and actions to a focused child component. Both
+reported files are below the 450-line gate. Focused compile, Trunk and frontend
+typecheck passed; no tests, browser, runtime, database, provider, Docker, NAS,
+Portainer, or deployment action ran.
+
 ### Quick task 261224 legacy community-evidence withdrawal compatibility (2026-12-24)
 
 Schema-2 withdrawals using a pre-normalization `screenscraper` evidence hash
