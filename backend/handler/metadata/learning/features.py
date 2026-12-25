@@ -137,6 +137,21 @@ def has_meaningful_context_overlap(
     )
 
 
+def has_candidate_identity_anchor(
+    source: str, confirmed_source: str, selected_title: str
+) -> bool:
+    """Require a source anchor that also belongs to the confirmed game title.
+
+    A repeated local suffix can correlate unrelated filenames. It may support a
+    query transformation, but cannot alone make a previously confirmed source
+    context an identity candidate for a different game.
+    """
+    source_anchors = context_anchor_tokens(source)
+    return has_meaningful_context_overlap(source, confirmed_source) and bool(
+        source_anchors & context_anchor_tokens(selected_title)
+    )
+
+
 def _numbers(tokens: set[str]) -> set[int]:
     return {
         int(token) if token.isdigit() else ROMAN[token]

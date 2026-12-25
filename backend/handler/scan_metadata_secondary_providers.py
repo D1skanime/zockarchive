@@ -32,6 +32,7 @@ from handler.metadata.steam_handler import STEAM_PLATFORMS
 from handler.scan_metadata_application import learned_provider_result_is_valid
 from handler.scan_metadata_discovery import _steam_scan_current
 from handler.scan_metadata_primary_providers import (
+    _allow_learned_query_variants,
     _learned_exact_id,
     _learned_query_titles,
 )
@@ -149,7 +150,9 @@ async def secondary_provider_fetches(
                     learning_decision,
                     "ss",
                     rom_attrs["fs_name"],
-                    allow_variants=scan_type == ScanType.UNMATCHED,
+                    allow_variants=_allow_learned_query_variants(
+                        scan_type, newly_added, learning_decision
+                    ),
                 ):
                     result = await meta_ss_handler.get_rom(
                         rom,
@@ -252,7 +255,9 @@ async def secondary_provider_fetches(
                     learning_decision,
                     "launchbox",
                     rom_attrs["fs_name"],
-                    allow_variants=scan_type == ScanType.UNMATCHED,
+                    allow_variants=_allow_learned_query_variants(
+                        scan_type, newly_added, learning_decision
+                    ),
                 ):
                     launchbox_rom = await meta_launchbox_handler.get_rom(
                         lookup_name,

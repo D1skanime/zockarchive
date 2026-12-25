@@ -689,10 +689,12 @@ real ranked alternative, separation, and agreement on protected signals; it
 does not turn repeated confirmation of one context into an automatic match.
 Candidate lookup excludes archive syntax and standalone ordinals, and a
 positive suggestion additionally needs multiple identity-bearing terms shared
-with a retained original confirmation context. An explicit base-game marker in
-the original context cannot be learned as an expansion target. These guards
-leave uncertain or out-of-context names open instead of replacing their search
-term with a learned provider title.
+with a retained original confirmation context plus at least one source anchor
+present in that candidate's selected title. A shared local naming suffix can
+therefore support a query transformation but cannot establish a game identity.
+An explicit base-game marker in the original context cannot be learned as an
+expansion target. These guards leave uncertain or out-of-context names open
+instead of replacing their search term with a learned provider title.
 On a learner-version change it rebuilds only the derived projection and model
 state from retained active confirmations, never inventing or mutating labels.
 DLC matching is limited to related IGDB expansions or validated Steam DLC.
@@ -738,23 +740,24 @@ hard guards. Repeated confirmation of the same ROM, context and provider target
 is not independent evidence. No scan result adds, replaces or retracts learning
 evidence, and no existing library is bulk-reclassified.
 
-For an `UNMATCHED` scan only, the resolver can expose a finite,
-provider-specific lookup grammar: the original provider-safe name, its
-deterministic Unicode transliteration when different, and at most one
-independently supported transformation. The transformation is a repeated
-trailing local-label grammar from at least two distinct confirmed source names,
-not a previously selected title or provider identity. It rejects edition,
-language and serial tokens and keeps the original source text intact. These are
-lookup inputs, not title equivalence or assignments. Hash and exact provider-ID
-paths run first, every provider retains its platform validation, and ambiguous,
-conflicting or withdrawn evidence leaves the scan open. The resolver merges
-active personal evidence ahead of read-only approved catalog evidence. Community
-observations are independent by stable package evidence key, never by package
-row, ROM, or import count. Cache entries contain the platform, source digest,
-provider and variant index plus the personal derived-state version and active
-community generation/projection tokens. Generation IDs and the nullable
-lifecycle marker have a deterministic token order, so activation, rollback,
-retraction, failed-generation transition, or concurrent token change fails open.
+For an `UNMATCHED` scan and a newly discovered, still-open `QUICK` scan only,
+the resolver can expose a finite, provider-specific lookup grammar: the
+original provider-safe name, its deterministic Unicode transliteration when
+different, and at most one independently supported transformation. The
+transformation is a repeated trailing local-label grammar from at least two
+distinct confirmed source names and selected game identities, not a previously
+selected title or provider identity. It rejects edition, language and serial
+tokens and keeps the original source text intact. These are lookup inputs, not
+title equivalence or assignments. Hash and exact provider-ID paths run first,
+every provider retains its platform validation, and ambiguous, conflicting or
+withdrawn evidence leaves the scan open. The resolver merges active personal
+evidence ahead of read-only approved catalog evidence. Community observations
+are independent by stable package evidence key, never by package row, ROM, or
+import count. Cache entries contain the platform, source digest, provider and
+variant index plus the personal derived-state version and active community
+generation/projection tokens. Generation IDs and the nullable lifecycle marker
+have a deterministic token order, so activation, rollback, retraction,
+failed-generation transition, or concurrent token change fails open.
 `LocalLearningRanker` remains a deterministic ordering model. LogisticRegression
 was considered but would add a dependency and still would not calibrate sparse,
 revocable evidence, so ranks are never probabilities. Measuring unseen-name and

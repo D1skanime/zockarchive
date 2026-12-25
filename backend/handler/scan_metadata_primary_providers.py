@@ -68,6 +68,20 @@ def _learned_suggestion_title(
     return next((item.title for item in variants if item.index > 0), None)
 
 
+def _allow_learned_query_variants(
+    scan_type: ScanType,
+    newly_added: bool,
+    decision: ScanDecision | None,
+) -> bool:
+    """Allow bounded variants only for open discovery, never existing metadata."""
+    return scan_type is ScanType.UNMATCHED or (
+        scan_type is ScanType.QUICK
+        and newly_added
+        and decision is not None
+        and decision.level is ScanDecisionLevel.OPEN
+    )
+
+
 def _learned_query_titles(
     decision: ScanDecision | None,
     provider: str,
@@ -75,7 +89,7 @@ def _learned_query_titles(
     *,
     allow_variants: bool,
 ) -> tuple[str, ...]:
-    """Keep provider requests finite and leave QUICK/non-UNMATCHED unchanged."""
+    """Keep provider requests finite outside eligible open discovery scans."""
     if not allow_variants or decision is None:
         return (fallback,)
     titles = tuple(item.title for item in decision.variants_for(provider))
@@ -165,7 +179,9 @@ async def primary_provider_fetches(
                     learning_decision,
                     "igdb",
                     rom_attrs["fs_name"],
-                    allow_variants=scan_type == ScanType.UNMATCHED,
+                    allow_variants=_allow_learned_query_variants(
+                        scan_type, newly_added, learning_decision
+                    ),
                 ):
                     if platform.slug == UPS.WIN:
                         lookup_name = _windows_igdb_lookup_name(lookup_name)
@@ -304,7 +320,9 @@ async def primary_provider_fetches(
                 learning_decision,
                 "moby",
                 rom_attrs["fs_name"],
-                allow_variants=scan_type == ScanType.UNMATCHED,
+                allow_variants=_allow_learned_query_variants(
+                    scan_type, newly_added, learning_decision
+                ),
             ):
                 result = await meta_moby_handler.get_rom(
                     lookup_name, platform_moby_id=platform.moby_id

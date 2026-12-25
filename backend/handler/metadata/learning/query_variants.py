@@ -88,7 +88,7 @@ def supported_transformation(
 def _supported_suffixes(
     provider: str, evidence: tuple[MergedEvidence, ...]
 ) -> tuple[tuple[str, ...], ...]:
-    """Learn only repeated trailing local labels from distinct source titles."""
+    """Learn only repeated trailing local labels from distinct game identities."""
     groups: dict[tuple[str, ...], list[tuple[MergedEvidence, tuple[str, ...]]]] = {}
     for item in evidence:
         if item.provider != provider:
@@ -105,6 +105,14 @@ def _supported_suffixes(
         for suffix, observations in groups.items()
         if len({item.independence_key for item, _ in observations}) >= 2
         and len({base for _, base in observations}) >= 2
+        and len(
+            {
+                normalized_context(item.selected_title)
+                for item, _ in observations
+                if item.selected_title
+            }
+        )
+        >= 2
     ]
     return tuple(sorted(supported, key=lambda suffix: (len(suffix), suffix)))
 

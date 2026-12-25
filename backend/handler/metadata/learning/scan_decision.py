@@ -17,8 +17,8 @@ from .evidence_merge import LearningEvidenceMerger
 from .features import (
     MatchFeatures,
     extract_features,
+    has_candidate_identity_anchor,
     has_dominating_candidate_evidence,
-    has_meaningful_context_overlap,
     normalized_context,
 )
 from .query_variants import LearnedQueryVariant, build_query_variants
@@ -386,8 +386,10 @@ class ScanDecisionResolver:
                 )
                 outcome = ranker.score(features, len(independent_contexts))
                 reasons = outcome.reasons
-                if not has_meaningful_context_overlap(
-                    source.original_source_context, candidate.source_context
+                if not has_candidate_identity_anchor(
+                    source.original_source_context,
+                    candidate.source_context,
+                    candidate.selected_title,
                 ):
                     reasons = (*reasons, "insufficient_source_context_overlap")
                 scored.append(
