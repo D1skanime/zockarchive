@@ -18,6 +18,18 @@ progress:
 
 ## Accumulated Context
 
+### Quick task 261225 learning-transfer UAT repair (2026-12-25)
+
+Community generation and nullable lifecycle tokens now sort deterministically,
+so learning resolution no longer fails open solely from token sorting. The
+UNMATCHED lookup path can apply a bounded provider-specific trailing
+local-label grammar learned from distinct confirmed names to an unseen source,
+without reusing a known target identity. Focused compile and Trunk passed.
+Read-only Dev invocation retained V-rally's exact LaunchBox link and exposed
+open-only learned variants for two new GB-style names. No tests, browser,
+provider, scan, data mutation, Docker restart, NAS, Portainer, or deployment
+action ran; Root retains follow-up UAT.
+
 ### Quick task 261225 community-curation line-limit repair (2026-12-25)
 
 Private draft curation and evidence withdrawal now live in their own database

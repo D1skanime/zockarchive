@@ -129,7 +129,20 @@ class LearningEvidenceMerger:
         ]
         unique = {item.independence_key: item for item in evidence}
         return tuple(unique[key] for key in sorted(unique)), tuple(
-            sorted(set(versions))
+            sorted(set(versions), key=self._community_version_sort_key)
+        )
+
+    @staticmethod
+    def _community_version_sort_key(
+        version: tuple[int | None, int, str | None],
+    ) -> tuple[bool, int, int, str]:
+        """Order the lifecycle marker without comparing its null generation ID."""
+        generation_id, projection_version, validity_boundary = version
+        return (
+            generation_id is None,
+            generation_id if generation_id is not None else -1,
+            projection_version,
+            validity_boundary or "",
         )
 
     @staticmethod

@@ -741,16 +741,20 @@ evidence, and no existing library is bulk-reclassified.
 For an `UNMATCHED` scan only, the resolver can expose a finite,
 provider-specific lookup grammar: the original provider-safe name, its
 deterministic Unicode transliteration when different, and at most one
-independently supported transformation. These are lookup inputs, not title
-equivalence or assignments. Hash and exact provider-ID paths run first, every
-provider retains its platform validation, and ambiguous, conflicting or
-withdrawn evidence leaves the scan open. The resolver merges active personal
-evidence ahead of read-only approved catalog evidence. Community observations
-are independent by stable package evidence key, never by package row, ROM, or
-import count. Cache entries contain the platform, source digest, provider and
-variant index plus the personal derived-state version and active community
-generation/projection tokens. Activation, rollback, retraction,
-failed-generation transition, or concurrent token change fails open.
+independently supported transformation. The transformation is a repeated
+trailing local-label grammar from at least two distinct confirmed source names,
+not a previously selected title or provider identity. It rejects edition,
+language and serial tokens and keeps the original source text intact. These are
+lookup inputs, not title equivalence or assignments. Hash and exact provider-ID
+paths run first, every provider retains its platform validation, and ambiguous,
+conflicting or withdrawn evidence leaves the scan open. The resolver merges
+active personal evidence ahead of read-only approved catalog evidence. Community
+observations are independent by stable package evidence key, never by package
+row, ROM, or import count. Cache entries contain the platform, source digest,
+provider and variant index plus the personal derived-state version and active
+community generation/projection tokens. Generation IDs and the nullable
+lifecycle marker have a deterministic token order, so activation, rollback,
+retraction, failed-generation transition, or concurrent token change fails open.
 `LocalLearningRanker` remains a deterministic ordering model. LogisticRegression
 was considered but would add a dependency and still would not calibrate sparse,
 revocable evidence, so ranks are never probabilities. Measuring unseen-name and

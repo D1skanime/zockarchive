@@ -8,8 +8,10 @@ from .evidence_merge import (
     MergedEvidenceSnapshot,
 )
 from .features import (
-    extract_features,
-    has_meaningful_context_overlap,
+    EDITION_WORDS,
+    LANGUAGE_WORDS,
+    SERIAL_PATTERN,
+    normalized_context,
     provider_safe_title,
     transliterated_title,
 )
@@ -68,29 +70,54 @@ def supported_transformation(
     provider: str,
     evidence: tuple[MergedEvidence, ...],
 ) -> str | None:
-    """Return one independently corroborated provider title, or fail open."""
-    matching = [item for item in evidence if item.provider == provider]
-    by_target: dict[tuple[str, str], list[MergedEvidence]] = {}
-    for item in matching:
-        if not item.source_context or not item.selected_title:
-            continue
-        features = extract_features(source_context, item.source_context)
-        if not all(
-            (
-                features.sequel_agrees,
-                features.edition_agrees,
-                features.serial_agrees,
-                features.region_agrees,
-                features.language_agrees,
-            )
-        ) or not has_meaningful_context_overlap(source_context, item.source_context):
-            continue
-        by_target.setdefault((item.provider_id, item.selected_title), []).append(item)
-    supported = [
-        (target, items)
-        for target, items in by_target.items()
-        if len({item.independence_key for item in items}) >= 2
-    ]
-    if len(supported) != 1:
+    """Apply one corroborated local suffix grammar without reusing an identity."""
+    source_tokens = tuple(normalized_context(source_context).split())
+    if len(source_tokens) < 3:
         return None
-    return provider_safe_title(supported[0][0][1]) or None
+    suffixes = _supported_suffixes(provider, evidence)
+    matching = [
+        suffix
+        for suffix in suffixes
+        if len(source_tokens) > len(suffix) and source_tokens[-len(suffix) :] == suffix
+    ]
+    if len(matching) != 1:
+        return None
+    return provider_safe_title(" ".join(source_tokens[: -len(matching[0])])) or None
+
+
+def _supported_suffixes(
+    provider: str, evidence: tuple[MergedEvidence, ...]
+) -> tuple[tuple[str, ...], ...]:
+    """Learn only repeated trailing local labels from distinct source titles."""
+    groups: dict[tuple[str, ...], list[tuple[MergedEvidence, tuple[str, ...]]]] = {}
+    for item in evidence:
+        if item.provider != provider:
+            continue
+        tokens = tuple(normalized_context(item.source_context).split())
+        if len(tokens) < 3:
+            continue
+        for width in range(2, min(4, len(tokens) - 1) + 1):
+            suffix = tokens[-width:]
+            if _is_local_suffix(suffix, item.selected_title):
+                groups.setdefault(suffix, []).append((item, tokens[:-width]))
+    supported = [
+        suffix
+        for suffix, observations in groups.items()
+        if len({item.independence_key for item, _ in observations}) >= 2
+        and len({base for _, base in observations}) >= 2
+    ]
+    return tuple(sorted(supported, key=lambda suffix: (len(suffix), suffix)))
+
+
+def _is_local_suffix(suffix: tuple[str, ...], selected_title: str) -> bool:
+    """Require an opaque terminal owner marker, not an edition or serial rewrite."""
+    owner_marker = suffix[-1]
+    selected_tokens = set(normalized_context(selected_title).split())
+    return (
+        owner_marker not in selected_tokens
+        and not owner_marker.isdigit()
+        and not any(token.isdigit() or token in EDITION_WORDS for token in suffix)
+        and not any(token in LANGUAGE_WORDS for token in suffix)
+        and not any(SERIAL_PATTERN.fullmatch(token) for token in suffix)
+        and all(token not in selected_tokens for token in suffix[:-1])
+    )

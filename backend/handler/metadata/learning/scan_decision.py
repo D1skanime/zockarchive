@@ -191,6 +191,14 @@ class ScanDecisionResolver:
         if cached is not None:
             return cached
 
+        variants = build_query_variants(
+            platform_id=source.platform_id,
+            normalized_lookup_key=source.normalized_lookup_key,
+            source_context=source.original_source_context,
+            snapshot=stable_snapshot,
+            cache=self._variant_cache,
+        )
+
         exact_targets = self._provider_qualified_exact_targets(exact_links)
         if exact_targets:
             decision = ScanDecision(
@@ -215,29 +223,26 @@ class ScanDecisionResolver:
         if len(candidates) >= MAX_CANDIDATES:
             return self._cache_decision(
                 cache_key,
-                self._open(
-                    source,
-                    model_version=before.model_version,
-                    index_version=before.derived_state_version,
-                    bounded_candidate_count=len(candidates),
-                    reasons=("candidate_cap_reached",),
+                self._with_query_variants(
+                    self._open(
+                        source,
+                        model_version=before.model_version,
+                        index_version=before.derived_state_version,
+                        bounded_candidate_count=len(candidates),
+                        reasons=("candidate_cap_reached",),
+                    ),
+                    variants,
                 ),
             )
         decision = self._rank_candidates(source, before, candidates)
-        variants = build_query_variants(
-            platform_id=source.platform_id,
-            normalized_lookup_key=source.normalized_lookup_key,
-            source_context=source.original_source_context,
-            snapshot=stable_snapshot,
-            cache=self._variant_cache,
-        )
-        decision = ScanDecision(
-            **{
-                **decision.__dict__,
-                "query_variants": variants,
-            }
-        )
+        decision = self._with_query_variants(decision, variants)
         return self._cache_decision(cache_key, decision)
+
+    @staticmethod
+    def _with_query_variants(
+        decision: ScanDecision, variants: tuple[LearnedQueryVariant, ...]
+    ) -> ScanDecision:
+        return ScanDecision(**{**decision.__dict__, "query_variants": variants})
 
     @staticmethod
     def _exact_links_for(
