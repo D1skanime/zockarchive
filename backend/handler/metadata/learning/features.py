@@ -58,7 +58,7 @@ CONTEXT_STOP_WORDS = frozenset(
         "zip",
     }
 )
-REGION_WORDS = frozenset({"usa", "europe", "japan", "world", "pal", "ntsc"})
+REGION_WORDS = frozenset({"europe", "germany", "japan", "ntsc", "pal", "usa", "world"})
 LANGUAGE_WORDS = frozenset({"en", "de", "fr", "es", "it", "ja", "english", "german"})
 Signal = TypeVar("Signal", bound=Hashable)
 

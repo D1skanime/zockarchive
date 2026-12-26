@@ -746,9 +746,12 @@ original provider-safe name, its deterministic Unicode transliteration when
 different, and at most one independently supported transformation. The
 transformation is a repeated trailing local-label grammar from at least two
 distinct confirmed source names and selected game identities, not a previously
-selected title or provider identity. It rejects edition, language and serial
-tokens and keeps the original source text intact. These are lookup inputs, not
-title equivalence or assignments. Hash and exact provider-ID paths run first,
+selected title or provider identity. A terminal local marker may transfer across
+an immediately preceding regional tag only when the marker itself has that same
+independent support. The full folder or file source context, including its
+region, stays stored for identity checks. The grammar rejects edition, language
+and serial tokens. These are lookup inputs, not title equivalence or
+assignments. Hash and exact provider-ID paths run first,
 every provider retains its platform validation, and ambiguous, conflicting or
 withdrawn evidence leaves the scan open. The resolver merges active personal
 evidence ahead of read-only approved catalog evidence. Community observations
@@ -758,6 +761,10 @@ variant index plus the personal derived-state version and active community
 generation/projection tokens. Generation IDs and the nullable lifecycle marker
 have a deterministic token order, so activation, rollback, retraction,
 failed-generation transition, or concurrent token change fails open.
+`ScanSourceEvidence` receives the scanner's `FSRom.fs_name`: a direct source
+file name for flat entries and the game-directory name for nested entries. ROM
+member hashes remain a separate provider path, so a learned folder-name grammar
+never substitutes a main-file hash or changes catalog source identity.
 `LocalLearningRanker` remains a deterministic ordering model. LogisticRegression
 was considered but would add a dependency and still would not calibrate sparse,
 revocable evidence, so ranks are never probabilities. Measuring unseen-name and

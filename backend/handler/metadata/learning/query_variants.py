@@ -10,6 +10,7 @@ from .evidence_merge import (
 from .features import (
     EDITION_WORDS,
     LANGUAGE_WORDS,
+    REGION_WORDS,
     SERIAL_PATTERN,
     normalized_context,
     provider_safe_title,
@@ -74,15 +75,32 @@ def supported_transformation(
     source_tokens = tuple(normalized_context(source_context).split())
     if len(source_tokens) < 3:
         return None
-    suffixes = _supported_suffixes(provider, evidence)
-    matching = [
-        suffix
-        for suffix in suffixes
-        if len(source_tokens) > len(suffix) and source_tokens[-len(suffix) :] == suffix
-    ]
-    if len(matching) != 1:
+    transformed_bases = _transformed_bases(source_tokens, provider, evidence)
+    if len(transformed_bases) != 1:
         return None
-    return provider_safe_title(" ".join(source_tokens[: -len(matching[0])])) or None
+    return provider_safe_title(" ".join(next(iter(transformed_bases)))) or None
+
+
+def _transformed_bases(
+    source_tokens: tuple[str, ...],
+    provider: str,
+    evidence: tuple[MergedEvidence, ...],
+) -> set[tuple[str, ...]]:
+    """Return only unambiguous bases from literal or region-variable grammar."""
+    bases = {
+        source_tokens[: -len(suffix)]
+        for suffix in _supported_suffixes(provider, evidence)
+        if len(source_tokens) > len(suffix) and source_tokens[-len(suffix) :] == suffix
+    }
+    for marker in _supported_region_markers(provider, evidence):
+        if (
+            len(source_tokens) < 3
+            or source_tokens[-1] != marker
+            or source_tokens[-2] not in REGION_WORDS
+        ):
+            continue
+        bases.add(source_tokens[:-2])
+    return bases
 
 
 def _supported_suffixes(
@@ -103,7 +121,40 @@ def _supported_suffixes(
     supported = [
         suffix
         for suffix, observations in groups.items()
-        if len({item.independence_key for item, _ in observations}) >= 2
+        if _has_independent_game_support(observations)
+    ]
+    return tuple(sorted(supported, key=lambda suffix: (len(suffix), suffix)))
+
+
+def _supported_region_markers(
+    provider: str, evidence: tuple[MergedEvidence, ...]
+) -> tuple[str, ...]:
+    """Learn a terminal local marker when only its adjacent region varies."""
+    groups: dict[str, list[tuple[MergedEvidence, tuple[str, ...]]]] = {}
+    for item in evidence:
+        if item.provider != provider:
+            continue
+        tokens = tuple(normalized_context(item.source_context).split())
+        if len(tokens) < 3 or tokens[-2] not in REGION_WORDS:
+            continue
+        marker = tokens[-1]
+        if _is_local_suffix((marker,), item.selected_title):
+            groups.setdefault(marker, []).append((item, tokens[:-2]))
+    return tuple(
+        sorted(
+            marker
+            for marker, observations in groups.items()
+            if _has_independent_game_support(observations)
+        )
+    )
+
+
+def _has_independent_game_support(
+    observations: list[tuple[MergedEvidence, tuple[str, ...]]],
+) -> bool:
+    """Require independent evidence for distinct source and selected games."""
+    return (
+        len({item.independence_key for item, _ in observations}) >= 2
         and len({base for _, base in observations}) >= 2
         and len(
             {
@@ -113,8 +164,7 @@ def _supported_suffixes(
             }
         )
         >= 2
-    ]
-    return tuple(sorted(supported, key=lambda suffix: (len(suffix), suffix)))
+    )
 
 
 def _is_local_suffix(suffix: tuple[str, ...], selected_title: str) -> bool:

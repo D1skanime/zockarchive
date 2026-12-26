@@ -2469,6 +2469,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261226-regional-learning-marker | Transfer a data-derived local filename marker across a directly preceding regional tag without weakening identity signals | 2026-12-26 | this commit | [Regional learning marker](./quick/261226-regional-learning-marker/) |
 | 261225-quick-scan-learning-variants | Use bounded learned lookup variants for newly discovered, still-open QUICK scans without treating local suffixes as game identity | 2026-12-25 | this commit | [QUICK learning variants](./quick/261225-quick-scan-learning-variants/) |
 | 261224-phase85-review-round1 | Repair confirmed Phase 85 review regressions in GB archive lookup, provider-qualified exact reuse, and rollback-safe withdrawals | 2026-12-24 | this commit | [Phase 85 review round 1](./quick/261224-phase85-review-round1/) |
 | 261224-phase85-line-limit-repair | Restore the four Phase 85 runtime modules below the 450-line quality gate through cohesive responsibility extraction | 2026-12-24 | this commit | [Phase 85 line-limit repair](./quick/261224-phase85-line-limit-repair/) |
