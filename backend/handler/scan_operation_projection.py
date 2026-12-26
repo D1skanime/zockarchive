@@ -65,9 +65,14 @@ def _attempt_predicate(row):
 
 
 def _completed_attempt_visibility(row, item):
-    """Keep canonical games plus actionable provider diagnostics in final views."""
+    """Keep canonical games and Community evidence in completed attempt views."""
     if row.checkpoint.get("game_results_complete"):
-        return or_(item.provider == "", item.outcome.in_(("warning", "failed")))
+        attribution = item.checkpoint["decision_attribution"]
+        return or_(
+            item.provider == "",
+            item.outcome.in_(("warning", "failed")),
+            attribution["decision_origin"].as_string() == "community",
+        )
     return None
 
 

@@ -119,6 +119,9 @@ async def primary_provider_fetches(
     scan_type = context.scan_type
     newly_added = context.newly_added
     learning_decision = getattr(context, "learning_decision", None)
+    from handler.scan_metadata_result import record_scan_decision_attribution
+
+    record_scan_decision_attribution(rom, learning_decision)
 
     async def fetch_igdb_rom(
         playmatch_rom: PlaymatchRomMatch, hasheous_rom: HasheousRom

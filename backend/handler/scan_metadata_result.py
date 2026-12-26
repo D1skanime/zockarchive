@@ -21,6 +21,64 @@ from utils.provider_diagnostics import MalformedProviderResponse, ProviderUnavai
 _RESULTS: ContextVar[list[dict[str, Any]] | None] = ContextVar(
     "scan_metadata_results", default=None
 )
+_DECISION_ATTRIBUTION_ATTRIBUTE = "_scan_decision_attribution"
+
+
+def record_scan_decision_attribution(rom, decision) -> None:
+    """Keep the safe decision facts on the transient ROM until results persist.
+
+    Provider result rows are written after concurrent fetches complete. Keeping
+    only origin, stable reason codes, and provider-qualified IDs on that ROM
+    lets the existing checkpoint carry UAT evidence without retaining source
+    names, package rows, URLs, or filesystem paths.
+    """
+    if decision is None:
+        return
+    targets = {
+        target.provider: target.provider_id
+        for target in decision.exact_targets
+        if isinstance(target.provider, str)
+        and isinstance(target.provider_id, str)
+        and target.provider
+        and target.provider_id
+    }
+    setattr(
+        rom,
+        _DECISION_ATTRIBUTION_ATTRIBUTE,
+        {
+            "decision_origin": decision.origin,
+            "open_reason": decision.reason_code,
+            "exact_targets": targets,
+        },
+    )
+
+
+def _decision_attribution(rom, provider: str, observation):
+    if rom is None:
+        return None
+    value = getattr(rom, _DECISION_ATTRIBUTION_ATTRIBUTE, None)
+    if not isinstance(value, dict):
+        return None
+    origin = value.get("decision_origin")
+    if not isinstance(origin, str) or not origin:
+        return None
+    attribution: dict[str, object] = {"decision_origin": origin}
+    reason = value.get("open_reason")
+    if isinstance(reason, str) and reason:
+        attribution["open_reason"] = reason
+    targets = value.get("exact_targets")
+    target = targets.get(provider) if isinstance(targets, dict) else None
+    if (
+        isinstance(target, str)
+        and target
+        and isinstance(observation, dict)
+        and observation.get("selected") is True
+    ):
+        attribution["selected_target"] = {
+            "provider": provider,
+            "provider_id": target,
+        }
+    return attribution
 
 
 @contextmanager
@@ -47,6 +105,8 @@ def classify_provider_failure(error):
             return classify_provider_failure(error.__cause__)
         if error.status_code == 429:
             return "metadata_rate_limited"
+        if error.status_code == 403:
+            return "metadata_provider_forbidden"
         if error.status_code >= 500:
             return "metadata_provider_unavailable"
         raise error
@@ -57,6 +117,8 @@ def classify_provider_failure(error):
             return None
         if error.status in {429, 430, 431}:
             return "metadata_rate_limited"
+        if error.status == 403:
+            return "metadata_provider_forbidden"
         if error.status >= 500 or error.status == 423:
             return "metadata_provider_unavailable"
         raise error
@@ -67,6 +129,8 @@ def classify_provider_failure(error):
             return None
         if error.response.status_code == 429:
             return "metadata_rate_limited"
+        if error.response.status_code == 403:
+            return "metadata_provider_forbidden"
         if error.response.status_code >= 500:
             return "metadata_provider_unavailable"
         raise error
@@ -142,6 +206,9 @@ def record_provider_result(
     checkpoint = {"rom_id": rom.id} if rom is not None else {}
     if observations is not None:
         checkpoint["provider_observation"] = observations
+    attribution = _decision_attribution(rom, str(provider), observations)
+    if attribution is not None:
+        checkpoint["decision_attribution"] = attribution
     repository.record_worker_item(
         context,
         item,
