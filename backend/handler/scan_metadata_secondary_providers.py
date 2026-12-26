@@ -33,6 +33,7 @@ from handler.scan_metadata_application import learned_provider_result_is_valid
 from handler.scan_metadata_discovery import _steam_scan_current
 from handler.scan_metadata_primary_providers import (
     _allow_learned_query_variants,
+    _is_community_exact_target,
     _learned_exact_id,
     _learned_query_titles,
 )
@@ -210,6 +211,8 @@ async def secondary_provider_fetches(
                     result=learned_rom,
                 ):
                     return learned_rom
+                if _is_community_exact_target(learning_decision, "launchbox"):
+                    return LaunchboxRom(launchbox_id=None)
                 # Local LaunchBox XML has no by-ID path. A learned remote-ID
                 # miss must therefore retain the ordinary name lookup, which
                 # can still resolve the same game from the local source.

@@ -29,9 +29,9 @@ def learned_provider_result_is_valid(
 ) -> bool:
     """Accept a learned exact lookup only when its provider identity survives lookup.
 
-    The learner is a platform-scoped hint source, not a metadata authority. A
-    provider response must still identify the same provider-qualified target
-    before the existing application path may consume it.
+    Personal and Community decisions are platform-scoped hints, not metadata
+    authorities. A provider response must still identify the same
+    provider-qualified target before the existing application path may consume it.
     """
     if decision is None or decision.level is not ScanDecisionLevel.EXACT:
         return False

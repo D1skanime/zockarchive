@@ -58,6 +58,16 @@ def _learned_exact_id(
         return None
 
 
+def _is_community_exact_target(decision: ScanDecision | None, provider: str) -> bool:
+    """Keep a failed Community target out of name-based fallback discovery."""
+    return bool(
+        decision is not None
+        and decision.origin == "community"
+        and decision.level is ScanDecisionLevel.EXACT
+        and decision.exact_target_for(provider) is not None
+    )
+
+
 def _learned_suggestion_title(
     decision: ScanDecision | None, provider: str
 ) -> str | None:
@@ -134,6 +144,7 @@ async def primary_provider_fetches(
                 )
             )
         ):
+            mark_provider_invoked(meta_igdb_handler.is_enabled())
             learned_id = _learned_exact_id(learning_decision, "igdb", rom.igdb_id)
             if learned_id is not None:
                 learned_rom = await meta_igdb_handler.get_rom_by_id(rom, learned_id)
@@ -147,7 +158,6 @@ async def primary_provider_fetches(
                     return learned_rom
                 return IGDBRom(igdb_id=None)
             # Use Hasheous match to get the IGDB ID
-            mark_provider_invoked(meta_igdb_handler.is_enabled())
             h_igdb_id = hasheous_rom.get("igdb_id")
             if h_igdb_id:
                 log.debug(
