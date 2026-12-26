@@ -52,6 +52,8 @@ async def publish_identified_rom_media(
     scan_stats: ScanStats,
 ) -> None:
     """Continue a completed identification without opening another scan lifecycle."""
+    media_outcome_codes: set[str] = set()
+    media_failed = False
     if (
         not metadata_only
         and platform.slug == UPS.WIN
@@ -78,6 +80,11 @@ async def publish_identified_rom_media(
                 await _enrich_pc_dlc_from_igdb(scan_target, component)
 
     if scan_type == ScanType.HASHES or metadata_only:
+        from handler.scan_metadata_result import record_media_publication_outcome
+
+        record_media_publication_outcome(
+            scanned_rom, {"state": "not_attempted", "outcome_codes": []}
+        )
         record_identification_completion(catalog_rom)
         return
 
@@ -89,6 +96,8 @@ async def publish_identified_rom_media(
             complete=scan_type == ScanType.COMPLETE,
         )
     except (ValueError, OSError, TransportError, DecodingError) as error:
+        media_failed = True
+        media_outcome_codes.add("resource_publication_failed")
         log.warning(
             "Scan resource replacement retained prior references (%s)",
             type(error).__name__,
@@ -110,6 +119,9 @@ async def publish_identified_rom_media(
             )
             catalog_rom = refreshed_rom
             if media_outcomes:
+                media_outcome_codes.update(
+                    outcome.outcome for outcome in media_outcomes if outcome.outcome
+                )
                 await scan_stats.increment(
                     socket_manager=socket_manager,
                     **provider_media_outcome_counts(media_outcomes),
@@ -123,12 +135,16 @@ async def publish_identified_rom_media(
                     failure.reason,
                 )
         except ProviderMediaOperationError as exc:
+            media_failed = True
+            media_outcome_codes.add("provider_media_refresh_failed")
             log.warning(
                 "Provider media catalog refresh failed for ROM %s (%s)",
                 catalog_rom.id,
                 exc.stage,
             )
         except (ValueError, OSError, TransportError, DecodingError) as exc:
+            media_failed = True
+            media_outcome_codes.add("provider_media_refresh_failed")
             log.warning(
                 "Provider media catalog refresh failed for ROM %s: %s",
                 catalog_rom.id,
@@ -172,6 +188,8 @@ async def publish_identified_rom_media(
 
                     unit.publish_and_associate(associate_special)
             except (ValueError, OSError, TransportError, DecodingError) as error:
+                media_failed = True
+                media_outcome_codes.add("special_media_publication_failed")
                 log.warning(
                     "Scan special media retained prior reference (%s)",
                     type(error).__name__,
@@ -215,9 +233,24 @@ async def publish_identified_rom_media(
 
                 unit.publish_and_associate(associate_badges)
         except (ValueError, OSError, TransportError, DecodingError) as error:
+            media_failed = True
+            media_outcome_codes.add("badge_media_publication_failed")
             log.warning(
                 "Scan badges retained prior references (%s)", type(error).__name__
             )
+    from handler.scan_metadata_result import record_media_publication_outcome
+
+    record_media_publication_outcome(
+        scanned_rom,
+        {
+            "state": (
+                "failed"
+                if media_failed
+                else "published" if media_outcome_codes else "not_attempted"
+            ),
+            "outcome_codes": sorted(media_outcome_codes)[:12],
+        },
+    )
     await _emit_scanning_rom(socket_manager, catalog_rom)
 
     from handler.scan_pc_automation_observation import observe_pc_automation

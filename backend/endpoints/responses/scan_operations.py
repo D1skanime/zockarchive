@@ -177,6 +177,31 @@ class ScanProviderFacts(StrictContract):
     is_identifying: Literal[False] = False
 
 
+class ScanDecisionTarget(StrictContract):
+    provider: Annotated[
+        str, Field(min_length=1, max_length=32, pattern=r"^[a-z0-9_]+$")
+    ]
+    provider_id: Annotated[
+        str,
+        Field(min_length=1, max_length=255, pattern=r"^[A-Za-z0-9._:-]+$"),
+    ]
+
+
+class ScanDecisionAttributionFacts(StrictContract):
+    """Data-minimized decision evidence for one attempted provider result."""
+
+    decision_origin: Literal["ordinary", "personal", "community"]
+    open_reason: SafeCode | None = None
+    selected_target: ScanDecisionTarget | None = None
+
+
+class ScanMediaPublicationFacts(StrictContract):
+    """Actual bounded media publication state, distinct from provider matching."""
+
+    state: Literal["not_attempted", "published", "failed"]
+    outcome_codes: list[SafeCode] = Field(default_factory=list, max_length=12)
+
+
 class ScanOperationItemResult(StrictContract):
     id: int
     target_key: RequestKey
@@ -191,6 +216,8 @@ class ScanOperationItemResult(StrictContract):
     platform: ScanOperationPlatform | None = None
     inventory: ScanInventoryFacts | None = None
     provider_execution: ScanProviderFacts | None = None
+    decision_attribution: ScanDecisionAttributionFacts | None = None
+    media_publication: ScanMediaPublicationFacts | None = None
 
     @field_validator("relative_path")
     @classmethod

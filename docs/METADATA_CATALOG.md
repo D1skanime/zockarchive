@@ -136,10 +136,26 @@ manifest. Missing, malformed, changed, and wrong-key signatures fail before
 staging and leave the active generation intact. A local package remains local
 and may neither stage nor activate over an official namespace.
 
+For an otherwise unassigned scan candidate, the read-only active-generation
+projection may nominate one Community exact reference only after personal exact
+links and exact hash authority. The reference must uniquely corroborate one
+catalog identity and one supported, platform-qualified provider ID with the
+complete protected context, including region, edition, serial, sequel, and
+language. The scanner rechecks the generation, projection-version, and validity
+token before consuming that reference. Ambiguity, revocation, conflict,
+unsupported provider, protected-context mismatch, token change, or provider
+error fails open with an attributable reason. A nominated reference still uses
+the ordinary enabled provider-by-ID request and provider-response validation
+before normal catalog linking. It is never a direct ROM assignment, personal
+learning confirmation, media payload, or authorization to bypass a disabled
+provider.
+
 ## Curation boundary
 
 The curation endpoints are available only to an administrator on a developer
-installation that enables the curation setting. A draft selects exactly one
+installation that enables the curation setting. If the publisher configures an
+owner username, other administrators are deliberately restricted rather than
+curation being disabled. A draft selects exactly one
 existing ROM or component, receives a stable generated catalog identity, and
 keeps each proposed field's provenance and rights confirmation separately.
 Selecting the same namespace and exact local target again reuses that draft and
@@ -245,6 +261,25 @@ or local ROM paths. Normal activation accepts only verified generations. The
 dedicated rollback route reactivates a retired generation only after confirming
 its stored entry count remains complete, then retires the current generation in
 the same namespace. It does not delete local links or metadata.
+
+## Deferred isolated UAT for Community exact references
+
+This procedure is deferred until an authorized later UAT. Before any migration
+or scan, verify an empty isolated development database, a separate media path,
+isolated cache, and a read-only source mount. Preserve the existing development
+database, media inventory, and source contents. Import and activate the supplied
+schema-2 package through the ordinary staging flow, then scan the same 52
+folders. Do not seed expected provider IDs or copy package data into the result
+database.
+
+Capture per title the decision origin, selected or adopted provider ID, actual
+providers invoked, saved-media outcome, open reason, and provider failure.
+Compare a small identical sample without Community evidence, and retain the
+Datenlogger as unassigned. Report a ScreenScraper HTTP 403 separately as a
+provider failure. External provider calls must not be retried in loops. This
+UAT is the only place to establish provider and media outcomes; package import,
+static checks, and existing files are not evidence of a successful provider
+lookup or media download.
 
 ## Developer-only Root UAT fixture
 

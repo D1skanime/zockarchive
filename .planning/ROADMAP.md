@@ -1999,14 +1999,32 @@ Plans:
 **Wave 4:** 85-04
 **Wave 5:** 85-06, 85-07
 
-### Phase 86: ZA: Official community packages publisher approval and verification
+### Phase 86: ZA: Anbieter-IDs aus Community-Paket im Schnellscan verwenden
 
-**Goal:** [To be planned]
-**Requirements**: TBD
+**Goal:** New unassigned Game Boy ROMs can conservatively use active approved Community provider references through the existing validated provider and bounded media lifecycle, while ambiguous, revoked, unsupported, conflicting, or provider-failing evidence remains an attributable open outcome.
+**Requirements**: LRN-01, LRN-02, GB-01, META-01, CAT-01, MEDIA-01, DOC-01
 **Depends on:** Phase 85
-**Plans:** 3 plans
+**Plans:** 4/4 plans complete
 
 Plans:
-**Wave 1:** 86-01 complete
-**Wave 2:** 86-02 complete
-**Wave 3:** 86-03 complete
+- [ ] `86-01-PLAN.md` - Read-only Community exact-reference projection and precedence-safe evidence merger.
+- [ ] `86-02-PLAN.md` - Conservative Community decision ordering at the existing scan resolver.
+- [ ] `86-03-PLAN.md` - Existing provider validation, bounded media lifecycle, and URL-free operation attribution.
+- [ ] `86-04-PLAN.md` - Architecture documentation, deferred UAT contract, and final static verification.
+
+**Wave 1:** 86-01
+**Wave 2:** 86-02
+**Wave 3:** 86-03
+**Wave 4:** 86-04
+
+### Phase 87: ZA: Official community packages publisher approval and verification
+
+**Goal:** The publisher alone can release officially trusted community catalog packages through external Ed25519 signing, while recipients independently verify, inspect, activate and roll back them without local packages impersonating official authority.
+**Requirements**: ZA-OFFICIAL-87-TRUST, ZA-OFFICIAL-87-AUTHORITY, ZA-OFFICIAL-87-UI, ZA-OFFICIAL-87-DOCS, ZA-OFFICIAL-87-UAT
+**Depends on:** Phase 86
+**Plans:** 3/3 plans complete, awaiting Root UAT
+
+Plans:
+**Wave 1:** 87-01 complete
+**Wave 2:** 87-02 complete
+**Wave 3:** 87-03 complete

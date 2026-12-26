@@ -26,6 +26,9 @@ LEARNED = "adventures of lolo"
 
 class _OpenQuickDecision:
     level = ScanDecisionLevel.OPEN
+    exact_targets = ()
+    origin = "ordinary"
+    reason_code = "open"
 
     @staticmethod
     def exact_target_for(_provider):

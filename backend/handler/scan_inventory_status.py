@@ -141,7 +141,9 @@ def inventory_counts(session, operation):
 
 def item_facts(item):
     from endpoints.responses.scan_operations import (
+        ScanDecisionAttributionFacts,
         ScanInventoryFacts,
+        ScanMediaPublicationFacts,
         ScanOperationItemResult,
     )
 
@@ -150,14 +152,32 @@ def item_facts(item):
     inventory = (
         ScanInventoryFacts.model_validate(status) if status is not None else None
     )
+    attribution = _optional_facts(
+        ScanDecisionAttributionFacts, item.checkpoint.get("decision_attribution")
+    )
+    media_publication = _optional_facts(
+        ScanMediaPublicationFacts, item.checkpoint.get("media_publication")
+    )
     return result.model_copy(
         update={
             "inventory": inventory,
             "provider_execution": provider_facts(
                 item.checkpoint.get("provider_observation")
             ),
+            "decision_attribution": attribution,
+            "media_publication": media_publication,
         }
     )
+
+
+def _optional_facts(model, value):
+    """Ignore malformed legacy checkpoint additions instead of failing a page."""
+    if not isinstance(value, dict):
+        return None
+    try:
+        return model.model_validate(value)
+    except (TypeError, ValueError):
+        return None
 
 
 def record_inventory_status(binding, **facts):
