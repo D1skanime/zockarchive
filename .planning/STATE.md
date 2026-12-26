@@ -2525,6 +2525,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261226-sw0 | Add direct post-UAT contracts for Schema-2 Community context parsing and provider-qualified targets; targeted runner handed to central controller after missing inventory | 2026-12-26 | this commit | [Post-UAT community scan and media tests](./quick/261226-sw0-post-uat-tests-f-r-community-scan-und-me/) |
 | 261226-n6r | Read packed Schema-2 Community context compatibly and retain provider-qualified exact targets for one catalog identity | 2026-12-26 | this commit | [Schema-2 context and multi-provider repair](./quick/261226-n6r-schema-2-community-kontext-und-mehranbie/) |
 | 261226-jna | Medienattribution auf erzeugte Scan-ROMs für die Ergebnis-Checkpoint-Provenienz übertragen | 2026-12-26 | this commit | [Review-Befund Medienattribution](./quick/261226-jna-review-befund-medienattribution-auf-scan/) |
 | 261226-jhi | Extract immutable scan-decision contracts to restore the 450-line resolver limit | 2026-12-26 | this commit | [Scan-decision line-limit repair](./quick/261226-jhi-quality-gate-zeilenlimit-scanentscheidun/) |
