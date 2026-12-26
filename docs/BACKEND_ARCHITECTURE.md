@@ -168,6 +168,11 @@ evidence and does not fall through to a title or BIOS identity. The reported
 GB mappings remain UAT evidence only, not fixtures, a metadata backup, or a
 promise that provider observations have been independently confirmed.
 
+`ss_media` owns only extraction and its media TypedDict. Identity mapping and
+ScreenScraper result types belong to `ss_metadata_mapping`; legacy imports from
+the media module resolve those mapping symbols lazily so collection order cannot
+create a runtime import cycle.
+
 Mapped nested-directory recovery uses an internal source identity, never a public
 path or provider identifier. `FSRomsHandler.get_roms()` captures every ordinary
 mapped nested directory through the shared authorized descriptor `STAT` seam, and

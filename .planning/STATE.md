@@ -18,6 +18,16 @@ progress:
 
 ## Accumulated Context
 
+### Quick task 261226 ScreenScraper import-cycle repair (2026-12-26)
+
+ScreenScraper media extraction now avoids eagerly importing the identity mapper
+that consumes it. Mapper result types remain compatibility exports through a
+lazy media-module boundary, so either module may load first. The isolated
+MariaDB collection produced a real backend XML for 167 tests, and the matching
+focused execution passed 167 with clean temporary-resource cleanup and source
+immutability. No frontend/full regression, data reset, NAS/media mutation,
+deployment, release, or tag action ran.
+
 ### Quick task 261226 regression contract repair (2026-12-26)
 
 Locale integrity baselines now cover the reviewed catalog-boundary copy in all

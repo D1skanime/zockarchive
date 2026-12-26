@@ -33,13 +33,8 @@ from .sony_serials import (
 from .ss_descriptions import valid_ss_id
 from .ss_main_file_candidates import select_ss_main_file_candidates
 from .ss_matching import SSMatchingMixin
-from .ss_media import (  # noqa: F401
-    SSMetadata,
-    SSMetadataMedia,
-    SSRom,
-    _get_rom_type,
-    build_ss_game,
-)
+from .ss_media import SSMetadataMedia, _get_rom_type  # noqa: F401
+from .ss_metadata_mapping import SSMetadata, SSRom, build_ss_game  # noqa: F401
 from .ss_platforms import (
     ARCADES_SS_IDS,
     PS1_SS_ID,
