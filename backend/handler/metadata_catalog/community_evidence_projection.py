@@ -219,6 +219,9 @@ def get_active_community_exact_reference(
 ) -> CatalogCommunityExactReferenceProjection:
     """Project one exact Community target without widening catalog authority.
 
+    This boundary only nominates a later provider fetch. The provider must still
+    validate it before metadata can affect a ROM.
+
     The input must equal the portable source context after only case and spacing
     normalization. In particular, region, language, edition, serial, and sequel
     remain protected identity signals instead of title-search hints.
