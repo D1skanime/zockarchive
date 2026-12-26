@@ -127,6 +127,9 @@ class ScanDecision:
                 self.source.original_source_context.encode("utf-8")
             ).hexdigest(),
         }
+        result["reason_code"] = self.reason_code or (
+            self.reasons[0] if self.reasons else None
+        )
         return result
 
 
