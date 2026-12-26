@@ -3,6 +3,10 @@
 **Gathered:** 2026-12-26
 **Status:** Ready for planning
 **Mode:** Autonomous, requirements supplied by the job brief
+**ki-run job:** `261226-6373`
+
+This phase is bound to the active job through
+`.planning/ki-run/261226-6373.json`, whose `phase_dir` names this directory.
 
 <domain>
 ## Phase Boundary
