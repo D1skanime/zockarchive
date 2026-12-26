@@ -53,6 +53,19 @@ def record_scan_decision_attribution(rom, decision) -> None:
     )
 
 
+def transfer_scan_decision_attribution(source_rom, target_rom) -> None:
+    """Preserve safe decision evidence when scan processing rebuilds a ROM.
+
+    Metadata application creates a new ``Rom`` from the accumulated attributes
+    before media publication.  The attribution is deliberately transient, so
+    transfer only its safe checkpoint facts instead of adding it to persisted
+    ROM fields.
+    """
+    value = getattr(source_rom, _DECISION_ATTRIBUTION_ATTRIBUTE, None)
+    if isinstance(value, dict):
+        setattr(target_rom, _DECISION_ATTRIBUTION_ATTRIBUTE, dict(value))
+
+
 def _decision_attribution(rom, provider: str, observation):
     if rom is None:
         return None

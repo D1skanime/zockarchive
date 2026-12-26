@@ -10,6 +10,7 @@ from handler.filesystem.scan_media_publication import preserve_current_scan_medi
 from handler.metadata.learning import ScanDecision, ScanDecisionLevel
 from handler.scan_metadata_discovery import get_priority_ordered_metadata_sources
 from handler.scan_metadata_fields import _apply_metadata_handler_fields
+from handler.scan_metadata_result import transfer_scan_decision_attribution
 from handler.scan_types import MetadataSource, ScanType
 from logger.formatter import highlight as hl
 from logger.logger import log
@@ -307,6 +308,7 @@ def apply_provider_metadata(context: Any, resolved: tuple[Any, ...], _runtime: A
             extra=LOGGER_MODULE_NAME,
         )
         unidentified = Rom(**rom_attrs)
+        transfer_scan_decision_attribution(rom, unidentified)
         preserve_current_scan_media(unidentified)
         return metadata_handlers, unidentified
 
