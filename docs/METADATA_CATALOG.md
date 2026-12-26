@@ -223,6 +223,25 @@ dedicated rollback route reactivates a retired generation only after confirming
 its stored entry count remains complete, then retires the current generation in
 the same namespace. It does not delete local links or metadata.
 
+## Deferred isolated UAT for Community exact references
+
+This procedure is deferred until an authorized later UAT. Before any migration
+or scan, verify an empty isolated development database, a separate media path,
+isolated cache, and a read-only source mount. Preserve the existing development
+database, media inventory, and source contents. Import and activate the supplied
+schema-2 package through the ordinary staging flow, then scan the same 52
+folders. Do not seed expected provider IDs or copy package data into the result
+database.
+
+Capture per title the decision origin, selected or adopted provider ID, actual
+providers invoked, saved-media outcome, open reason, and provider failure.
+Compare a small identical sample without Community evidence, and retain the
+Datenlogger as unassigned. Report a ScreenScraper HTTP 403 separately as a
+provider failure. External provider calls must not be retried in loops. This
+UAT is the only place to establish provider and media outcomes; package import,
+static checks, and existing files are not evidence of a successful provider
+lookup or media download.
+
 ## Developer-only Root UAT fixture
 
 `backend/tools/seed_metadata_catalog_dev_fixture.py` and
