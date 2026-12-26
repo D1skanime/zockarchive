@@ -201,6 +201,8 @@ class LearningEvidenceMerger:
         ordered_references = tuple(
             unique_references[key] for key in sorted(unique_references)
         )
+        if not ordered_references:
+            return (), reason, ordered_tokens
         identities = {
             (item.catalog_id, item.platform_key) for item in ordered_references
         }
@@ -209,9 +211,7 @@ class LearningEvidenceMerger:
         }
         if len(identities) != 1 or len(providers) != len(ordered_references):
             return (), "ambiguous_community_reference", ordered_tokens
-        if ordered_references:
-            return ordered_references, "community_exact_reference", ordered_tokens
-        return (), reason, ordered_tokens
+        return ordered_references, "community_exact_reference", ordered_tokens
 
     @staticmethod
     def _exact_reason(reasons: list[str]) -> str:

@@ -164,7 +164,14 @@ def classify_provider_failure(error):
 
 
 def record_provider_result(
-    provider, relative_path, *, error=None, rom=None, files=None, media_publication=None
+    provider,
+    relative_path,
+    *,
+    error=None,
+    rom=None,
+    files=None,
+    media_publication=None,
+    observe_retry=True,
 ):
     context = current_scan_write_context()
     command = current_checkpoint_command()
@@ -232,7 +239,8 @@ def record_provider_result(
     )
     from handler.scan_retry_execution import observe_retry_result
 
-    observe_retry_result(provider, rom, observations, cause)
+    if observe_retry:
+        observe_retry_result(provider, rom, observations, cause)
     results.append(item)
     del results[:-512]
 
@@ -264,6 +272,7 @@ def record_media_publication_outcome(rom, media_publication) -> None:
                 rom=rom,
                 files=files,
                 media_publication=media_publication,
+                observe_retry=False,
             )
 
 
