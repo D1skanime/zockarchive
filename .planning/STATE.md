@@ -4,13 +4,13 @@ milestone: v1.2
 milestone_name: milestone
 status: executing
 stopped_at: Completed 80-04-PLAN.md
-last_updated: "2026-12-26T13:28:26.969Z"
+last_updated: "2026-12-26T13:34:38.850Z"
 last_activity: 2026-12-26
 progress:
   total_phases: 85
   completed_phases: 73
   total_plans: 518
-  completed_plans: 484
+  completed_plans: 485
   percent: 86
 ---
 
@@ -1943,7 +1943,7 @@ See: .planning/PROJECT.md (updated 2026-08-31)
 ## Current Position
 
 Phase: 86 (ZA: Anbieter-IDs aus Community-Paket im Schnellscan verwenden) — EXECUTING
-Plan: 3 of 4
+Plan: 4 of 4
 Status: Ready to execute
 GB-folder hash candidates, explicit provider selection, versioned community evidence,
 portable catalog export, and deterministic animated-Hero preference are implemented.
