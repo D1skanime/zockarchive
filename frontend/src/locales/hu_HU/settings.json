@@ -231,6 +231,7 @@
   "media-video": "Videó",
   "media-video-normalized": "Normalizált videó",
   "metadata-catalog-import-status": "A csomagok felülvizsgálatra várnak. Kifejezetten aktiváljon vagy állítson vissza.",
+  "metadata-catalog-curation-restricted": "A katalógus kurálása a beállított kiadói fiókra korlátozódik.",
   "metadata-catalog-official-package": "Hivatalos kiadói csomag",
   "metadata-catalog-operator": "Metaadat-katalógus kezelése",
   "metadata-catalog-package-signature": "Csomag aláírása",

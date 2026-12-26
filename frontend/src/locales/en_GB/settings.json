@@ -231,6 +231,7 @@
   "media-video": "Video",
   "media-video-normalized": "Normalised video",
   "metadata-catalog-import-status": "Packages are staged for review. Activate or roll back explicitly.",
+  "metadata-catalog-curation-restricted": "Catalog curation is restricted to the configured publisher account.",
   "metadata-catalog-official-package": "Official publisher package",
   "metadata-catalog-operator": "Metadata catalogue administration",
   "metadata-catalog-package-signature": "Package signature",

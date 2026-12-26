@@ -1,4 +1,4 @@
-# Plan 86-03 Summary
+# Plan 87-03 Summary
 
 `docs/METADATA_CATALOG.md`, `docs/BACKEND_ARCHITECTURE.md`, and the Portainer
 installation guide now describe external publisher signing, recipient-owned

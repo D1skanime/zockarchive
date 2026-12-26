@@ -1,4 +1,4 @@
-# Plan 86-02 Summary
+# Plan 87-02 Summary
 
 The protected Metadata Sources import section now makes the local versus official
 choice explicit. Selecting the publisher package mode requires a detached

@@ -1,4 +1,4 @@
-# Phase 86: ZA Official community packages publisher approval and verification - Context
+# Phase 87: ZA Official community packages publisher approval and verification - Context
 
 **Gathered:** 2026-12-26
 **Status:** Ready for planning

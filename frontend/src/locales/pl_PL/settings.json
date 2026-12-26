@@ -231,6 +231,7 @@
   "media-video": "Wideo",
   "media-video-normalized": "Wideo znormalizowane",
   "metadata-catalog-import-status": "Pakiety są przygotowywane do przeglądu. Aktywuj lub wycofaj je jawnie.",
+  "metadata-catalog-curation-restricted": "Kuracja katalogu jest ograniczona do skonfigurowanego konta wydawcy.",
   "metadata-catalog-official-package": "Oficjalny pakiet wydawcy",
   "metadata-catalog-operator": "Zarządzanie katalogiem metadanych",
   "metadata-catalog-package-signature": "Podpis pakietu",

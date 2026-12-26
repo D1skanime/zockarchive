@@ -408,6 +408,9 @@ onBeforeUnmount(() => window.clearTimeout(pollTimer));
           {{ draftError }}
         </p>
       </section>
+      <p v-else-if="curationEnabled" class="ma-0 text-medium-emphasis">
+        {{ t("settings.metadata-catalog-curation-restricted") }}
+      </p>
       <p v-else class="ma-0 text-medium-emphasis">
         Local catalog curation is disabled for this installation.
       </p>

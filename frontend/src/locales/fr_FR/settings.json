@@ -231,6 +231,7 @@
   "media-video": "Vidéo",
   "media-video-normalized": "Vidéo normalisée",
   "metadata-catalog-import-status": "Les paquets sont préparés pour examen. Activez ou annulez explicitement.",
+  "metadata-catalog-curation-restricted": "La curation du catalogue est réservée au compte éditeur configuré.",
   "metadata-catalog-official-package": "Paquet officiel de l’éditeur",
   "metadata-catalog-operator": "Administration du catalogue de métadonnées",
   "metadata-catalog-package-signature": "Signature du paquet",

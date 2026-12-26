@@ -231,6 +231,7 @@
   "media-video": "Video",
   "media-video-normalized": "Video normalizat",
   "metadata-catalog-import-status": "Pachetele sunt pregătite pentru revizuire. Activați sau reveniți explicit.",
+  "metadata-catalog-curation-restricted": "Curatarea catalogului este restricționată la contul de editor configurat.",
   "metadata-catalog-official-package": "Pachet oficial al editorului",
   "metadata-catalog-operator": "Administrarea catalogului de metadate",
   "metadata-catalog-package-signature": "Semnătura pachetului",

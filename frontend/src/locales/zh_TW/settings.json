@@ -231,6 +231,7 @@
   "media-video": "影片",
   "media-video-normalized": "標準化影片",
   "metadata-catalog-import-status": "套件會暫存以供審核。請明確啟用或回復。",
+  "metadata-catalog-curation-restricted": "目錄策展僅限於已設定的發行者帳戶。",
   "metadata-catalog-official-package": "官方發行者套件",
   "metadata-catalog-operator": "中繼資料目錄管理",
   "metadata-catalog-package-signature": "套件簽章",

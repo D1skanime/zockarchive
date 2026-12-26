@@ -1,4 +1,4 @@
-# Plan 86-01 Summary
+# Plan 87-01 Summary
 
 The catalog import boundary now keeps publisher trust configuration-derived.
 Official packages still use the existing Ed25519 verifier over exact manifest

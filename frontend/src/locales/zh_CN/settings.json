@@ -231,6 +231,7 @@
   "media-video": "视频",
   "media-video-normalized": "标准化视频",
   "metadata-catalog-import-status": "软件包会暂存以供审核。请明确激活或回滚。",
+  "metadata-catalog-curation-restricted": "目录策展仅限于已配置的发布者账户。",
   "metadata-catalog-official-package": "官方发布者软件包",
   "metadata-catalog-operator": "元数据目录管理",
   "metadata-catalog-package-signature": "软件包签名",

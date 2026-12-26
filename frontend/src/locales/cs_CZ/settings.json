@@ -231,6 +231,7 @@
   "media-video": "Video",
   "media-video-normalized": "Normalizované video",
   "metadata-catalog-import-status": "Balíčky jsou připraveny ke kontrole. Aktivaci nebo návrat proveďte výslovně.",
+  "metadata-catalog-curation-restricted": "Správa katalogu je omezena na nastavený účet vydavatele.",
   "metadata-catalog-official-package": "Oficiální balíček vydavatele",
   "metadata-catalog-operator": "Správa katalogu metadat",
   "metadata-catalog-package-signature": "Podpis balíčku",
