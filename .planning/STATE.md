@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
 status: awaiting_uat
-stopped_at: Completed 84-03-PLAN.md, Root UAT pending
-last_updated: "2026-12-23T00:00:00Z"
-last_activity: 2026-12-23
+stopped_at: Completed 86-03-PLAN.md, Root UAT pending
+last_updated: "2026-12-26T00:00:00Z"
+last_activity: 2026-12-26
 progress:
   total_phases: 83
   completed_phases: 72
@@ -17,6 +17,19 @@ progress:
 # Project State
 
 ## Accumulated Context
+
+### Phase 86 official community package authority (2026-12-26)
+
+Official catalog packages retain the established Ed25519 verification over exact
+manifest bytes and now cannot be impersonated or superseded by local packages in
+the same namespace. Publisher curation may be restricted through the deployment
+owned `METADATA_CATALOG_CURATION_OWNER_USERNAME`, without an embedded account
+identifier. The protected v2 UI exposes an explicit official submission choice
+and detached signature input, while generation rows display trust. Static backend
+compilation, frontend typecheck/build and targeted Trunk passed. Root retains
+private second-installation browser UAT for valid, tampered, wrong-signer, local,
+authorization and rollback cases. No tests, deployment, provider request, NAS,
+or production key/data access ran.
 
 ### Quick task 261226 accepted UAT contract tests (2026-12-26)
 
@@ -138,6 +151,8 @@ tombstone effect and ambiguity/rejection remain open.
 
 ### Roadmap Evolution
 
+- Phase 86 added: ZA: Official community packages publisher approval and
+  verification, bound to ki-run job 261226-da48.
 - Phase 85 added: ZA: Lerntransfer, reale GB-Befunde und Community-Lernwissen,
   bound to ki-run job 261224-3ae8.
 - Phase 84 added: ZA: Automatische Erst-Auswahl vorhandener Spielmedien, bound

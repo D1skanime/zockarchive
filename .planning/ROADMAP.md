@@ -646,7 +646,7 @@ Plans:
 **Requirements**: STEAM-02, STEAM-04, STEAM-05
 **Depends on:** Phase 22
 **Cross-cutting constraints:** Use only bounded server-side Steam language configuration and the existing `steam_metadata` JSON ownership boundary. Keep enrichment non-destructive and same-App-ID validated, expose variants only on detailed responses, resolve UI locale selection locally with English fallback, and use only isolated synthetic fixtures for UAT. No browser-to-Steam requests, database migration, NAS, Team4s, real library, or production data access is permitted.
-**Plans:** 3 plans
+**Plans:** 3/3 plans complete, awaiting Root UAT
 
 Plans:
 
@@ -1911,8 +1911,8 @@ Plans:
 
 ### Phase 81: ZA: Community Metadata Catalog – technisches Fundament
 
-**Goal:** [To be planned]
-**Requirements**: TBD
+**Goal:** The publisher alone can release officially trusted community catalog packages through external Ed25519 signing, while recipients independently verify, inspect, activate and roll back them without local packages impersonating official authority.
+**Requirements**: ZA-OFFICIAL-86-TRUST, ZA-OFFICIAL-86-AUTHORITY, ZA-OFFICIAL-86-UI, ZA-OFFICIAL-86-DOCS, ZA-OFFICIAL-86-UAT
 **Depends on:** Phase 80
 **Plans:** 8/8 plans complete
 
@@ -1998,3 +1998,15 @@ Plans:
 **Wave 3:** 85-02
 **Wave 4:** 85-04
 **Wave 5:** 85-06, 85-07
+
+### Phase 86: ZA: Official community packages publisher approval and verification
+
+**Goal:** [To be planned]
+**Requirements**: TBD
+**Depends on:** Phase 85
+**Plans:** 3 plans
+
+Plans:
+**Wave 1:** 86-01 complete
+**Wave 2:** 86-02 complete
+**Wave 3:** 86-03 complete

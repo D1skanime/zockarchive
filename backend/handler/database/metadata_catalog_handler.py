@@ -109,6 +109,17 @@ class DBMetadataCatalogHandler(
         """Switch only between complete local projections in one namespace."""
         release = session.get(CatalogRelease, generation.release_id)
         assert release is not None
+        if release.trust_level is CatalogTrustLevel.LOCAL:
+            official_release = session.scalar(
+                select(CatalogRelease.id).where(
+                    CatalogRelease.namespace == release.namespace,
+                    CatalogRelease.trust_level == CatalogTrustLevel.OFFICIAL,
+                )
+            )
+            if official_release is not None:
+                raise ValueError(
+                    "local catalog cannot activate over official namespace"
+                )
         namespace_release_ids = select(CatalogRelease.id).where(
             CatalogRelease.namespace == release.namespace
         )

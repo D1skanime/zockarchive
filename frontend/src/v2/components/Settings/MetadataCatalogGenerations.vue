@@ -2,6 +2,10 @@
 import { ZABtn, ZASwitch, ZATextField } from "@v2/lib";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
+import type {
+  CatalogCurationStatusResponse,
+  CatalogImportJobResponse,
+} from "@/__generated__";
 import { configApi } from "@/services/api/config";
 import HiddenGamesPicker from "@/v2/components/Settings/HiddenGamesPicker.vue";
 import MetadataCatalogDraftDescriptionEditor from "@/v2/components/Settings/MetadataCatalogDraftDescriptionEditor.vue";
@@ -11,11 +15,6 @@ import MetadataCatalogPackageDownloads from "@/v2/components/Settings/MetadataCa
 import SettingsSection from "@/v2/components/Settings/SettingsSection.vue";
 import { useSnackbar } from "@/v2/composables/useSnackbar";
 
-interface CatalogImportJob {
-  job_id: string;
-  state: string;
-  error?: string | null;
-}
 interface CatalogDraftField {
   field: string;
   locale: string;
@@ -39,9 +38,12 @@ const generationRefreshKey = ref(0);
 const manifestFile = ref<File | null>(null);
 const shardFiles = ref<File[]>([]);
 const importing = ref(false);
+const officialPackage = ref(false);
+const signature = ref("");
 const importState = ref("");
 const importError = ref("");
 const curationEnabled = ref(false);
+const canCurate = ref(false);
 const targetRomIds = ref<number[]>([]);
 const draftNamespace = ref("za.local");
 const draftTitle = ref("");
@@ -100,13 +102,16 @@ async function queueImport() {
         shardFiles.value.map(async (file) => [file.name, await file.text()]),
       ),
     );
-    const { data } = await configApi.post<CatalogImportJob>(
+    const { data } = await configApi.post<CatalogImportJobResponse>(
       "/metadata-catalog/packages",
       {
         manifest: await manifestFile.value.text(),
         shards,
-        source_label: "Local operator package",
-        trust_level: "local",
+        source_label: officialPackage.value
+          ? "Publisher-signed package"
+          : "Local operator package",
+        trust_level: officialPackage.value ? "official" : "local",
+        signature: officialPackage.value ? signature.value.trim() : undefined,
       },
     );
     importState.value = data.state;
@@ -121,7 +126,7 @@ async function queueImport() {
 
 async function pollImport(jobId: string) {
   try {
-    const { data } = await configApi.get<CatalogImportJob>(
+    const { data } = await configApi.get<CatalogImportJobResponse>(
       `/metadata-catalog/packages/${jobId}`,
     );
     importState.value = data.state;
@@ -138,11 +143,13 @@ async function pollImport(jobId: string) {
 
 async function loadCurationStatus() {
   try {
-    curationEnabled.value = (
-      await configApi.get<{ enabled: boolean }>(
+    const status = (
+      await configApi.get<CatalogCurationStatusResponse>(
         "/metadata-catalog/curation/status",
       )
-    ).data.enabled;
+    ).data;
+    curationEnabled.value = status.enabled;
+    canCurate.value = status.can_curate;
   } catch (error) {
     curationEnabled.value = false;
     console.error(error);
@@ -301,8 +308,22 @@ onBeforeUnmount(() => window.clearTimeout(pollTimer));
               type="file"
               @change="setShards(($event.target as HTMLInputElement).files)"
           /></label>
+          <ZASwitch
+            v-model="officialPackage"
+            :label="t('settings.metadata-catalog-official-package')"
+          />
+          <ZATextField
+            v-if="officialPackage"
+            v-model="signature"
+            :label="t('settings.metadata-catalog-package-signature')"
+            autocomplete="off"
+          />
           <ZABtn
-            :disabled="!manifestFile || shardFiles.length === 0"
+            :disabled="
+              !manifestFile ||
+              shardFiles.length === 0 ||
+              (officialPackage && !signature.trim())
+            "
             :loading="importing"
             @click="queueImport"
             >{{ t("common.upload") }}</ZABtn
@@ -319,7 +340,7 @@ onBeforeUnmount(() => window.clearTimeout(pollTimer));
         </p>
       </section>
       <section
-        v-if="curationEnabled"
+        v-if="curationEnabled && canCurate"
         class="d-flex flex-column ga-3"
         aria-labelledby="catalog-curation-title"
       >
