@@ -369,7 +369,7 @@ def _resolve_positive_profile(source_context: str):
     return ScanDecisionResolver().resolve(
         repository=cast(MetadataLearningRepository, _positive_profile_repository()),
         source=ScanSourceEvidence.from_source_context(
-            platform_id=7, source_context=source_context
+            platform_id=7, platform_key="win", source_context=source_context
         ),
     )
 
@@ -406,7 +406,9 @@ def test_positive_only_evidence_keeps_conflicting_or_unrelated_context_open(
 
 def test_exact_provider_reuse_requires_matching_provider_identity():
     source = ScanSourceEvidence.from_source_context(
-        platform_id=7, source_context="Dibalo.3.ripper.of.soul.zip"
+        platform_id=7,
+        platform_key="win",
+        source_context="Dibalo.3.ripper.of.soul.zip",
     )
     exact = SimpleNamespace(provider="launchbox", provider_id="720301")
     decision = ScanDecisionResolver().resolve(

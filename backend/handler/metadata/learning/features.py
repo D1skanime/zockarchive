@@ -140,15 +140,22 @@ def has_meaningful_context_overlap(
 def has_candidate_identity_anchor(
     source: str, confirmed_source: str, selected_title: str
 ) -> bool:
-    """Require a source anchor that also belongs to the confirmed game title.
+    """Require a source anchor that matches the confirmed game title.
 
     A repeated local suffix can correlate unrelated filenames. It may support a
     query transformation, but cannot alone make a previously confirmed source
-    context an identity candidate for a different game.
+    context an identity candidate for a different game. Near-identical title
+    tokens keep one-character spelling corrections reviewable.
     """
     source_anchors = context_anchor_tokens(source)
+    title_anchors = context_anchor_tokens(selected_title)
+    title_anchor_matches = source_anchors & title_anchors or any(
+        SequenceMatcher(None, source_token, title_token).ratio() >= 0.8
+        for source_token in source_anchors
+        for title_token in title_anchors
+    )
     return has_meaningful_context_overlap(source, confirmed_source) and bool(
-        source_anchors & context_anchor_tokens(selected_title)
+        title_anchor_matches
     )
 
 
