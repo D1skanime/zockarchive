@@ -2525,6 +2525,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261226-regression-test-fix | Correct post-UAT MariaDB regression test contracts for provider-403 diagnostics and QUICK decision fixtures | 2026-12-26 | this commit | [Post-UAT regression test repair](./quick/261226-regression-test-fix/) |
 | 261226-sw0 | Add direct post-UAT contracts for Schema-2 Community context parsing and provider-qualified targets; targeted runner handed to central controller after missing inventory | 2026-12-26 | this commit | [Post-UAT community scan and media tests](./quick/261226-sw0-post-uat-tests-f-r-community-scan-und-me/) |
 | 261226-n6r | Read packed Schema-2 Community context compatibly and retain provider-qualified exact targets for one catalog identity | 2026-12-26 | this commit | [Schema-2 context and multi-provider repair](./quick/261226-n6r-schema-2-community-kontext-und-mehranbie/) |
 | 261226-jna | Medienattribution auf erzeugte Scan-ROMs für die Ergebnis-Checkpoint-Provenienz übertragen | 2026-12-26 | this commit | [Review-Befund Medienattribution](./quick/261226-jna-review-befund-medienattribution-auf-scan/) |
