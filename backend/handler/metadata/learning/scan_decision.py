@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass
 from enum import StrEnum
+from hashlib import sha256
 from typing import TYPE_CHECKING
 
 from .candidates import MAX_CANDIDATES, LearningCandidate
@@ -95,6 +96,8 @@ class ScanDecision:
     reasons: tuple[str, ...]
     query_variants: tuple[LearnedQueryVariant, ...] = ()
     exact_targets: tuple[ProviderQualifiedTarget, ...] = ()
+    origin: str = "ordinary"
+    reason_code: str | None = None
 
     def exact_target_for(self, provider: str) -> ProviderQualifiedTarget | None:
         """Return one confirmed target only when that provider is unambiguous."""
@@ -114,9 +117,16 @@ class ScanDecision:
         )
 
     def as_dict(self) -> dict[str, object]:
-        """Expose fields for audit logging without relabeling ranks as scores."""
+        """Expose bounded audit fields without relabeling ranks as scores."""
         result = asdict(self)
         result["level"] = self.level.value
+        result["source"] = {
+            "platform_id": self.source.platform_id,
+            "platform_key": self.source.platform_key,
+            "context_digest": sha256(
+                self.source.original_source_context.encode("utf-8")
+            ).hexdigest(),
+        }
         return result
 
 
@@ -159,6 +169,7 @@ class ScanDecisionResolver:
                 personal_candidates=candidates,
                 personal_derived_state_version=before.derived_state_version,
                 platform_key=source.platform_key,
+                source_context=source.original_source_context,
             )
             after = repository.model_state()
         except Exception:
@@ -177,6 +188,7 @@ class ScanDecisionResolver:
             personal_candidates=candidates,
             personal_derived_state_version=after.derived_state_version,
             platform_key=source.platform_key,
+            source_context=source.original_source_context,
         )
         if stable_snapshot.cache_token != snapshot.cache_token:
             return self._open(source, reasons=("community_snapshot_changed",))
@@ -215,8 +227,48 @@ class ScanDecisionResolver:
                 rank_separation=None,
                 reasons=("active_exact_context_link",),
                 exact_targets=exact_targets,
+                origin="personal",
+                reason_code="active_exact_context_link",
             )
             return self._cache_decision(cache_key, decision)
+
+        # Community provenance can nominate a validated provider fetch only.
+        # It never becomes personal learning or a direct ROM assignment.
+        community_target, community_reason = self._community_exact_target(
+            stable_snapshot.community_exact_reference,
+            stable_snapshot.community_exact_reason,
+        )
+        if community_target is not None:
+            return self._cache_decision(
+                cache_key,
+                ScanDecision(
+                    level=ScanDecisionLevel.EXACT,
+                    source=source,
+                    target=community_target,
+                    model_version=before.model_version,
+                    index_version=before.derived_state_version,
+                    bounded_candidate_count=0,
+                    ranked_candidates=(),
+                    rank_separation=None,
+                    reasons=("community_exact_reference",),
+                    exact_targets=(community_target,),
+                    origin="community",
+                    reason_code="community_exact_reference",
+                ),
+            )
+        if community_reason is not None:
+            return self._cache_decision(
+                cache_key,
+                self._open(
+                    source,
+                    model_version=before.model_version,
+                    index_version=before.derived_state_version,
+                    bounded_candidate_count=0,
+                    reasons=(community_reason,),
+                    origin="community",
+                    reason_code=community_reason,
+                ),
+            )
 
         # A full page cannot tell whether indexed candidates were truncated.
         # Keeping it open avoids ranking an incomplete set.
@@ -281,6 +333,24 @@ class ScanDecisionResolver:
             for provider, provider_ids in sorted(targets_by_provider.items())
             if len(provider_ids) == 1
         )
+
+    @staticmethod
+    def _community_exact_target(
+        reference: object | None,
+        reason: str,
+    ) -> tuple[ProviderQualifiedTarget | None, str | None]:
+        """Admit only the merger's provider-qualified exact projection."""
+        if reference is None:
+            if reason in {"unsupported_provider", "ambiguous_community_reference"}:
+                return None, reason
+            return None, None
+        provider = getattr(reference, "provider_namespace", None)
+        provider_id = getattr(reference, "provider_id", None)
+        if not isinstance(provider, str) or not isinstance(provider_id, str):
+            return None, "invalid_community_reference"
+        if not provider or not provider_id:
+            return None, "invalid_community_reference"
+        return ProviderQualifiedTarget(provider, provider_id), None
 
     def _rank_candidates(
         self,
@@ -422,6 +492,8 @@ class ScanDecisionResolver:
         ranked_candidates: tuple[RankedCandidateEvidence, ...] = (),
         rank_separation: float | None = None,
         reasons: tuple[str, ...],
+        origin: str = "ordinary",
+        reason_code: str | None = None,
     ) -> ScanDecision:
         return ScanDecision(
             level=ScanDecisionLevel.OPEN,
@@ -433,4 +505,6 @@ class ScanDecisionResolver:
             ranked_candidates=ranked_candidates,
             rank_separation=rank_separation,
             reasons=reasons,
+            origin=origin,
+            reason_code=reason_code or reasons[0],
         )
