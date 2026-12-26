@@ -118,6 +118,20 @@ provider and normalized source context select a different target. Community
 facts outside that conflict remain available as lower-priority suggestions; they
 never become a human confirmation or override a local correction.
 
+For an otherwise unassigned scan candidate, the read-only active-generation
+projection may nominate one Community exact reference only after personal exact
+links and exact hash authority. The reference must uniquely corroborate one
+catalog identity and one supported, platform-qualified provider ID with the
+complete protected context, including region, edition, serial, sequel, and
+language. The scanner rechecks the generation, projection-version, and validity
+token before consuming that reference. Ambiguity, revocation, conflict,
+unsupported provider, protected-context mismatch, token change, or provider
+error fails open with an attributable reason. A nominated reference still uses
+the ordinary enabled provider-by-ID request and provider-response validation
+before normal catalog linking. It is never a direct ROM assignment, personal
+learning confirmation, media payload, or authorization to bypass a disabled
+provider.
+
 Official publication is still a human-controlled operational process. ZA has
 no public contribution upload or distribution service: submissions remain
 external proposals until a human creates and signs an approved package.

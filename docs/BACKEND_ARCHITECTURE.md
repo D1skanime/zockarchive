@@ -109,6 +109,29 @@ Package content is staged below the owned temporary root
 for the low-priority RQ worker; a worker failure leaves the active generation
 unchanged. See
 `docs/METADATA_CATALOG.md` for trust, operating and data-boundary details.
+
+For an unassigned scan candidate, the same catalog boundary can additionally
+project one Community exact reference. The projection is active-generation,
+read-only, and tied to the same generation, projection-version, and validity
+token. It is considered only after personal exact links and exact hash authority.
+It requires one corroborated catalog identity and one platform-qualified,
+supported provider ID, with the complete protected source context agreeing on
+region, edition, serial, sequel, and language. A changed token, revoked,
+conflicting, ambiguous, unsupported, or context-mismatched record remains an
+attributable open decision. Community provenance is never a personal
+confirmation or a direct ROM assignment.
+
+`ScanDecisionResolver` is the sole decision boundary. It passes an eligible
+Community target to the existing enabled provider-by-ID path, whose response
+must still confirm the requested provider ID and platform before normal
+metadata application and unique catalog linking can occur. A disabled provider,
+provider error, mismatch, or forbidden response remains an explicit open or
+failed provider outcome and does not fall back to an unvalidated identity
+claim. The existing owned-media inventory and publication path remains the
+only media owner: it applies its request limits, role selection, suppression,
+duplicate, capacity, and selection rules, preserving manual, protected, and
+deliberately cleared media. Community references contain neither media bytes
+nor authority to bypass those rules.
 `DetailedRomSchema.from_orm_with_request()` is the catalog's canonical read
 projection: it resolves accepted ROM and existing-component links independently
 against the active generation, then reports effective description provenance,
