@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
-status: executing
+status: verifying
 stopped_at: Completed 80-04-PLAN.md
-last_updated: "2026-12-26T13:34:38.850Z"
+last_updated: "2026-12-26T13:38:33.797Z"
 last_activity: 2026-12-26
 progress:
   total_phases: 85
-  completed_phases: 73
+  completed_phases: 74
   total_plans: 518
-  completed_plans: 485
-  percent: 86
+  completed_plans: 486
+  percent: 87
 ---
 
 # Project State
@@ -1944,7 +1944,7 @@ See: .planning/PROJECT.md (updated 2026-08-31)
 
 Phase: 86 (ZA: Anbieter-IDs aus Community-Paket im Schnellscan verwenden) — EXECUTING
 Plan: 4 of 4
-Status: Ready to execute
+Status: Phase complete — ready for verification
 GB-folder hash candidates, explicit provider selection, versioned community evidence,
 portable catalog export, and deterministic animated-Hero preference are implemented.
 The final technical verification is 21/21 and the focused review is clean. Root owns
