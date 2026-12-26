@@ -2525,6 +2525,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261226-jhi | Extract immutable scan-decision contracts to restore the 450-line resolver limit | 2026-12-26 | this commit | [Scan-decision line-limit repair](./quick/261226-jhi-quality-gate-zeilenlimit-scanentscheidun/) |
 | 261226-jgf | Explicitly bind ki-run job 261226-6373 in Phase 86 GSD context | 2026-12-26 | this commit | [Quality-gate job binding](./quick/261226-jgf-quality-gate-auftragsbindung-261226-6373/) |
 | 261226-accepted-learning-tests | Add post-UAT direct tests for regional learning transfer and new-open QUICK provider queries | 2026-12-26 | this commit | [Accepted learning tests](./quick/261226-accepted-learning-tests/) |
 | 261226-regional-learning-marker | Transfer a data-derived local filename marker across a directly preceding regional tag without weakening identity signals | 2026-12-26 | this commit | [Regional learning marker](./quick/261226-regional-learning-marker/) |
