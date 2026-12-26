@@ -1998,3 +1998,13 @@ Plans:
 **Wave 3:** 85-02
 **Wave 4:** 85-04
 **Wave 5:** 85-06, 85-07
+
+### Phase 86: ZA: Anbieter-IDs aus Community-Paket im Schnellscan verwenden
+
+**Goal:** [To be planned]
+**Requirements**: TBD
+**Depends on:** Phase 85
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 86 to break down)

@@ -138,6 +138,8 @@ tombstone effect and ambiguity/rejection remain open.
 
 ### Roadmap Evolution
 
+- Phase 86 added: ZA: Anbieter-IDs aus Community-Paket im Schnellscan verwenden,
+  bound to ki-run job 261226-6373.
 - Phase 85 added: ZA: Lerntransfer, reale GB-Befunde und Community-Lernwissen,
   bound to ki-run job 261224-3ae8.
 - Phase 84 added: ZA: Automatische Erst-Auswahl vorhandener Spielmedien, bound
