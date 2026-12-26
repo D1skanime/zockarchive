@@ -136,6 +136,18 @@ ROM 24 returned the expected `za.fixture` German and English texts with catalog
 provenance. Root browser UAT remains responsible for confirming the surface;
 tombstone effect and ambiguity/rejection remain open.
 
+### Phase 86 planning revision (2026-12-26)
+
+The Phase 86 plan now maps the inherited learning, Game Boy, metadata,
+catalog, media, and documentation requirements to four dependency-ordered
+plans. The research confirms that existing by-ID scan adapters cover only
+IGDB, LaunchBox, Moby, and ScreenScraper; unsupported Community providers must
+remain attributable OPEN outcomes. URL-free Phase 86 attribution uses the
+existing per-item JSON operation checkpoint, so no migration is planned.
+Nyquist validation is explicitly static-only before UAT: no tests are created
+or run until a later authorized follow-up. The final plan aggregates Trunk and
+compileall across every changed backend file.
+
 ### Roadmap Evolution
 
 - Phase 86 added: ZA: Anbieter-IDs aus Community-Paket im Schnellscan verwenden,
