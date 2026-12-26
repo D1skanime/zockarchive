@@ -7,6 +7,10 @@ from dataclasses import dataclass
 from sqlalchemy import func, select
 
 from handler.database.base_handler import sync_session
+from handler.metadata_catalog.community_evidence_projection import (
+    CatalogCommunityExactReference,
+    get_active_community_exact_reference,
+)
 from handler.metadata_catalog.community_retractions import (
     get_active_community_retraction_independence_keys,
 )
@@ -41,11 +45,19 @@ class MergedEvidenceSnapshot:
 
     personal_derived_state_version: int
     community_generations: tuple[tuple[int | None, int, str | None], ...]
+    community_exact_reference: CatalogCommunityExactReference | None
+    community_exact_reason: str
+    community_exact_tokens: tuple[tuple[int | None, int, str | None], ...]
     evidence: tuple[MergedEvidence, ...]
 
     @property
     def cache_token(self) -> tuple[object, ...]:
-        return (self.personal_derived_state_version, *self.community_generations)
+        return (
+            self.personal_derived_state_version,
+            *self.community_generations,
+            "community_exact_reference",
+            *self.community_exact_tokens,
+        )
 
 
 class LearningEvidenceMerger:
@@ -57,12 +69,19 @@ class LearningEvidenceMerger:
         personal_candidates: tuple[LearningCandidate, ...],
         personal_derived_state_version: int,
         platform_key: str,
+        source_context: str = "",
     ) -> MergedEvidenceSnapshot:
         personal = tuple(self._personal(candidate) for candidate in personal_candidates)
         community, versions = self._community(platform_key, personal)
+        exact_reference, exact_reason, exact_tokens = self._community_exact_reference(
+            platform_key, source_context
+        )
         return MergedEvidenceSnapshot(
             personal_derived_state_version=personal_derived_state_version,
             community_generations=versions,
+            community_exact_reference=exact_reference,
+            community_exact_reason=exact_reason,
+            community_exact_tokens=exact_tokens,
             evidence=(*personal, *community),
         )
 
@@ -131,6 +150,76 @@ class LearningEvidenceMerger:
         return tuple(unique[key] for key in sorted(unique)), tuple(
             sorted(set(versions), key=self._community_version_sort_key)
         )
+
+    @staticmethod
+    def _community_exact_reference(platform_key: str, source_context: str) -> tuple[
+        CatalogCommunityExactReference | None,
+        str,
+        tuple[tuple[int | None, int, str | None], ...],
+    ]:
+        """Read Community targets without promoting them into local evidence."""
+        references: list[CatalogCommunityExactReference] = []
+        reasons: list[str] = []
+        tokens: list[tuple[int | None, int, str | None]] = []
+        with sync_session() as session:
+            retracted_independence_keys = (
+                get_active_community_retraction_independence_keys(session)
+            )
+            namespaces = tuple(
+                session.scalars(select(CatalogRelease.namespace).distinct()).all()
+            )
+            for namespace in namespaces:
+                projection = get_active_community_exact_reference(
+                    session,
+                    namespace=namespace,
+                    platform_key=platform_key,
+                    source_context=source_context,
+                    retracted_independence_keys=retracted_independence_keys,
+                )
+                tokens.append(projection.cache_token)
+                reasons.append(projection.reason)
+                if projection.reference is not None:
+                    references.append(projection.reference)
+            lifecycle_version = session.scalar(
+                select(func.max(CatalogGeneration.community_projection_version))
+            )
+            if lifecycle_version is not None:
+                tokens.append((None, lifecycle_version, None))
+        unique_references = {
+            (
+                item.catalog_id,
+                item.provider_namespace,
+                item.provider_id,
+            ): item
+            for item in references
+        }
+        ordered_tokens = tuple(
+            sorted(set(tokens), key=LearningEvidenceMerger._community_version_sort_key)
+        )
+        reason = LearningEvidenceMerger._exact_reason(reasons)
+        if reason in {"unsupported_provider", "ambiguous_community_reference"}:
+            return None, reason, ordered_tokens
+        if len(unique_references) == 1:
+            return (
+                next(iter(unique_references.values())),
+                "community_exact_reference",
+                ordered_tokens,
+            )
+        if len(unique_references) > 1:
+            return None, "ambiguous_community_reference", ordered_tokens
+        return None, reason, ordered_tokens
+
+    @staticmethod
+    def _exact_reason(reasons: list[str]) -> str:
+        """Prefer actionable fail-open reasons without exposing catalog payloads."""
+        for reason in (
+            "unsupported_provider",
+            "ambiguous_community_reference",
+            "missing_source_context",
+        ):
+            if reason in reasons:
+                return reason
+        return "no_exact_community_reference"
 
     @staticmethod
     def _community_version_sort_key(
