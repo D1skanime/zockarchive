@@ -18,6 +18,16 @@ progress:
 
 ## Accumulated Context
 
+### Quick task 261226 accepted UAT contract tests (2026-12-26)
+
+Post-acceptance regression coverage now directly verifies typed ordering and
+cache invalidation for mixed community generation/lifecycle tokens, along with
+bounded Game Boy folder candidates and retained direct archive eligibility for
+ScreenScraper. Scoped Trunk passed and the isolated Phase-34 run passed 10
+tests with cleanup and source-immutability checks. No browser automation, full
+suite, external provider, NAS, Dev data, deployment, release, merge, or push
+action ran.
+
 ### Quick task 261226 tighten learned title anchor (2026-12-26)
 
 Learned title anchors now permit only exact tokens or nonleading one-edit
