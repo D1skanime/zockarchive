@@ -226,11 +226,13 @@ def get_active_community_exact_reference(
     normalization. In particular, region, language, edition, serial, and sequel
     remain protected identity signals instead of title-search hints.
     """
-    canonical_context = _canonical_source_context(source_context)
-    if not canonical_context:
+    if not _canonical_source_context(source_context):
         return CatalogCommunityExactReferenceProjection(
             None, "missing_source_context", None, 0, None
         )
+    # Import lazily: metadata learning reads this projection during its own
+    # package initialization, while the parser itself is a pure shared helper.
+    from handler.metadata.learning.features import community_context_matches
 
     current_time = now.astimezone(UTC) if now else datetime.now(UTC)
     generation = session.scalar(
@@ -277,7 +279,10 @@ def get_active_community_exact_reference(
     boundaries: list[str] = []
     unsupported_match = False
     for evidence, identity in rows:
-        if _canonical_original_context(evidence.original_context) != canonical_context:
+        context_matches, _context_reason = community_context_matches(
+            source_context, evidence.original_context
+        )
+        if not context_matches:
             continue
         valid_from = _validity_timestamp(evidence.valid_from)
         valid_until = _validity_timestamp(evidence.valid_until)
@@ -370,7 +375,9 @@ def get_active_community_exact_reference(
             community_projection_version=generation.community_projection_version,
             validity_boundary=validity_boundary,
             evidence_key=selected.evidence_key,
-            context_digest=sha256(canonical_context.encode("utf-8")).hexdigest(),
+            context_digest=sha256(
+                _canonical_source_context(source_context).encode("utf-8")
+            ).hexdigest(),
         ),
         "community_exact_reference",
         generation.id,
@@ -394,16 +401,3 @@ def _canonical_source_context(value: object) -> str:
     if not isinstance(value, str):
         return ""
     return " ".join(value.split()).casefold()
-
-
-def _canonical_original_context(context: object) -> str:
-    """Serialize all protected portable context fields in their fixed order."""
-    if not isinstance(context, dict):
-        return ""
-    values = tuple(
-        context.get(key)
-        for key in ("title", "region", "language", "serial", "edition", "sequel")
-    )
-    if any(value is not None and not isinstance(value, str) for value in values):
-        return ""
-    return _canonical_source_context(" ".join(value for value in values if value))

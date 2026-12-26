@@ -60,6 +60,11 @@ CONTEXT_STOP_WORDS = frozenset(
 )
 REGION_WORDS = frozenset({"europe", "germany", "japan", "ntsc", "pal", "usa", "world"})
 LANGUAGE_WORDS = frozenset({"en", "de", "fr", "es", "it", "ja", "english", "german"})
+_CONTEXT_FIELDS = ("title", "region", "language", "serial", "edition", "sequel")
+_BRACKETED_CONTEXT = re.compile(r"[\[\(\{]([^\]\)\}]{1,120})[\]\)\}]")
+_TRAILING_SEQUEL = re.compile(
+    r"(?:\s+|\s*-\s*)(?:part\s+|episode\s+)?(\d+|[ivx]+)$", re.IGNORECASE
+)
 Signal = TypeVar("Signal", bound=Hashable)
 
 
@@ -109,6 +114,126 @@ def transliterated_title(value: str) -> str | None:
 def original_source_context(fs_name: str | None, fs_name_no_tags: str | None) -> str:
     """Keep one canonical original filename across learning lifecycle paths."""
     return fs_name or fs_name_no_tags or ""
+
+
+def community_context_matches(
+    source_context: object, original_context: object
+) -> tuple[bool, str]:
+    """Compare portable Community facts without promoting filename guesses.
+
+    The scanner keeps its original filename for personal-learning behaviour.
+    Community evidence has a structured context, though, so this narrow
+    boundary parses only ordinary filename decorations and requires every
+    protected fact supplied by either side to be present and equal.  Unknown
+    syntax is deliberately not guessed into a provider target.
+    """
+    source = _scan_context_facts(source_context)
+    candidate = _community_context_facts(original_context)
+    if source is None:
+        return False, "unparseable_source_context"
+    if candidate is None:
+        return False, "invalid_community_context"
+    if source["title"] != candidate["title"]:
+        return False, "community_context_mismatch"
+    for field in _CONTEXT_FIELDS[1:]:
+        if source[field] != candidate[field]:
+            return False, "community_context_mismatch"
+    return True, "community_context_match"
+
+
+def _community_context_facts(context: object) -> dict[str, str | None] | None:
+    if not isinstance(context, dict):
+        return None
+    values = {field: context.get(field) for field in _CONTEXT_FIELDS}
+    if not isinstance(values["title"], str) or not values["title"].strip():
+        return None
+    if any(
+        value is not None and not isinstance(value, str) for value in values.values()
+    ):
+        return None
+    facts = {
+        field: (
+            _protected_context_value(field, value) if isinstance(value, str) else None
+        )
+        for field, value in values.items()
+    }
+    if not facts["title"] or any(
+        value is not None and not value for value in facts.values()
+    ):
+        return None
+    if facts["sequel"] and facts["title"]:
+        facts["title"] = re.sub(
+            rf"(?:\s+|\s*-\s*){re.escape(facts['sequel'])}$", "", facts["title"]
+        ).strip()
+    return facts if facts["title"] else None
+
+
+def _scan_context_facts(source_context: object) -> dict[str, str | None] | None:
+    if not isinstance(source_context, str) or not source_context.strip():
+        return None
+    name = source_context.rsplit("/", 1)[-1].strip()
+    if len(name) > 700:
+        return None
+    stem, dot, suffix = name.rpartition(".")
+    if dot and stem and suffix.isalnum() and len(suffix) <= 10:
+        name = stem
+    bracketed = tuple(_BRACKETED_CONTEXT.findall(name))
+    title = _BRACKETED_CONTEXT.sub(" ", name)
+    region = _known_context_tokens(bracketed, REGION_WORDS)
+    language = _known_context_tokens(bracketed, LANGUAGE_WORDS)
+    serials = _serials(name)
+    if len(serials) > 1:
+        return None
+    serial = next(iter(serials), None)
+    editions = {
+        token for token in _tokens(" ".join(bracketed)) if token in EDITION_WORDS
+    }
+    edition = " ".join(sorted(editions)) or None
+    sequel_match = _TRAILING_SEQUEL.search(title)
+    sequel = _context_value(sequel_match.group(1)) if sequel_match else None
+    if sequel_match:
+        title = title[: sequel_match.start()]
+    for value in (serial, edition):
+        if value:
+            title = re.sub(re.escape(value), " ", title, flags=re.IGNORECASE)
+    normalized_title = _context_value(title)
+    if not normalized_title:
+        return None
+    return {
+        "title": normalized_title,
+        "region": " ".join(sorted(region)) or None,
+        "language": " ".join(sorted(language)) or None,
+        "serial": serial,
+        "edition": edition,
+        "sequel": sequel,
+    }
+
+
+def _known_context_tokens(values: tuple[str, ...], allowed: frozenset[str]) -> set[str]:
+    tokens = _tokens(" ".join(values))
+    normalized = {
+        {"english": "en", "german": "de"}.get(token, token)
+        for token in tokens
+        if token in allowed
+    }
+    return normalized
+
+
+def _context_value(value: str) -> str:
+    return " ".join(TOKEN_PATTERN.findall(value.casefold()))
+
+
+def _protected_context_value(field: str, value: str) -> str:
+    if field == "serial":
+        values = _serials(value)
+        return next(iter(values)) if len(values) == 1 else ""
+    if field == "region":
+        return " ".join(sorted(_known_context_tokens((value,), REGION_WORDS)))
+    if field == "language":
+        return " ".join(sorted(_known_context_tokens((value,), LANGUAGE_WORDS)))
+    if field == "edition":
+        return " ".join(sorted(set(_tokens(value)) & EDITION_WORDS))
+    return _context_value(value)
 
 
 def _tokens(value: str) -> set[str]:

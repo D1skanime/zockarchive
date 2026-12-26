@@ -151,7 +151,7 @@ def classify_provider_failure(error):
 
 
 def record_provider_result(
-    provider, relative_path, *, error=None, rom=None, files=None
+    provider, relative_path, *, error=None, rom=None, files=None, media_publication=None
 ):
     context = current_scan_write_context()
     command = current_checkpoint_command()
@@ -209,6 +209,8 @@ def record_provider_result(
     attribution = _decision_attribution(rom, str(provider), observations)
     if attribution is not None:
         checkpoint["decision_attribution"] = attribution
+    if isinstance(media_publication, dict):
+        checkpoint["media_publication"] = media_publication
     repository.record_worker_item(
         context,
         item,
@@ -220,6 +222,36 @@ def record_provider_result(
     observe_retry_result(provider, rom, observations, cause)
     results.append(item)
     del results[:-512]
+
+
+def record_media_publication_outcome(rom, media_publication) -> None:
+    """Attach the real per-ROM publication result to selected provider items.
+
+    This reuses the existing operation item and its original source evidence;
+    it never creates a media result from old files or a separate reporting
+    path.  Only providers selected by the already-recorded exact decision are
+    updated, so ordinary discovery items remain untouched.
+    """
+    value = getattr(rom, _DECISION_ATTRIBUTION_ATTRIBUTE, None)
+    targets = value.get("exact_targets") if isinstance(value, dict) else None
+    if not isinstance(targets, dict) or not isinstance(media_publication, dict):
+        return
+    from handler.database import db_rom_handler
+
+    files = db_rom_handler.rom_files_for_rom_id(rom.id)
+    for provider in sorted(targets):
+        if (
+            isinstance(provider, str)
+            and provider
+            and isinstance(targets[provider], str)
+        ):
+            record_provider_result(
+                provider,
+                rom.fs_name,
+                rom=rom,
+                files=files,
+                media_publication=media_publication,
+            )
 
 
 def record_provider_observation(provider, relative_path, observation):
