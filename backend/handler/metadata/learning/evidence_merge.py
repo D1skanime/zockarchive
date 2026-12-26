@@ -45,7 +45,7 @@ class MergedEvidenceSnapshot:
 
     personal_derived_state_version: int
     community_generations: tuple[tuple[int | None, int, str | None], ...]
-    community_exact_reference: CatalogCommunityExactReference | None
+    community_exact_references: tuple[CatalogCommunityExactReference, ...]
     community_exact_reason: str
     community_exact_tokens: tuple[tuple[int | None, int, str | None], ...]
     evidence: tuple[MergedEvidence, ...]
@@ -73,13 +73,13 @@ class LearningEvidenceMerger:
     ) -> MergedEvidenceSnapshot:
         personal = tuple(self._personal(candidate) for candidate in personal_candidates)
         community, versions = self._community(platform_key, personal)
-        exact_reference, exact_reason, exact_tokens = self._community_exact_reference(
+        exact_references, exact_reason, exact_tokens = self._community_exact_references(
             platform_key, source_context
         )
         return MergedEvidenceSnapshot(
             personal_derived_state_version=personal_derived_state_version,
             community_generations=versions,
-            community_exact_reference=exact_reference,
+            community_exact_references=exact_references,
             community_exact_reason=exact_reason,
             community_exact_tokens=exact_tokens,
             evidence=(*personal, *community),
@@ -152,8 +152,8 @@ class LearningEvidenceMerger:
         )
 
     @staticmethod
-    def _community_exact_reference(platform_key: str, source_context: str) -> tuple[
-        CatalogCommunityExactReference | None,
+    def _community_exact_references(platform_key: str, source_context: str) -> tuple[
+        tuple[CatalogCommunityExactReference, ...],
         str,
         tuple[tuple[int | None, int, str | None], ...],
     ]:
@@ -178,8 +178,7 @@ class LearningEvidenceMerger:
                 )
                 tokens.append(projection.cache_token)
                 reasons.append(projection.reason)
-                if projection.reference is not None:
-                    references.append(projection.reference)
+                references.extend(projection.references)
             lifecycle_version = session.scalar(
                 select(func.max(CatalogGeneration.community_projection_version))
             )
@@ -198,16 +197,21 @@ class LearningEvidenceMerger:
         )
         reason = LearningEvidenceMerger._exact_reason(reasons)
         if reason in {"unsupported_provider", "ambiguous_community_reference"}:
-            return None, reason, ordered_tokens
-        if len(unique_references) == 1:
-            return (
-                next(iter(unique_references.values())),
-                "community_exact_reference",
-                ordered_tokens,
-            )
-        if len(unique_references) > 1:
-            return None, "ambiguous_community_reference", ordered_tokens
-        return None, reason, ordered_tokens
+            return (), reason, ordered_tokens
+        ordered_references = tuple(
+            unique_references[key] for key in sorted(unique_references)
+        )
+        identities = {
+            (item.catalog_id, item.platform_key) for item in ordered_references
+        }
+        providers = {
+            item.provider_namespace: item.provider_id for item in ordered_references
+        }
+        if len(identities) != 1 or len(providers) != len(ordered_references):
+            return (), "ambiguous_community_reference", ordered_tokens
+        if ordered_references:
+            return ordered_references, "community_exact_reference", ordered_tokens
+        return (), reason, ordered_tokens
 
     @staticmethod
     def _exact_reason(reasons: list[str]) -> str:

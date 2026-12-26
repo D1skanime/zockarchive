@@ -83,7 +83,7 @@ class CatalogCommunityExactReference:
 class CatalogCommunityExactReferenceProjection:
     """A fail-closed exact-reference result and its stable attribution reason."""
 
-    reference: CatalogCommunityExactReference | None
+    references: tuple[CatalogCommunityExactReference, ...]
     reason: str
     generation_id: int | None
     community_projection_version: int
@@ -228,7 +228,7 @@ def get_active_community_exact_reference(
     """
     if not _canonical_source_context(source_context):
         return CatalogCommunityExactReferenceProjection(
-            None, "missing_source_context", None, 0, None
+            (), "missing_source_context", None, 0, None
         )
     # Import lazily: metadata learning reads this projection during its own
     # package initialization, while the parser itself is a pure shared helper.
@@ -245,7 +245,7 @@ def get_active_community_exact_reference(
     )
     if generation is None:
         return CatalogCommunityExactReferenceProjection(
-            None, "missing_active_generation", None, 0, None
+            (), "missing_active_generation", None, 0, None
         )
 
     retracted_keys = get_valid_generation_retraction_keys(
@@ -339,7 +339,7 @@ def get_active_community_exact_reference(
     validity_boundary = min(boundaries, default=None)
     if unsupported_match:
         return CatalogCommunityExactReferenceProjection(
-            None,
+            (),
             "unsupported_provider",
             generation.id,
             generation.community_projection_version,
@@ -347,37 +347,49 @@ def get_active_community_exact_reference(
         )
     if not matches:
         return CatalogCommunityExactReferenceProjection(
-            None,
+            (),
             "no_exact_community_reference",
             generation.id,
             generation.community_projection_version,
             validity_boundary,
         )
-    targets = {
-        (item.catalog_id, item.provider_namespace, item.provider_id) for item in matches
-    }
-    if len(targets) != 1:
+    identities = {(item.catalog_id, item.platform_key) for item in matches}
+    targets_by_provider: dict[str, set[str]] = {}
+    for item in matches:
+        targets_by_provider.setdefault(item.provider_namespace, set()).add(
+            item.provider_id
+        )
+    if len(identities) != 1 or any(
+        len(provider_ids) != 1 for provider_ids in targets_by_provider.values()
+    ):
         return CatalogCommunityExactReferenceProjection(
-            None,
+            (),
             "ambiguous_community_reference",
             generation.id,
             generation.community_projection_version,
             validity_boundary,
         )
-    selected = matches[0]
+    selected_by_provider = {
+        item.provider_namespace: item
+        for item in matches
+        if len(targets_by_provider[item.provider_namespace]) == 1
+    }
     return CatalogCommunityExactReferenceProjection(
-        CatalogCommunityExactReference(
-            catalog_id=selected.catalog_id,
-            platform_key=selected.platform_key,
-            provider_namespace=selected.provider_namespace,
-            provider_id=selected.provider_id,
-            generation_id=generation.id,
-            community_projection_version=generation.community_projection_version,
-            validity_boundary=validity_boundary,
-            evidence_key=selected.evidence_key,
-            context_digest=sha256(
-                _canonical_source_context(source_context).encode("utf-8")
-            ).hexdigest(),
+        tuple(
+            CatalogCommunityExactReference(
+                catalog_id=selected.catalog_id,
+                platform_key=selected.platform_key,
+                provider_namespace=selected.provider_namespace,
+                provider_id=selected.provider_id,
+                generation_id=generation.id,
+                community_projection_version=generation.community_projection_version,
+                validity_boundary=validity_boundary,
+                evidence_key=selected.evidence_key,
+                context_digest=sha256(
+                    _canonical_source_context(source_context).encode("utf-8")
+                ).hexdigest(),
+            )
+            for _provider, selected in sorted(selected_by_provider.items())
         ),
         "community_exact_reference",
         generation.id,

@@ -116,6 +116,21 @@ def original_source_context(fs_name: str | None, fs_name_no_tags: str | None) ->
     return fs_name or fs_name_no_tags or ""
 
 
+def community_original_context(source_context: str) -> dict[str, str | None]:
+    """Export scan-compatible Community facts without retaining a path."""
+    facts = _scan_context_facts(source_context)
+    if facts is not None:
+        return facts
+    return {
+        "title": _context_value(source_context) or None,
+        "region": None,
+        "language": None,
+        "serial": None,
+        "edition": None,
+        "sequel": None,
+    }
+
+
 def community_context_matches(
     source_context: object, original_context: object
 ) -> tuple[bool, str]:
@@ -151,12 +166,23 @@ def _community_context_facts(context: object) -> dict[str, str | None] | None:
         value is not None and not isinstance(value, str) for value in values.values()
     ):
         return None
+    packed_title_facts = _scan_context_facts(values["title"])
     facts = {
         field: (
             _protected_context_value(field, value) if isinstance(value, str) else None
         )
         for field, value in values.items()
     }
+    if packed_title_facts is not None:
+        for field in _CONTEXT_FIELDS:
+            if field == "title":
+                facts[field] = packed_title_facts[field]
+                continue
+            explicit = facts[field]
+            packed = packed_title_facts[field]
+            if explicit is not None and explicit != packed:
+                return None
+            facts[field] = packed if explicit is None else explicit
     if not facts["title"] or any(
         value is not None and not value for value in facts.values()
     ):

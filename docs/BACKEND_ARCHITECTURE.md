@@ -115,11 +115,13 @@ project one Community exact reference. The projection is active-generation,
 read-only, and tied to the same generation, projection-version, and validity
 token. It is considered only after personal exact links and exact hash authority.
 It requires one corroborated catalog identity and one platform-qualified,
-supported provider ID, with the complete protected source context agreeing on
-region, edition, serial, sequel, and language. A changed token, revoked,
-conflicting, ambiguous, unsupported, or context-mismatched record remains an
-attributable open decision. Community provenance is never a personal
-confirmation or a direct ROM assignment.
+supported provider ID per provider namespace, with the complete protected source
+context agreeing on region, edition, serial, sequel, and language. Legacy
+packed context titles use the same bounded grammar as scan filenames; explicit
+protected facts must still agree. A changed token, revoked, conflicting,
+ambiguous, unsupported, or context-mismatched record remains an attributable
+open decision. Community provenance is never a personal confirmation or a
+direct ROM assignment.
 
 `ScanDecisionResolver` is the sole decision boundary. It passes an eligible
 Community target to the existing enabled provider-by-ID path, whose response
@@ -750,8 +752,9 @@ imports or duplicate files with the same platform, context and provider target
 remain one semantic observation, not independent training evidence. Retraction
 is idempotent and derived rows are rebuilt only from surviving confirmations,
 so withdrawn evidence cannot reappear. A context with several provider targets
-is intentionally not forced through a single-target exact decision; it fails
-open until a provider-aware consumer can use it. The scanner reads that
+retains one target per provider namespace when all evidence proves the same
+catalog identity; differing targets inside one provider namespace fail open.
+The scanner reads that
 versioned, platform-local projection through `ScanDecisionResolver` before its
 normal provider fallback. The resolver first checks an exact context link, then
 retrieves at most `MAX_CANDIDATES` token-indexed candidates and caches only a

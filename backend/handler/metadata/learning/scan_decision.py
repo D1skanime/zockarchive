@@ -137,24 +137,26 @@ class ScanDecisionResolver:
 
         # Community provenance can nominate a validated provider fetch only.
         # It never becomes personal learning or a direct ROM assignment.
-        community_target, community_reason = self._community_exact_target(
-            stable_snapshot.community_exact_reference,
+        community_targets, community_reason = self._community_exact_targets(
+            stable_snapshot.community_exact_references,
             stable_snapshot.community_exact_reason,
         )
-        if community_target is not None:
+        if community_targets:
             return self._cache_decision(
                 cache_key,
                 ScanDecision(
                     level=ScanDecisionLevel.EXACT,
                     source=source,
-                    target=community_target,
+                    target=(
+                        community_targets[0] if len(community_targets) == 1 else None
+                    ),
                     model_version=before.model_version,
                     index_version=before.derived_state_version,
                     bounded_candidate_count=0,
                     ranked_candidates=(),
                     rank_separation=None,
                     reasons=("community_exact_reference",),
-                    exact_targets=(community_target,),
+                    exact_targets=community_targets,
                     origin="community",
                     reason_code="community_exact_reference",
                 ),
@@ -238,22 +240,33 @@ class ScanDecisionResolver:
         )
 
     @staticmethod
-    def _community_exact_target(
-        reference: object | None,
+    def _community_exact_targets(
+        references: tuple[object, ...],
         reason: str,
-    ) -> tuple[ProviderQualifiedTarget | None, str | None]:
-        """Admit only the merger's provider-qualified exact projection."""
-        if reference is None:
+    ) -> tuple[tuple[ProviderQualifiedTarget, ...], str | None]:
+        """Keep one provider-qualified Community target per proven identity."""
+        if not references:
             if reason in {"unsupported_provider", "ambiguous_community_reference"}:
-                return None, reason
-            return None, None
-        provider = getattr(reference, "provider_namespace", None)
-        provider_id = getattr(reference, "provider_id", None)
-        if not isinstance(provider, str) or not isinstance(provider_id, str):
-            return None, "invalid_community_reference"
-        if not provider or not provider_id:
-            return None, "invalid_community_reference"
-        return ProviderQualifiedTarget(provider, provider_id), None
+                return (), reason
+            return (), None
+        targets_by_provider: dict[str, set[str]] = {}
+        for reference in references:
+            provider = getattr(reference, "provider_namespace", None)
+            provider_id = getattr(reference, "provider_id", None)
+            if not isinstance(provider, str) or not isinstance(provider_id, str):
+                return (), "invalid_community_reference"
+            if not provider or not provider_id:
+                return (), "invalid_community_reference"
+            targets_by_provider.setdefault(provider, set()).add(provider_id)
+        if any(len(provider_ids) != 1 for provider_ids in targets_by_provider.values()):
+            return (), "ambiguous_community_reference"
+        return (
+            tuple(
+                ProviderQualifiedTarget(provider, next(iter(provider_ids)))
+                for provider, provider_ids in sorted(targets_by_provider.items())
+            ),
+            None,
+        )
 
     def _rank_candidates(
         self,
