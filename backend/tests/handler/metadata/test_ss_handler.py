@@ -1032,6 +1032,7 @@ class TestLookupRom:
         f.sha1_hash = "def456"
         f.crc_hash = "12345678"
         f.file_name = "bios.bin"
+        f.file_path = ""
         return f
 
     def _make_unhashed_file(
@@ -1047,8 +1048,18 @@ class TestLookupRom:
         f.sha1_hash = ""
         f.crc_hash = ""
         f.file_name = file_name
+        f.file_path = ""
         f.archive_members = None
         return f
+
+    def _rom_for_file(self, file: MagicMock, platform_slug: str, **attributes):
+        """Model the scanner's explicit game-root/file-path relation."""
+        return MagicMock(
+            platform_slug=platform_slug,
+            full_path=file.file_name,
+            fs_name=file.file_name,
+            **attributes,
+        )
 
     @pytest.mark.asyncio
     async def test_no_hash_still_attempts_jeuinfos_by_filename(self):
@@ -1065,7 +1076,7 @@ class TestLookupRom:
 
         with patch.object(handler.ss_service, "get_game_info", side_effect=capture):
             result, is_not_game = await handler.lookup_rom(
-                MagicMock(platform_slug="nes"), 3, [mock_file]
+                self._rom_for_file(mock_file, "nes"), 3, [mock_file]
             )
 
         assert captured, "get_game_info should be called even without hashes"
@@ -1097,7 +1108,9 @@ class TestLookupRom:
         }
         handler = SSHandler()
         mock_file = self._make_unhashed_file("Adventure Island II (USA).nes")
-        rom = MagicMock(platform_slug="nes", platform_id=1, id=100, regions=["USA"])
+        rom = self._rom_for_file(
+            mock_file, "nes", platform_id=1, id=100, regions=["USA"]
+        )
 
         with (
             patch("handler.metadata.ss_scan_state.cm.get_config", return_value=config),
@@ -1124,7 +1137,7 @@ class TestLookupRom:
 
         with patch.object(handler.ss_service, "get_game_info", side_effect=capture):
             result, is_not_game = await handler.lookup_rom(
-                MagicMock(platform_slug="nes"), 3, [mock_file]
+                self._rom_for_file(mock_file, "nes"), 3, [mock_file]
             )
 
         assert called is False
@@ -1143,7 +1156,9 @@ class TestLookupRom:
             handler.ss_service, "get_game_info", return_value=notgame_response
         ):
             result, is_not_game = await handler.lookup_rom(
-                MagicMock(platform_slug="snes"), 3, [self._make_mock_file()]
+                self._rom_for_file(mock_file := self._make_mock_file(), "snes"),
+                3,
+                [mock_file],
             )
         assert result["ss_id"] is None
         assert is_not_game is True
@@ -1169,7 +1184,9 @@ class TestLookupRom:
             return None
 
         with patch.object(handler.ss_service, "get_game_info", side_effect=capture):
-            await handler.lookup_rom(MagicMock(platform_slug="n64"), 14, [mock_file])
+            await handler.lookup_rom(
+                self._rom_for_file(mock_file, "n64"), 14, [mock_file]
+            )
         assert captured.get("rom_name") == "mario.n64"
 
     @pytest.mark.asyncio
@@ -1200,7 +1217,9 @@ class TestLookupRom:
             return None
 
         with patch.object(handler.ss_service, "get_game_info", side_effect=capture):
-            await handler.lookup_rom(MagicMock(platform_slug="psx"), 57, [mock_file])
+            await handler.lookup_rom(
+                self._rom_for_file(mock_file, "psx"), 57, [mock_file]
+            )
         assert captured.get("rom_name") == "Mario.zip"
 
     @pytest.mark.asyncio
@@ -1216,7 +1235,9 @@ class TestLookupRom:
             return None
 
         with patch.object(handler.ss_service, "get_game_info", side_effect=capture):
-            await handler.lookup_rom(MagicMock(platform_slug="n64"), 14, [mock_file])
+            await handler.lookup_rom(
+                self._rom_for_file(mock_file, "n64"), 14, [mock_file]
+            )
         assert captured.get("rom_name") == "mario.n64"
 
     @pytest.mark.asyncio
@@ -1232,7 +1253,9 @@ class TestLookupRom:
             return None
 
         with patch.object(handler.ss_service, "get_game_info", side_effect=capture):
-            await handler.lookup_rom(MagicMock(platform_slug="n64"), 14, [mock_file])
+            await handler.lookup_rom(
+                self._rom_for_file(mock_file, "n64"), 14, [mock_file]
+            )
         assert captured.get("rom_name") == "Mario.zip"
 
     @pytest.mark.asyncio
@@ -1247,7 +1270,9 @@ class TestLookupRom:
             handler.ss_service, "get_game_info", return_value=notgame_response
         ):
             result, is_not_game = await handler.lookup_rom(
-                MagicMock(platform_slug="snes"), 3, [self._make_mock_file()]
+                self._rom_for_file(mock_file := self._make_mock_file(), "snes"),
+                3,
+                [mock_file],
             )
         assert result["ss_id"] is None
         assert is_not_game is True
@@ -1268,7 +1293,9 @@ class TestLookupRom:
             patch.object(handler.ss_service, "get_game_info", mock_get_info),
         ):
             result, is_not_game = await handler.lookup_rom(
-                MagicMock(platform_slug="snes"), 3, [self._make_mock_file()]
+                self._rom_for_file(mock_file := self._make_mock_file(), "snes"),
+                3,
+                [mock_file],
             )
         mock_get_info.assert_awaited_once()
         assert result["ss_id"] is None
@@ -1293,7 +1320,9 @@ class TestLookupRom:
         ):
             with pytest.raises(HTTPException):
                 await handler.lookup_rom(
-                    MagicMock(platform_slug="snes"), 3, [self._make_mock_file()]
+                    self._rom_for_file(mock_file := self._make_mock_file(), "snes"),
+                    3,
+                    [mock_file],
                 )
 
 
@@ -1372,6 +1401,7 @@ class TestScreenScraperRateLimitPropagation:
         mock_file.sha1_hash = "def456"
         mock_file.crc_hash = "78901234"
         mock_file.file_name = "Sonic (USA).md"
+        mock_file.file_path = ""
         mock_file.archive_members = None
         return mock_file
 
@@ -1379,7 +1409,11 @@ class TestScreenScraperRateLimitPropagation:
     async def test_lookup_rom_propagates(self):
         handler = SSHandler()
         rom = MagicMock(
-            platform_slug="genesis", platform_id=1, id=1, fs_name="Sonic (USA).md"
+            platform_slug="genesis",
+            platform_id=1,
+            id=1,
+            fs_name="Sonic (USA).md",
+            full_path="Sonic (USA).md",
         )
         with (
             patch("handler.metadata.ss_scan_state.SCREENSCRAPER_USER", "user1"),

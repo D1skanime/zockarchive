@@ -24,6 +24,7 @@ def _media(media_id: int, role: RomOwnedMediaRole) -> SimpleNamespace:
         state=RomOwnedMediaState.ACTIVE,
         operator_suppressed=False,
         owned_path=f"roms/42/media/{media_id}.webp",
+        mime_type="image/webp",
     )
 
 

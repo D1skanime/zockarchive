@@ -13,6 +13,7 @@ from typing import cast
 
 from PIL import Image, UnidentifiedImageError
 
+from exceptions.storage_exceptions import StorageResolutionError
 from models.rom import Rom, RomOwnedMedia, RomOwnedMediaRole, RomOwnedMediaState
 
 
@@ -67,7 +68,7 @@ def _has_decoded_animation(media: RomOwnedMedia) -> bool:
                     return bool(getattr(image, "is_animated", False)) and (
                         int(getattr(image, "n_frames", 1)) > 1
                     )
-    except (OSError, UnidentifiedImageError, ValueError):
+    except (OSError, StorageResolutionError, UnidentifiedImageError, ValueError):
         return False
 
 

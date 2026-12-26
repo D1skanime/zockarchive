@@ -18,6 +18,17 @@ progress:
 
 ## Accumulated Context
 
+### Quick task 261226 regression contract repair (2026-12-26)
+
+Locale integrity baselines now cover the reviewed catalog-boundary copy in all
+18 settings files. Direct test doubles model path-aware ScreenScraper inputs
+and accepted IGDB Steam-selection boundaries. A missing owned-media asset now
+fails closed during animation probing instead of aborting automatic selection.
+The scoped frontend test passed 21 assertions; the isolated Phase-34 run of the
+three reported backend modules passed 143 tests with cleanup and source-
+immutability checks. No full suite, UAT, browser, provider, data, NAS,
+Docker/Portainer, deployment, merge, push, release, or tag action ran.
+
 ### Quick task 261225 learning-transfer UAT repair (2026-12-25)
 
 Community generation and nullable lifecycle tokens now sort deterministically,
