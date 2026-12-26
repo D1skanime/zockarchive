@@ -90,3 +90,8 @@ def test_title_anchor_allows_a_spelling_correction_but_not_a_shared_suffix():
         "V-rally (Germany)-d1sk",
         "V-rally",
     )
+    assert not has_candidate_identity_anchor(
+        "Mario (Germany)-d1sk",
+        "Wario (Germany)-d1sk",
+        "Wario",
+    )

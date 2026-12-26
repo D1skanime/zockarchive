@@ -696,8 +696,9 @@ Candidate lookup excludes archive syntax and standalone ordinals, and a
 positive suggestion additionally needs multiple identity-bearing terms shared
 with a retained original confirmation context plus at least one source anchor
 matching that candidate's selected title. A strict near-spelling match keeps
-ordinary typo corrections reviewable, while a shared local naming suffix cannot
-establish a game identity.
+ordinary internal one-edit corrections or adjacent transpositions reviewable;
+it never treats a leading-character substitution as an identity anchor. A
+shared local naming suffix cannot establish a game identity.
 An explicit base-game marker in the original context cannot be learned as an
 expansion target. These guards leave uncertain or out-of-context names open
 instead of replacing their search term with a learned provider title.

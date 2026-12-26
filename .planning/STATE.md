@@ -18,6 +18,15 @@ progress:
 
 ## Accumulated Context
 
+### Quick task 261226 tighten learned title anchor (2026-12-26)
+
+Learned title anchors now permit only exact tokens or nonleading one-edit
+long-token corrections, including an adjacent internal transposition. This
+retains Dibalo/Diablo while rejecting Mario/Wario despite shared local filename
+markers. The direct isolated contract passed 4 tests with a real XML report and
+clean Phase-34 cleanup. No browser automation, full suite, provider, database,
+NAS, deployment, release, tag, merge, or push action ran.
+
 ### Quick task 261226 ScreenScraper import-cycle repair (2026-12-26)
 
 ScreenScraper media extraction now avoids eagerly importing the identity mapper
