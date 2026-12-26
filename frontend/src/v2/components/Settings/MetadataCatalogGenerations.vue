@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { ZABtn, ZASwitch, ZATextField } from "@v2/lib";
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import type { CatalogGenerationResponse } from "@/__generated__";
 import { configApi } from "@/services/api/config";
 import HiddenGamesPicker from "@/v2/components/Settings/HiddenGamesPicker.vue";
 import MetadataCatalogDraftDescriptionEditor from "@/v2/components/Settings/MetadataCatalogDraftDescriptionEditor.vue";
+import MetadataCatalogDraftProposals from "@/v2/components/Settings/MetadataCatalogDraftProposals.vue";
+import MetadataCatalogGenerationList from "@/v2/components/Settings/MetadataCatalogGenerationList.vue";
 import MetadataCatalogPackageDownloads from "@/v2/components/Settings/MetadataCatalogPackageDownloads.vue";
 import SettingsSection from "@/v2/components/Settings/SettingsSection.vue";
 import { useSnackbar } from "@/v2/composables/useSnackbar";
@@ -34,9 +35,7 @@ interface CatalogExport {
 
 const { t } = useI18n();
 const snackbar = useSnackbar();
-const generations = ref<CatalogGenerationResponse[]>([]);
-const busy = ref(false);
-const activating = ref<number | null>(null);
+const generationRefreshKey = ref(0);
 const manifestFile = ref<File | null>(null);
 const shardFiles = ref<File[]>([]);
 const importing = ref(false);
@@ -58,6 +57,19 @@ const hasReviewedTitle = computed(() =>
     (field) => field.field === "title" && field.rights_confirmed,
   ),
 );
+const portableDraftFields = new Set([
+  "aliases",
+  "description",
+  "identifiers",
+  "kind",
+  "learning_evidence",
+  "platform_key",
+  "title",
+]);
+
+function isExportableDraftField(field: CatalogDraftField) {
+  return field.rights_confirmed && portableDraftFields.has(field.field);
+}
 
 function errorText(error: unknown) {
   return error instanceof Error ? error.message : String(error);
@@ -67,6 +79,15 @@ function setManifest(files: FileList | null) {
 }
 function setShards(files: FileList | null) {
   shardFiles.value = files ? Array.from(files) : [];
+}
+
+function resetDraftForm() {
+  draft.value = null;
+  draftTitle.value = "";
+  draftProvenance.value = "";
+  rightsConfirmed.value = false;
+  draftError.value = "";
+  exportPackage.value = null;
 }
 
 async function queueImport() {
@@ -107,7 +128,7 @@ async function pollImport(jobId: string) {
     importError.value = data.error ?? "";
     if (data.state === "queued" || data.state === "running")
       pollTimer = window.setTimeout(() => void pollImport(jobId), 1000);
-    else if (data.state === "staged") await loadGenerations();
+    else if (data.state === "staged") generationRefreshKey.value += 1;
     else if (importError.value) snackbar.error(importError.value);
   } catch (error) {
     importError.value = errorText(error);
@@ -134,6 +155,7 @@ async function createDraft() {
     draftError.value = "Choose one library game before creating a draft.";
     return;
   }
+  resetDraftForm();
   try {
     draft.value = (
       await configApi.post<CatalogDraft>("/metadata-catalog/curation/drafts", {
@@ -148,6 +170,11 @@ async function createDraft() {
     draftError.value = errorText(error);
     snackbar.error(draftError.value);
   }
+}
+
+function updateDraft(nextDraft: CatalogDraft) {
+  draft.value = nextDraft;
+  exportPackage.value = null;
 }
 
 async function saveDraftField() {
@@ -229,36 +256,8 @@ async function exportDraft() {
     snackbar.error(draftError.value);
   }
 }
-async function loadGenerations() {
-  busy.value = true;
-  try {
-    generations.value = (
-      await configApi.get<CatalogGenerationResponse[]>(
-        "/metadata-catalog/generations",
-      )
-    ).data;
-  } finally {
-    busy.value = false;
-  }
-}
-async function activate(generation: CatalogGenerationResponse) {
-  activating.value = generation.id;
-  try {
-    await configApi.post(
-      `/metadata-catalog/generations/${generation.id}/${
-        generation.state === "retired" ? "rollback" : "activate"
-      }`,
-    );
-    await loadGenerations();
-    snackbar.success("Catalog generation activated.");
-  } catch (error) {
-    snackbar.error(errorText(error));
-  } finally {
-    activating.value = null;
-  }
-}
+watch(targetRomIds, resetDraftForm);
 onMounted(() => {
-  void loadGenerations();
   void loadCurationStatus();
 });
 onBeforeUnmount(() => window.clearTimeout(pollTimer));
@@ -270,6 +269,12 @@ onBeforeUnmount(() => window.clearTimeout(pollTimer));
     icon="mdi-database-lock-outline"
   >
     <div class="d-flex flex-column ga-4 pa-4">
+      <p class="ma-0 text-medium-emphasis">
+        {{ t("settings.metadata-catalog-portable-boundary") }}
+      </p>
+      <p class="ma-0 text-medium-emphasis">
+        {{ t("settings.metadata-catalog-publication-boundary") }}
+      </p>
       <section
         class="d-flex flex-column ga-2"
         aria-labelledby="catalog-import-title"
@@ -305,6 +310,9 @@ onBeforeUnmount(() => window.clearTimeout(pollTimer));
         </div>
         <p v-if="importState" class="ma-0" aria-live="polite">
           {{ importState }}
+        </p>
+        <p class="ma-0 text-medium-emphasis">
+          {{ t("settings.metadata-catalog-import-status") }}
         </p>
         <p v-if="importError" class="ma-0 text-error" role="alert">
           {{ importError }}
@@ -345,6 +353,10 @@ onBeforeUnmount(() => window.clearTimeout(pollTimer));
             :descriptions="draftDescriptions()"
             @save="saveDraftDescription"
           />
+          <MetadataCatalogDraftProposals
+            :draft-id="draft.id"
+            @saved="updateDraft"
+          />
           <p v-if="draft.fields.length" class="ma-0 text-medium-emphasis">
             {{ draft.exportable_fields }} of {{ draft.fields.length }} reviewed
             fields are exportable.
@@ -356,7 +368,7 @@ onBeforeUnmount(() => window.clearTimeout(pollTimer));
             >
               {{ field.field }} ({{ field.locale || "default" }}):
               {{
-                field.rights_confirmed
+                isExportableDraftField(field)
                   ? "included"
                   : "excluded until rights are confirmed"
               }}
@@ -378,48 +390,7 @@ onBeforeUnmount(() => window.clearTimeout(pollTimer));
       <p v-else class="ma-0 text-medium-emphasis">
         Local catalog curation is disabled for this installation.
       </p>
-      <section
-        class="d-flex flex-column ga-3"
-        aria-labelledby="catalog-generations-title"
-      >
-        <h3 id="catalog-generations-title" class="text-subtitle-1">
-          Staged catalog generations
-        </h3>
-        <div
-          v-for="generation in generations"
-          :key="generation.id"
-          class="d-flex flex-wrap align-center justify-space-between ga-3"
-        >
-          <div class="d-flex flex-column">
-            <strong>{{ generation.state }}</strong
-            ><span
-              >{{ generation.entry_count }} ·
-              {{ generation.manifest_digest }}</span
-            ><span
-              >{{ generation.namespace }} · {{ generation.source_label }} ·
-              {{ generation.trust_level }}</span
-            >
-          </div>
-          <ZABtn
-            v-if="generation.state !== 'active'"
-            size="small"
-            :loading="activating === generation.id"
-            :disabled="busy"
-            @click="activate(generation)"
-            >Activate</ZABtn
-          >
-        </div>
-        <p v-if="!busy && generations.length === 0" class="ma-0">
-          {{ t("common.no-results") }}
-        </p>
-        <ZABtn
-          size="small"
-          variant="text"
-          :loading="busy"
-          @click="loadGenerations"
-          >{{ t("common.refresh") }}</ZABtn
-        >
-      </section>
+      <MetadataCatalogGenerationList :refresh-key="generationRefreshKey" />
     </div>
   </SettingsSection>
 </template>

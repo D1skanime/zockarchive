@@ -38,10 +38,23 @@ class LearningCandidateProjection:
         """Replace the derived projection inside the caller's transaction."""
         session.execute(delete(MetadataLearningCandidateToken))
         session.execute(delete(MetadataLearningCandidate))
+        seen_targets: set[tuple[int, str, str, str]] = set()
         for event in events:
             candidate = LearningCandidateProjection._from_event(event)
             if candidate is None:
                 continue
+            target_key = (
+                candidate.platform_id,
+                candidate.source_context,
+                candidate.provider,
+                candidate.provider_id,
+            )
+            # Duplicate imports and repeated files are one observation.  The
+            # projection retains the first event only, so row count never
+            # becomes evidence of independent operator decisions.
+            if target_key in seen_targets:
+                continue
+            seen_targets.add(target_key)
             session.add(candidate)
             session.flush()
             session.add_all(

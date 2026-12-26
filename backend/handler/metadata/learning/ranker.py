@@ -32,12 +32,16 @@ FEATURE_NAMES = (
 
 
 class LocalLearningRanker:
-    """Local evidence ranker, conservative without independent confirmations.
+    """Local ordering ranker, conservative without independent confirmations.
 
     Explicit replacements use deterministic logistic fitting. Confirmations of
     previously unknown ROMs can instead form an empirical positive profile,
     provided their feature vectors are genuinely distinct. Scores only order an
     existing provider candidate set and are never calibrated probabilities.
+
+    ``sklearn.linear_model.LogisticRegression`` was considered but is not used:
+    this sparse, revocable local evidence needs no heavyweight dependency, and
+    logistic output would still require a separate calibration contract.
     """
 
     version = "local-profile-v4"

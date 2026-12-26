@@ -10,6 +10,8 @@ from dataclasses import asdict, dataclass
 from difflib import SequenceMatcher
 from typing import Any, Hashable, TypeVar
 
+from unidecode import unidecode
+
 TOKEN_PATTERN = re.compile(r"[a-z0-9]+")
 SERIAL_PATTERN = re.compile(r"\b(?:[a-z]{2,8}[\s_-]?\d{3,8}|\d{3,8}[a-z]{2,8})\b")
 ROMAN = {"i": 1, "ii": 2, "iii": 3, "iv": 4, "v": 5, "vi": 6, "vii": 7}
@@ -56,7 +58,7 @@ CONTEXT_STOP_WORDS = frozenset(
         "zip",
     }
 )
-REGION_WORDS = frozenset({"usa", "europe", "japan", "world", "pal", "ntsc"})
+REGION_WORDS = frozenset({"europe", "germany", "japan", "ntsc", "pal", "usa", "world"})
 LANGUAGE_WORDS = frozenset({"en", "de", "fr", "es", "it", "ja", "english", "german"})
 Signal = TypeVar("Signal", bound=Hashable)
 
@@ -92,6 +94,18 @@ def normalized_context(value: str) -> str:
     return " ".join(TOKEN_PATTERN.findall(value.lower()))[:700]
 
 
+def provider_safe_title(value: str) -> str:
+    """Keep a bounded display query without making it an identity assertion."""
+    collapsed = " ".join(value.strip().split())
+    return collapsed[:700]
+
+
+def transliterated_title(value: str) -> str | None:
+    """Return the existing ASCII-compatible lookup spelling when it differs."""
+    transliterated = provider_safe_title(unidecode(value))
+    return transliterated if transliterated and transliterated != value else None
+
+
 def original_source_context(fs_name: str | None, fs_name_no_tags: str | None) -> str:
     """Keep one canonical original filename across learning lifecycle paths."""
     return fs_name or fs_name_no_tags or ""
@@ -120,6 +134,70 @@ def has_meaningful_context_overlap(
     return (
         len(context_anchor_tokens(source) & context_anchor_tokens(confirmed_source))
         >= minimum
+    )
+
+
+def _is_one_edit_title_token_match(source_token: str, title_token: str) -> bool:
+    """Accept only a nonleading long-token edit or adjacent swap."""
+    if min(len(source_token), len(title_token)) < 4:
+        return False
+    length_delta = len(source_token) - len(title_token)
+    if abs(length_delta) > 1:
+        return False
+    if not length_delta:
+        mismatches = [
+            index
+            for index, (source_char, title_char) in enumerate(
+                zip(source_token, title_token, strict=True)
+            )
+            if source_char != title_char
+        ]
+        if len(mismatches) == 1:
+            return mismatches[0] > 0
+        if len(mismatches) != 2 or mismatches[1] != mismatches[0] + 1:
+            return False
+        first = mismatches[0]
+        return (
+            first > 0
+            and source_token[first] == title_token[first + 1]
+            and source_token[first + 1] == title_token[first]
+        )
+
+    longer, shorter = (
+        (source_token, title_token) if length_delta > 0 else (title_token, source_token)
+    )
+    mismatch = next(
+        (
+            index
+            for index, (longer_char, shorter_char) in enumerate(
+                zip(longer, shorter, strict=False)
+            )
+            if longer_char != shorter_char
+        ),
+        len(shorter),
+    )
+    return mismatch > 0 and longer[:mismatch] + longer[mismatch + 1 :] == shorter
+
+
+def has_candidate_identity_anchor(
+    source: str, confirmed_source: str, selected_title: str
+) -> bool:
+    """Require a source anchor that matches the confirmed game title.
+
+    A repeated local suffix can correlate unrelated filenames. It may support a
+    query transformation, but cannot alone make a previously confirmed source
+    context an identity candidate for a different game. Only a bounded single
+    typo or adjacent transposition can supplement an exact title token.
+    """
+    source_anchors = context_anchor_tokens(source)
+    title_anchors = context_anchor_tokens(selected_title)
+    title_anchor_matches = source_anchors & title_anchors or any(
+        _is_one_edit_title_token_match(source_token, title_token)
+        for source_token in source_anchors
+        for title_token in title_anchors
+    )
+    return has_meaningful_context_overlap(source, confirmed_source) and bool(
+        title_anchor_matches
     )
 
 

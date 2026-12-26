@@ -66,6 +66,12 @@ onMounted(() => void loadLinks());
     icon="mdi-school-outline"
   >
     <div class="r-v2-learning-links">
+      <p>
+        {{ t("settings.metadata-catalog-personal-precedence") }}
+      </p>
+      <p>
+        {{ t("settings.metadata-catalog-revocation-boundary") }}
+      </p>
       <p v-if="!busy && links.length === 0">
         {{ t("common.no-results") }}
       </p>

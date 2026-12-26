@@ -1,10 +1,5 @@
 """Transactional evidence store and reproducible local learner rebuild."""
 
-from dataclasses import dataclass
-from datetime import datetime, timezone
-from hashlib import sha256
-from typing import Any
-
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -17,41 +12,18 @@ from models.metadata_learning import (
 )
 
 from .candidates import LearningCandidate, LearningCandidateProjection
-from .features import MatchFeatures, normalized_context
+from .evidence_lifecycle import (
+    LearningEvidence,
+    LearningEvidenceLifecycle,
+)
+from .evidence_lifecycle import learning_link_reason as learning_link_reason
+from .features import normalized_context
 from .links import (
     ActiveLearningLink,
     ActiveLearningLinksPage,
     MetadataLearningLinkQueries,
 )
-from .ranker import LocalLearningRanker, TrainingExample
-
-LEARNED_FROM_CORRECTION = "learned_from_correction"
-LEGACY_LEARNING_LINK_REASONS = {
-    "aus deiner bestätigten Korrektur gelernt": LEARNED_FROM_CORRECTION,
-}
-
-
-def learning_link_reason(value: str) -> str:
-    """Expose stable codes for materialized links created before reason codes."""
-    return LEGACY_LEARNING_LINK_REASONS.get(value, value)
-
-
-@dataclass(frozen=True)
-class LearningEvidence:
-    """The immutable snapshot captured after an authorized manual mutation."""
-
-    idempotency_key: str
-    platform_id: int
-    source_name: str
-    source_context: str
-    target_provider: str | None
-    target_id: str | None
-    candidates: dict[str, Any]
-    features: dict[str, Any]
-    rom_id: int | None = None
-    actor_id: int | None = None
-    replaced_provider: str | None = None
-    replaced_id: str | None = None
+from .ranker import LocalLearningRanker
 
 
 class MetadataLearningRepository:
@@ -95,16 +67,20 @@ class MetadataLearningRepository:
             select(MetadataLearningEvent).where(
                 MetadataLearningEvent.kind == MetadataLearningEventKind.CONFIRM,
                 MetadataLearningEvent.platform_id == evidence.platform_id,
+                MetadataLearningEvent.rom_id == evidence.rom_id,
                 MetadataLearningEvent.source_context == context,
+                MetadataLearningEvent.target_provider == evidence.target_provider,
                 MetadataLearningEvent.is_active.is_(True),
             )
         )
         for prior in prior_events:
-            if (prior.target_provider, prior.target_id) != (
-                evidence.target_provider,
-                evidence.target_id,
-            ):
-                prior.is_active = False
+            if prior.target_id != evidence.target_id:
+                LearningEvidenceLifecycle.record_retraction(
+                    original=prior,
+                    idempotency_key=f"{evidence.idempotency_key}:replace:{prior.id}",
+                    actor_id=evidence.actor_id,
+                    session=session,
+                )
         event = MetadataLearningEvent(
             idempotency_key=evidence.idempotency_key[:64],
             kind=MetadataLearningEventKind.CONFIRM,
@@ -251,38 +227,46 @@ class MetadataLearningRepository:
         """Deactivate a bounded evidence group and rebuild it exactly once."""
         did_retract = False
         for original in originals:
-            event_key = sha256(f"{idempotency_key}:{original.id}".encode()).hexdigest()
-            existing = session.scalar(
-                select(MetadataLearningEvent).where(
-                    MetadataLearningEvent.idempotency_key == event_key
-                )
+            did_retract |= LearningEvidenceLifecycle.record_retraction(
+                original=original,
+                idempotency_key=f"{idempotency_key}:{original.id}",
+                actor_id=actor_id,
+                session=session,
             )
-            if existing is not None:
-                continue
-            original.is_active = False
-            session.add(
-                MetadataLearningEvent(
-                    idempotency_key=event_key,
-                    kind=MetadataLearningEventKind.RETRACT,
-                    platform_id=original.platform_id,
-                    rom_id=original.rom_id,
-                    source_name=original.source_name,
-                    source_context=original.source_context,
-                    target_provider=original.target_provider,
-                    target_id=original.target_id,
-                    replaced_provider=original.replaced_provider,
-                    replaced_id=original.replaced_id,
-                    candidates=original.candidates,
-                    features=original.features,
-                    actor_id=actor_id,
-                    model_version=LocalLearningRanker.version,
-                    retracted_event_id=original.id,
-                )
-            )
-            did_retract = True
         if did_retract:
             session.flush()
             self._rebuild(session)
+
+    @begin_session
+    def exact_links(
+        self,
+        *,
+        platform_id: int,
+        source_context: str,
+        session: Session = None,  # type: ignore
+    ) -> tuple[MetadataLearningLink, ...]:
+        """Return every active provider-qualified target in stable order.
+
+        A single manual context may deliberately confirm matching metadata from
+        several providers. Consumers must keep those targets in their native
+        provider namespaces rather than collapsing them into one game identity.
+        """
+        return tuple(
+            session.scalars(
+                select(MetadataLearningLink)
+                .where(
+                    MetadataLearningLink.platform_id == platform_id,
+                    MetadataLearningLink.source_context
+                    == normalized_context(source_context),
+                    MetadataLearningLink.is_active.is_(True),
+                )
+                .order_by(
+                    MetadataLearningLink.provider.asc(),
+                    MetadataLearningLink.provider_id.asc(),
+                    MetadataLearningLink.id.asc(),
+                )
+            )
+        )
 
     @begin_session
     def exact_link(
@@ -292,14 +276,16 @@ class MetadataLearningRepository:
         source_context: str,
         session: Session = None,  # type: ignore
     ) -> MetadataLearningLink | None:
-        return session.scalar(
-            select(MetadataLearningLink).where(
-                MetadataLearningLink.platform_id == platform_id,
-                MetadataLearningLink.source_context
-                == normalized_context(source_context),
-                MetadataLearningLink.is_active.is_(True),
-            )
+        """Return the legacy unqualified target only when it is unambiguous."""
+        links = self.exact_links(
+            platform_id=platform_id,
+            source_context=source_context,
+            session=session,
         )
+        # A shared context can deliberately retain IGDB, ScreenScraper and
+        # LaunchBox links.  Existing exact-decision callers can consume one
+        # target only, so ambiguity fails open instead of discarding evidence.
+        return links[0] if len(links) == 1 else None
 
     @begin_session
     def active_links(
@@ -364,66 +350,5 @@ class MetadataLearningRepository:
         )
 
     def _rebuild(self, session: Session) -> None:
-        """Rebuild materialized links and coefficients from active confirmations."""
-        active_events = list(
-            session.scalars(
-                select(MetadataLearningEvent)
-                .where(
-                    MetadataLearningEvent.kind == MetadataLearningEventKind.CONFIRM,
-                    MetadataLearningEvent.is_active.is_(True),
-                )
-                .order_by(MetadataLearningEvent.id)
-            )
-        )
-        session.query(MetadataLearningLink).delete(synchronize_session=False)
-        LearningCandidateProjection.rebuild(session, active_events)
-        active_links: dict[tuple[int, str], MetadataLearningEvent] = {}
-        for event in active_events:
-            active_links[(event.platform_id, event.source_context)] = event
-        for event in active_links.values():
-            if event.target_provider is None or event.target_id is None:
-                continue
-            session.add(
-                MetadataLearningLink(
-                    platform_id=event.platform_id,
-                    source_context=event.source_context,
-                    provider=event.target_provider,
-                    provider_id=event.target_id,
-                    event_id=event.id,
-                    explanation=LEARNED_FROM_CORRECTION,
-                )
-            )
-        examples = self._training_examples(active_events)
-        ranker = LocalLearningRanker.fit(examples)
-        state = session.get(MetadataLearningModelState, self._scope_key)
-        if state is None:
-            state = MetadataLearningModelState(scope_key=self._scope_key)
-            session.add(state)
-        state.model_version = ranker.version
-        state.coefficients = ranker.weights
-        state.active_event_count = len(active_events)
-        state.derived_state_version = (state.derived_state_version or 0) + 1
-        state.trained_at = datetime.now(timezone.utc) if ranker.trained else None
-        session.flush()
-
-    @staticmethod
-    def _training_examples(
-        events: list[MetadataLearningEvent],
-    ) -> list[TrainingExample]:
-        """Read only labels deliberately persisted by the manual flow.
-
-        A candidate snapshot alone is not a negative label. The manual flow can
-        persist an explicit ``replaced_features`` negative when the operator
-        replaces a known earlier assignment.
-        """
-        examples: list[TrainingExample] = []
-        for event in events:
-            chosen = event.features.get("chosen_features")
-            if isinstance(chosen, dict):
-                examples.append(TrainingExample(MatchFeatures.from_dict(chosen), True))
-            rejected = event.features.get("replaced_features")
-            if event.replaced_id is not None and isinstance(rejected, dict):
-                examples.append(
-                    TrainingExample(MatchFeatures.from_dict(rejected), False)
-                )
-        return examples
+        """Keep the repository's rebuild seam while delegating lifecycle state."""
+        LearningEvidenceLifecycle.rebuild(session, scope_key=self._scope_key)

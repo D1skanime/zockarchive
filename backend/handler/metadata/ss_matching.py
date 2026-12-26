@@ -8,7 +8,7 @@ from adapters.services.screenscraper_types import SSGame
 from models.rom import Rom
 
 from .ss_descriptions import valid_ss_id
-from .ss_media import SSRom, build_ss_game
+from .ss_metadata_mapping import SSRom, build_ss_game
 from .ss_scan_state import _is_notgame
 
 

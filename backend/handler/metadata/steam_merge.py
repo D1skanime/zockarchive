@@ -49,7 +49,12 @@ GERMAN_MONTH_NAMES = {
 def normalize_steam(
     steam: Mapping[str, Any], current: Mapping[str, Any]
 ) -> dict[str, Any]:
-    """Return safe, non-empty Steam updates without changing selected media."""
+    """Return safe Steam updates after Steam itself was selected or resolved.
+
+    Callers must not pass an ID inferred from another provider as ``steam``.
+    Steam identity persistence is owned by an explicit Steam selection or the
+    scan's configured Steam source policy.
+    """
     steam_id = _positive_int(steam.get("steam_id"))
     if steam_id is None:
         return {}

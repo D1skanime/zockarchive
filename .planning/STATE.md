@@ -18,6 +18,86 @@ progress:
 
 ## Accumulated Context
 
+### Quick task 261226 accepted UAT contract tests (2026-12-26)
+
+Post-acceptance regression coverage now directly verifies typed ordering and
+cache invalidation for mixed community generation/lifecycle tokens, along with
+bounded Game Boy folder candidates and retained direct archive eligibility for
+ScreenScraper. Scoped Trunk passed and the isolated Phase-34 run passed 10
+tests with cleanup and source-immutability checks. No browser automation, full
+suite, external provider, NAS, Dev data, deployment, release, merge, or push
+action ran.
+
+### Quick task 261226 tighten learned title anchor (2026-12-26)
+
+Learned title anchors now permit only exact tokens or nonleading one-edit
+long-token corrections, including an adjacent internal transposition. This
+retains Dibalo/Diablo while rejecting Mario/Wario despite shared local filename
+markers. The direct isolated contract passed 4 tests with a real XML report and
+clean Phase-34 cleanup. No browser automation, full suite, provider, database,
+NAS, deployment, release, tag, merge, or push action ran.
+
+### Quick task 261226 ScreenScraper import-cycle repair (2026-12-26)
+
+ScreenScraper media extraction now avoids eagerly importing the identity mapper
+that consumes it. Mapper result types remain compatibility exports through a
+lazy media-module boundary, so either module may load first. The isolated
+MariaDB collection produced a real backend XML for 167 tests, and the matching
+focused execution passed 167 with clean temporary-resource cleanup and source
+immutability. No frontend/full regression, data reset, NAS/media mutation,
+deployment, release, or tag action ran.
+
+### Quick task 261226 regression contract repair (2026-12-26)
+
+Locale integrity baselines now cover the reviewed catalog-boundary copy in all
+18 settings files. Direct test doubles model path-aware ScreenScraper inputs
+and accepted IGDB Steam-selection boundaries. A missing owned-media asset now
+fails closed during animation probing instead of aborting automatic selection.
+The scoped frontend test passed 21 assertions; the isolated Phase-34 run of the
+three reported backend modules passed 143 tests with cleanup and source-
+immutability checks. No full suite, UAT, browser, provider, data, NAS,
+Docker/Portainer, deployment, merge, push, release, or tag action ran.
+
+### Quick task 261225 learning-transfer UAT repair (2026-12-25)
+
+Community generation and nullable lifecycle tokens now sort deterministically,
+so learning resolution no longer fails open solely from token sorting. The
+UNMATCHED lookup path can apply a bounded provider-specific trailing
+local-label grammar learned from distinct confirmed names to an unseen source,
+without reusing a known target identity. Focused compile and Trunk passed.
+Read-only Dev invocation retained V-rally's exact LaunchBox link and exposed
+open-only learned variants for two new GB-style names. No tests, browser,
+provider, scan, data mutation, Docker restart, NAS, Portainer, or deployment
+action ran; Root retains follow-up UAT.
+
+### Quick task 261225 community-curation line-limit repair (2026-12-25)
+
+Private draft curation and evidence withdrawal now live in their own database
+boundary, while the catalog handler owns lifecycle state. The operator view now
+delegates generation state and actions to a focused child component. Both
+reported files are below the 450-line gate. Focused compile, Trunk and frontend
+typecheck passed; no tests, browser, runtime, database, provider, Docker, NAS,
+Portainer, or deployment action ran.
+
+### Quick task 261224 legacy community-evidence withdrawal compatibility (2026-12-24)
+
+Schema-2 withdrawals using a pre-normalization `screenscraper` evidence hash
+now continue to suppress the corresponding canonical `ss` evidence during
+read-only catalog projection. New evidence keys remain canonical and submitted
+provider provenance remains unchanged; malformed legacy rows fail closed.
+Focused Python compile, scoped Trunk, and whitespace validation passed. No
+tests, runtime, browser, provider, data, Docker, NAS, Portainer, or deployment
+action ran.
+
+### Quick task 261224 canonical community evidence provider namespace (2026-12-24)
+
+Community-evidence semantic keys now use the same bounded catalog-to-scan
+provider namespace as their resolver. Thus catalog provenance may retain the
+external `screenscraper` spelling, while semantically identical `screenscraper`
+and `ss` records cannot inflate independent evidence. Focused Python compile,
+scoped Trunk, and whitespace validation passed. No tests, runtime, browser,
+provider, data, Docker, NAS, or deployment action ran.
+
 ### Phase 84 technical handoff (2026-12-23)
 
 First confirmed scan or manual identity can now initialize only already-published
@@ -58,6 +138,8 @@ tombstone effect and ambiguity/rejection remain open.
 
 ### Roadmap Evolution
 
+- Phase 85 added: ZA: Lerntransfer, reale GB-Befunde und Community-Lernwissen,
+  bound to ki-run job 261224-3ae8.
 - Phase 84 added: ZA: Automatische Erst-Auswahl vorhandener Spielmedien, bound
   to ki-run job 261223-d4e0.
 
@@ -1840,19 +1922,21 @@ Uncharted data remains pending until the supplied older Dev instance is updated.
 See: .planning/PROJECT.md (updated 2026-08-31)
 
 **Core value:** RomM adapts to an existing game archive without requiring or permitting any change to the archive's files, directories, or organization.
-**Current focus:** Phase 81 — ZA: Community Metadata Catalog – technisches Fundament
+**Current focus:** Phase 85 — ZA: Lerntransfer, reale GB-Befunde und Community-Lernwissen
 
 ## Current Position
 
-Phase: 81 (ZA: Community Metadata Catalog – technisches Fundament) — AWAITING ROOT UAT
-Plan: 8 of 8
-Status: Catalog schema, strict package contract, generation boundary, resolver,
-protected status routes, fixture generator and UAT notes are implemented.
-Quality-Gate fixture conformance and independent-review repairs are committed;
-static checks pass. Root owns the pending live acceptance; pre-UAT regression
-tests remain prohibited. Provider remediation remains deferred to a new job.
-Last activity: 2026-12-21 - Resumed quick task 261221-enz and handed its
-fictional catalog fixture and exact Root UAT path over without claiming UAT.
+Phase: 85 (ZA: Lerntransfer, reale GB-Befunde und Community-Lernwissen) — AWAITING ROOT UAT
+Plan: 7 of 7
+Status: Provider-qualified evidence lifecycle, bounded transferable lookup variants,
+GB-folder hash candidates, explicit provider selection, versioned community evidence,
+portable catalog export, and deterministic animated-Hero preference are implemented.
+The final technical verification is 21/21 and the focused review is clean. Root owns
+the pending live acceptance; pre-UAT regression tests remain prohibited. No deployment,
+merge, push, release, live provider request, DB mutation, NAS mutation, or browser
+verification is claimed.
+Last activity: 2026-12-24 - Completed Phase 85 technical verification and clean review;
+live UAT and the explicitly deferred backup/restore experiment remain pending.
 
 Phase40 belongs to ki-run job 261103-4b37. It retains the existing media implementation commits, corrects the exact Storybook language ledger, records the PC-component manual endpoint as owned-resource mutation authority, and refreshes stale DLC navigation source expectations. Targeted technical checks passed: catalog, focused behavior tests, 1,760 frontend tests through the prescribed targeted command, typecheck, temporary-output production build, Storybook build and 369 Storybook interactions. The final isolated MariaDB selection passed 350 tests with 0 failures, 0 errors, and 1 expected permission skip after the runner began copying and read-only mounting the canonical committed PC fixture. The deterministic gate's reproducing MariaDB CI shard 5 then passed 728 tests with 0 failures, errors, or skips after Config persistence rollback restored the original singleton state on serialization/replacement failures. Wave 8 decomposed component-only response, ORM, and database-mutation boundaries: its isolated MariaDB selection passed 20 tests with zero failures/errors/skips, and the prescribed backend targeted check passed 373 tests with one expected skip. Independent review correction Wave 9 moved main-game artwork and soundtrack upload to the documented media composites, filters local tracks by supported audio extension, adds the DLC gallery empty-state contract and repairs visible translations across all 18 locales. Wave 10 replaces the duplicate background Storybook fixture with distinct bright/dark art, adds fallback-only and interactively verified art-to-fallback states, and supplies the localized carousel close label for main-game artwork and DLC media. Its 29 focused tests, typecheck, scoped Trunk, Storybook build, and the 127-test frontend quick selection passed. The normal `frontend/dist` remains an unrelated non-writable generated directory, so the production build used `/tmp/za-261103-4b37-vite-build`; no generated project output was changed. Human UAT still needs `/rom/24?tab=media`, `/rom/24/dlc/20?tab=media`, and the Storybook media/background groups.
 
@@ -2425,6 +2509,11 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261226-accepted-learning-tests | Add post-UAT direct tests for regional learning transfer and new-open QUICK provider queries | 2026-12-26 | this commit | [Accepted learning tests](./quick/261226-accepted-learning-tests/) |
+| 261226-regional-learning-marker | Transfer a data-derived local filename marker across a directly preceding regional tag without weakening identity signals | 2026-12-26 | this commit | [Regional learning marker](./quick/261226-regional-learning-marker/) |
+| 261225-quick-scan-learning-variants | Use bounded learned lookup variants for newly discovered, still-open QUICK scans without treating local suffixes as game identity | 2026-12-25 | this commit | [QUICK learning variants](./quick/261225-quick-scan-learning-variants/) |
+| 261224-phase85-review-round1 | Repair confirmed Phase 85 review regressions in GB archive lookup, provider-qualified exact reuse, and rollback-safe withdrawals | 2026-12-24 | this commit | [Phase 85 review round 1](./quick/261224-phase85-review-round1/) |
+| 261224-phase85-line-limit-repair | Restore the four Phase 85 runtime modules below the 450-line quality gate through cohesive responsibility extraction | 2026-12-24 | this commit | [Phase 85 line-limit repair](./quick/261224-phase85-line-limit-repair/) |
 | 261223-rom7078-manual-match-aggregate | Reload the detailed ROM aggregate after manual-match media initialization before serializing the response | 2026-12-23 | ce69d7bba | [Manual-match response aggregate](./quick/261223-rom7078-manual-match-aggregate/) |
 | 261223-owned-media-selection-refill | Keep automatic owned-media roles pending and refill them after normal publication | 2026-12-23 | b952a14c2 | [Owned media automatic refill](./quick/261223-owned-media-selection-refill/) |
 | 261223-rom-media-placement-line-limit | Extract pure owned-media placement selection helpers to restore the runtime line limit | 2026-12-23 | pending | [ROM media placement line-limit repair](./quick/261223-rom-media-placement-line-limit/) |
@@ -2432,6 +2521,13 @@ Recent decisions affecting current work:
 | 261224-manual-match-provider-variants | Add bounded provider-specific title fallbacks to manual console matching | 2026-12-24 | pending | [Manual match provider variants](./quick/261224-manual-match-provider-variants/) |
 | 261224-accepted-uat-logic-tests | Add direct post-UAT coverage for media selection and manual matching | 2026-12-24 | pending | [Accepted UAT logic tests](./quick/261224-accepted-uat-logic-tests/) |
 | 261224-regression-test-contract-repair | Repair full-regression test contracts for accepted match behavior | 2026-12-24 | pending | [Accepted-match regression repair](./quick/261224-regression-test-contract-repair/) |
+| 261224-nw5-reject-private-filesystem-paths-in-schem | Reject private filesystem paths in schema-2 community evidence imports | 2026-12-24 | 7b29c2565 | [Schema-2 evidence path boundary](./quick/261224-nw5-reject-private-filesystem-paths-in-schem/) |
+| 261224-o1r-korrigiere-die-unc-erkennung-an-der-sche | Correct UNC detection at the schema-2 package boundary | 2026-12-24 | a9afe7203 | [Schema-2 UNC boundary repair](./quick/261224-o1r-korrigiere-die-unc-erkennung-an-der-sche/) |
+| 261224-alias-complete-community-withdrawals | Preserve community-evidence withdrawals across equivalent provider spellings | 2026-12-24 | pending | [Alias-complete community withdrawals](./quick/261224-alias-complete-community-withdrawals/) |
+| 261224-community-evidence-independence-key | Deduplicate copied community evidence by its upstream semantic correlation | 2026-12-24 | 300c5124a | [Community evidence independence](./quick/261224-community-evidence-independence-key/) |
+| 261224-cross-package-community-revocation | Suppress upstream-identical evidence after an active cross-package withdrawal | 2026-12-24 | pending | [Cross-package community revocation](./quick/261224-cross-package-community-revocation/) |
+| 261224-tombstone-only-community-withdrawals | Limit community-evidence withdrawal projections to tombstoned records | 2026-12-24 | this commit | [Tombstone-only community withdrawals](./quick/261224-tombstone-only-community-withdrawals/) |
+| 261224-retracted-evidence-contract | Reject inert conflicted community-evidence withdrawal keys at the schema-2 boundary | 2026-12-24 | this commit | [Tombstone-only retraction DTO contract](./quick/261224-retracted-evidence-contract/) |
 | 261223-catalog-accepted-behavior-tests | Add direct post-UAT catalog behavior coverage | 2026-12-23 | 0275f69ae | [Catalog accepted behavior tests](./quick/261223-catalog-accepted-behavior-tests/) |
 | 261222-dlc-overview-line-limit | Extract the DLC overview into a focused component below the runtime line limit | 2026-12-22 | cb8fc6cff | [DLC overview line-limit repair](./quick/261222-dlc-overview-line-limit/) |
 | 261222-f72 | Fix Ruff E402 in metadata catalog fixture generator | 2026-12-22 | pending | [Catalog fixture E402 repair](./quick/261222-f72-fix-ruff-e402-in-metadata-catalog-fixtur/) |
@@ -3335,3 +3431,98 @@ product regression. Targeted frontend tests pass 30 tests; the targeted owned
 media test passes 34 tests; focused Trunk and whitespace checks pass. No
 production source, browser, external provider, Dev data, NAS, Portainer,
 deployment, merge, push, or release action ran.
+
+## Quick Task 261224-nw5-reject-private-filesystem-paths-in-schem (2026-12-24)
+
+Schema-2 learning evidence now rejects absolute POSIX, Windows drive, and UNC
+filesystem-path shapes at package-model validation, before an import can stage
+the evidence. The same predicate remains shared with the reviewed curation
+export boundary. Portable title text with a colon but no path separator remains
+valid. Focused Python compilation, scoped Trunk, and whitespace validation
+passed. No tests, browser, provider, data, Docker, Portainer, deployment,
+merge, push, or release action ran.
+
+## Quick Task 261224-o1r-korrigiere-die-unc-erkennung-an-der-sche (2026-12-24)
+
+The schema-2 private-path predicate now recognizes the normal Windows UNC form
+with two leading backslashes. The repair only changes that regex alternative,
+while POSIX and drive-letter detection keep their existing behavior. Focused
+Python compilation, scoped Trunk, and whitespace validation passed. No tests,
+browser, provider, runtime, data, Docker, Portainer, deployment, merge, push,
+or release action ran.
+
+## Quick Task 261224-phase85-review-findings (2026-12-24)
+
+Catalog learning evidence now validates canonical UTC validity windows and
+expires cached scan suggestions at the next window boundary. Its provider policy
+retains the external `screenscraper` provenance spelling but maps it to the
+internal `ss` scan provider, rejecting namespaces without a consumer. Portable
+evidence rejects whitespace-prefixed absolute paths and `file:` URIs. Personal
+learning suppresses community evidence only for the same normalized source
+context and provider with a conflicting target. Focused Python compilation,
+scoped Trunk, and whitespace validation passed. No tests, browser, provider,
+runtime, data, Docker, Portainer, deployment, merge, push, or release action
+ran. Root Live-UAT remains the acceptance boundary.
+
+## Quick Task 261224-alias-complete-community-withdrawals (2026-12-24)
+
+Community-evidence withdrawal matching now derives the old semantic hash for
+every accepted external spelling of the record's internal scan provider. A
+historical `screenscraper` withdrawal therefore still suppresses later `ss`
+provenance, and the reverse transition is covered too. The raw provider
+spelling remains provenance; it is neither rewritten nor counted as separate
+evidence. Focused Python compilation, scoped Trunk, and whitespace validation
+passed. No tests, browser, provider, runtime, data, Docker, NAS, Portainer,
+deployment, merge, push, or release action ran. Root Live-UAT remains the
+acceptance boundary.
+
+## Quick Task 261224-community-evidence-independence-key (2026-12-24)
+
+Community learning now derives an independence key that excludes only the
+package namespace while retaining the upstream provenance and semantic evidence
+fields. A copied package therefore cannot manufacture a second independent
+training example, while separate upstream sources, personal evidence, package
+lifecycle, and withdrawal boundaries remain distinct. Focused Python
+compilation, scoped Trunk, and whitespace validation passed. No tests, browser,
+provider, runtime, data, Docker, NAS, Portainer, deployment, merge, push, or
+release action ran. Root Live-UAT remains the acceptance boundary.
+
+## Quick Task 261224-cross-package-community-revocation (2026-12-24)
+
+Community-evidence withdrawals now suppress an upstream-identical active copy
+across package namespaces by the existing semantic independence key. The
+withdrawal must alias its own described evidence, including the retained legacy
+provider-name forms, so unrelated evidence is not removed. Package generation
+activation and rollback remain isolated. Focused Python compilation, scoped
+Trunk, and whitespace validation passed. No tests, browser, provider, runtime,
+data, Docker, NAS, Portainer, deployment, merge, push, or release action ran.
+Root Live-UAT remains the acceptance boundary.
+
+## Quick Task 261225-community-curation-operator-flow (2026-12-25)
+
+Metadata Sources now projects existing confirmed provider links as private,
+path-free schema-2 curation proposals. Operators review and explicitly release
+each title, platform, provider-reference, alias, identifier, or learning
+evidence field; no ROM/user IDs, paths, media or raw provider payloads enter
+the package. Active community evidence can prepare a local delta withdrawal
+package without import, activation, deletion, or publication. Switching the
+selected draft clears prior title, provenance, rights and downloads. Focused
+Python compilation, frontend typecheck, scoped Trunk, and whitespace checks
+passed; no tests, browser automation, external providers, NAS writes, reset,
+or Live-UAT ran.
+
+## Quick Task 261224-migration-0172-existing-mariadb-repair (2026-12-24)
+
+Migration 0172 now establishes its provider-qualified unique key and a
+legacy-shape non-unique FK support index before retiring the old context-only
+unique key, which makes interrupted MariaDB DDL restart-safe without deleting
+learning events or materialized links. The subsequent Dev restart exposed the
+same MariaDB auto-index behaviour in pending migration 0173; it now creates an
+explicit generation FK support index before its wider identity unique key.
+A recoverable pre-write Dev database backup was retained under the declared
+temporary UAT path. Focused Python compilation, scoped Trunk, and whitespace
+validation passed. The central Portainer ki-run adapter restarted the existing
+Dev stack successfully: Alembic reached 0173, the server/worker/Vite became
+ready, and the existing HTTP endpoint returned 200. No tests, browser
+automation, external provider, NAS, reset, merge, push, release, or human
+Live-UAT occurred; Root Live-UAT remains pending.

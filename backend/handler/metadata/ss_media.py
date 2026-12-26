@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import TypedDict
+from typing import TYPE_CHECKING, TypedDict
 
 from adapters.services.screenscraper_types import SSGame
 from config.config_manager import MetadataMediaType
@@ -246,14 +246,30 @@ def extract_media_from_ss_game(rom: Rom, game: SSGame) -> SSMetadataMedia:
     return ss_media
 
 
-# Keep the long-standing media module import path stable for existing callers.
-from .ss_metadata_mapping import (  # noqa: E402
-    SSAgeRating,
-    SSMetadata,
-    SSRom,
-    build_ss_game,
-    extract_metadata_from_ss_rom,
-)
+if TYPE_CHECKING:
+    from .ss_metadata_mapping import (
+        SSAgeRating,
+        SSMetadata,
+        SSRom,
+        build_ss_game,
+        extract_metadata_from_ss_rom,
+    )
+
+
+def __getattr__(name: str):
+    """Resolve legacy mapping exports only after media extraction is loaded."""
+    if name in {
+        "SSAgeRating",
+        "SSMetadata",
+        "SSRom",
+        "build_ss_game",
+        "extract_metadata_from_ss_rom",
+    }:
+        from . import ss_metadata_mapping
+
+        return getattr(ss_metadata_mapping, name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
 
 __all__ = [
     "SSAgeRating",

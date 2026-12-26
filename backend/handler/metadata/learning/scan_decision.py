@@ -13,13 +13,15 @@ from enum import StrEnum
 from typing import TYPE_CHECKING
 
 from .candidates import MAX_CANDIDATES, LearningCandidate
+from .evidence_merge import LearningEvidenceMerger
 from .features import (
     MatchFeatures,
     extract_features,
+    has_candidate_identity_anchor,
     has_dominating_candidate_evidence,
-    has_meaningful_context_overlap,
     normalized_context,
 )
+from .query_variants import LearnedQueryVariant, build_query_variants
 from .ranker import LocalLearningRanker
 
 if TYPE_CHECKING:
@@ -43,15 +45,17 @@ class ScanSourceEvidence:
     platform_id: int
     original_source_context: str
     normalized_lookup_key: str
+    platform_key: str = ""
 
     @classmethod
     def from_source_context(
-        cls, *, platform_id: int, source_context: str
+        cls, *, platform_id: int, platform_key: str, source_context: str
     ) -> "ScanSourceEvidence":
         return cls(
             platform_id=platform_id,
             original_source_context=source_context,
             normalized_lookup_key=normalized_context(source_context),
+            platform_key=platform_key,
         )
 
 
@@ -89,6 +93,25 @@ class ScanDecision:
     ranked_candidates: tuple[RankedCandidateEvidence, ...]
     rank_separation: float | None
     reasons: tuple[str, ...]
+    query_variants: tuple[LearnedQueryVariant, ...] = ()
+    exact_targets: tuple[ProviderQualifiedTarget, ...] = ()
+
+    def exact_target_for(self, provider: str) -> ProviderQualifiedTarget | None:
+        """Return one confirmed target only when that provider is unambiguous."""
+        matching = tuple(
+            target for target in self.exact_targets if target.provider == provider
+        )
+        if len(matching) == 1:
+            return matching[0]
+        if self.level is ScanDecisionLevel.EXACT and self.target is not None:
+            return self.target if self.target.provider == provider else None
+        return None
+
+    def variants_for(self, provider: str) -> tuple[LearnedQueryVariant, ...]:
+        """Expose only the precomputed finite lookup attempts for one provider."""
+        return tuple(
+            variant for variant in self.query_variants if variant.provider == provider
+        )
 
     def as_dict(self) -> dict[str, object]:
         """Expose fields for audit logging without relabeling ranks as scores."""
@@ -103,7 +126,9 @@ class ScanDecisionResolver:
     _MIN_RANK_SEPARATION = 0.35
 
     def __init__(self) -> None:
-        self._cache: dict[tuple[int, str, int], ScanDecision] = {}
+        self._cache: dict[tuple[object, ...], ScanDecision] = {}
+        self._variant_cache: dict[tuple[object, ...], LearnedQueryVariant] = {}
+        self._merger = LearningEvidenceMerger()
 
     def resolve(
         self,
@@ -124,22 +149,16 @@ class ScanDecisionResolver:
             before = repository.model_state()
             if before is None or before.derived_state_version is None:
                 return self._open(source, reasons=("missing_learning_state",))
-            cache_key = (
-                source.platform_id,
-                source.normalized_lookup_key,
-                before.derived_state_version,
-            )
-            cached = self._cache.get(cache_key)
-            if cached is not None:
-                return cached
-            exact = repository.exact_link(
-                platform_id=source.platform_id,
-                source_context=source.original_source_context,
-            )
+            exact_links = self._exact_links_for(repository, source)
             candidates = repository.candidates(
                 platform_id=source.platform_id,
                 source_context=source.original_source_context,
                 limit=MAX_CANDIDATES,
+            )
+            snapshot = self._merger.snapshot(
+                personal_candidates=candidates,
+                personal_derived_state_version=before.derived_state_version,
+                platform_key=source.platform_key,
             )
             after = repository.model_state()
         except Exception:
@@ -152,17 +171,50 @@ class ScanDecisionResolver:
         ):
             return self._open(source, reasons=("learning_state_changed",))
 
-        if exact is not None:
+        # Community activation, rollback, retraction, and failed-generation
+        # transitions all advance the projection token. Re-read before using it.
+        stable_snapshot = self._merger.snapshot(
+            personal_candidates=candidates,
+            personal_derived_state_version=after.derived_state_version,
+            platform_key=source.platform_key,
+        )
+        if stable_snapshot.cache_token != snapshot.cache_token:
+            return self._open(source, reasons=("community_snapshot_changed",))
+
+        cache_key = (
+            source.platform_id,
+            source.normalized_lookup_key,
+            before.derived_state_version,
+            *stable_snapshot.cache_token,
+        )
+        cached = self._cache.get(cache_key)
+        if cached is not None:
+            return cached
+
+        variants = build_query_variants(
+            platform_id=source.platform_id,
+            normalized_lookup_key=source.normalized_lookup_key,
+            source_context=source.original_source_context,
+            snapshot=stable_snapshot,
+            cache=self._variant_cache,
+        )
+
+        exact_targets = self._provider_qualified_exact_targets(exact_links)
+        if exact_targets:
             decision = ScanDecision(
                 level=ScanDecisionLevel.EXACT,
                 source=source,
-                target=ProviderQualifiedTarget(exact.provider, exact.provider_id),
+                # Keep the historic single-target field fail-open. Provider
+                # consumers use exact_target_for() so independent confirmed
+                # links never become a cross-provider identity assertion.
+                target=exact_targets[0] if len(exact_targets) == 1 else None,
                 model_version=before.model_version,
                 index_version=before.derived_state_version,
                 bounded_candidate_count=0,
                 ranked_candidates=(),
                 rank_separation=None,
                 reasons=("active_exact_context_link",),
+                exact_targets=exact_targets,
             )
             return self._cache_decision(cache_key, decision)
 
@@ -171,16 +223,64 @@ class ScanDecisionResolver:
         if len(candidates) >= MAX_CANDIDATES:
             return self._cache_decision(
                 cache_key,
-                self._open(
-                    source,
-                    model_version=before.model_version,
-                    index_version=before.derived_state_version,
-                    bounded_candidate_count=len(candidates),
-                    reasons=("candidate_cap_reached",),
+                self._with_query_variants(
+                    self._open(
+                        source,
+                        model_version=before.model_version,
+                        index_version=before.derived_state_version,
+                        bounded_candidate_count=len(candidates),
+                        reasons=("candidate_cap_reached",),
+                    ),
+                    variants,
                 ),
             )
         decision = self._rank_candidates(source, before, candidates)
+        decision = self._with_query_variants(decision, variants)
         return self._cache_decision(cache_key, decision)
+
+    @staticmethod
+    def _with_query_variants(
+        decision: ScanDecision, variants: tuple[LearnedQueryVariant, ...]
+    ) -> ScanDecision:
+        return ScanDecision(**{**decision.__dict__, "query_variants": variants})
+
+    @staticmethod
+    def _exact_links_for(
+        repository: MetadataLearningRepository,
+        source: ScanSourceEvidence,
+    ) -> tuple[object, ...]:
+        """Read provider-qualified links, retaining legacy test-double support."""
+        exact_links = getattr(repository, "exact_links", None)
+        if callable(exact_links):
+            return tuple(
+                exact_links(
+                    platform_id=source.platform_id,
+                    source_context=source.original_source_context,
+                )
+            )
+        exact = repository.exact_link(
+            platform_id=source.platform_id,
+            source_context=source.original_source_context,
+        )
+        return (exact,) if exact is not None else ()
+
+    @staticmethod
+    def _provider_qualified_exact_targets(
+        links: tuple[object, ...],
+    ) -> tuple[ProviderQualifiedTarget, ...]:
+        """Keep exactly one active target per provider, otherwise fail open."""
+        targets_by_provider: dict[str, set[str]] = {}
+        for link in links:
+            provider = getattr(link, "provider", None)
+            provider_id = getattr(link, "provider_id", None)
+            if not isinstance(provider, str) or not isinstance(provider_id, str):
+                continue
+            targets_by_provider.setdefault(provider, set()).add(provider_id)
+        return tuple(
+            ProviderQualifiedTarget(provider, next(iter(provider_ids)))
+            for provider, provider_ids in sorted(targets_by_provider.items())
+            if len(provider_ids) == 1
+        )
 
     def _rank_candidates(
         self,
@@ -286,8 +386,10 @@ class ScanDecisionResolver:
                 )
                 outcome = ranker.score(features, len(independent_contexts))
                 reasons = outcome.reasons
-                if not has_meaningful_context_overlap(
-                    source.original_source_context, candidate.source_context
+                if not has_candidate_identity_anchor(
+                    source.original_source_context,
+                    candidate.source_context,
+                    candidate.selected_title,
                 ):
                     reasons = (*reasons, "insufficient_source_context_overlap")
                 scored.append(

@@ -9,6 +9,11 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from handler.metadata.manual_description import normalize_locale
+from handler.metadata_catalog.community_evidence_projection import (
+    CatalogCommunityEvidenceSnapshot,
+    CatalogCommunityEvidenceSuggestion,
+    get_active_community_evidence_snapshot,
+)
 from handler.metadata_catalog.resolution import (
     ResolvedDescription,
     resolve_description,
@@ -25,6 +30,18 @@ from models.metadata_catalog import (
     CatalogRelease,
 )
 from models.rom import Rom, RomComponent
+
+__all__ = [
+    "CatalogCommunityEvidenceSnapshot",
+    "CatalogCommunityEvidenceSuggestion",
+    "CatalogRomLinkStatus",
+    "CatalogRomResolution",
+    "get_active_community_evidence_snapshot",
+    "get_component_link_status",
+    "get_rom_link_status",
+    "resolve_component_metadata",
+    "resolve_rom_metadata",
+]
 
 
 @dataclass(frozen=True)

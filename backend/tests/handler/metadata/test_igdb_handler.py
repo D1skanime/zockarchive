@@ -89,7 +89,7 @@ class TestGetIGDBPreferredLocale:
 
 
 class TestPcStructuredMetadata:
-    def test_preserves_direct_steam_external_game_id(self):
+    def test_does_not_promote_igdb_steam_external_game_id(self):
         game = _make_game(170449, "New Quest")
         game["external_games"] = [
             {"uid": "378645", "external_game_source": {"id": 1, "name": "Steam"}}
@@ -99,7 +99,7 @@ class TestPcStructuredMetadata:
 
         result = build_igdb_rom(handler, cast(Game, game), None, WINDOWS_IGDB_ID)
 
-        assert result["steam_id"] == 378645
+        assert "steam_id" not in result
 
     def test_builds_owned_importable_artwork_urls(self):
         game = _make_game(1, "PC Game")

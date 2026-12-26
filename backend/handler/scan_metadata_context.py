@@ -45,6 +45,7 @@ def _resolve_learning_decision(
     """Read manual learning evidence once without making scan progress depend on it."""
     source = ScanSourceEvidence.from_source_context(
         platform_id=platform.id,
+        platform_key=platform.slug,
         source_context=original_source_context(fs_name, fs_name_no_tags),
     )
     try:
@@ -158,7 +159,7 @@ async def prepare_scan_metadata_context(
 
     @functools.cache
     def get_match_files() -> list[RomFile]:
-        """Fetch hash-match files at most once during this scan."""
+        """Fetch raw per-file path and checksum facts once for provider policies."""
         return fs_rom["files"] or db_rom_handler.rom_files_for_rom_id(rom.id)
 
     ps3_title_id = PS3TitleIdEvidence(serial=None, conflict=False)

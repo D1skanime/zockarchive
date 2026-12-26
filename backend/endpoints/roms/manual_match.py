@@ -42,7 +42,12 @@ def _record_learning_confirmation(
     provided_fields: set[str],
     previous_assignments: dict[str, tuple[str, str]],
 ) -> None:
-    """Record each successfully confirmed provider link from immutable ROM context."""
+    """Record only operator-supplied provider links from immutable ROM context.
+
+    Provider enrichment may supply display data while a match is being saved,
+    but it cannot create learning evidence unless its ID was in the submitted
+    form fields.
+    """
     selected = tuple(
         (provider, _safe_int_or_none(getattr(form_data, f"{provider}_id")))
         for provider in LEARNING_PROVIDER_FIELDS

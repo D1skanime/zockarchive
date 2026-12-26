@@ -75,7 +75,10 @@ with original fixture text for the protected operator workflow.
 family. It stores imported releases, staged/verified/active generations,
 catalog entries, contextual identifiers, localized text, and explicit local
 ROM-or-component links without changing `Rom.manual_metadata`, provider JSON,
-files, downloads, or learning state. `handler/metadata_catalog/` owns strict
+files, downloads, or learning state. Schema-2 catalog generations additionally
+store portable community identity links and declarative learning evidence. That
+evidence is lower-priority suggestion data, never a local confirmation, model,
+or mutable personal link. `handler/metadata_catalog/` owns strict
 JSON/JSONL validation, configured-key Ed25519 verification, bounded batch
 staging primitives, deterministic positive-list export, and catalog-aware
 priority resolution. `endpoints/metadata_catalog.py` exposes protected,
@@ -86,6 +89,22 @@ return each private field's provenance and publication-rights decision.
 The dedicated rollback path accepts a retired generation only after its stored
 entry count still matches its immutable projection, then atomically retires the
 current generation in that namespace without touching local links.
+The catalog evidence resolver exposes only read-only active-generation,
+platform/provider-qualified suggestions and its `(generation_id,
+community_projection_version, validity_boundary)` cache token. Validity uses
+canonical UTC timestamps and advances the token at the next window boundary;
+retractions and conflicts are filtered before scan code can use them. The
+portable DTO permits a `retracted_evidence_key` only for a tombstoned record,
+so an inert conflict annotation cannot enter the catalog. A
+withdrawal also suppresses an upstream-identical active copy in another
+package namespace, even if the withdrawal is imported first. A valid later
+withdrawal in the same namespace also remains effective when an older complete
+generation is activated or rolled back, while unrelated retired packages stay
+outside that projection. The shared namespace
+policy retains catalog provenance such as `screenscraper` but
+normalizes it to the scan key `ss`, rejecting names with no scan consumer.
+Personal learning evidence remains outside the catalog tables and has precedence
+only for a conflicting provider-qualified normalized source context.
 Package content is staged below the owned temporary root
 for the low-priority RQ worker; a worker failure leaves the active generation
 unchanged. See
@@ -135,6 +154,24 @@ stream with `binary_file().read(64 * 1024 + 1)`. A missing target contributes no
 SFO evidence and normal filename, title-ID, and metadata fallback continues.
 Permission, mapping revision, root, policy, and safety failures keep their typed
 failure meaning and do not become optional absence.
+
+ScreenScraper hash lookup consumes these immutable `RomFile` facts before a
+text search. The main-file policy keeps the existing top-level rule for all
+unmapped platforms. It additionally permits only direct child cartridge files
+with configured extensions for the Game Boy, Game Boy Color, and Game Boy
+Advance source-folder layouts. Candidate order is deterministic: a direct
+source file, checksum completeness, then relative path. It never picks the
+largest nested file, recurses into a child directory, or treats manuals and
+soundtracks as a ROM. At most four candidates are sent sequentially; a
+ScreenScraper `notgame` response is terminal utility, homebrew, or non-game
+evidence and does not fall through to a title or BIOS identity. The reported
+GB mappings remain UAT evidence only, not fixtures, a metadata backup, or a
+promise that provider observations have been independently confirmed.
+
+`ss_media` owns only extraction and its media TypedDict. Identity mapping and
+ScreenScraper result types belong to `ss_metadata_mapping`; legacy imports from
+the media module resolve those mapping symbols lazily so collection order cannot
+create a runtime import cycle.
 
 Mapped nested-directory recovery uses an internal source identity, never a public
 path or provider identifier. `FSRomsHandler.get_roms()` captures every ordinary
@@ -201,7 +238,7 @@ its supported resume action.
 - Library images are RomComponentLocalMedia; uploaded/provider media is copied to owned resources as RomOwnedMedia or RomComponentOwnedMedia, with roles and placements. Manual IGDB matching retains the selected cover, screenshot and artwork inventory in IGDB metadata before legacy paths are generated. `handler/metadata/rom_media.py` then uses the same suppression-aware owned-media publisher to populate and later refresh the managed catalog.
 - backend/endpoints/roms/media.py and backend/endpoints/roms/pc_component_resources.py expose owned media. `endpoints.responses.rom` remains the compatibility import facade, while `rom_requests`, `rom_types`, `rom_media`, `rom_schema`, and `rom_detail` own respectively request payloads, shared metadata types, file/media types, common ROM projection, and detailed/simple projections. This keeps Pydantic class identities and existing public imports intact. The v2 detail view selects overview, background and audio placements. A normal parent `pc-metadata-selection` downloads one selected provider or scraper Cover through the bounded HTTPS owned-image store, preserving its verified GIF, WebP, JPEG, or PNG bytes and MIME as a parent-owned `cover` candidate. It then selects that exact row with the existing version-checked parent Cover mutation. The active hero reads `/api/roms/{rom_id}/media/{media_id}/content`, not a generated `path_cover_*` derivative. Parent owned media verifies images with Pillow and accepts a libmagic-confirmed, bounded `video/webm` container only for the `hero` role, so WebM cannot relax image admission for covers, artwork, screenshots, or logos. The lightweight `SimpleRomSchema` factory uses that same endpoint for an eligible selected parent Cover, including scan socket payloads, without exposing the owned path. Component selection retains the corresponding component-owned candidate, and its detail hero reads `/api/roms/{rom_id}/pc-components/{component_id}/media/{media_id}/content`; neither flow can substitute a sibling or parent row. The separate legacy provider/scraper cover downloader preserves an `image/gif` or `image/webp` large cover as validated raw bytes at a matching `.gif` or `.webp` resource path, so its assets-backed hero receives the real MIME and can animate. Its small preview and other static cover inputs retain the existing generated derivatives. Header and decoded-image formats must agree before publication. Generated static thumbnails remain valid for legacy/list use, but do not replace an active owned hero source. Migration 0146 records an existing current cover only for rows whose original-source fields were all absent, preserving recoverable legacy media without creating assets or changing selected candidates. A legacy static derivative without a retained original URL or path is irrecoverable and must not be advertised as an original.
 
-On a ROM's first confirmed identity transition, `handler/metadata/owned_media_initialization.py` deterministically chooses from the already published owned-media catalog only. It can activate one Hero and Logo, up to five screenshot-only Overview placements, and up to five duplicate-free Background placements interleaved from artwork and screenshots. Candidate rows must belong to the ROM, remain active, have an owned path, and not be operator-suppressed. The locked media setter persists one independent initialization state for Hero, Logo, Screenshots and Backgrounds. A role without an initial candidate is explicitly automatic-pending, rather than a deliberate clear. The normal locked provider, upload and Steam publication boundaries fill only pending Hero or Logo roles and append automatic galleries up to five without rotating prior choices. Steam marks only its own empty-gallery initializer as automatic. A manual select or explicit clear changes only its own role to manual intent, including an intentionally empty role, so later scans, metadata refreshes and provider changes cannot restore it. Legacy rows are never backfilled or inferred from null pointers: a historical populated selection becomes conservative manual authority only when an explicit future first-identity transition reaches the policy. The policy neither fetches nor downloads media; provider admission, inventory bounds, suppression and deletion remain the existing authorities.
+On a ROM's first confirmed identity transition, `handler/metadata/owned_media_initialization.py` deterministically chooses from the already published owned-media catalog only. It can activate one Hero and Logo, up to five screenshot-only Overview placements, and up to five duplicate-free Background placements interleaved from artwork and screenshots. Candidate rows must belong to the ROM, remain active, have an owned path, and not be operator-suppressed. For an automatic-pending Hero only, a bounded local read gives a decoded multi-frame image or the validated Hero-only WebM MIME preference over static candidates, then falls back to the stable row order. It never uses a provider URL, filename, label, or new provider request as animation evidence. The locked media setter persists one independent initialization state for Hero, Logo, Screenshots and Backgrounds. A role without an initial candidate is explicitly automatic-pending, rather than a deliberate clear. The normal locked provider, upload and Steam publication boundaries fill only pending Hero or Logo roles and append automatic galleries up to five without rotating prior choices. Steam marks only its own empty-gallery initializer as automatic. A manual select or explicit clear changes only its own role to manual intent, including an intentionally empty role, so later scans, metadata refreshes and provider changes cannot restore it. QUICK scan does not refresh provider media. Legacy rows are never backfilled or inferred from null pointers: a historical populated selection becomes conservative manual authority only when an explicit future first-identity transition reaches the policy. The policy neither fetches nor downloads media; provider admission, inventory bounds, suppression and deletion remain the existing authorities. Provider-media origin shown in the detail view remains provenance for that asset, not universal game or platform identity. Genuine animated-asset behavior requires later UAT with an already published real asset; this static implementation does not claim that proof.
 
 A ROM-targeted media-only operation resolves each selected ROM through the existing
 longest-path storage mapping before the worker starts. It therefore never runs a
@@ -657,10 +694,14 @@ real ranked alternative, separation, and agreement on protected signals; it
 does not turn repeated confirmation of one context into an automatic match.
 Candidate lookup excludes archive syntax and standalone ordinals, and a
 positive suggestion additionally needs multiple identity-bearing terms shared
-with a retained original confirmation context. An explicit base-game marker in
-the original context cannot be learned as an expansion target. These guards
-leave uncertain or out-of-context names open instead of replacing their search
-term with a learned provider title.
+with a retained original confirmation context plus at least one source anchor
+matching that candidate's selected title. A strict near-spelling match keeps
+ordinary internal one-edit corrections or adjacent transpositions reviewable;
+it never treats a leading-character substitution as an identity anchor. A
+shared local naming suffix cannot establish a game identity.
+An explicit base-game marker in the original context cannot be learned as an
+expansion target. These guards leave uncertain or out-of-context names open
+instead of replacing their search term with a learned provider title.
 On a learner-version change it rebuilds only the derived projection and model
 state from retained active confirmations, never inventing or mutating labels.
 DLC matching is limited to related IGDB expansions or validated Steam DLC.
@@ -678,8 +719,16 @@ matches and IDs of unknown origin never become labels.
 
 `MetadataLearningRepository` rebuilds the active exact-link and
 provider-qualified scan-candidate projections in the confirmation or retraction
-transaction. Retraction is idempotent and removes all active evidence for that
-ROM context, then advances the derived-state version. The scanner reads that
+transaction. A manual confirmation can retain compatible native provider links
+together for one ROM context. A provider correction retracts only that ROM's
+old link for the corrected provider, while an explicit whole-ROM unmatch is the
+only operation that retracts every active relation in its ROM context. Repeated
+imports or duplicate files with the same platform, context and provider target
+remain one semantic observation, not independent training evidence. Retraction
+is idempotent and derived rows are rebuilt only from surviving confirmations,
+so withdrawn evidence cannot reappear. A context with several provider targets
+is intentionally not forced through a single-target exact decision; it fails
+open until a provider-aware consumer can use it. The scanner reads that
 versioned, platform-local projection through `ScanDecisionResolver` before its
 normal provider fallback. The resolver first checks an exact context link, then
 retrieves at most `MAX_CANDIDATES` token-indexed candidates and caches only a
@@ -697,6 +746,36 @@ serial/product code, region, language and contradictory provider identity remain
 hard guards. Repeated confirmation of the same ROM, context and provider target
 is not independent evidence. No scan result adds, replaces or retracts learning
 evidence, and no existing library is bulk-reclassified.
+
+For an `UNMATCHED` scan and a newly discovered, still-open `QUICK` scan only,
+the resolver can expose a finite, provider-specific lookup grammar: the
+original provider-safe name, its deterministic Unicode transliteration when
+different, and at most one independently supported transformation. The
+transformation is a repeated trailing local-label grammar from at least two
+distinct confirmed source names and selected game identities, not a previously
+selected title or provider identity. A terminal local marker may transfer across
+an immediately preceding regional tag only when the marker itself has that same
+independent support. The full folder or file source context, including its
+region, stays stored for identity checks. The grammar rejects edition, language
+and serial tokens. These are lookup inputs, not title equivalence or
+assignments. Hash and exact provider-ID paths run first,
+every provider retains its platform validation, and ambiguous, conflicting or
+withdrawn evidence leaves the scan open. The resolver merges active personal
+evidence ahead of read-only approved catalog evidence. Community observations
+are independent by stable package evidence key, never by package row, ROM, or
+import count. Cache entries contain the platform, source digest, provider and
+variant index plus the personal derived-state version and active community
+generation/projection tokens. Generation IDs and the nullable lifecycle marker
+have a deterministic token order, so activation, rollback, retraction,
+failed-generation transition, or concurrent token change fails open.
+`ScanSourceEvidence` receives the scanner's `FSRom.fs_name`: a direct source
+file name for flat entries and the game-directory name for nested entries. ROM
+member hashes remain a separate provider path, so a learned folder-name grammar
+never substitutes a main-file hash or changes catalog source identity.
+`LocalLearningRanker` remains a deterministic ordering model. LogisticRegression
+was considered but would add a dependency and still would not calibrate sparse,
+revocable evidence, so ranks are never probabilities. Measuring unseen-name and
+multi-platform transfer quality remains live UAT, not evidence claimed here.
 
 A manual confirmation may include several explicitly selected provider IDs. The
 endpoint records one provider-qualified learning relation for each non-null
@@ -716,6 +795,19 @@ provider-native ID. A provider exception is retained as a bounded response
 warning rather than retried as a false no-result, so the dialog can keep other
 provider candidates selectable. SteamGridDB remains a separate cover source and
 is never used to merge or replace catalog metadata.
+
+Manual match persistence accepts provider identities only from the IDs explicitly
+submitted by the operator. IGDB external-game references may describe related
+records, but they cannot overwrite a selected or unselected Steam identity when
+an IGDB result is merged into a manual update. The scan path remains separate:
+it applies Steam only from the configured Steam-source policy. Match-result
+presentation may place compatible provider candidates together, but retains
+each provider namespace, ID, platform ID, cover origin, and localized
+description independently. This is a search aid, not an identity or media
+merge. Provider descriptions remain source facts: a confirmed provider link
+does not make its text universally correct. The Jurassic Park report is a
+confirmed provider-text conflict; the reported Monopoly and Montezuma text
+observations require origin tracing before being treated as faults.
 
 The manual ScreenScraper setter re-fetches a selected native ID and requires its
 title to match the confirmed identity after Unicode transliteration and separator

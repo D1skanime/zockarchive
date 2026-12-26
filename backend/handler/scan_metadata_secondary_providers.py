@@ -32,8 +32,9 @@ from handler.metadata.steam_handler import STEAM_PLATFORMS
 from handler.scan_metadata_application import learned_provider_result_is_valid
 from handler.scan_metadata_discovery import _steam_scan_current
 from handler.scan_metadata_primary_providers import (
+    _allow_learned_query_variants,
     _learned_exact_id,
-    _learned_suggestion_title,
+    _learned_query_titles,
 )
 from handler.scan_types import MetadataSource, ScanType
 from logger.formatter import BLUE
@@ -145,17 +146,27 @@ async def secondary_provider_fetches(
                     return game_by_hash
 
                 # Fallback to the filename
-                return await meta_ss_handler.get_rom(
-                    rom,
-                    _learned_suggestion_title(learning_decision, "ss")
-                    or rom_attrs["fs_name"],
-                    platform_ss_id=platform.ss_id,
-                    metadata_locale=metadata_locale,
-                    ps3_title_id=ps3_title_id.serial,
-                    # The exact request above already consumed trusted serial
-                    # evidence. Do not repeat it after a hash miss.
-                    ps3_title_id_conflict=ps3_title_id.conflict or tried_ps3_serial,
-                )
+                for lookup_name in _learned_query_titles(
+                    learning_decision,
+                    "ss",
+                    rom_attrs["fs_name"],
+                    allow_variants=_allow_learned_query_variants(
+                        scan_type, newly_added, learning_decision
+                    ),
+                ):
+                    result = await meta_ss_handler.get_rom(
+                        rom,
+                        lookup_name,
+                        platform_ss_id=platform.ss_id,
+                        metadata_locale=metadata_locale,
+                        ps3_title_id=ps3_title_id.serial,
+                        # The exact request above already consumed trusted serial
+                        # evidence. Do not repeat it after a hash miss.
+                        ps3_title_id_conflict=ps3_title_id.conflict or tried_ps3_serial,
+                    )
+                    if result.get("ss_id"):
+                        return result
+                return SSRom(ss_id=None)
             except ScreenScraperRateLimitError:
                 from handler.scan_metadata_result import record_auxiliary_warning
 
@@ -239,12 +250,22 @@ async def secondary_provider_fetches(
                     platform_slug=platform_slug,
                 )
             else:
-                launchbox_rom = await meta_launchbox_handler.get_rom(
-                    _learned_suggestion_title(learning_decision, "launchbox")
-                    or rom_attrs["fs_name"],
-                    platform_slug,
-                    remote_enabled=launchbox_remote_enabled,
-                )
+                launchbox_rom = LaunchboxRom(launchbox_id=None)
+                for lookup_name in _learned_query_titles(
+                    learning_decision,
+                    "launchbox",
+                    rom_attrs["fs_name"],
+                    allow_variants=_allow_learned_query_variants(
+                        scan_type, newly_added, learning_decision
+                    ),
+                ):
+                    launchbox_rom = await meta_launchbox_handler.get_rom(
+                        lookup_name,
+                        platform_slug,
+                        remote_enabled=launchbox_remote_enabled,
+                    )
+                    if launchbox_rom.get("launchbox_id"):
+                        break
 
             metadata = launchbox_rom.get("launchbox_metadata")
             if metadata:

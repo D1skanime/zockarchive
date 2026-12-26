@@ -1,7 +1,5 @@
 """Database boundary for catalog generations and explicit local activation."""
 
-import uuid
-
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
@@ -13,8 +11,7 @@ from handler.database.metadata_catalog_component_links import (
 from handler.database.metadata_catalog_component_projection import (
     MetadataCatalogComponentProjection,
 )
-from handler.metadata_catalog.curation import draft_to_export_entry
-from handler.metadata_catalog.exporter import CatalogExport, export_catalog
+from handler.database.metadata_catalog_curation import MetadataCatalogCuration
 from handler.metadata_catalog.importer import stage_package as stage_catalog_package
 from handler.metadata_catalog.rom_resolution import (
     CatalogRomLinkStatus,
@@ -23,8 +20,6 @@ from handler.metadata_catalog.rom_resolution import (
     resolve_rom_metadata,
 )
 from models.metadata_catalog import (
-    CatalogCurationDraft,
-    CatalogCurationField,
     CatalogEntry,
     CatalogGeneration,
     CatalogGenerationState,
@@ -48,7 +43,9 @@ ROM_IDENTIFIER_COLUMNS = {
 }
 
 
-class DBMetadataCatalogHandler(MetadataCatalogComponentProjection, DBBaseHandler):
+class DBMetadataCatalogHandler(
+    MetadataCatalogCuration, MetadataCatalogComponentProjection, DBBaseHandler
+):
     """Expose only generation state, never package paths or raw catalog bytes."""
 
     @begin_session
@@ -123,6 +120,12 @@ class DBMetadataCatalogHandler(MetadataCatalogComponentProjection, DBBaseHandler
             )
             .values(state=CatalogGenerationState.RETIRED)
         )
+        current_version = session.scalar(
+            select(func.max(CatalogGeneration.community_projection_version))
+            .join(CatalogRelease, CatalogGeneration.release_id == CatalogRelease.id)
+            .where(CatalogRelease.namespace == release.namespace)
+        )
+        generation.community_projection_version = (current_version or 0) + 1
         generation.state = CatalogGenerationState.ACTIVE
         session.flush()
         return generation
@@ -249,48 +252,6 @@ class DBMetadataCatalogHandler(MetadataCatalogComponentProjection, DBBaseHandler
         return existing
 
     @begin_session
-    def create_draft(
-        self,
-        *,
-        namespace: str,
-        rom_id: int | None,
-        component_id: int | None,
-        source_label: str,
-        session: Session = None,
-    ) -> CatalogCurationDraft:  # type: ignore
-        """Create a private selection for one already inventoried target."""
-        if (rom_id is None) == (component_id is None):
-            raise ValueError("select exactly one ROM or component")
-        if rom_id is not None and session.get(Rom, rom_id) is None:
-            raise LookupError("ROM not found")
-        if component_id is not None and session.get(RomComponent, component_id) is None:
-            raise LookupError("component not found")
-        target_filter = (
-            CatalogCurationDraft.rom_id == rom_id
-            if rom_id is not None
-            else CatalogCurationDraft.component_id == component_id
-        )
-        draft = session.scalar(
-            select(CatalogCurationDraft).where(
-                CatalogCurationDraft.namespace == namespace,
-                target_filter,
-            )
-        )
-        if draft is not None:
-            return draft
-        draft = CatalogCurationDraft(
-            namespace=namespace,
-            catalog_id=str(uuid.uuid4()),
-            rom_id=rom_id,
-            component_id=component_id,
-            status="draft",
-            source_label=source_label,
-        )
-        session.add(draft)
-        session.flush()
-        return draft
-
-    @begin_session
     def resolve_rom_metadata(
         self,
         rom: Rom,
@@ -306,110 +267,6 @@ class DBMetadataCatalogHandler(MetadataCatalogComponentProjection, DBBaseHandler
     ) -> CatalogRomLinkStatus | None:  # type: ignore
         """Expose the deliberate local decision for the ROM detail surface."""
         return get_rom_link_status(session, rom)
-
-    @begin_session
-    def write_draft_field(
-        self,
-        draft_id: int,
-        *,
-        field: str,
-        locale: str,
-        value: str,
-        provenance: dict[str, str],
-        rights_confirmed: bool,
-        session: Session = None,
-    ) -> CatalogCurationDraft:  # type: ignore
-        """Store provenance separately so a text edit cannot erase rights evidence."""
-        draft = session.get(CatalogCurationDraft, draft_id)
-        if draft is None:
-            raise LookupError("catalog draft not found")
-        field_filter = [
-            CatalogCurationField.draft_id == draft_id,
-            CatalogCurationField.field == field,
-        ]
-        if field != "title":
-            field_filter.append(CatalogCurationField.locale == locale)
-        existing = session.scalar(select(CatalogCurationField).where(*field_filter))
-        if existing is None:
-            existing = CatalogCurationField(
-                draft_id=draft_id,
-                field=field,
-                locale="" if field == "title" else locale,
-                value=value,
-                provenance=provenance,
-                rights_confirmed=rights_confirmed,
-            )
-            session.add(existing)
-        else:
-            if field == "title":
-                existing.locale = ""
-            existing.value = value
-            existing.provenance = provenance
-            existing.rights_confirmed = rights_confirmed
-        session.flush()
-        return draft
-
-    @begin_session
-    def get_draft(self, draft_id: int, *, session: Session = None) -> CatalogCurationDraft:  # type: ignore
-        draft = session.get(CatalogCurationDraft, draft_id)
-        if draft is None:
-            raise LookupError("catalog draft not found")
-        return draft
-
-    @begin_session
-    def count_exportable_fields(self, draft_id: int, *, session: Session = None) -> int:  # type: ignore
-        return len(
-            list(
-                session.scalars(
-                    select(CatalogCurationField).where(
-                        CatalogCurationField.draft_id == draft_id,
-                        CatalogCurationField.rights_confirmed.is_(True),
-                    )
-                )
-            )
-        )
-
-    @begin_session
-    def list_draft_fields(
-        self, draft_id: int, *, session: Session = None
-    ) -> list[CatalogCurationField]:  # type: ignore
-        """Return an operator's private evidence so excluded fields stay visible."""
-        if session.get(CatalogCurationDraft, draft_id) is None:
-            raise LookupError("catalog draft not found")
-        return list(
-            session.scalars(
-                select(CatalogCurationField)
-                .where(CatalogCurationField.draft_id == draft_id)
-                .order_by(CatalogCurationField.field, CatalogCurationField.locale)
-            )
-        )
-
-    @begin_session
-    def export_draft(
-        self,
-        draft_id: int,
-        *,
-        release_id: str,
-        release_sequence: int,
-        session: Session = None,
-    ) -> CatalogExport:  # type: ignore
-        """Build a deterministic local package from one rights-reviewed draft."""
-        draft = session.get(CatalogCurationDraft, draft_id)
-        if draft is None:
-            raise LookupError("catalog draft not found")
-        fields = list(
-            session.scalars(
-                select(CatalogCurationField)
-                .where(CatalogCurationField.draft_id == draft_id)
-                .order_by(CatalogCurationField.field, CatalogCurationField.locale)
-            )
-        )
-        return export_catalog(
-            namespace=draft.namespace,
-            release_id=release_id,
-            release_sequence=release_sequence,
-            entries=[draft_to_export_entry(draft, fields)],
-        )
 
     @begin_session
     def stage_package(

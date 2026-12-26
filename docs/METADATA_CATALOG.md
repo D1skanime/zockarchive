@@ -7,9 +7,12 @@ library and scan behavior unchanged.
 
 ## Trust and package boundary
 
-Version 1 accepts only UTF-8 JSON manifests and manifest-listed JSONL shards.
+Catalog schema versions 1 and 2 accept only UTF-8 JSON manifests and
+manifest-listed JSONL shards. Schema 2 additionally permits bounded,
+declarative community-learning evidence. The importer rejects unsupported
+schema versions and keeps the V1 entry contract unchanged.
 The importer rejects duplicate JSON keys, unknown schema fields, path traversal,
-invalid UTF-8, excessive nesting, and values beyond the documented V1 limits.
+invalid UTF-8, excessive nesting, and values beyond the documented version limits.
 Packages are written to a bounded owned temporary job area and queued for
 validation before activation. The request returns job status immediately; the
 worker reports queued, running, staged, or failed state without a server path.
@@ -65,6 +68,60 @@ deletion; a withdrawal has to be a tombstone for the same stable identity.
 Neither a tombstone nor a rollback silently repoints a local link at another
 identity.
 
+## Portable community-learning evidence
+
+Schema 2 evidence is a reviewable, generation-local suggestion substrate. Each
+record has a stable platform/game identity, provider namespace and native ID,
+bounded original naming signals, aliases, release provenance, revision,
+validity and an explicit active, tombstoned, or conflicted state. A
+`retracted_evidence_key` is valid only on a tombstoned record, so only a
+tombstone can withdraw evidence. Conflicted records remain excluded from scan
+use without suppressing another record. Its package
+semantic key includes the release namespace, identity, provider target,
+original-context digest, provenance, and revision. A separate independence key
+excludes the package namespace while retaining the upstream provenance and
+semantic fields, so copied packages cannot manufacture a second independent
+learning example. Provider aliases use their scan-provider namespace in new
+semantic keys. A schema-2 withdrawal keeps its supplied hash verbatim,
+and lookup compares every accepted pre-normalization provider-spelling hash,
+so either an older `screenscraper` withdrawal or a newer `ss` withdrawal
+continues to suppress the same evidence after either provenance spelling is
+published. This does not alter external provenance.
+
+The package DTO is an allow-list. It excludes ROM and user IDs, source paths,
+accounts, credentials, media bytes, provider payloads, arbitrary JSON
+extensions, executable objects, and model coefficients. Provider IDs are only
+references. A later ordinary provider policy may fetch media, but a catalog
+package neither contains media nor acts as a backup of a library, DB, cache, or
+learning ledger.
+
+Evidence validity uses UTC RFC3339 timestamps with seconds and a trailing `Z`.
+An active window includes `valid_from` and excludes `valid_until`; the snapshot
+exposes its next validity boundary so callers invalidate cached suggestions when
+the window changes. Provider namespaces are an allow-list of scan consumers:
+`screenscraper` remains the package provenance spelling but maps to internal
+`ss`; unsupported provider namespaces are rejected. Portable text is checked
+after trimming, and absolute, drive-qualified, UNC, and `file:` URI paths are
+rejected.
+
+Evidence is projected only in the imported generation and is visible to scan
+code through a read-only, namespace/platform/provider-qualified snapshot. The
+snapshot returns the active generation and a projection version; callers must
+invalidate cached suggestions when either changes. Activation and rollback
+advance the version. A valid withdrawal in a later generation of the same
+namespace remains in the effective projection after selecting an older
+generation, so rollback cannot revive it. Tombstones, retractions, conflicts,
+and a failed staged generation never write or delete local links or personal
+learning events.
+Personal confirmations remain the higher-priority authority only when the same
+provider and normalized source context select a different target. Community
+facts outside that conflict remain available as lower-priority suggestions; they
+never become a human confirmation or override a local correction.
+
+Official publication is still a human-controlled operational process. ZA has
+no public contribution upload or distribution service: submissions remain
+external proposals until a human creates and signs an approved package.
+
 ## Curation boundary
 
 The curation endpoints are available only to an administrator on a developer
@@ -78,6 +135,34 @@ DTO. An unresolved field is excluded without blocking separately confirmed
 fields in the same draft. Provider payloads, media, paths, user data, notes,
 learning events, and unknown nested values have no projection.
 
+For a ROM with active human-confirmed provider links, Metadata Sources also
+shows private review proposals for its platform key, provider references,
+aliases and schema-2 learning evidence. Each proposal needs its own explicit
+rights confirmation before export. Proposal construction rejects path-shaped
+context and never exports ROM IDs, event IDs, accounts, media, provider
+payloads, or model state. Changing the selected draft target clears unsaved
+form values, rights switches, and downloaded package data from the previous
+draft.
+
+An active generation exposes bounded community-evidence rows and can prepare a
+local delta withdrawal package for one active row. Preparing that package does
+not import, activate, publish, or delete anything. The normal protected import
+and activation flow remains a separate operator decision. The tombstone uses
+the evidence's stable key, so existing cross-package suppression, reimport,
+rollback, and personal-learning precedence policies continue to apply.
+
+Local draft export writes a schema-2 package only after the operator has
+reviewed every projected field. The projection has a fixed allow-list: display
+identity, platform key, aliases, stable identifiers, localized descriptions,
+and declarative learning evidence. A learning-evidence field must itself pass
+the schema-2 portable DTO validation, including its stable identity, provider
+reference, original naming signals, provenance, revision, and lifecycle state.
+An absolute or drive-qualified path in that original context is rejected.
+Unrecognised draft fields and fields without confirmed rights remain visible to
+the operator but are not exported. This prevents local mappings, automatic
+matches, hidden model state, or an implicit confirmation from becoming a
+community fact.
+
 The V1 entry title is one required, language-neutral display identity. Draft
 descriptions remain localized and retain their individual locale, provenance,
 and publication-rights decision. Legacy private drafts that recorded the title
@@ -89,6 +174,31 @@ The Metadata Sources settings surface shows bounded generation state together
 with release namespace, source label, and local-versus-official trust before a
 deliberate activation. It does not expose package upload from an
 untrusted browser, source credentials, or a public contribution flow.
+It also states the personal-over-community precedence, the reversible local
+learning-link action, the staged generation boundary, the absence of package
+media bytes, and the absence of a public upload or distribution service.
+
+## Operator workflow
+
+1. Review a local curation draft and explicitly confirm publication rights for
+   every portable field. Exporting creates a local schema-2 package only; it
+   does not publish it or change a local ROM.
+2. Import the manifest and every listed JSONL shard through Metadata Sources.
+   The package is staged and validated under the existing trust policy. An
+   official package still needs a human-approved signature and configured
+   public key.
+3. Inspect the bounded generation state, namespace, source label, digest, and
+   trust level. Activate a verified generation deliberately. Later updates use
+   the same staging flow; rollback selects an intact retired generation.
+4. Revoke a personal learning link only when that local confirmation should no
+   longer influence suggestions. Community evidence remains generation-local,
+   revocable by its own package lifecycle, and cannot delete or override a
+   personal correction.
+
+Provider IDs in a package are references only. Later media retrieval follows
+the normal provider-media policy, if any, and is not performed by import or
+export. Catalog packages contain no media bytes and are not a full backup of a
+library, database, cache, personal learning ledger, or user data.
 
 ## Operating boundary
 

@@ -51,6 +51,14 @@ class CatalogLinkState(enum.StrEnum):
     INACTIVE = "inactive"
 
 
+class CatalogCommunityEvidenceState(enum.StrEnum):
+    """Lifecycle state for portable evidence within one catalog generation."""
+
+    ACTIVE = "active"
+    TOMBSTONED = "tombstoned"
+    CONFLICTED = "conflicted"
+
+
 class CatalogRelease(BaseModel):
     """A named imported or locally exported release, independent of ROM rows."""
 
@@ -97,6 +105,9 @@ class CatalogGeneration(BaseModel):
     entry_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     activated_at: Mapped[str | None] = mapped_column(String(40), nullable=True)
     failure_reason: Mapped[str | None] = mapped_column(String(1000), nullable=True)
+    community_projection_version: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0
+    )
 
 
 class CatalogEntry(BaseModel):
@@ -195,6 +206,93 @@ class CatalogRelationship(BaseModel):
     )
     target_catalog_id: Mapped[str] = mapped_column(String(64), nullable=False)
     relation: Mapped[str] = mapped_column(String(64), nullable=False)
+
+
+class CatalogCommunityIdentityLink(BaseModel):
+    """A portable stable identity and provider target, scoped to one generation."""
+
+    __tablename__ = "metadata_catalog_community_identity_links"
+    __table_args__ = (
+        Index(
+            "uq_metadata_catalog_community_identity_link",
+            "generation_id",
+            "catalog_id",
+            "identity_namespace",
+            "identity_value",
+            "platform_key",
+            "provider_namespace",
+            "provider_id",
+            unique=True,
+        ),
+        Index(
+            "idx_metadata_catalog_community_identity_lookup",
+            "generation_id",
+            "platform_key",
+            "provider_namespace",
+            "provider_id",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    generation_id: Mapped[int] = mapped_column(
+        ForeignKey("metadata_catalog_generations.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    catalog_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    identity_namespace: Mapped[str] = mapped_column(String(120), nullable=False)
+    identity_value: Mapped[str] = mapped_column(String(255), nullable=False)
+    platform_key: Mapped[str] = mapped_column(String(120), nullable=False)
+    provider_namespace: Mapped[str] = mapped_column(String(120), nullable=False)
+    provider_id: Mapped[str] = mapped_column(String(255), nullable=False)
+    revision: Mapped[int] = mapped_column(Integer, nullable=False)
+
+
+class CatalogCommunityEvidence(BaseModel):
+    """Portable declarative suggestion, never a local confirmation or model."""
+
+    __tablename__ = "metadata_catalog_community_evidence"
+    __table_args__ = (
+        Index(
+            "uq_metadata_catalog_community_evidence",
+            "generation_id",
+            "evidence_key",
+            unique=True,
+        ),
+        Index(
+            "idx_metadata_catalog_community_evidence_lookup",
+            "generation_id",
+            "platform_key",
+            "provider_namespace",
+            "state",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    generation_id: Mapped[int] = mapped_column(
+        ForeignKey("metadata_catalog_generations.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    identity_link_id: Mapped[int] = mapped_column(
+        ForeignKey("metadata_catalog_community_identity_links.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    evidence_key: Mapped[str] = mapped_column(String(64), nullable=False)
+    platform_key: Mapped[str] = mapped_column(String(120), nullable=False)
+    provider_namespace: Mapped[str] = mapped_column(String(120), nullable=False)
+    provider_id: Mapped[str] = mapped_column(String(255), nullable=False)
+    original_context: Mapped[dict] = mapped_column(CustomJSON(), nullable=False)
+    aliases: Mapped[list] = mapped_column(CustomJSON(), nullable=False, default=list)
+    provenance: Mapped[dict] = mapped_column(CustomJSON(), nullable=False)
+    revision: Mapped[int] = mapped_column(Integer, nullable=False)
+    valid_from: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    valid_until: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    state: Mapped[CatalogCommunityEvidenceState] = mapped_column(
+        SAEnum(CatalogCommunityEvidenceState, native_enum=False), nullable=False
+    )
+    retracted_evidence_key: Mapped[str | None] = mapped_column(
+        String(64), nullable=True
+    )
+    conflict_reason: Mapped[str | None] = mapped_column(String(400), nullable=True)
 
 
 class CatalogLocalLink(BaseModel):

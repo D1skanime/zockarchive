@@ -28,6 +28,7 @@ import {
   type MatchProviderKey,
   type MatchedSource,
 } from "@/v2/components/MatchRom/types";
+import { resolveDescription } from "@/v2/composables/useManualDescription";
 import type { SimpleRom } from "@/v2/data/adapters/legacy/stores/roms";
 
 defineOptions({ inheritAttrs: false });
@@ -43,7 +44,7 @@ const emit = defineEmits<{
   (e: "confirm", payload: ConfirmPayload): void;
 }>();
 
-const { t } = useI18n();
+const { locale, t } = useI18n();
 
 const selectedKey = ref<string | null>(null);
 const selectedSource = ref<MatchedSource | undefined>(undefined);
@@ -77,6 +78,52 @@ function providerLogos(
 
 function learningReasons(r: MatchSearchRom): string[] {
   return learningReasonKeys(r);
+}
+
+function providerIdentity(
+  r: MatchSearchRom,
+  provider: MatchProviderKey,
+): string {
+  const identifiers: Record<
+    MatchProviderKey,
+    string | number | null | undefined
+  > = {
+    igdb: r.igdb_id,
+    steam: r.steam_id,
+    moby: r.moby_id,
+    ss: r.ss_id,
+    flashpoint: r.flashpoint_id,
+    launchbox: r.launchbox_id,
+    libretro: r.libretro_id,
+  };
+  return `${getMatchedProviders(r).find((entry) => entry.key === provider)?.label} #${identifiers[provider]}`;
+}
+
+function sourceDescriptions(r: MatchSearchRom) {
+  return [
+    r.ss_id
+      ? {
+          provider: "ScreenScraper",
+          text: resolveDescription({
+            ssMetadata: r.ss_metadata,
+            provider: "screenscraper",
+            locale: locale.value,
+          }).text,
+        }
+      : null,
+    r.steam_id
+      ? {
+          provider: "Steam",
+          text: resolveDescription({
+            steamMetadata: r.steam_metadata,
+            provider: "steam",
+            locale: locale.value,
+          }).text,
+        }
+      : null,
+  ].filter(
+    (entry): entry is { provider: string; text: string } => !!entry?.text,
+  );
 }
 
 function select(r: MatchSearchRom) {
@@ -198,6 +245,25 @@ watch(
           <p v-if="selectedMatch.summary" class="match-list__detail-summary">
             {{ selectedMatch.summary }}
           </p>
+          <p class="text-caption">
+            {{ t("common.platform") }} #{{ selectedMatch.platform_id }}
+          </p>
+          <div
+            v-if="sourceDescriptions(selectedMatch).length > 1"
+            class="d-flex flex-column ga-1"
+          >
+            <p class="text-caption mb-0">
+              {{ t("rom.metadata-sources-label") }}
+            </p>
+            <p
+              v-for="description in sourceDescriptions(selectedMatch)"
+              :key="description.provider"
+              class="text-caption mb-0"
+            >
+              <strong>{{ description.provider }}:</strong>
+              {{ description.text }}
+            </p>
+          </div>
           <div v-if="selectedMatch.learning_level" class="match-list__learning">
             <ZAChip size="small" color="primary">
               {{ t(learningLevelKey(selectedMatch.learning_level)) }}
@@ -229,11 +295,14 @@ watch(
             v-if="getMatchedProviders(selectedMatch).length"
             class="d-flex flex-column ga-1"
           >
+            <p class="text-caption mb-0">
+              {{ t("rom.metadata-providers") }}
+            </p>
             <ZACheckbox
               v-for="provider in getMatchedProviders(selectedMatch)"
               :key="provider.key"
               :model-value="selectedProviders.includes(provider.key)"
-              :label="provider.label"
+              :label="providerIdentity(selectedMatch, provider.key)"
               size="sm"
               @update:model-value="
                 (selected) =>

@@ -35,11 +35,10 @@ def learned_provider_result_is_valid(
     """
     if decision is None or decision.level is not ScanDecisionLevel.EXACT:
         return False
-    target = decision.target
+    target = decision.exact_target_for(provider)
     return bool(
         target
         and decision.source.platform_id == platform_id
-        and target.provider == provider
         and str(result.get(identifier_field)) == target.provider_id
     )
 
@@ -255,6 +254,10 @@ def apply_provider_metadata(context: Any, resolved: tuple[Any, ...], _runtime: A
             }
         )
 
+    # Steam scan updates originate from the configured Steam source policy,
+    # independently of metadata returned by another provider. Manual matching
+    # never enters this application path, so an IGDB external reference cannot
+    # become a hidden Steam confirmation there.
     if steam_updates:
         for field in ("steam_id", "steam_metadata", "name", "summary"):
             if field in steam_updates:

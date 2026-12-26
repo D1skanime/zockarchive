@@ -435,8 +435,12 @@ def build_igdb_rom(
         url_artworks=[item["url"] for item in normalized_artworks],
         igdb_metadata=metadata,
     )
-    if steam_id := _steam_id(rom.get("external_games", [])):
-        result["steam_id"] = steam_id
+    # An IGDB external-game reference can help IGDB describe a related title,
+    # but it is not an operator confirmation of a separate Steam identity.
+    # In particular, manual matching merges this result into the selected
+    # provider payload. Returning the ID here would silently overwrite the
+    # explicit Steam selection. Scan enrichment resolves Steam separately
+    # through its selected-source policy.
     return result
 
 
