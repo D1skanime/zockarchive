@@ -1998,3 +1998,21 @@ Plans:
 **Wave 3:** 85-02
 **Wave 4:** 85-04
 **Wave 5:** 85-06, 85-07
+
+### Phase 86: ZA: Anbieter-IDs aus Community-Paket im Schnellscan verwenden
+
+**Goal:** New unassigned Game Boy ROMs can conservatively use active approved Community provider references through the existing validated provider and bounded media lifecycle, while ambiguous, revoked, unsupported, conflicting, or provider-failing evidence remains an attributable open outcome.
+**Requirements**: LRN-01, LRN-02, GB-01, META-01, CAT-01, MEDIA-01, DOC-01
+**Depends on:** Phase 85
+**Plans:** 4/4 plans complete
+
+Plans:
+- [ ] `86-01-PLAN.md` - Read-only Community exact-reference projection and precedence-safe evidence merger.
+- [ ] `86-02-PLAN.md` - Conservative Community decision ordering at the existing scan resolver.
+- [ ] `86-03-PLAN.md` - Existing provider validation, bounded media lifecycle, and URL-free operation attribution.
+- [ ] `86-04-PLAN.md` - Architecture documentation, deferred UAT contract, and final static verification.
+
+**Wave 1:** 86-01
+**Wave 2:** 86-02
+**Wave 3:** 86-03
+**Wave 4:** 86-04

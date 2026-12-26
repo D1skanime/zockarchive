@@ -118,6 +118,20 @@ provider and normalized source context select a different target. Community
 facts outside that conflict remain available as lower-priority suggestions; they
 never become a human confirmation or override a local correction.
 
+For an otherwise unassigned scan candidate, the read-only active-generation
+projection may nominate one Community exact reference only after personal exact
+links and exact hash authority. The reference must uniquely corroborate one
+catalog identity and one supported, platform-qualified provider ID with the
+complete protected context, including region, edition, serial, sequel, and
+language. The scanner rechecks the generation, projection-version, and validity
+token before consuming that reference. Ambiguity, revocation, conflict,
+unsupported provider, protected-context mismatch, token change, or provider
+error fails open with an attributable reason. A nominated reference still uses
+the ordinary enabled provider-by-ID request and provider-response validation
+before normal catalog linking. It is never a direct ROM assignment, personal
+learning confirmation, media payload, or authorization to bypass a disabled
+provider.
+
 Official publication is still a human-controlled operational process. ZA has
 no public contribution upload or distribution service: submissions remain
 external proposals until a human creates and signs an approved package.
@@ -208,6 +222,25 @@ or local ROM paths. Normal activation accepts only verified generations. The
 dedicated rollback route reactivates a retired generation only after confirming
 its stored entry count remains complete, then retires the current generation in
 the same namespace. It does not delete local links or metadata.
+
+## Deferred isolated UAT for Community exact references
+
+This procedure is deferred until an authorized later UAT. Before any migration
+or scan, verify an empty isolated development database, a separate media path,
+isolated cache, and a read-only source mount. Preserve the existing development
+database, media inventory, and source contents. Import and activate the supplied
+schema-2 package through the ordinary staging flow, then scan the same 52
+folders. Do not seed expected provider IDs or copy package data into the result
+database.
+
+Capture per title the decision origin, selected or adopted provider ID, actual
+providers invoked, saved-media outcome, open reason, and provider failure.
+Compare a small identical sample without Community evidence, and retain the
+Datenlogger as unassigned. Report a ScreenScraper HTTP 403 separately as a
+provider failure. External provider calls must not be retried in loops. This
+UAT is the only place to establish provider and media outcomes; package import,
+static checks, and existing files are not evidence of a successful provider
+lookup or media download.
 
 ## Developer-only Root UAT fixture
 

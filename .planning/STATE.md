@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
-status: awaiting_uat
-stopped_at: Completed 84-03-PLAN.md, Root UAT pending
-last_updated: "2026-12-23T00:00:00Z"
-last_activity: 2026-12-23
+status: verifying
+stopped_at: Completed 80-04-PLAN.md
+last_updated: "2026-12-26T13:38:33.797Z"
+last_activity: 2026-12-26
 progress:
-  total_phases: 83
-  completed_phases: 72
-  total_plans: 507
-  completed_plans: 475
+  total_phases: 85
+  completed_phases: 74
+  total_plans: 518
+  completed_plans: 486
   percent: 87
 ---
 
@@ -136,10 +136,26 @@ ROM 24 returned the expected `za.fixture` German and English texts with catalog
 provenance. Root browser UAT remains responsible for confirming the surface;
 tombstone effect and ambiguity/rejection remain open.
 
+### Phase 86 planning revision (2026-12-26)
+
+The Phase 86 plan now maps the inherited learning, Game Boy, metadata,
+catalog, media, and documentation requirements to four dependency-ordered
+plans. The research confirms that existing by-ID scan adapters cover only
+IGDB, LaunchBox, Moby, and ScreenScraper; unsupported Community providers must
+remain attributable OPEN outcomes. URL-free Phase 86 attribution uses the
+existing per-item JSON operation checkpoint, so no migration is planned.
+Nyquist validation is explicitly static-only before UAT: no tests are created
+or run until a later authorized follow-up. The final plan aggregates Trunk and
+compileall across every changed backend file.
+
 ### Roadmap Evolution
+
+- Phase 86 added: ZA: Anbieter-IDs aus Community-Paket im Schnellscan verwenden,
+  bound to ki-run job 261226-6373.
 
 - Phase 85 added: ZA: Lerntransfer, reale GB-Befunde und Community-Lernwissen,
   bound to ki-run job 261224-3ae8.
+
 - Phase 84 added: ZA: Automatische Erst-Auswahl vorhandener Spielmedien, bound
   to ki-run job 261223-d4e0.
 
@@ -1922,20 +1938,20 @@ Uncharted data remains pending until the supplied older Dev instance is updated.
 See: .planning/PROJECT.md (updated 2026-08-31)
 
 **Core value:** RomM adapts to an existing game archive without requiring or permitting any change to the archive's files, directories, or organization.
-**Current focus:** Phase 85 — ZA: Lerntransfer, reale GB-Befunde und Community-Lernwissen
+**Current focus:** Phase 86 — ZA: Anbieter-IDs aus Community-Paket im Schnellscan verwenden
 
 ## Current Position
 
-Phase: 85 (ZA: Lerntransfer, reale GB-Befunde und Community-Lernwissen) — AWAITING ROOT UAT
-Plan: 7 of 7
-Status: Provider-qualified evidence lifecycle, bounded transferable lookup variants,
+Phase: 86 (ZA: Anbieter-IDs aus Community-Paket im Schnellscan verwenden) — EXECUTING
+Plan: 4 of 4
+Status: Phase complete — ready for verification
 GB-folder hash candidates, explicit provider selection, versioned community evidence,
 portable catalog export, and deterministic animated-Hero preference are implemented.
 The final technical verification is 21/21 and the focused review is clean. Root owns
 the pending live acceptance; pre-UAT regression tests remain prohibited. No deployment,
 merge, push, release, live provider request, DB mutation, NAS mutation, or browser
 verification is claimed.
-Last activity: 2026-12-24 - Completed Phase 85 technical verification and clean review;
+Last activity: 2026-12-26
 live UAT and the explicitly deferred backup/restore experiment remain pending.
 
 Phase40 belongs to ki-run job 261103-4b37. It retains the existing media implementation commits, corrects the exact Storybook language ledger, records the PC-component manual endpoint as owned-resource mutation authority, and refreshes stale DLC navigation source expectations. Targeted technical checks passed: catalog, focused behavior tests, 1,760 frontend tests through the prescribed targeted command, typecheck, temporary-output production build, Storybook build and 369 Storybook interactions. The final isolated MariaDB selection passed 350 tests with 0 failures, 0 errors, and 1 expected permission skip after the runner began copying and read-only mounting the canonical committed PC fixture. The deterministic gate's reproducing MariaDB CI shard 5 then passed 728 tests with 0 failures, errors, or skips after Config persistence rollback restored the original singleton state on serialization/replacement failures. Wave 8 decomposed component-only response, ORM, and database-mutation boundaries: its isolated MariaDB selection passed 20 tests with zero failures/errors/skips, and the prescribed backend targeted check passed 373 tests with one expected skip. Independent review correction Wave 9 moved main-game artwork and soundtrack upload to the documented media composites, filters local tracks by supported audio extension, adds the DLC gallery empty-state contract and repairs visible translations across all 18 locales. Wave 10 replaces the duplicate background Storybook fixture with distinct bright/dark art, adds fallback-only and interactively verified art-to-fallback states, and supplies the localized carousel close label for main-game artwork and DLC media. Its 29 focused tests, typecheck, scoped Trunk, Storybook build, and the 127-test frontend quick selection passed. The normal `frontend/dist` remains an unrelated non-writable generated directory, so the production build used `/tmp/za-261103-4b37-vite-build`; no generated project output was changed. Human UAT still needs `/rom/24?tab=media`, `/rom/24/dlc/20?tab=media`, and the Storybook media/background groups.
@@ -2509,6 +2525,12 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261226-regression-test-fix | Correct post-UAT MariaDB regression test contracts for provider-403 diagnostics and QUICK decision fixtures | 2026-12-26 | this commit | [Post-UAT regression test repair](./quick/261226-regression-test-fix/) |
+| 261226-sw0 | Add direct post-UAT contracts for Schema-2 Community context parsing and provider-qualified targets; targeted runner handed to central controller after missing inventory | 2026-12-26 | this commit | [Post-UAT community scan and media tests](./quick/261226-sw0-post-uat-tests-f-r-community-scan-und-me/) |
+| 261226-n6r | Read packed Schema-2 Community context compatibly and retain provider-qualified exact targets for one catalog identity | 2026-12-26 | this commit | [Schema-2 context and multi-provider repair](./quick/261226-n6r-schema-2-community-kontext-und-mehranbie/) |
+| 261226-jna | Medienattribution auf erzeugte Scan-ROMs für die Ergebnis-Checkpoint-Provenienz übertragen | 2026-12-26 | this commit | [Review-Befund Medienattribution](./quick/261226-jna-review-befund-medienattribution-auf-scan/) |
+| 261226-jhi | Extract immutable scan-decision contracts to restore the 450-line resolver limit | 2026-12-26 | this commit | [Scan-decision line-limit repair](./quick/261226-jhi-quality-gate-zeilenlimit-scanentscheidun/) |
+| 261226-jgf | Explicitly bind ki-run job 261226-6373 in Phase 86 GSD context | 2026-12-26 | this commit | [Quality-gate job binding](./quick/261226-jgf-quality-gate-auftragsbindung-261226-6373/) |
 | 261226-accepted-learning-tests | Add post-UAT direct tests for regional learning transfer and new-open QUICK provider queries | 2026-12-26 | this commit | [Accepted learning tests](./quick/261226-accepted-learning-tests/) |
 | 261226-regional-learning-marker | Transfer a data-derived local filename marker across a directly preceding regional tag without weakening identity signals | 2026-12-26 | this commit | [Regional learning marker](./quick/261226-regional-learning-marker/) |
 | 261225-quick-scan-learning-variants | Use bounded learned lookup variants for newly discovered, still-open QUICK scans without treating local suffixes as game identity | 2026-12-25 | this commit | [QUICK learning variants](./quick/261225-quick-scan-learning-variants/) |

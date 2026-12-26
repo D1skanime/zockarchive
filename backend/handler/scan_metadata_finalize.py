@@ -21,6 +21,7 @@ from handler.scan_metadata_discovery import (
     auto_link_pc_dlc_components,
     get_priority_ordered_metadata_sources,
 )
+from handler.scan_metadata_result import transfer_scan_decision_attribution
 from handler.scan_types import MetadataSource, ScanType
 from logger.formatter import BLUE, LIGHTYELLOW
 from logger.formatter import highlight as hl
@@ -159,6 +160,7 @@ async def finalize_metadata_scan(
             )
     rom_attrs["missing_from_fs"] = False
     scanned_rom = Rom(**rom_attrs)
+    transfer_scan_decision_attribution(rom, scanned_rom)
     # The post-publication stage needs this durable before/after fact. It runs
     # after provider inventory admission, when the owned catalog is available.
     scanned_rom._initialize_owned_media_on_first_identity = (

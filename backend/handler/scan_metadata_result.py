@@ -21,6 +21,77 @@ from utils.provider_diagnostics import MalformedProviderResponse, ProviderUnavai
 _RESULTS: ContextVar[list[dict[str, Any]] | None] = ContextVar(
     "scan_metadata_results", default=None
 )
+_DECISION_ATTRIBUTION_ATTRIBUTE = "_scan_decision_attribution"
+
+
+def record_scan_decision_attribution(rom, decision) -> None:
+    """Keep the safe decision facts on the transient ROM until results persist.
+
+    Provider result rows are written after concurrent fetches complete. Keeping
+    only origin, stable reason codes, and provider-qualified IDs on that ROM
+    lets the existing checkpoint carry UAT evidence without retaining source
+    names, package rows, URLs, or filesystem paths.
+    """
+    if decision is None:
+        return
+    targets = {
+        target.provider: target.provider_id
+        for target in decision.exact_targets
+        if isinstance(target.provider, str)
+        and isinstance(target.provider_id, str)
+        and target.provider
+        and target.provider_id
+    }
+    setattr(
+        rom,
+        _DECISION_ATTRIBUTION_ATTRIBUTE,
+        {
+            "decision_origin": decision.origin,
+            "open_reason": decision.reason_code,
+            "exact_targets": targets,
+        },
+    )
+
+
+def transfer_scan_decision_attribution(source_rom, target_rom) -> None:
+    """Preserve safe decision evidence when scan processing rebuilds a ROM.
+
+    Metadata application creates a new ``Rom`` from the accumulated attributes
+    before media publication.  The attribution is deliberately transient, so
+    transfer only its safe checkpoint facts instead of adding it to persisted
+    ROM fields.
+    """
+    value = getattr(source_rom, _DECISION_ATTRIBUTION_ATTRIBUTE, None)
+    if isinstance(value, dict):
+        setattr(target_rom, _DECISION_ATTRIBUTION_ATTRIBUTE, dict(value))
+
+
+def _decision_attribution(rom, provider: str, observation):
+    if rom is None:
+        return None
+    value = getattr(rom, _DECISION_ATTRIBUTION_ATTRIBUTE, None)
+    if not isinstance(value, dict):
+        return None
+    origin = value.get("decision_origin")
+    if not isinstance(origin, str) or not origin:
+        return None
+    attribution: dict[str, object] = {"decision_origin": origin}
+    reason = value.get("open_reason")
+    if isinstance(reason, str) and reason:
+        attribution["open_reason"] = reason
+    targets = value.get("exact_targets")
+    target = targets.get(provider) if isinstance(targets, dict) else None
+    if (
+        isinstance(target, str)
+        and target
+        and isinstance(observation, dict)
+        and observation.get("selected") is True
+    ):
+        attribution["selected_target"] = {
+            "provider": provider,
+            "provider_id": target,
+        }
+    return attribution
 
 
 @contextmanager
@@ -47,6 +118,8 @@ def classify_provider_failure(error):
             return classify_provider_failure(error.__cause__)
         if error.status_code == 429:
             return "metadata_rate_limited"
+        if error.status_code == 403:
+            return "metadata_provider_forbidden"
         if error.status_code >= 500:
             return "metadata_provider_unavailable"
         raise error
@@ -57,6 +130,8 @@ def classify_provider_failure(error):
             return None
         if error.status in {429, 430, 431}:
             return "metadata_rate_limited"
+        if error.status == 403:
+            return "metadata_provider_forbidden"
         if error.status >= 500 or error.status == 423:
             return "metadata_provider_unavailable"
         raise error
@@ -67,6 +142,8 @@ def classify_provider_failure(error):
             return None
         if error.response.status_code == 429:
             return "metadata_rate_limited"
+        if error.response.status_code == 403:
+            return "metadata_provider_forbidden"
         if error.response.status_code >= 500:
             return "metadata_provider_unavailable"
         raise error
@@ -87,7 +164,14 @@ def classify_provider_failure(error):
 
 
 def record_provider_result(
-    provider, relative_path, *, error=None, rom=None, files=None
+    provider,
+    relative_path,
+    *,
+    error=None,
+    rom=None,
+    files=None,
+    media_publication=None,
+    observe_retry=True,
 ):
     context = current_scan_write_context()
     command = current_checkpoint_command()
@@ -142,6 +226,11 @@ def record_provider_result(
     checkpoint = {"rom_id": rom.id} if rom is not None else {}
     if observations is not None:
         checkpoint["provider_observation"] = observations
+    attribution = _decision_attribution(rom, str(provider), observations)
+    if attribution is not None:
+        checkpoint["decision_attribution"] = attribution
+    if isinstance(media_publication, dict):
+        checkpoint["media_publication"] = media_publication
     repository.record_worker_item(
         context,
         item,
@@ -150,9 +239,41 @@ def record_provider_result(
     )
     from handler.scan_retry_execution import observe_retry_result
 
-    observe_retry_result(provider, rom, observations, cause)
+    if observe_retry:
+        observe_retry_result(provider, rom, observations, cause)
     results.append(item)
     del results[:-512]
+
+
+def record_media_publication_outcome(rom, media_publication) -> None:
+    """Attach the real per-ROM publication result to selected provider items.
+
+    This reuses the existing operation item and its original source evidence;
+    it never creates a media result from old files or a separate reporting
+    path.  Only providers selected by the already-recorded exact decision are
+    updated, so ordinary discovery items remain untouched.
+    """
+    value = getattr(rom, _DECISION_ATTRIBUTION_ATTRIBUTE, None)
+    targets = value.get("exact_targets") if isinstance(value, dict) else None
+    if not isinstance(targets, dict) or not isinstance(media_publication, dict):
+        return
+    from handler.database import db_rom_handler
+
+    files = db_rom_handler.rom_files_for_rom_id(rom.id)
+    for provider in sorted(targets):
+        if (
+            isinstance(provider, str)
+            and provider
+            and isinstance(targets[provider], str)
+        ):
+            record_provider_result(
+                provider,
+                rom.fs_name,
+                rom=rom,
+                files=files,
+                media_publication=media_publication,
+                observe_retry=False,
+            )
 
 
 def record_provider_observation(provider, relative_path, observation):

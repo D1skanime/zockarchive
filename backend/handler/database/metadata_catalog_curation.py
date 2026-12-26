@@ -7,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from decorators.database import begin_session
+from handler.metadata.learning.features import community_original_context
 from handler.metadata_catalog.curation import (
     draft_to_export_entry,
     is_portable_draft_field,
@@ -257,7 +258,7 @@ class MetadataCatalogCuration:
                         "platform_key": platform.slug,
                     },
                     "provider": {"namespace": link.provider, "value": link.provider_id},
-                    "original_context": {"title": context_title},
+                    "original_context": community_original_context(context_title),
                     "aliases": aliases,
                     "provenance": {
                         "source_namespace": "za.operator",

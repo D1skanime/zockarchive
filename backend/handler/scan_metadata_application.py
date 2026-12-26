@@ -10,6 +10,7 @@ from handler.filesystem.scan_media_publication import preserve_current_scan_medi
 from handler.metadata.learning import ScanDecision, ScanDecisionLevel
 from handler.scan_metadata_discovery import get_priority_ordered_metadata_sources
 from handler.scan_metadata_fields import _apply_metadata_handler_fields
+from handler.scan_metadata_result import transfer_scan_decision_attribution
 from handler.scan_types import MetadataSource, ScanType
 from logger.formatter import highlight as hl
 from logger.logger import log
@@ -29,9 +30,9 @@ def learned_provider_result_is_valid(
 ) -> bool:
     """Accept a learned exact lookup only when its provider identity survives lookup.
 
-    The learner is a platform-scoped hint source, not a metadata authority. A
-    provider response must still identify the same provider-qualified target
-    before the existing application path may consume it.
+    Personal and Community decisions are platform-scoped hints, not metadata
+    authorities. A provider response must still identify the same
+    provider-qualified target before the existing application path may consume it.
     """
     if decision is None or decision.level is not ScanDecisionLevel.EXACT:
         return False
@@ -307,6 +308,7 @@ def apply_provider_metadata(context: Any, resolved: tuple[Any, ...], _runtime: A
             extra=LOGGER_MODULE_NAME,
         )
         unidentified = Rom(**rom_attrs)
+        transfer_scan_decision_attribution(rom, unidentified)
         preserve_current_scan_media(unidentified)
         return metadata_handlers, unidentified
 

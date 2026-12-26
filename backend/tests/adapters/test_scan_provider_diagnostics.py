@@ -125,13 +125,16 @@ async def test_actual_auth_catch_is_terminal_only_in_observed_scan(
     try:
         assert await service._request("https://provider.invalid") in ([], {})
         with bind_metadata_results() as results:
-            with pytest.raises(aiohttp.ClientResponseError):
-                await observe_provider_fetch(
-                    provider,
-                    service._request("https://provider.invalid"),
-                    "Affected.bin",
-                )
-        assert results == []
+            assert await observe_provider_fetch(
+                provider,
+                service._request("https://provider.invalid"),
+                "Affected.bin",
+            ) in ([], {})
+        assert any(
+            item["provider"] == provider
+            and item["cause_code"] == "metadata_provider_forbidden"
+            for item in results
+        )
     finally:
         ctx_aiohttp_session.reset(token)
 

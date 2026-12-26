@@ -18,6 +18,13 @@ from handler.filesystem.storage_resolver import normalize_relative_path
 from handler.scan_operation_projection import operation_snapshot
 from models.scan_operation import ScanOperationItem
 
+_CHECKPOINT_PROJECTION_FIELDS = {
+    "inventory",
+    "provider_execution",
+    "decision_attribution",
+    "media_publication",
+}
+
 
 class ScanOperationResultRecording:
     @begin_session
@@ -72,11 +79,10 @@ class ScanOperationResultRecording:
         values = validated.model_dump(
             exclude={
                 "id",
-                "inventory",
-                "provider_execution",
                 "result",
                 "platform",
             }
+            | _CHECKPOINT_PROJECTION_FIELDS
         ) | {
             "checkpoint": checkpoint or {},
             "source_evidence": source_evidence or {},
