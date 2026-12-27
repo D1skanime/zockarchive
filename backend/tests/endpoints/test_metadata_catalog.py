@@ -7,7 +7,11 @@ from fastapi import HTTPException
 from starlette.requests import Request
 
 from endpoints import metadata_catalog
-from endpoints.responses.metadata_catalog import CatalogLinkDecision
+from endpoints.responses.metadata_catalog import (
+    CatalogDraftCreate,
+    CatalogLinkDecision,
+    CatalogPackageImport,
+)
 from models.metadata_catalog import (
     CatalogGenerationState,
     CatalogLinkState,
@@ -27,6 +31,10 @@ def _generation() -> SimpleNamespace:
 
 def _request() -> Request:
     return cast(Request, object())
+
+
+def _curation_request(username: str) -> Request:
+    return cast(Request, SimpleNamespace(user=SimpleNamespace(username=username)))
 
 
 def test_activate_and_rollback_keep_operator_trust_visible(monkeypatch) -> None:
@@ -101,3 +109,101 @@ def test_component_link_rejection_sends_only_the_component_target(monkeypatch) -
         component_id=20,
         state=CatalogLinkState.REJECTED,
     )
+
+
+def test_official_package_request_queues_the_typed_signature_payload(
+    monkeypatch,
+) -> None:
+    payload = CatalogPackageImport(
+        manifest='{"schema_version":"2"}',
+        shards={"entries-00001.jsonl": "{}\n"},
+        source_label="Publisher package",
+        trust_level="official",
+        signature="detached-signature",
+    )
+    create_import_job = Mock(return_value="import-id")
+    enqueue = Mock(return_value=SimpleNamespace(id="rq-id"))
+    monkeypatch.setattr(metadata_catalog, "create_import_job", create_import_job)
+    monkeypatch.setattr(metadata_catalog.low_prio_queue, "enqueue", enqueue)
+
+    response = metadata_catalog.stage_catalog_package.__wrapped__(_request(), payload)
+
+    assert response.model_dump() == {
+        "job_id": "rq-id",
+        "state": "queued",
+        "generation_id": None,
+        "error": None,
+    }
+    create_import_job.assert_called_once_with(payload.model_dump())
+    enqueue.assert_called_once_with(
+        metadata_catalog.import_metadata_catalog_task.run,
+        kwargs={"import_id": "import-id"},
+        job_timeout=metadata_catalog.import_metadata_catalog_task.timeout,
+        meta={
+            "task_name": metadata_catalog.import_metadata_catalog_task.title,
+            "state": "queued",
+        },
+    )
+
+
+def test_curation_owner_boundary_preserves_owner_access_and_rejects_other_admin(
+    monkeypatch,
+) -> None:
+    handler = metadata_catalog.db_metadata_catalog_handler
+    create_draft = Mock(return_value=SimpleNamespace(id=9))
+    monkeypatch.setattr(metadata_catalog, "METADATA_CATALOG_CURATION_ENABLED", True)
+    monkeypatch.setattr(
+        metadata_catalog, "METADATA_CATALOG_CURATION_OWNER_USERNAME", "publisher-owner"
+    )
+    monkeypatch.setattr(handler, "create_draft", create_draft)
+    monkeypatch.setattr(metadata_catalog, "_draft_response", lambda draft: draft)
+    payload = CatalogDraftCreate(
+        namespace="za.publisher", rom_id=1, source_label="Reviewed field"
+    )
+
+    owner_status = metadata_catalog.get_curation_status.__wrapped__(
+        _curation_request("publisher-owner")
+    )
+    other_status = metadata_catalog.get_curation_status.__wrapped__(
+        _curation_request("another-admin")
+    )
+    assert owner_status.model_dump() == {
+        "enabled": True,
+        "can_curate": True,
+        "owner_restricted": True,
+    }
+    assert other_status.model_dump()["can_curate"] is False
+
+    with pytest.raises(HTTPException, match="curation is restricted") as error:
+        metadata_catalog.create_catalog_draft.__wrapped__(
+            _curation_request("another-admin"), payload
+        )
+    assert error.value.status_code == 403
+    create_draft.assert_not_called()
+
+    assert (
+        metadata_catalog.create_catalog_draft.__wrapped__(
+            _curation_request("publisher-owner"), payload
+        ).id
+        == 9
+    )
+    create_draft.assert_called_once_with(**payload.model_dump())
+
+
+def test_disabled_curation_rejects_draft_before_handler_mutation(monkeypatch) -> None:
+    create_draft = Mock()
+    monkeypatch.setattr(metadata_catalog, "METADATA_CATALOG_CURATION_ENABLED", False)
+    monkeypatch.setattr(
+        metadata_catalog.db_metadata_catalog_handler, "create_draft", create_draft
+    )
+
+    with pytest.raises(HTTPException, match="curation is disabled") as error:
+        metadata_catalog.create_catalog_draft.__wrapped__(
+            _curation_request("publisher-owner"),
+            CatalogDraftCreate(
+                namespace="za.publisher", rom_id=1, source_label="Reviewed field"
+            ),
+        )
+
+    assert error.value.status_code == 404
+    create_draft.assert_not_called()
