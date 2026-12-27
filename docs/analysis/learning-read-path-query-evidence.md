@@ -86,3 +86,11 @@ Exact Root-only commands and teardown requirements are retained in
 [`learning-service-profile.md`](learning-service-profile.md). They provision
 only a private disposable schema and cache namespace, never Dev, UAT,
 production, providers, or NAS storage.
+
+## Static completion receipt
+
+The unchanged resolver, candidate, and community-projection modules compiled
+successfully with a temporary Python bytecode cache. No test, browser,
+provider, NAS, service, migration, or persistent-target action was run. This
+static check confirms syntax only, not the still-open isolated before/after
+service comparison.
