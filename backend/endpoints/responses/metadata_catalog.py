@@ -1,5 +1,7 @@
 """HTTP contracts for the installation-local metadata catalog operator flow."""
 
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -21,7 +23,7 @@ class CatalogPackageImport(BaseModel):
     manifest: str = Field(min_length=2, max_length=1_048_576)
     shards: dict[str, str] = Field(min_length=1, max_length=1000)
     source_label: str = Field(min_length=1, max_length=400)
-    trust_level: str = Field(pattern=r"^(local|official)$")
+    trust_level: Literal["local", "official"]
     signature: str | None = Field(default=None, max_length=200)
 
 
@@ -36,6 +38,8 @@ class CatalogCurationStatusResponse(BaseModel):
     """Expose whether this installation intentionally enables local curation."""
 
     enabled: bool
+    can_curate: bool
+    owner_restricted: bool
 
 
 class CatalogLinkDecision(BaseModel):

@@ -7,4 +7,6 @@
  */
 export type CatalogCurationStatusResponse = {
     enabled: boolean;
+    can_curate: boolean;
+    owner_restricted: boolean;
 };

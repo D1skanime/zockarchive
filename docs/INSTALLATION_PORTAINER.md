@@ -76,6 +76,16 @@ Ed25519-Herausgeberschlüssel. Lokale Testpakete werden dadurch nicht offiziell.
 Private Signaturschlüssel, Provider-Zugänge und Beispieldaten gehören niemals
 in Stack-Dateien oder das Image.
 
+Auf einer Herausgeberinstanz kann
+`METADATA_CATALOG_CURATION_OWNER_USERNAME` zusätzlich genau den angemeldeten
+Administratornamen festlegen, der Kurationsentwürfe bearbeiten und exportieren
+darf. Dieser Wert gehört nur in die Portainer-Laufzeitkonfiguration. Der
+Herausgeber exportiert geprüfte Felder, signiert die unveränderte Manifestdatei
+außerhalb von ZockArchive und stellt Manifest, Signatur und benannte JSONL-Shards
+bereit. Empfänger konfigurieren nur den öffentlichen Schlüssel unabhängig vom
+Paket. Ein privater Schlüssel wird weder von ZockArchive noch von Portainer
+benötigt oder gespeichert.
+
 ## 4. Aktualisieren
 
 Prüfen Sie die Release-Notizen. Ändern Sie nur `ZA_IMAGE_TAG` auf den exakten,

@@ -22,12 +22,15 @@ operator-configured Ed25519 public key; a package never supplies its own trusted
 key. Local/test packages remain visibly local and require an administrator's
 explicit activation.
 
-The deployment owns the two optional environment keys
+The deployment owns the three optional environment keys
 `METADATA_CATALOG_CURATION_ENABLED` and
-`METADATA_CATALOG_TRUSTED_PUBLIC_KEY`. Their values are configured through the
-runtime deployment, not through a checked-in environment file. The former is
-disabled by default. The latter is public verification material only; private
-signing material is never part of ZA.
+`METADATA_CATALOG_TRUSTED_PUBLIC_KEY`, plus the optional
+`METADATA_CATALOG_CURATION_OWNER_USERNAME`. Their values are configured through
+the runtime deployment, not through a checked-in environment file. Curation is
+disabled by default. When an owner username is configured, only that
+authenticated administrator can create, edit, review, or export curation drafts
+on the publisher installation. The trusted key is public verification material
+only; private signing material is never part of ZA.
 
 The first production publication, publisher key, data licence, and external
 source permissions remain decisions outside this repository. Fixtures must use
@@ -118,6 +121,21 @@ provider and normalized source context select a different target. Community
 facts outside that conflict remain available as lower-priority suggestions; they
 never become a human confirmation or override a local correction.
 
+Official publication is a human-controlled operational process. ZA has no public
+contribution upload or distribution service: submissions remain external
+proposals until the configured publisher curator exports approved fields. The
+publisher signs the exact exported manifest bytes outside ZA with the owner-held
+Ed25519 private key and publishes the manifest, detached Base64 signature, and
+every manifest-named shard together. The signing key is never entered into ZA,
+a deployment variable, a log, a package, or an asset.
+
+Each recipient independently configures the publisher public key through its
+deployment. An official import verifies received raw manifest bytes before
+trusting its shard list, then validates every shard against that authenticated
+manifest. Missing, malformed, changed, and wrong-key signatures fail before
+staging and leave the active generation intact. A local package remains local
+and may neither stage nor activate over an official namespace.
+
 For an otherwise unassigned scan candidate, the read-only active-generation
 projection may nominate one Community exact reference only after personal exact
 links and exact hash authority. The reference must uniquely corroborate one
@@ -132,14 +150,12 @@ before normal catalog linking. It is never a direct ROM assignment, personal
 learning confirmation, media payload, or authorization to bypass a disabled
 provider.
 
-Official publication is still a human-controlled operational process. ZA has
-no public contribution upload or distribution service: submissions remain
-external proposals until a human creates and signs an approved package.
-
 ## Curation boundary
 
 The curation endpoints are available only to an administrator on a developer
-installation that enables the curation setting. A draft selects exactly one
+installation that enables the curation setting. If the publisher configures an
+owner username, other administrators are deliberately restricted rather than
+curation being disabled. A draft selects exactly one
 existing ROM or component, receives a stable generated catalog identity, and
 keeps each proposed field's provenance and rights confirmation separately.
 Selecting the same namespace and exact local target again reuses that draft and
@@ -197,10 +213,12 @@ media bytes, and the absence of a public upload or distribution service.
 1. Review a local curation draft and explicitly confirm publication rights for
    every portable field. Exporting creates a local schema-2 package only; it
    does not publish it or change a local ROM.
-2. Import the manifest and every listed JSONL shard through Metadata Sources.
-   The package is staged and validated under the existing trust policy. An
-   official package still needs a human-approved signature and configured
-   public key.
+2. For a local package, import the manifest and every listed JSONL shard through
+   Metadata Sources. For a publisher release, select **Official publisher
+   package**, enter its detached signature, and select the same files. The
+   package is staged and validated under the configured trust policy. A
+   recipient obtains the public key independently and never obtains the private
+   signing key from ZA.
 3. Inspect the bounded generation state, namespace, source label, digest, and
    trust level. Activate a verified generation deliberately. Later updates use
    the same staging flow; rollback selects an intact retired generation.
@@ -213,6 +231,27 @@ Provider IDs in a package are references only. Later media retrieval follows
 the normal provider-media policy, if any, and is not performed by import or
 export. Catalog packages contain no media bytes and are not a full backup of a
 library, database, cache, personal learning ledger, or user data.
+
+### Private recipient UAT setup
+
+Use a second private ZA development installation with its own database, media,
+cache, URL, and harmless fixture data. Configure a newly generated test public
+key through the deployment interface, and keep its matching private test key
+only in the external signing tool. Do not use a production key or access
+production data, containers, NAS mounts, or a public service.
+
+1. Export reviewed fixture fields from the publisher context, sign the exact
+   manifest externally, and import the package as official in the recipient UI.
+   Inspect the official trust state, then activate it.
+2. Submit the same files after changing one shard, then after changing the
+   manifest while retaining the original signature. Each import must fail and
+   the earlier official active generation must remain active.
+3. Repeat with a different test signer and with a local package. Neither may
+   receive official status. Confirm unauthorised requests fail at protected
+   endpoints.
+4. Use the existing generation controls to confirm rollback selects only an
+   intact verified generation. No signing or import path may alter local games,
+   media, caches, or personal metadata.
 
 ## Operating boundary
 

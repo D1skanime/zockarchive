@@ -9,6 +9,6 @@ export type CatalogPackageImport = {
     manifest: string;
     shards: Record<string, string>;
     source_label: string;
-    trust_level: string;
+    trust_level: 'local' | 'official';
     signature?: (string | null);
 };

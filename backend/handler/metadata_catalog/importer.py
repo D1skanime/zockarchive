@@ -59,6 +59,17 @@ def stage_package(
             trusted_public_key_b64=trusted_public_key_b64,
         )
     manifest, entries = validate_package_files(manifest_raw, shard_files)
+    if trust_level is CatalogTrustLevel.LOCAL:
+        official_release = session.scalar(
+            select(CatalogRelease.id).where(
+                CatalogRelease.namespace == manifest.dataset_namespace,
+                CatalogRelease.trust_level == CatalogTrustLevel.OFFICIAL,
+            )
+        )
+        if official_release is not None:
+            raise CatalogImportConflict(
+                "local package cannot replace an official catalog namespace"
+            )
     if manifest.mode == "delta":
         entries = list(_materialize_delta(session, manifest.dataset_namespace, entries))
     return stage_generation(

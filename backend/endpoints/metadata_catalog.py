@@ -4,7 +4,10 @@ from fastapi import HTTPException, Request
 from rq.exceptions import NoSuchJobError
 from rq.job import Job
 
-from config import METADATA_CATALOG_CURATION_ENABLED
+from config import (
+    METADATA_CATALOG_CURATION_ENABLED,
+    METADATA_CATALOG_CURATION_OWNER_USERNAME,
+)
 from decorators.auth import protected_route
 from endpoints.responses.metadata_catalog import (
     CatalogCommunityEvidenceResponse,
@@ -130,15 +133,29 @@ def rollback_catalog_generation(
         raise HTTPException(status_code=409, detail=str(error)) from error
 
 
-def _require_curation_enabled() -> None:
+def _can_curate(request: Request) -> bool:
+    """Keep publisher draft access configurable without embedding an account ID."""
+    return METADATA_CATALOG_CURATION_ENABLED and (
+        not METADATA_CATALOG_CURATION_OWNER_USERNAME
+        or request.user.username == METADATA_CATALOG_CURATION_OWNER_USERNAME
+    )
+
+
+def _require_curation_enabled(request: Request) -> None:
     if not METADATA_CATALOG_CURATION_ENABLED:
         raise HTTPException(status_code=404, detail="catalog curation is disabled")
+    if not _can_curate(request):
+        raise HTTPException(status_code=403, detail="catalog curation is restricted")
 
 
 @protected_route(router.get, "/curation/status", [Scope.USERS_READ])
 def get_curation_status(request: Request) -> CatalogCurationStatusResponse:
     """Let the settings UI hide controls which this installation cannot use."""
-    return CatalogCurationStatusResponse(enabled=METADATA_CATALOG_CURATION_ENABLED)
+    return CatalogCurationStatusResponse(
+        enabled=METADATA_CATALOG_CURATION_ENABLED,
+        can_curate=_can_curate(request),
+        owner_restricted=bool(METADATA_CATALOG_CURATION_OWNER_USERNAME),
+    )
 
 
 def _draft_response(draft) -> CatalogDraftPreviewResponse:
@@ -168,7 +185,7 @@ def create_catalog_draft(
     request: Request, payload: CatalogDraftCreate
 ) -> CatalogDraftPreviewResponse:
     """Select one local target for private curation, when the deployment enables it."""
-    _require_curation_enabled()
+    _require_curation_enabled(request)
     try:
         return _draft_response(
             db_metadata_catalog_handler.create_draft(**payload.model_dump())
@@ -184,7 +201,7 @@ def write_catalog_draft_field(
     request: Request, draft_id: int, payload: CatalogDraftFieldWrite
 ) -> CatalogDraftPreviewResponse:
     """Record a field and its publication evidence without altering local metadata."""
-    _require_curation_enabled()
+    _require_curation_enabled(request)
     try:
         return _draft_response(
             db_metadata_catalog_handler.write_draft_field(
@@ -204,7 +221,7 @@ def list_catalog_draft_proposals(
     request: Request, draft_id: int
 ) -> CatalogDraftProposalResponse:
     """Show private, path-free proposals before an operator releases a field."""
-    _require_curation_enabled()
+    _require_curation_enabled(request)
     try:
         return CatalogDraftProposalResponse(
             fields=db_metadata_catalog_handler.list_draft_proposals(draft_id)
@@ -221,7 +238,7 @@ def export_catalog_draft(
     release_sequence: int,
 ) -> CatalogExportResponse:
     """Export reviewed data only, without promoting it to an official release."""
-    _require_curation_enabled()
+    _require_curation_enabled(request)
     try:
         package = db_metadata_catalog_handler.export_draft(
             draft_id,

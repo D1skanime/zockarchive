@@ -60,6 +60,15 @@ Phase 52 migration history is linear: `0149_folder_download_component_kind` prec
 
 ### Optional Community Metadata Catalog
 
+The metadata catalog has separate local and publisher authority. Official status
+comes only from verification of received manifest bytes with a deployment-
+configured public key, never from package claims or a local administrator. The
+importer validates shards only after that manifest authentication and leaves an
+active generation intact on rejection. Local releases cannot stage or activate
+over an official namespace. Publisher curation is deployment-gated and may be
+restricted to one configured authenticated username. Private signing keys never
+enter the service; approved exports are signed outside ZA.
+
 The metadata catalog is an optional local projection. Its developer-only UAT
 fixture source lives under `backend/romm_test/metadata_catalog_dev`; it has two
 small marker files for Cyberpunk 2077 and Phantom Liberty, not game content.

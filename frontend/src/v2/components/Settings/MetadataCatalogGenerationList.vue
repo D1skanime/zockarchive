@@ -76,7 +76,11 @@ watch(() => props.refreshKey, load, { immediate: true });
         >
         <span>
           {{ generation.namespace }} · {{ generation.source_label }} ·
-          {{ generation.trust_level }}
+          {{
+            generation.trust_level === "official"
+              ? t("settings.metadata-catalog-official-package")
+              : t("common.local")
+          }}
         </span>
       </div>
       <ZABtn

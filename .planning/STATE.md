@@ -2,9 +2,9 @@
 gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
-status: verifying
-stopped_at: Completed 80-04-PLAN.md
-last_updated: "2026-12-26T13:38:33.797Z"
+status: awaiting_uat
+stopped_at: Completed 87-03-PLAN.md, Root UAT pending
+last_updated: "2026-12-26T00:00:00Z"
 last_activity: 2026-12-26
 progress:
   total_phases: 85
@@ -17,6 +17,19 @@ progress:
 # Project State
 
 ## Accumulated Context
+
+### Phase 87 official community package authority (2026-12-26)
+
+Official catalog packages retain the established Ed25519 verification over exact
+manifest bytes and now cannot be impersonated or superseded by local packages in
+the same namespace. Publisher curation may be restricted through the deployment
+owned `METADATA_CATALOG_CURATION_OWNER_USERNAME`, without an embedded account
+identifier. The protected v2 UI exposes an explicit official submission choice
+and detached signature input, while generation rows display trust. Static backend
+compilation, frontend typecheck/build and targeted Trunk passed. Root retains
+private second-installation browser UAT for valid, tampered, wrong-signer, local,
+authorization and rollback cases. No tests, deployment, provider request, NAS,
+or production key/data access ran.
 
 ### Quick task 261226 accepted UAT contract tests (2026-12-26)
 
@@ -153,6 +166,8 @@ compileall across every changed backend file.
 - Phase 86 added: ZA: Anbieter-IDs aus Community-Paket im Schnellscan verwenden,
   bound to ki-run job 261226-6373.
 
+- Phase 87 added: ZA: Official community packages publisher approval and
+  verification, bound to ki-run job 261226-da48.
 - Phase 85 added: ZA: Lerntransfer, reale GB-Befunde und Community-Lernwissen,
   bound to ki-run job 261224-3ae8.
 
@@ -1951,7 +1966,7 @@ The final technical verification is 21/21 and the focused review is clean. Root 
 the pending live acceptance; pre-UAT regression tests remain prohibited. No deployment,
 merge, push, release, live provider request, DB mutation, NAS mutation, or browser
 verification is claimed.
-Last activity: 2026-12-26
+Last activity: 2026-12-27 - Post-UAT Direkt-Tests für offizielle Community-Paketfreigabe abgeschlossen
 live UAT and the explicitly deferred backup/restore experiment remain pending.
 
 Phase40 belongs to ki-run job 261103-4b37. It retains the existing media implementation commits, corrects the exact Storybook language ledger, records the PC-component manual endpoint as owned-resource mutation authority, and refreshes stale DLC navigation source expectations. Targeted technical checks passed: catalog, focused behavior tests, 1,760 frontend tests through the prescribed targeted command, typecheck, temporary-output production build, Storybook build and 369 Storybook interactions. The final isolated MariaDB selection passed 350 tests with 0 failures, 0 errors, and 1 expected permission skip after the runner began copying and read-only mounting the canonical committed PC fixture. The deterministic gate's reproducing MariaDB CI shard 5 then passed 728 tests with 0 failures, errors, or skips after Config persistence rollback restored the original singleton state on serialization/replacement failures. Wave 8 decomposed component-only response, ORM, and database-mutation boundaries: its isolated MariaDB selection passed 20 tests with zero failures/errors/skips, and the prescribed backend targeted check passed 373 tests with one expected skip. Independent review correction Wave 9 moved main-game artwork and soundtrack upload to the documented media composites, filters local tracks by supported audio extension, adds the DLC gallery empty-state contract and repairs visible translations across all 18 locales. Wave 10 replaces the duplicate background Storybook fixture with distinct bright/dark art, adds fallback-only and interactively verified art-to-fallback states, and supplies the localized carousel close label for main-game artwork and DLC media. Its 29 focused tests, typecheck, scoped Trunk, Storybook build, and the 127-test frontend quick selection passed. The normal `frontend/dist` remains an unrelated non-writable generated directory, so the production build used `/tmp/za-261103-4b37-vite-build`; no generated project output was changed. Human UAT still needs `/rom/24?tab=media`, `/rom/24/dlc/20?tab=media`, and the Storybook media/background groups.
@@ -2525,6 +2540,10 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261227-bra | Regression: Katalog-Locale-Sortierung und Identitätsdigests korrigieren | 2026-12-27 | this commit | [Katalog-Locale-Regression](./quick/261227-bra-regression-katalog-locale-sortierung-und/) |
+| 261227-adf | Post-UAT Direkt-Tests für offizielle Community-Paketfreigabe | 2026-12-27 | this commit | [Post-UAT offizielle Pakettests](./quick/261227-adf-post-uat-direkt-tests-f-r-offizielle-com/) |
+| 261226-w7v | Quality-Gate-Ausgangsbasis nach autorisiertem Main-Fortschritt korrekt behandeln | 2026-12-26 | this commit | [Quality-Gate-Ausgangsbasis](./quick/261226-w7v-quality-gate-ausgangsbasis-nach-autorisi/) |
+| 261226-w5e | Quality-Gate-Basis nach autorisierter Main-Integration synchronisieren | 2026-12-26 | this commit | [Quality-Gate-Main-Basis](./quick/261226-w5e-quality-gate-basis-nach-autorisierter-ma/) |
 | 261226-regression-test-fix | Correct post-UAT MariaDB regression test contracts for provider-403 diagnostics and QUICK decision fixtures | 2026-12-26 | this commit | [Post-UAT regression test repair](./quick/261226-regression-test-fix/) |
 | 261226-sw0 | Add direct post-UAT contracts for Schema-2 Community context parsing and provider-qualified targets; targeted runner handed to central controller after missing inventory | 2026-12-26 | this commit | [Post-UAT community scan and media tests](./quick/261226-sw0-post-uat-tests-f-r-community-scan-und-me/) |
 | 261226-n6r | Read packed Schema-2 Community context compatibly and retain provider-qualified exact targets for one catalog identity | 2026-12-26 | this commit | [Schema-2 context and multi-provider repair](./quick/261226-n6r-schema-2-community-kontext-und-mehranbie/) |

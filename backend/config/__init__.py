@@ -268,6 +268,11 @@ METADATA_CATALOG_CURATION_ENABLED: Final[bool] = safe_str_to_bool(
 METADATA_CATALOG_TRUSTED_PUBLIC_KEY: Final[str | None] = _get_env(
     "METADATA_CATALOG_TRUSTED_PUBLIC_KEY"
 )
+# A publisher deployment can limit release curation to its owner account. This
+# is intentionally a username, not a repository-owned user identifier.
+METADATA_CATALOG_CURATION_OWNER_USERNAME: Final[str | None] = _get_env(
+    "METADATA_CATALOG_CURATION_OWNER_USERNAME"
+)
 
 # OIDC
 OIDC_ENABLED: Final[bool] = safe_str_to_bool(_get_env("OIDC_ENABLED"))
