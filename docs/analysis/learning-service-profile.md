@@ -70,8 +70,12 @@ An incomplete service proof must remain open. It cannot be filled with Phase
 ## Root-only baseline and after-comparison handoff
 
 No approved disposable MariaDB/cache harness is available to this job, so no
-service reading is claimed here. Root must run both observations with the same
-harness, fixture, schema/cache naming convention, hardware and workload:
+service reading is claimed here. The immutable main baseline is
+`44262e34b8caf1276f7f41c1001469d564c5172a`; the branch runner revision is
+`edcc3aae4`. The runner was not invoked because this job has no approved
+isolated service configuration, credentials, or temporary checkout archive.
+Root must run both observations with the same harness, fixture, schema/cache
+naming convention, hardware and workload:
 
 1. Create a read-only temporary checkout or archive of main revision
    `44262e34b8caf1276f7f41c1001469d564c5172a`. Do not switch this shared
