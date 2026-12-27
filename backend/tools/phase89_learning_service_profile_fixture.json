@@ -1,0 +1,71 @@
+{
+  "profile_version": 1,
+  "fixture_kind": "isolated_learning_service_profile",
+  "provider_mode": "frozen_local_only",
+  "scales": {
+    "100k": {
+      "game_count": 100000,
+      "localized_description_count": 1800000,
+      "active_confirmations": 320000,
+      "retractions": 28000,
+      "contradictory_evidence": 9000,
+      "community_generations": 24,
+      "history_events": 1200000,
+      "long_history_events_per_context": 80,
+      "token_fan_out": 32,
+      "concurrent_scan_workers": 4,
+      "scan_decisions_per_worker": 200,
+      "ui_read_samples": 120,
+      "ui_read_parallelism": 2
+    },
+    "500k": {
+      "game_count": 500000,
+      "localized_description_count": 9000000,
+      "active_confirmations": 1600000,
+      "retractions": 140000,
+      "contradictory_evidence": 45000,
+      "community_generations": 48,
+      "history_events": 6000000,
+      "long_history_events_per_context": 160,
+      "token_fan_out": 64,
+      "concurrent_scan_workers": 8,
+      "scan_decisions_per_worker": 200,
+      "ui_read_samples": 240,
+      "ui_read_parallelism": 4
+    }
+  },
+  "limits": {
+    "max_cpu_seconds": 3600,
+    "max_rss_kib": 4194304,
+    "max_cache_entries": 200000,
+    "max_cache_bytes": 268435456,
+    "max_report_bytes": 1048576,
+    "max_response_bytes": 65536,
+    "max_runtime_seconds": 5400
+  },
+  "required_report_fields": [
+    "sql_fingerprints",
+    "sql_statement_count",
+    "supported_explain_plans",
+    "scan_latency_ms",
+    "scan_throughput_per_second",
+    "ui_read_latency_ms",
+    "rss_kib",
+    "cache",
+    "queue",
+    "hardware",
+    "open_proof_reason"
+  ],
+  "isolation": {
+    "required_marker": "phase89-isolated-service-profile",
+    "schema_prefix": "za_phase89_",
+    "cache_namespace_prefix": "za:phase89:",
+    "forbidden_targets": [
+      "dev",
+      "uat",
+      "production",
+      "nas",
+      "external_provider"
+    ]
+  }
+}
