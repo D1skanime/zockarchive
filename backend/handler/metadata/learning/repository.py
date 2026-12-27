@@ -350,5 +350,9 @@ class MetadataLearningRepository:
         )
 
     def _rebuild(self, session: Session) -> None:
-        """Keep the repository's rebuild seam while delegating lifecycle state."""
+        """Keep authority mutations and derived-state replacement transactional.
+
+        No durable job is dispatched here until isolated lifecycle evidence
+        proves a revision-bound recovery path that preserves this invariant.
+        """
         LearningEvidenceLifecycle.rebuild(session, scope_key=self._scope_key)
