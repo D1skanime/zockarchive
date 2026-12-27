@@ -63,11 +63,20 @@ two-read stability check are the authority boundary.
 
 ## Observability and isolated evidence
 
-Each cache reports hit, miss, eviction, reset, current-entry, current-byte,
-peak-entry, and peak-byte counters. The resolver exposes both cache reports to
-the Phase 89 isolated runner while retaining the existing length and values
-inspection seam. The profile report must record the two cache reports together
-with its existing query count, SQL plans, latency, throughput, and RSS fields.
+Each cache reports hit, miss, eviction, reset, policy-failure, current-entry,
+current-byte, peak-entry, peak-byte, entry-limit, and byte-limit counters. The
+resolver exposes both cache reports through `cache_metrics()` to the Phase 89
+isolated runner while retaining the existing length and values inspection seam.
+The profile records the `decisions` and `query_variants` objects unchanged,
+alongside an explicit telemetry-source label, query count, SQL plans, latency,
+throughput, and RSS fields. Redis service and queue observations remain
+separate and are never substituted for process-cache telemetry.
+
+The immutable main resolver predates `cache_metrics()`. For that source tree
+only, the supplied branch profiler swaps its plain in-process dictionaries for
+a bounded compatibility adapter without writing to the selected checkout. Its
+reports use the same metric shape but are labeled
+`main_compatibility_adapter`, never native bounded-cache instrumentation.
 
 No cache evidence is claimed yet. The approved MariaDB/cache harness required
 by `docs/analysis/learning-service-profile.md` is unavailable to this job.
@@ -87,9 +96,11 @@ harness, service image, or temporary checkout archive was available in this
 job, so neither revision has an isolated cache report.
 
 Root must follow the existing Phase 89 service-profile handoff for both
-revisions, without switching the shared checkout. For each 100k and 500k run,
-attach the bounded JSON report containing the decision and query-variant cache
-metrics, query counts, normalized plans, latency, throughput, and RSS. Repeat
-the same fixture with the authority transitions listed above and record the
-post-transition result as either a fresh token-valid decision or OPEN. Do not
-interpret the Phase 88 in-process measurements as this missing service proof.
+revisions, without switching the shared checkout. The supplied profiler runs
+from the branch and imports a separately supplied, revision-validated,
+read-only resolver checkout. For each 100k and 500k run, attach the bounded
+JSON report containing distinct decision and query-variant cache metrics, query
+counts, normalized plans, latency, throughput, and RSS. Repeat the same fixture
+with the authority transitions listed above and record the post-transition
+result as either a fresh token-valid decision or OPEN. Do not interpret the
+Phase 88 in-process measurements as this missing service proof.

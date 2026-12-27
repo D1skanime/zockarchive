@@ -55,12 +55,16 @@ runner does not start, stop, reset, or delete services.
 
 For each scale, retain a JSON report containing:
 
-- immutable baseline and branch revisions, fixture version and isolated IDs;
+- selected resolver-source revision, fixture version and isolated IDs;
 - normalized SQL fingerprints, statement counts and supported `EXPLAIN`
   output, without values or credentials;
 - p50/p95 scan-decision latency, decision throughput and bounded UI-read p50/p95
   while concurrent scans run;
-- peak RSS, cache entries/bytes/hits/misses/evictions, queue counts and age;
+- peak RSS, queue counts and age; and
+- separate `decisions` and `query_variants` cache reports, each with hits,
+  misses, evictions, resets, current/peak entries, current/peak accounted
+  bytes, entry/byte limits, and policy failures, labeled as native resolver
+  telemetry or the main compatibility adapter;
 - host CPU, memory, runtime and response-size bounds; and
 - an explicit `open_proof_reason` when a service observation was not obtained.
 
@@ -77,9 +81,10 @@ isolated service configuration, credentials, or temporary checkout archive.
 Root must run both observations with the same harness, fixture, schema/cache
 naming convention, hardware and workload:
 
-1. Create a read-only temporary checkout or archive of main revision
+1. Create a detached, read-only temporary checkout of main revision
    `44262e34b8caf1276f7f41c1001469d564c5172a`. Do not switch this shared
-   checkout.
+   checkout. The supplied branch tool validates that checkout's `HEAD` before
+   importing its `handler` modules; it does not modify the selected tree.
 2. Provision a private harness with an ephemeral schema named
    `za_phase89_<nonce>` and cache namespace `za:phase89:<nonce>:`. Supply a
    JSON service configuration containing the required isolation marker and no
@@ -87,14 +92,23 @@ naming convention, hardware and workload:
 3. Seed only the reviewed 100k or 500k profile through the harness. Freeze all
    provider seams locally and export the harness identity, schema name, cache
    namespace, seed revision and hardware record.
-4. In the temporary main checkout, set `TMPDIR` to a disposable directory and
-   run `uv run python tools/phase89_learning_service_profile.py --fixture
-tools/phase89_learning_service_profile_fixture.json --service-config
-/absolute/path/to/phase89-isolated.json --output-dir "$TMPDIR/main-before"
---scale 100k`. Repeat for 500k and attach both reports.
+4. From the branch that supplies the profiler, set `TMPDIR` to a disposable
+   directory and run `uv run --project backend python
+backend/tools/phase89_learning_service_profile.py --fixture
+backend/tools/phase89_learning_service_profile_fixture.json --source-checkout
+<read-only-main-checkout> --source-revision
+44262e34b8caf1276f7f41c1001469d564c5172a --service-config
+<local-service-config.json> --output-dir "$TMPDIR/main-before" --scale 100k`.
+   Repeat for 500k and attach both reports. The main result is labeled
+   `main_compatibility_adapter`, because its plain dictionaries do not expose
+   native `cache_metrics()` telemetry.
 5. Recreate the identical disposable schema/cache profile, without reusing
-   persistent data, for the branch-after reading. Run the same command from the
-   branch with `--output-dir "$TMPDIR/branch-after"` and attach both reports.
+   persistent data, for the branch-after reading. Invoke the same supplied tool
+   with a detached read-only checkout of the final branch revision in both
+   `--source-checkout` and `--source-revision`, with
+   `--output-dir "$TMPDIR/branch-after"`. Attach both reports. The Phase 89
+   resolver result is labeled `native_bounded_cache` and serializes its two
+   `cache_metrics()` objects unchanged.
 6. Export the four bounded JSON reports, SQL plan exports and harness manifest.
    Redact no report field by adding raw private data: the runner already stores
    only fingerprints and summarized metrics.

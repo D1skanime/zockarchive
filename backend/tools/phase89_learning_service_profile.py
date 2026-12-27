@@ -15,14 +15,15 @@ import os
 import platform as host_platform
 import re
 import resource
+import subprocess  # nosec B404 - validates only the requested local Git checkout
 import sys
-from collections import Counter
+from collections import Counter, OrderedDict
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, fields, is_dataclass
 from pathlib import Path
 from time import perf_counter_ns
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, Callable, Generic, TypeVar
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_FIXTURE = ROOT / "tools" / "phase89_learning_service_profile_fixture.json"
@@ -58,9 +59,199 @@ class HarnessConfiguration:
     harness_id: str
 
 
+@dataclass(frozen=True)
+class SourceCheckout:
+    """A revision-checked resolver tree imported by this supplied profiler."""
+
+    root: Path
+    revision: str
+
+
+CachedValue = TypeVar("CachedValue")
+
+
+class CompatibilityTelemetryCache(Generic[CachedValue]):
+    """Instrument the legacy plain-dict resolver caches without changing its tree.
+
+    Immutable main has no cache telemetry contract. This adapter replaces only
+    its process-local dictionaries for the profile process and applies the
+    later reviewed bounds, so the before report is explicitly compatibility
+    telemetry rather than native cache instrumentation.
+    """
+
+    def __init__(self, *, entry_limit: int, byte_limit: int) -> None:
+        self._entries: OrderedDict[tuple[object, ...], tuple[CachedValue, int]] = (
+            OrderedDict()
+        )
+        self._entry_limit = entry_limit
+        self._byte_limit = byte_limit
+        self._current_bytes = 0
+        self._peak_entries = 0
+        self._peak_bytes = 0
+        self._hits = 0
+        self._misses = 0
+        self._evictions = 0
+        self._resets = 0
+        self._policy_failures = 0
+
+    def get(self, key: tuple[object, ...]) -> CachedValue | None:
+        entry = self._entries.get(key)
+        if entry is None:
+            self._misses += 1
+            return None
+        self._entries.move_to_end(key)
+        self._hits += 1
+        return entry[0]
+
+    def __setitem__(self, key: tuple[object, ...], value: CachedValue) -> None:
+        try:
+            size = accounted_size((key, value), self._byte_limit)
+        except (RecursionError, TypeError, ValueError):
+            self._policy_failures += 1
+            return
+        if size > self._byte_limit:
+            self._policy_failures += 1
+            return
+        previous = self._entries.pop(key, None)
+        if previous is not None:
+            self._current_bytes -= previous[1]
+        while self._entries and (
+            len(self._entries) >= self._entry_limit
+            or self._current_bytes + size > self._byte_limit
+        ):
+            _, (_, evicted_size) = self._entries.popitem(last=False)
+            self._current_bytes -= evicted_size
+            self._evictions += 1
+        if self._current_bytes + size > self._byte_limit:
+            self._policy_failures += 1
+            return
+        self._entries[key] = (value, size)
+        self._current_bytes += size
+        self._peak_entries = max(self._peak_entries, len(self._entries))
+        self._peak_bytes = max(self._peak_bytes, self._current_bytes)
+
+    def __len__(self) -> int:
+        return len(self._entries)
+
+    def values(self) -> tuple[CachedValue, ...]:
+        return tuple(value for value, _ in self._entries.values())
+
+    def clear(self) -> None:
+        self._entries.clear()
+        self._current_bytes = 0
+        self._resets += 1
+
+    def metrics(self) -> dict[str, int]:
+        return {
+            "hits": self._hits,
+            "misses": self._misses,
+            "evictions": self._evictions,
+            "resets": self._resets,
+            "policy_failures": self._policy_failures,
+            "current_entries": len(self._entries),
+            "current_bytes": self._current_bytes,
+            "peak_entries": self._peak_entries,
+            "peak_bytes": self._peak_bytes,
+            "entry_limit": self._entry_limit,
+            "byte_limit": self._byte_limit,
+        }
+
+
 def refuse(reason: str) -> None:
     """Reject an input before it can select a configured application service."""
     raise ValueError(f"Phase89 isolated profile refused: {reason}")
+
+
+def accounted_size(value: object, limit: int) -> int:
+    """Bound recursive accounting for the compatibility cache adapter."""
+    seen: set[int] = set()
+
+    def visit(item: object) -> int:
+        identity = id(item)
+        if identity in seen:
+            return 0
+        seen.add(identity)
+        size = sys.getsizeof(item)
+        if size > limit:
+            return size
+        if isinstance(item, dict):
+            size += sum(visit(key) + visit(member) for key, member in item.items())
+        elif isinstance(item, (list, tuple, set, frozenset)):
+            size += sum(visit(member) for member in item)
+        elif is_dataclass(item) and not isinstance(item, type):
+            size += sum(visit(getattr(item, field.name)) for field in fields(item))
+        return size
+
+    return visit(value)
+
+
+def load_source_checkout(path: Path, requested_revision: str) -> SourceCheckout:
+    """Resolve a detached source tree before its application modules are importable."""
+    root = path.resolve()
+    if not (root / "backend" / "handler").is_dir():
+        refuse("--source-checkout must contain backend/handler")
+    try:
+        resolved = (
+            subprocess.run(  # nosec B603 B607 - fixed executable and argument list
+                [
+                    "git",
+                    "-C",
+                    str(root),
+                    "rev-parse",
+                    "--verify",
+                    f"{requested_revision}^{{commit}}",
+                ],
+                check=True,
+                capture_output=True,
+                text=True,
+            ).stdout.strip()
+        )
+        checked_out = (
+            subprocess.run(  # nosec B603 B607 - fixed executable and argument list
+                ["git", "-C", str(root), "rev-parse", "HEAD"],
+                check=True,
+                capture_output=True,
+                text=True,
+            ).stdout.strip()
+        )
+    except (OSError, subprocess.CalledProcessError) as exc:
+        raise ValueError("source checkout revision cannot be validated") from exc
+    if resolved != checked_out:
+        refuse("--source-checkout HEAD does not match --source-revision")
+    return SourceCheckout(root=root, revision=resolved)
+
+
+def import_source_modules(source: SourceCheckout) -> None:
+    """Import only the validated resolver tree, never the profiler's branch tree."""
+    source_backend = str(source.root / "backend")
+    for name in tuple(sys.modules):
+        if name == "handler" or name.startswith("handler."):
+            del sys.modules[name]
+    sys.path.insert(0, source_backend)
+
+
+def configure_resolver_cache_telemetry(
+    resolver: Any,
+) -> tuple[str, Callable[[], dict[str, dict[str, int]]]]:
+    """Use native metrics or add bounded profile-only telemetry to old dict caches."""
+    metrics = getattr(resolver, "cache_metrics", None)
+    if callable(metrics):
+        return "native_bounded_cache", metrics
+    entry_limit = 100_000
+    byte_limit = 128 * 1024 * 1024
+    resolver._cache = CompatibilityTelemetryCache[object](
+        entry_limit=entry_limit, byte_limit=byte_limit
+    )
+    resolver._variant_cache = CompatibilityTelemetryCache[object](
+        entry_limit=entry_limit, byte_limit=byte_limit
+    )
+    return (
+        "main_compatibility_adapter",
+        lambda: {
+            "decisions": resolver._cache.metrics(),
+            "query_variants": resolver._variant_cache.metrics(),
+        },
+    )
 
 
 def disposable_output_directory(raw: str) -> Path:
@@ -268,10 +459,15 @@ class SqlObservation:
 
 
 def run_profile(
-    *, fixture: dict[str, Any], scale_name: str, config: HarnessConfiguration
+    *,
+    fixture: dict[str, Any],
+    scale_name: str,
+    config: HarnessConfiguration,
+    source: SourceCheckout,
 ) -> dict[str, Any]:
     """Exercise unmodified resolver and bounded operator projection under load."""
     apply_harness_environment(config)
+    import_source_modules(source)
     from sqlalchemy import event
     from sqlalchemy.engine import Engine
 
@@ -280,13 +476,15 @@ def run_profile(
         default_queue,
         high_prio_queue,
         low_prio_queue,
-        redis_client,
     )
     from handler.scan_metadata_context import (
         _SCAN_DECISION_RESOLVER,
         _resolve_learning_decision,
     )
 
+    telemetry_source, cache_metrics = configure_resolver_cache_telemetry(
+        _SCAN_DECISION_RESOLVER
+    )
     scale = fixture["scales"][scale_name]
     observation = SqlObservation()
     event.listen(Engine, "before_cursor_execute", observation.before_execute)
@@ -327,22 +525,16 @@ def run_profile(
         event.remove(Engine, "before_cursor_execute", observation.before_execute)
 
     elapsed_seconds = max((perf_counter_ns() - started) / 1_000_000_000, 0.0001)
-    cache_bytes = sum(
-        sys.getsizeof(value) for value in _SCAN_DECISION_RESOLVER._cache.values()
-    )
-    cache_bytes += sum(
-        sys.getsizeof(value)
-        for value in _SCAN_DECISION_RESOLVER._variant_cache.values()
-    )
-    cache_info = redis_client.info(section="stats")
     queue_counts = {
         queue.name: queue.count
         for queue in (high_prio_queue, default_queue, low_prio_queue)
     }
+    cache_report = cache_metrics()
     return {
         "profile_version": fixture["profile_version"],
         "scale": scale_name,
         "fixture_kind": fixture["fixture_kind"],
+        "source_revision": source.revision,
         "service_identity": hashlib.sha256(config.harness_id.encode()).hexdigest()[:16],
         "sql_fingerprints": dict(sorted(observation.counts.items())),
         "sql_statement_count": sum(observation.counts.values()),
@@ -357,13 +549,10 @@ def run_profile(
             "p95": percentile(ui_samples, 0.95),
         },
         "rss_kib": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
-        "cache": {
-            "entries": len(_SCAN_DECISION_RESOLVER._cache)
-            + len(_SCAN_DECISION_RESOLVER._variant_cache),
-            "bytes": cache_bytes,
-            "hits": cache_info.get("keyspace_hits", 0),
-            "misses": cache_info.get("keyspace_misses", 0),
-            "evictions": cache_info.get("evicted_keys", 0),
+        "cache_telemetry": {
+            "source": telemetry_source,
+            "decisions": cache_report["decisions"],
+            "query_variants": cache_report["query_variants"],
         },
         "queue": {"counts": queue_counts},
         "hardware": {
@@ -388,13 +577,21 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--fixture", type=Path, default=DEFAULT_FIXTURE)
     parser.add_argument("--service-config", type=Path, required=True)
+    parser.add_argument("--source-checkout", type=Path, required=True)
+    parser.add_argument("--source-revision", required=True)
     parser.add_argument("--output-dir", required=True)
     parser.add_argument("--scale", choices=("100k", "500k"), required=True)
     args = parser.parse_args()
     fixture = load_fixture(args.fixture)
     destination = disposable_output_directory(args.output_dir)
     harness = load_harness(args.service_config, fixture)
-    report = run_profile(fixture=fixture, scale_name=args.scale, config=harness)
+    source = load_source_checkout(args.source_checkout, args.source_revision)
+    report = run_profile(
+        fixture=fixture,
+        scale_name=args.scale,
+        config=harness,
+        source=source,
+    )
     write_report(destination, report, fixture["limits"]["max_report_bytes"])
     print(
         json.dumps(

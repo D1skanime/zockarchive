@@ -45,6 +45,21 @@ does not assign a ROM and lets conventional provider detection continue.
 - Phase 88 values remain a synthetic baseline only. They were not reclassified
   as service or NAS evidence.
 
+### Root service-profile invocation boundary
+
+For the still-open 100k and 500k proof, Root runs the supplied branch profiler
+described in [learning-service-profile.md](learning-service-profile.md), not a
+missing tool from immutable main. It imports a detached read-only checkout only
+after its requested revision matches that checkout's `HEAD`. A main-before
+report therefore labels its two cache reports `main_compatibility_adapter`; it
+is bounded in-process compatibility telemetry for main's plain dictionaries,
+not native instrumentation. A final branch-after report labels the same two
+objects `native_bounded_cache` and uses
+`ScanDecisionResolver.cache_metrics()` directly. In either report, decisions
+and query variants must separately provide hit, miss, eviction, reset,
+current/peak entry, current/peak accounted-byte, limit, and policy-failure
+values. Redis service or queue observations remain separate from these reports.
+
 ## Root UAT checklist
 
 Perform these checks only against source inspection or an explicitly approved,
@@ -81,7 +96,8 @@ For each completed or open row, Root records: completed/open status and owner;
 UTC start/end; main-before and branch-after revisions; fixture/profile version;
 harness, schema, cache namespace, and frozen-provider identities; host CPU,
 memory, OS, Python and dependency versions; CPU, runtime, RSS, response-size,
-and cache limits; decision levels/reasons; authority tokens; query fingerprints
+and per-cache telemetry source, counters, and limits; decision levels/reasons;
+authority tokens; query fingerprints
 and value-free plans; latency, throughput, cache, queue, and resource metrics;
 and any rollback or recovery outcome. Reports must exclude credentials, private
 paths, personal data, raw provider data, and provider URLs.
