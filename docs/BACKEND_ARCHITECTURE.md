@@ -859,6 +859,14 @@ sweep. `backend/tools/phase72_learning_measurement.py` supplies a disposable
 observations are not a production quality or latency claim; browser UAT remains
 the acceptance boundary for an isolated fixture scan.
 
+`backend/tools/phase88_learning_evaluation.py` owns a versioned offline
+evaluation fixture and baseline observation. It validates label provenance and
+identity/family-safe splits before reporting frozen-candidate outcomes. Its
+100,000/500,000 in-memory profiles record bounded local-process work only. The
+tool writes solely below `TMPDIR`, loads no application configuration, and
+cannot mutate scan, catalog or learning state. Its repeatable command, metrics
+and limits are documented in `docs/analysis/learning-scan-evaluation-baseline.md`.
+
 Manual IGDB matching retains its complete cover, screenshot and artwork source inventory in `igdb_metadata.provider_media`. The explicit parent-media refresh chooses that retained provider inventory before legacy URL fields. For older manual matches that retain only a known IGDB id, it restores this inventory from that same provider record before reconciling screenshots and artwork. Provider-media suppressions remain durable and are checked before every candidate is republished. Media publication and first-selection writes use a deliberately narrow locked aggregate; the manual-match PUT reloads the standard detailed aggregate before serialization, so response-only relations remain eager-loaded without weakening lazy-load guards.
 
 Provider-owned media is serialized through `RomOwnedMediaSchema` with its concrete

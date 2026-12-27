@@ -1,0 +1,125 @@
+{
+  "dataset_version": "phase88-fixture-v1",
+  "seed": 88027,
+  "candidate_revision": "frozen-fixture-v1",
+  "catalog_generation": "fixture-generation-1",
+  "model_reference": "local-profile-v4",
+  "cases": [
+    {
+      "id": "diablo-3",
+      "family": "diablo-3",
+      "split": "train",
+      "source": "Diablo.III.Reaper.of.Souls",
+      "label_status": "independently_confirmed",
+      "origin": "manual_confirmation",
+      "target": "igdb:300",
+      "exact_catalog": false,
+      "candidates": [
+        "igdb:300|Diablo III Reaper of Souls",
+        "igdb:200|Diablo II Ripper of Soul",
+        "igdb:400|Diablo IV Reaper of Souls"
+      ]
+    },
+    {
+      "id": "aoe-2",
+      "family": "age-of-empires-2",
+      "split": "train",
+      "source": "Age.of.Empires.II.Definitive.Edition",
+      "label_status": "corrected",
+      "origin": "manual_correction",
+      "target": "igdb:501",
+      "exact_catalog": false,
+      "candidates": [
+        "igdb:501|Age of Empires II Definitive Edition",
+        "igdb:502|Age of Empires IV"
+      ]
+    },
+    {
+      "id": "uncharted-1",
+      "family": "uncharted-1",
+      "split": "calibration",
+      "source": "Uncharted Drakes Fortune BCES00065",
+      "label_status": "independently_confirmed",
+      "origin": "manual_confirmation",
+      "target": "igdb:610",
+      "exact_catalog": false,
+      "candidates": [
+        "igdb:610|Uncharted Drakes Fortune",
+        "igdb:611|Uncharted 2 Among Thieves"
+      ]
+    },
+    {
+      "id": "castlevania",
+      "family": "castlevania-belmont",
+      "split": "calibration",
+      "source": "Castlevania Belmonts Curse RUNE",
+      "label_status": "independently_confirmed",
+      "origin": "manual_confirmation",
+      "target": "igdb:700",
+      "exact_catalog": false,
+      "candidates": [
+        "igdb:700|Castlevania Belmonts Curse",
+        "igdb:701|Castlevania Lords of Shadow"
+      ]
+    },
+    {
+      "id": "diablo-2-held",
+      "family": "diablo-2",
+      "split": "held_out",
+      "source": "Diablo.II.Ripper.of.Soul",
+      "label_status": "corrected",
+      "origin": "manual_correction",
+      "target": "igdb:200",
+      "exact_catalog": false,
+      "candidates": [
+        "igdb:200|Diablo II Ripper of Soul",
+        "igdb:300|Diablo III Reaper of Souls",
+        "igdb:400|Diablo IV Reaper of Souls"
+      ]
+    },
+    {
+      "id": "catalog-exact",
+      "family": "catalog-exact",
+      "split": "held_out",
+      "source": "Mystic Quest (Europe)",
+      "label_status": "independently_confirmed",
+      "origin": "catalog_and_manual_confirmation",
+      "target": "ss:900",
+      "exact_catalog": true,
+      "candidates": ["ss:900|Mystic Quest", "ss:901|Final Fantasy Mystic Quest"]
+    },
+    {
+      "id": "unknown",
+      "family": "unknown-title",
+      "split": "held_out",
+      "source": "Unmapped Foreign Title",
+      "label_status": "unresolved",
+      "origin": "operator_review",
+      "target": null,
+      "exact_catalog": false,
+      "candidates": ["igdb:999|Different Game"]
+    },
+    {
+      "id": "proposal",
+      "family": "proposal-only",
+      "split": "held_out",
+      "source": "Proposed Only",
+      "label_status": "proposed",
+      "origin": "automatic_suggestion",
+      "target": "igdb:998",
+      "exact_catalog": false,
+      "candidates": ["igdb:998|Proposed Only"]
+    },
+    {
+      "id": "retracted",
+      "family": "retracted-title",
+      "split": "held_out",
+      "source": "Retracted Sample",
+      "label_status": "retracted",
+      "origin": "withdrawn_manual_confirmation",
+      "target": "igdb:997",
+      "exact_catalog": false,
+      "candidates": ["igdb:997|Retracted Sample"]
+    }
+  ]
+}
