@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
 status: awaiting_uat
-stopped_at: Completed 87-03-PLAN.md, Root UAT pending
-last_updated: "2026-12-26T00:00:00Z"
-last_activity: 2026-12-26
+stopped_at: Completed 88-03-PLAN.md, Root UAT pending
+last_updated: "2026-12-27T00:00:00Z"
+last_activity: 2026-12-27
 progress:
   total_phases: 85
   completed_phases: 74
@@ -28,6 +28,12 @@ confirmed, privacy-safe fixtures are the permitted evidence until later phases
 explicitly authorize other work. The human-approved objectives require labels
 to retain origin and status, game-identity-safe splits, frozen candidate
 comparisons, and separate quality, transfer, operational, and scale reporting.
+The resulting offline runner uses a versioned fixture, excludes proposed,
+retracted and unresolved records from quality metrics, checks identity/family
+split safety, and reports exact-only versus lexical-reference outcomes. Its
+100k/500k readings are bounded local-process observations, not production
+claims. Compilation, scoped Trunk and direct offline execution passed; Root
+retains interpretation UAT.
 
 ### Roadmap Evolution
 
