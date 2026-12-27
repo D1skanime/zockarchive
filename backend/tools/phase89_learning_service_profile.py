@@ -16,7 +16,6 @@ import re
 import resource
 import subprocess  # nosec B404 - validates only the requested local Git checkout
 import sys
-from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
@@ -30,6 +29,7 @@ from phase89_profile_report_contract import (
     safe_host_metadata,
     validate_report_contract,
 )
+from phase89_profile_sql_observation import SqlObservation
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_FIXTURE = ROOT / "tools" / "phase89_learning_service_profile_fixture.json"
@@ -52,8 +52,6 @@ CONFIGURATION_ENVIRONMENT = (
     "REDIS_DB",
     "REDIS_SSL",
 )
-FINGERPRINT_LITERAL = re.compile(r"'(?:''|[^'])*'|\b\d+(?:\.\d+)?\b")
-FINGERPRINT_SPACE = re.compile(r"\s+")
 
 
 @dataclass(frozen=True)
@@ -313,56 +311,6 @@ def percentile(samples: list[float], ratio: float) -> float | None:
     return round(ordered[min(len(ordered) - 1, int(len(ordered) * ratio))], 4)
 
 
-class SqlObservation:
-    """Capture bounded, value-free statements and supported plans from one run."""
-
-    def __init__(self) -> None:
-        self.counts: Counter[str] = Counter()
-        self.plans: dict[str, list[str]] = {}
-        self._capturing_plan = False
-
-    @staticmethod
-    def fingerprint(statement: str) -> str:
-        normalized = FINGERPRINT_SPACE.sub(
-            " ", FINGERPRINT_LITERAL.sub("?", statement)
-        ).strip()
-        return hashlib.sha256(normalized.encode()).hexdigest()[:16]
-
-    def before_execute(
-        self,
-        connection: Any,
-        _cursor: Any,
-        statement: str,
-        parameters: Any,
-        _context: Any,
-        _executemany: bool,
-    ) -> None:
-        if self._capturing_plan:
-            return
-        fingerprint = self.fingerprint(statement)
-        self.counts[fingerprint] += 1
-        if (
-            not statement.lstrip().upper().startswith("SELECT")
-            or fingerprint in self.plans
-        ):
-            return
-        if len(self.plans) >= 20:
-            return
-        self._capturing_plan = True
-        try:
-            rows = connection.exec_driver_sql(
-                "EXPLAIN " + statement, parameters
-            ).fetchall()
-            self.plans[fingerprint] = [
-                hashlib.sha256(repr(tuple(row)).encode()).hexdigest()[:16]
-                for row in rows[:10]
-            ]
-        except Exception:
-            self.plans[fingerprint] = ["unsupported"]
-        finally:
-            self._capturing_plan = False
-
-
 def run_profile(
     *,
     fixture: dict[str, Any],
@@ -429,6 +377,7 @@ def run_profile(
     finally:
         event.remove(Engine, "before_cursor_execute", observation.before_execute)
 
+    sql_counts, sql_plans = observation.snapshot()
     elapsed_seconds = max((perf_counter_ns() - started) / 1_000_000_000, 0.0001)
     cache_report = cache_metrics()
     return {
@@ -443,9 +392,9 @@ def run_profile(
             "max_response_bytes": fixture["limits"]["max_response_bytes"],
             "max_report_bytes": fixture["limits"]["max_report_bytes"],
         },
-        "sql_fingerprints": dict(sorted(observation.counts.items())),
-        "sql_statement_count": sum(observation.counts.values()),
-        "supported_explain_plans": observation.plans,
+        "sql_fingerprints": dict(sorted(sql_counts.items())),
+        "sql_statement_count": sum(sql_counts.values()),
+        "supported_explain_plans": sql_plans,
         "scan_latency_ms": {
             "p50": percentile(scan_samples, 0.5),
             "p95": percentile(scan_samples, 0.95),

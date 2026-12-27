@@ -3,20 +3,34 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
 status: awaiting_uat
-stopped_at: Completed 88-03-PLAN.md, Root UAT pending
-last_updated: "2026-12-27T00:00:00Z"
-last_activity: 2026-12-27
+stopped_at: Phase 89 static verification complete, Root isolated-service UAT pending
+last_updated: "2026-12-27T21:12:48Z"
+last_activity: 2026-12-27 - Phase 89 learning-path stability and scale implementation complete
 progress:
-  total_phases: 85
-  completed_phases: 74
-  total_plans: 518
-  completed_plans: 486
-  percent: 87
+  total_phases: 88
+  completed_phases: 79
+  total_plans: 529
+  completed_plans: 497
+  percent: 94
 ---
 
 # Project State
 
 ## Accumulated Context
+
+### Phase 89 learning-path stability and scale (2026-12-27)
+
+Phase 89 retains the existing conservative scanner and only changes the
+resolver caches: both are bounded by entries and accounted bytes, have explicit
+full version identity, and expose lifecycle telemetry. Query, index, projection
+and asynchronous lifecycle changes were deliberately withheld because the
+required isolated MariaDB/cache comparison is Root-owned and still open.
+The service profiler supports immutable-main compatibility, concurrent,
+value-free SQL observation and fail-closed report validation, so Root can now
+obtain comparable 100k/500k before/after evidence without using Dev, UAT,
+production, NAS or providers. Static verification is 15/15; Root retains the
+isolated-service authority/fallback matrix and approval of any later Phase C
+NAS pilot. No tests were added or run before UAT.
 
 ### Phase 88 evaluation foundation (2026-12-27)
 
@@ -38,6 +52,7 @@ retains interpretation UAT.
 ### Roadmap Evolution
 
 - Phase 88 added: ZA: Messbasis und reproduzierbare Evaluation fuer skalierbare Spielerkennung, bound to ki-run job 261227-bb3c.
+- Phase 89 added: ZA Lernpfad stabilisieren und skalieren, bound to ki-run job 261227-cf91
 
 ### Phase 87 official community package authority (2026-12-26)
 
@@ -189,6 +204,7 @@ compileall across every changed backend file.
 
 - Phase 87 added: ZA: Official community packages publisher approval and
   verification, bound to ki-run job 261226-da48.
+
 - Phase 85 added: ZA: Lerntransfer, reale GB-Befunde und Community-Lernwissen,
   bound to ki-run job 261224-3ae8.
 
