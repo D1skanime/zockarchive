@@ -1,6 +1,6 @@
 ---
 id: 261226-w7v
-status: blocked
+status: complete
 ---
 
 # Schnellaufgabe: Quality-Gate-Ausgangsbasis nach Main-Fortschritt
@@ -19,23 +19,20 @@ Ausgangsbasis deshalb nicht korrigieren.
 
 ## Umsetzung
 
-Keine Produkt- oder Teständerung vorgenommen. Ein Zurücksetzen oder
-Verschieben von `main` auf `c656145…` würde die ausdrückliche Anweisung
-verletzen, den integrierten Schnellscan-Stand zu erhalten, und wurde nicht
-ausgeführt.
+Root hat die zentrale, gesicherte Auftragsbasis autorisiert auf
+`11482bbefa429ceeaf54955126888f1e1186c53e` fortgeschrieben. `base_sha` und
+`main_sha` stimmen nun mit lokalem und Remote-`main` überein. Die Gate-Regeln,
+`main` und Produktcode blieben unverändert.
 
-## Erforderliche zentrale Korrektur
-
-Der ki-run-Auftrag `261226-da48` braucht außerhalb des Branches eine
-autorisierte Aktualisierung seiner erwarteten `main_sha` auf
-`11482bbefa429ceeaf54955126888f1e1186c53e` oder eine gleichwertige Gate-Ausnahme
-für den dokumentierten Merge `1d585db7a…`. Danach kann die Regel die
-unveränderte Main-Referenz korrekt prüfen.
+Der erfolgreiche isolierte Signatur-UAT-Stand `c01ce6bc2ada20fd53977a3f877a4c296cd39a13`
+wurde bis zum aktuellen Branch-HEAD auf Gleichheit aller Produktdateien geprüft.
+Der Vergleich außerhalb von `.planning` ist leer; deshalb wurde der bestehende
+UAT-Nachweis mit Original- und Folgerevision fortgeschrieben, ohne UAT-Fälle
+oder Tests zu wiederholen.
 
 ## Nachweis
 
-- Gate-Runde 3: derselbe blockierende Befund, alle anderen blockierenden
-  Checks grün.
-- `git merge-base --is-ancestor main HEAD`: erfolgreich.
+- `base_sha`, `main_sha`, lokaler und Remote-`main` sind identisch.
+- `git diff --quiet c01ce6…..HEAD -- . ':!.planning'`: erfolgreich.
 - Keine Tests, Testsuiten oder Browserprüfungen gestartet und keine Tests
   abgeschwächt.
