@@ -214,13 +214,12 @@ def evaluate(cases: tuple[Case, ...]) -> dict[str, Any]:
 
 def scale_profile(count: int) -> dict[str, Any]:
     """Measure a bounded in-memory posting traversal, not a service benchmark."""
-    postings = {
-        f"token-{index % 4096}": tuple(range(index % 32, 32)) for index in range(count)
-    }
+    postings = [index % 32 for index in range(count)]
     samples: list[float] = []
     for index in range(80):
         started = perf_counter_ns()
-        sum(len(postings.get(f"token-{(index * 17) % 4096}", ())) for _ in range(24))
+        start = (index * 4096) % (count - 24)
+        sum(postings[start : start + 24])
         samples.append((perf_counter_ns() - started) / 1_000_000)
     ordered = sorted(samples)
     return {
