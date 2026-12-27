@@ -77,3 +77,19 @@ hardware. That handoff must exercise correction, local and Community
 retraction, catalog rollback, contradictory state, version change, restart,
 and concurrent scans. A scenario that cannot run in the isolated harness
 remains explicitly open rather than receiving a synthetic pass claim.
+
+## Isolated comparison status
+
+The retained exact main-before revision is
+`44262e34b8caf1276f7f41c1001469d564c5172a`. The branch-after revision for this
+cache implementation is `68d4d391a`. No approved disposable MariaDB/cache
+harness, service image, or temporary checkout archive was available in this
+job, so neither revision has an isolated cache report.
+
+Root must follow the existing Phase 89 service-profile handoff for both
+revisions, without switching the shared checkout. For each 100k and 500k run,
+attach the bounded JSON report containing the decision and query-variant cache
+metrics, query counts, normalized plans, latency, throughput, and RSS. Repeat
+the same fixture with the authority transitions listed above and record the
+post-transition result as either a fresh token-valid decision or OPEN. Do not
+interpret the Phase 88 in-process measurements as this missing service proof.
