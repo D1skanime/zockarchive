@@ -1,0 +1,79 @@
+# Learning resolver cache contract
+
+## Scope and bounds
+
+The learning scan resolver owns two process-local caches. They reduce repeated
+work only after the resolver has obtained both local and Community authority
+observations. They are not a shared cache, an authority store, or a substitute
+for provider detection.
+
+The Phase 89 isolated profile reserves a combined process-cache budget of
+200,000 entries and 256 MiB. The resolver divides that budget equally:
+
+| Cache          | Entry bound | Accounted-byte bound |
+| -------------- | ----------: | -------------------: |
+| Decisions      |     100,000 |              128 MiB |
+| Query variants |     100,000 |              128 MiB |
+
+The byte value is a conservative process-local estimate of the cached key and
+value object graph. An entry whose estimate exceeds its cache budget is not
+retained. The cache removes least-recently-used entries before retaining a new
+entry, so eviction is deterministic for a given request sequence. A process
+restart begins with no entries and all lifecycle counters at zero.
+
+## Authority identity and use
+
+Neither cache is consulted until the resolver has read the local state before
+and after its candidate and Community projection reads, and has read a stable
+Community snapshot a second time. The decision and query-variant keys include:
+
+1. platform ID;
+2. normalized source context;
+3. local derived-state version;
+4. local model version;
+5. every active catalog generation and Community projection version; and
+6. every Community validity boundary, including exact-reference projection
+   tokens.
+
+The query-variant key also contains provider and variant index because its
+value is provider-qualified. A cached decision retains provider-qualified
+targets only. It never becomes a direct ROM assignment.
+
+An absent, unreadable, or changing local version, model version, Community
+generation, projection version, or validity boundary produces the established
+OPEN result before either cache is used. A cache accounting or policy failure
+is treated as a miss: the resolver does not read a cached value and completes
+the already validated uncached path. It does not promote cache state into
+authority.
+
+## Invalidation matrix
+
+| Authority transition                       | Cache effect                                                          | Resolver result                                                     |
+| ------------------------------------------ | --------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Local confirmation or correction           | Derived-state or model token changes, so earlier entries cannot match | Read the new state or OPEN if it changes during the read            |
+| Local retraction                           | Derived-state token changes, so earlier entries cannot match          | Read the new state or OPEN if incoherent                            |
+| Community retraction or validity expiry    | Projection token or validity boundary changes                         | Re-read Community state or OPEN if it changes during the read       |
+| Catalog activation or rollback             | Catalog generation or Community projection token changes              | Re-read Community state or OPEN if it changes during the read       |
+| Contradictory local and Community evidence | The merged snapshot excludes contradictory Community evidence         | Use the fresh merged projection, never an entry under the old token |
+| Stale, failed, or incomplete evidence      | No complete stable token exists                                       | OPEN, allowing ordinary provider detection                          |
+| Process restart or explicit cache reset    | All retained entries are discarded                                    | Fresh token reads before any future cache use                       |
+
+Time-to-live expiry is not an invalidation mechanism. Version identity and the
+two-read stability check are the authority boundary.
+
+## Observability and isolated evidence
+
+Each cache reports hit, miss, eviction, reset, current-entry, current-byte,
+peak-entry, and peak-byte counters. The resolver exposes both cache reports to
+the Phase 89 isolated runner while retaining the existing length and values
+inspection seam. The profile report must record the two cache reports together
+with its existing query count, SQL plans, latency, throughput, and RSS fields.
+
+No cache evidence is claimed yet. The approved MariaDB/cache harness required
+by `docs/analysis/learning-service-profile.md` is unavailable to this job.
+Root must run the immutable main-before and branch-after profiles with the
+same fixture, ephemeral schema/cache namespace pattern, service image, and
+hardware. That handoff must exercise correction, local and Community
+retraction, catalog rollback, contradictory state, version change, restart,
+and concurrent scans. A scenario that cannot run in the isolated harness
+remains explicitly open rather than receiving a synthetic pass claim.
