@@ -2540,6 +2540,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261227-bra | Regression: Katalog-Locale-Sortierung und Identitätsdigests korrigieren | 2026-12-27 | this commit | [Katalog-Locale-Regression](./quick/261227-bra-regression-katalog-locale-sortierung-und/) |
 | 261227-adf | Post-UAT Direkt-Tests für offizielle Community-Paketfreigabe | 2026-12-27 | this commit | [Post-UAT offizielle Pakettests](./quick/261227-adf-post-uat-direkt-tests-f-r-offizielle-com/) |
 | 261226-w7v | Quality-Gate-Ausgangsbasis nach autorisiertem Main-Fortschritt korrekt behandeln | 2026-12-26 | this commit | [Quality-Gate-Ausgangsbasis](./quick/261226-w7v-quality-gate-ausgangsbasis-nach-autorisi/) |
 | 261226-w5e | Quality-Gate-Basis nach autorisierter Main-Integration synchronisieren | 2026-12-26 | this commit | [Quality-Gate-Main-Basis](./quick/261226-w5e-quality-gate-basis-nach-autorisierter-ma/) |
