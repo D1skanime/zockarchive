@@ -18,6 +18,21 @@ progress:
 
 ## Accumulated Context
 
+### Phase 88 evaluation foundation (2026-12-27)
+
+Job `261227-bb3c` continues from the integrated Phase 86 and Phase 87 main
+baseline as the first phase of the scalable-identification milestone. It owns
+the reproducible measurement and evaluation foundation only. Existing real
+Dev/NAS data remain unscanned and untouched; synthetic scale profiles and
+confirmed, privacy-safe fixtures are the permitted evidence until later phases
+explicitly authorize other work. The human-approved objectives require labels
+to retain origin and status, game-identity-safe splits, frozen candidate
+comparisons, and separate quality, transfer, operational, and scale reporting.
+
+### Roadmap Evolution
+
+- Phase 88 added: ZA: Messbasis und reproduzierbare Evaluation fuer skalierbare Spielerkennung, bound to ki-run job 261227-bb3c.
+
 ### Phase 87 official community package authority (2026-12-26)
 
 Official catalog packages retain the established Ed25519 verification over exact

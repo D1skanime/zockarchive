@@ -2028,3 +2028,13 @@ Plans:
 **Wave 1:** 87-01 complete
 **Wave 2:** 87-02 complete
 **Wave 3:** 87-03 complete
+
+### Phase 88: ZA: Messbasis und reproduzierbare Evaluation fuer skalierbare Spielerkennung
+
+**Goal:** Provide a versioned, reproducible and privacy-safe evaluation foundation for learning-assisted game identification. It separates game identities across train, calibration and untouched test sets, establishes comparable quality and operational baselines, and records bounded synthetic scale evidence without scanning the NAS, contacting metadata providers, or treating automatic proposals as ground truth.
+**Requirements**: ZA-SCALE-A-DATASET, ZA-SCALE-A-LABELS, ZA-SCALE-A-EVALUATION, ZA-SCALE-A-BASELINE, ZA-SCALE-A-SCALE, ZA-SCALE-A-DOCS
+**Depends on:** Phase 87
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 88 to break down)
