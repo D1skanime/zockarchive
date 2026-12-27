@@ -2561,6 +2561,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261227-bb3c | Post-UAT Direkt-Tests für Phase-88-Evaluierungsrunner | 2026-12-27 | this commit | [Phase-88-Evaluierungstests](./quick/261227-bb3c-phase88-accepted-evaluation-tests/) |
 | 261227-bra | Regression: Katalog-Locale-Sortierung und Identitätsdigests korrigieren | 2026-12-27 | this commit | [Katalog-Locale-Regression](./quick/261227-bra-regression-katalog-locale-sortierung-und/) |
 | 261227-adf | Post-UAT Direkt-Tests für offizielle Community-Paketfreigabe | 2026-12-27 | this commit | [Post-UAT offizielle Pakettests](./quick/261227-adf-post-uat-direkt-tests-f-r-offizielle-com/) |
 | 261226-w7v | Quality-Gate-Ausgangsbasis nach autorisiertem Main-Fortschritt korrekt behandeln | 2026-12-26 | this commit | [Quality-Gate-Ausgangsbasis](./quick/261226-w7v-quality-gate-ausgangsbasis-nach-autorisi/) |
