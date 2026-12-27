@@ -89,3 +89,55 @@ paths, personal data, raw provider data, and provider URLs.
 Until all relevant Root-only rows are complete, record the result as **open**.
 Do not substitute Phase 88 synthetic values, a local estimate, or an unbounded
 scan for the missing service proof.
+
+## Phase C small-NAS-pilot proposal, not authorization
+
+This is a later decision handoff only. It does not start, schedule, automate,
+or approve a pilot. A Phase C owner must obtain explicit new approval before
+any action and must record every approved bound below. This proposal never
+authorizes a large NAS scan or a mutation of existing Dev/UAT/production data.
+
+### Required approval record
+
+Before a pilot, record a named platform and a deliberately limited selection,
+such as an explicit fixture-like folder list and maximum ROM/file count. Confirm
+the selected NAS mount is immutable or read-only from the scan process and that
+the pilot has no write, rename, delete, metadata-update, media-refresh, cache,
+catalog, learning-event, or provider-call permission. Stop if a required mount
+or permission check cannot prove those bounds.
+
+Freeze and log these inputs before the first read:
+
+- pilot approval ID, owner, UTC window, named platform, selection manifest and
+  maximum scan/file/byte/runtime/concurrency budget;
+- baseline profile identity and the final Phase 89 revision, fixture version,
+  resolver/cache limits, hardware and resource envelope;
+- provider policy, frozen provider response set, candidate cap, cache/storage
+  namespaces, and confirmation that no persistent dataset is selected;
+- separate, independently confirmed training cases and held-out test cases,
+  each with privacy-safe provenance and no overlapping source identity, family,
+  or confirmation event; and
+- outcome-log location, responsible reviewer, read-only mount evidence, and
+  the rollback route for the disposable harness and any pilot-local state.
+
+### Stop, rollback, and outcome rules
+
+Stop immediately on any attempted persistent write, provider request, non-read-
+only mount, selection outside the recorded manifest, resource budget breach,
+incoherent authority token, unexpected OPEN reason, learned direct assignment,
+privacy-sensitive output, or evidence leakage between training and held-out
+cases. Preserve only bounded, value-free diagnostics required for the outcome
+log. Do not enlarge the selection to explain a result.
+
+The rollback route must first stop the isolated pilot process, revoke its
+disposable credentials and namespace access, retain the immutable source
+selection unchanged, and remove only pilot-owned disposable outputs through the
+harness owner procedure. It must never clean, reset, or alter the NAS or an
+existing Dev/UAT/production dataset.
+
+For every outcome, log the approved bounds, actual counts, source-selection
+digest, revisions, authority tokens, cache/query/resource metrics, OPEN reasons,
+provider-policy status, training/held-out separation checks, and a completed,
+stopped, or rolled-back result. A successful small pilot is evidence only for
+its recorded platform and selection. It cannot turn Phase 88 synthetic values
+into real-service evidence or authorize a broader NAS scan.
