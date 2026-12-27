@@ -86,3 +86,25 @@ Until those reports exist, the synchronous transaction is retained. This keeps
 learning, service, queue, and resource failures out of the scan availability
 path without claiming an unmeasured interactive-path budget or a completed
 durable-job recovery proof.
+
+## Static inspection receipt and recovery boundary
+
+The current source inspection confirms that parallel or later scans compare the
+local derived-state and Community tokens before using a learned result. A local
+version change returns `learning_state_changed`; a Community token change
+returns `community_snapshot_changed`; an unavailable lifecycle read returns
+`learning_state_unavailable`. The scan context preserves that reason when it
+contains the resolver failure. These are code-path findings, not observations
+from a running MariaDB, cache, queue, or worker.
+
+The existing synchronous transaction has no queue age, worker restart, worker
+failure, duplicate-job, or backlog state. If it rolls back, neither the
+authoritative event nor its rebuilt projection is committed. If it commits, the
+derived-state version advances with the complete projection. This prevents a
+retracted target from being reintroduced by uncommitted work, but it does not
+prove lock duration or interactive capacity. Those remain Root-only evidence.
+
+No test suite, browser automation, provider, NAS, persistent service, Docker,
+queue operation, deployment, or GPU action was run for this record. Static
+Python compilation and scoped Trunk checks validate syntax and source style
+only. They do not replace the pending isolated failure and recovery exercise.
