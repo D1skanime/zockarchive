@@ -23,7 +23,7 @@ from dataclasses import dataclass, fields, is_dataclass
 from pathlib import Path
 from time import perf_counter_ns
 from types import SimpleNamespace
-from typing import Any, Callable, Generic, TypeVar
+from typing import Any, Callable, Generic, TypeVar, cast
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_FIXTURE = ROOT / "tools" / "phase89_learning_service_profile_fixture.json"
@@ -102,6 +102,18 @@ class CompatibilityTelemetryCache(Generic[CachedValue]):
         self._entries.move_to_end(key)
         self._hits += 1
         return entry[0]
+
+    def setdefault(
+        self, key: tuple[object, ...], default: CachedValue | None = None
+    ) -> CachedValue | None:
+        entry = self._entries.get(key)
+        if entry is not None:
+            self._entries.move_to_end(key)
+            self._hits += 1
+            return entry[0]
+        self._misses += 1
+        self[key] = cast(CachedValue, default)
+        return default
 
     def __setitem__(self, key: tuple[object, ...], value: CachedValue) -> None:
         try:
