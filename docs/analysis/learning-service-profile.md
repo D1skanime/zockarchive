@@ -34,9 +34,15 @@ The same fixture fixes these limits for every comparable observation:
 | UI response       |        64 KiB |
 | Structured report |         1 MiB |
 
-Record the actual host CPU model/count, memory, OS, Python and dependency
-versions with every report. Do not infer NAS or production capacity from either
-profile.
+Each report carries the selected scale's complete profile volume and the full
+reviewed limits. Its explicit output bounds include the maximum UI response and
+structured-report sizes. The safe host record is limited to CPU count,
+architecture, physical-memory total when exposed by the platform, OS
+family/release, Python version, and selected installed dependency names and
+versions. It never contains a CPU model, environment variable, service
+configuration, credential, connection string, private path, ROM name, provider
+URL/response, or arbitrary dependency metadata. Do not infer NAS or production
+capacity from either profile.
 
 ## Isolated-service requirements
 
@@ -60,16 +66,25 @@ For each scale, retain a JSON report containing:
   output, without values or credentials;
 - p50/p95 scan-decision latency, decision throughput and bounded UI-read p50/p95
   while concurrent scans run;
-- peak RSS, queue counts and age; and
+- peak RSS, queue counts, and an oldest-job age only when available. Empty or
+  unavailable age is `null` with the stable `empty` or `unavailable` status;
 - separate `decisions` and `query_variants` cache reports, each with hits,
   misses, evictions, resets, current/peak entries, current/peak accounted
   bytes, entry/byte limits, and policy failures, labeled as native resolver
   telemetry or the main compatibility adapter;
-- host CPU, memory, runtime and response-size bounds; and
+- the safe host/dependency identity record, runtime, response-size bound, and
+  report-size bound; and
 - an explicit `open_proof_reason` when a service observation was not obtained.
 
 An incomplete service proof must remain open. It cannot be filled with Phase
 88 values or a local estimate.
+
+The fixture's `required_report_fields` is a dotted-path contract rather than a
+display checklist. The profiler validates every declared top-level and nested
+path immediately before persisting JSON, so a missing scale volume, limit,
+telemetry counter, queue status, safe host fact, or output bound fails closed.
+The report keeps separate `decisions` and `query_variants` telemetry, SQL
+fingerprints/plans, latency, throughput, RSS, and the open-proof marker.
 
 ## Root-only baseline and after-comparison handoff
 
@@ -115,7 +130,7 @@ backend/tools/phase89_learning_service_profile_fixture.json --source-checkout
 7. Tear down the isolated harness using its owner procedure, then verify that
    the temporary schema, namespace and output directory are gone.
 
-The proof currently left open is a real isolated MariaDB/cache before reading
-for 100k and 500k, followed by an identical branch-after comparison. Later
+The four reports, main-before and branch-after for 100k and 500k, remain
+**OPEN** until Root uses the separately approved disposable harness. Later
 plans must not choose an index, cache, projection or batch change until Root
 attaches those observations or explicitly records an approved replacement.

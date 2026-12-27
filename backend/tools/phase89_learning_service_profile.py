@@ -12,18 +12,24 @@ import argparse
 import hashlib
 import json
 import os
-import platform as host_platform
 import re
 import resource
 import subprocess  # nosec B404 - validates only the requested local Git checkout
 import sys
-from collections import Counter, OrderedDict
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass, fields, is_dataclass
+from dataclasses import dataclass
 from pathlib import Path
 from time import perf_counter_ns
 from types import SimpleNamespace
-from typing import Any, Callable, Generic, TypeVar, cast
+from typing import Any, Callable
+
+from phase89_profile_compatibility_cache import CompatibilityTelemetryCache
+from phase89_profile_report_contract import (
+    queue_observations,
+    safe_host_metadata,
+    validate_report_contract,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_FIXTURE = ROOT / "tools" / "phase89_learning_service_profile_fixture.json"
@@ -67,134 +73,9 @@ class SourceCheckout:
     revision: str
 
 
-CachedValue = TypeVar("CachedValue")
-
-
-class CompatibilityTelemetryCache(Generic[CachedValue]):
-    """Instrument the legacy plain-dict resolver caches without changing its tree.
-
-    Immutable main has no cache telemetry contract. This adapter replaces only
-    its process-local dictionaries for the profile process and applies the
-    later reviewed bounds, so the before report is explicitly compatibility
-    telemetry rather than native cache instrumentation.
-    """
-
-    def __init__(self, *, entry_limit: int, byte_limit: int) -> None:
-        self._entries: OrderedDict[tuple[object, ...], tuple[CachedValue, int]] = (
-            OrderedDict()
-        )
-        self._entry_limit = entry_limit
-        self._byte_limit = byte_limit
-        self._current_bytes = 0
-        self._peak_entries = 0
-        self._peak_bytes = 0
-        self._hits = 0
-        self._misses = 0
-        self._evictions = 0
-        self._resets = 0
-        self._policy_failures = 0
-
-    def get(self, key: tuple[object, ...]) -> CachedValue | None:
-        entry = self._entries.get(key)
-        if entry is None:
-            self._misses += 1
-            return None
-        self._entries.move_to_end(key)
-        self._hits += 1
-        return entry[0]
-
-    def setdefault(
-        self, key: tuple[object, ...], default: CachedValue | None = None
-    ) -> CachedValue | None:
-        entry = self._entries.get(key)
-        if entry is not None:
-            self._entries.move_to_end(key)
-            self._hits += 1
-            return entry[0]
-        self._misses += 1
-        self[key] = cast(CachedValue, default)
-        return default
-
-    def __setitem__(self, key: tuple[object, ...], value: CachedValue) -> None:
-        try:
-            size = accounted_size((key, value), self._byte_limit)
-        except (RecursionError, TypeError, ValueError):
-            self._policy_failures += 1
-            return
-        if size > self._byte_limit:
-            self._policy_failures += 1
-            return
-        previous = self._entries.pop(key, None)
-        if previous is not None:
-            self._current_bytes -= previous[1]
-        while self._entries and (
-            len(self._entries) >= self._entry_limit
-            or self._current_bytes + size > self._byte_limit
-        ):
-            _, (_, evicted_size) = self._entries.popitem(last=False)
-            self._current_bytes -= evicted_size
-            self._evictions += 1
-        if self._current_bytes + size > self._byte_limit:
-            self._policy_failures += 1
-            return
-        self._entries[key] = (value, size)
-        self._current_bytes += size
-        self._peak_entries = max(self._peak_entries, len(self._entries))
-        self._peak_bytes = max(self._peak_bytes, self._current_bytes)
-
-    def __len__(self) -> int:
-        return len(self._entries)
-
-    def values(self) -> tuple[CachedValue, ...]:
-        return tuple(value for value, _ in self._entries.values())
-
-    def clear(self) -> None:
-        self._entries.clear()
-        self._current_bytes = 0
-        self._resets += 1
-
-    def metrics(self) -> dict[str, int]:
-        return {
-            "hits": self._hits,
-            "misses": self._misses,
-            "evictions": self._evictions,
-            "resets": self._resets,
-            "policy_failures": self._policy_failures,
-            "current_entries": len(self._entries),
-            "current_bytes": self._current_bytes,
-            "peak_entries": self._peak_entries,
-            "peak_bytes": self._peak_bytes,
-            "entry_limit": self._entry_limit,
-            "byte_limit": self._byte_limit,
-        }
-
-
 def refuse(reason: str) -> None:
     """Reject an input before it can select a configured application service."""
     raise ValueError(f"Phase89 isolated profile refused: {reason}")
-
-
-def accounted_size(value: object, limit: int) -> int:
-    """Bound recursive accounting for the compatibility cache adapter."""
-    seen: set[int] = set()
-
-    def visit(item: object) -> int:
-        identity = id(item)
-        if identity in seen:
-            return 0
-        seen.add(identity)
-        size = sys.getsizeof(item)
-        if size > limit:
-            return size
-        if isinstance(item, dict):
-            size += sum(visit(key) + visit(member) for key, member in item.items())
-        elif isinstance(item, (list, tuple, set, frozenset)):
-            size += sum(visit(member) for member in item)
-        elif is_dataclass(item) and not isinstance(item, type):
-            size += sum(visit(getattr(item, field.name)) for field in fields(item))
-        return size
-
-    return visit(value)
 
 
 def load_source_checkout(path: Path, requested_revision: str) -> SourceCheckout:
@@ -331,6 +212,18 @@ def load_fixture(path: Path) -> dict[str, Any]:
         not isinstance(value, int) or value <= 0 for value in limits.values()
     ):
         refuse("fixture limits must be positive integers")
+    required_report_fields = fixture["required_report_fields"]
+    if not (
+        isinstance(required_report_fields, list)
+        and required_report_fields
+        and all(
+            isinstance(field, str)
+            and field
+            and all(part.isidentifier() for part in field.split("."))
+            for field in required_report_fields
+        )
+    ):
+        refuse("fixture report contract is invalid")
     isolation = fixture["isolation"]
     if (
         not isinstance(isolation, dict)
@@ -537,10 +430,6 @@ def run_profile(
         event.remove(Engine, "before_cursor_execute", observation.before_execute)
 
     elapsed_seconds = max((perf_counter_ns() - started) / 1_000_000_000, 0.0001)
-    queue_counts = {
-        queue.name: queue.count
-        for queue in (high_prio_queue, default_queue, low_prio_queue)
-    }
     cache_report = cache_metrics()
     return {
         "profile_version": fixture["profile_version"],
@@ -548,6 +437,12 @@ def run_profile(
         "fixture_kind": fixture["fixture_kind"],
         "source_revision": source.revision,
         "service_identity": hashlib.sha256(config.harness_id.encode()).hexdigest()[:16],
+        "profile_volume": dict(scale),
+        "profile_limits": dict(fixture["limits"]),
+        "output_bounds": {
+            "max_response_bytes": fixture["limits"]["max_response_bytes"],
+            "max_report_bytes": fixture["limits"]["max_report_bytes"],
+        },
         "sql_fingerprints": dict(sorted(observation.counts.items())),
         "sql_statement_count": sum(observation.counts.values()),
         "supported_explain_plans": observation.plans,
@@ -566,21 +461,20 @@ def run_profile(
             "decisions": cache_report["decisions"],
             "query_variants": cache_report["query_variants"],
         },
-        "queue": {"counts": queue_counts},
-        "hardware": {
-            "cpu_count": os.cpu_count(),
-            "machine": host_platform.machine(),
-            "python": sys.version.split()[0],
-        },
+        "queue": queue_observations((high_prio_queue, default_queue, low_prio_queue)),
+        "hardware": safe_host_metadata(),
         "runtime_seconds": round(elapsed_seconds, 4),
         "open_proof_reason": None,
     }
 
 
-def write_report(destination: Path, report: dict[str, Any], limit: int) -> None:
+def write_report(
+    destination: Path, report: dict[str, Any], fixture: dict[str, Any]
+) -> None:
     """Refuse oversized evidence instead of silently truncating a report."""
+    validate_report_contract(fixture, report)
     encoded = (json.dumps(report, indent=2, sort_keys=True) + "\n").encode()
-    if len(encoded) > limit:
+    if len(encoded) > fixture["limits"]["max_report_bytes"]:
         refuse("structured report exceeds the reviewed byte limit")
     (destination / "phase89-learning-service-profile.json").write_bytes(encoded)
 
@@ -604,7 +498,7 @@ def main() -> int:
         config=harness,
         source=source,
     )
-    write_report(destination, report, fixture["limits"]["max_report_bytes"])
+    write_report(destination, report, fixture)
     print(
         json.dumps(
             {"profile_version": fixture["profile_version"], "scale": args.scale},

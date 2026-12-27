@@ -68,15 +68,23 @@ current-byte, peak-entry, peak-byte, entry-limit, and byte-limit counters. The
 resolver exposes both cache reports through `cache_metrics()` to the Phase 89
 isolated runner while retaining the existing length and values inspection seam.
 The profile records the `decisions` and `query_variants` objects unchanged,
-alongside an explicit telemetry-source label, query count, SQL plans, latency,
-throughput, and RSS fields. Redis service and queue observations remain
-separate and are never substituted for process-cache telemetry.
+alongside an explicit telemetry-source label, query count, SQL fingerprints and
+plans, latency, throughput, RSS, complete selected-scale volume, reviewed
+limits, response/report bounds, safe host/dependency identities, queue counts,
+conditionally available queue age, and the open-proof marker. Redis service
+and queue observations remain separate and are never substituted for
+process-cache telemetry.
 
 The immutable main resolver predates `cache_metrics()`. For that source tree
 only, the supplied branch profiler swaps its plain in-process dictionaries for
 a bounded compatibility adapter without writing to the selected checkout. Its
 reports use the same metric shape but are labeled
-`main_compatibility_adapter`, never native bounded-cache instrumentation.
+`main_compatibility_adapter`, never native bounded-cache instrumentation. Its
+counters are synchronized, process-local telemetry: one re-entrant lock covers
+the LRU entries, accounting, refresh, eviction, reset, length/values snapshots,
+and counters. Branch-after `cache_metrics()` remains native resolver telemetry.
+The adapter cannot change the selected resolver checkout or promote cache state
+into authority.
 
 No cache evidence is claimed yet. The approved MariaDB/cache harness required
 by `docs/analysis/learning-service-profile.md` is unavailable to this job.
@@ -100,7 +108,11 @@ revisions, without switching the shared checkout. The supplied profiler runs
 from the branch and imports a separately supplied, revision-validated,
 read-only resolver checkout. For each 100k and 500k run, attach the bounded
 JSON report containing distinct decision and query-variant cache metrics, query
-counts, normalized plans, latency, throughput, and RSS. Repeat the same fixture
-with the authority transitions listed above and record the post-transition
-result as either a fresh token-valid decision or OPEN. Do not interpret the
-Phase 88 in-process measurements as this missing service proof.
+counts, normalized SQL fingerprints/plans, latency, throughput, RSS, complete
+scale volumes, reviewed limits, response/report bounds, and the value-free
+safe host/dependency and queue observations. Queue age is an age or `null` with
+an availability status, never a fabricated number. Repeat the same fixture with
+the authority transitions listed above and record the post-transition result as
+either a fresh token-valid decision or OPEN. All four 100k/500k reports and all
+Root service/UAT observations remain **OPEN**. Do not interpret the Phase 88
+in-process measurements as this missing service proof.

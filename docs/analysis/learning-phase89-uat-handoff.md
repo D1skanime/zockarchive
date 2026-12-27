@@ -55,7 +55,9 @@ report therefore labels its two cache reports `main_compatibility_adapter`; it
 is bounded in-process compatibility telemetry for main's plain dictionaries,
 not native instrumentation. A final branch-after report labels the same two
 objects `native_bounded_cache` and uses
-`ScanDecisionResolver.cache_metrics()` directly. In either report, decisions
+`ScanDecisionResolver.cache_metrics()` directly. The compatibility adapter's
+counters are synchronized process-local telemetry, while branch-after
+`cache_metrics()` remains native telemetry. In either report, decisions
 and query variants must separately provide hit, miss, eviction, reset,
 current/peak entry, current/peak accounted-byte, limit, and policy-failure
 values. Redis service or queue observations remain separate from these reports.
@@ -94,17 +96,23 @@ unknown reason is evidence to investigate, not an automatic acceptance.
 
 For each completed or open row, Root records: completed/open status and owner;
 UTC start/end; main-before and branch-after revisions; fixture/profile version;
-harness, schema, cache namespace, and frozen-provider identities; host CPU,
-memory, OS, Python and dependency versions; CPU, runtime, RSS, response-size,
-and per-cache telemetry source, counters, and limits; decision levels/reasons;
-authority tokens; query fingerprints
-and value-free plans; latency, throughput, cache, queue, and resource metrics;
-and any rollback or recovery outcome. Reports must exclude credentials, private
-paths, personal data, raw provider data, and provider URLs.
+harness, schema, cache namespace, and frozen-provider identities; complete
+selected-scale volume and reviewed limits; safe CPU count, architecture,
+physical memory when exposed, OS family/release, Python and selected dependency
+identities; CPU, runtime, RSS, response/report bounds, and per-cache telemetry
+source, counters, and limits; decision levels/reasons; authority tokens; query
+fingerprints and value-free plans; latency, throughput, separate decisions and
+query-variants metrics, queue counts, and conditionally available queue age;
+the open-proof marker; and any rollback or recovery outcome. Empty or
+unavailable queue age is `null` with a stable status, never a fabricated
+number. Reports must exclude credentials, environment variables, service
+configuration, connection strings, private paths, ROM names, personal data, raw
+provider data, provider URLs, and arbitrary dependency metadata.
 
-Until all relevant Root-only rows are complete, record the result as **open**.
-Do not substitute Phase 88 synthetic values, a local estimate, or an unbounded
-scan for the missing service proof.
+The four 100k/500k main-before and branch-after reports, plus every Root
+service/UAT observation, remain **OPEN** until the separately approved
+disposable harness is used. Do not substitute Phase 88 synthetic values, a
+local estimate, or an unbounded scan for the missing service proof.
 
 ## Phase C small-NAS-pilot proposal, not authorization
 
