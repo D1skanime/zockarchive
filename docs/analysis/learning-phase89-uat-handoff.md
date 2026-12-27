@@ -1,0 +1,91 @@
+# Phase 89 learning UAT handoff
+
+## Purpose and non-authorizations
+
+This handoff gives Root a bounded way to assess the learning-assisted scan read
+path. It does not authorize a NAS scan, provider request, browser automation,
+deployment, queue operation, persistent Dev/UAT/production mutation, or a new
+test. Root may inspect the documented code path and, only when separately
+approved, collect the open service proof with the disposable harness defined in
+[learning-service-profile.md](learning-service-profile.md).
+
+The scan path remains conservative: `ScanDecisionResolver` runs before provider
+processing, can supply only a provider-qualified target, and returns OPEN when
+it cannot form one coherent local and Community authority observation. OPEN
+does not assign a ROM and lets conventional provider detection continue.
+
+## Evidence status
+
+| Evidence source                                   | What it establishes                                                                                                                                          | Status                           | What it does not establish                                                         |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------- | ---------------------------------------------------------------------------------- |
+| Phase 89 source inspection and static compilation | Bounded cache limits, token-first cache eligibility, transactional local lifecycle, and attributable OPEN fallback are implemented.                          | Completed isolated code evidence | It is not a MariaDB, cache, queue, worker, UI, NAS, or capacity observation.       |
+| Phase 89 isolated service profile                 | Comparable 100k and 500k MariaDB/cache readings, including concurrent scan and UI load, correction/retraction, restart, worker/service failure, and backlog. | **Root-only, open**              | Do not infer its missing readings from static inspection or any other profile.     |
+| Phase 88 evaluation baseline                      | Repeatable in-process synthetic quality and scale comparator with frozen candidates.                                                                         | Completed, separate baseline     | It is not an isolated service, provider, NAS, queue, or production capacity claim. |
+
+### Neu/geändert
+
+- The resolver's decision and query-variant caches are independently bounded to
+  100,000 entries and 128 MiB, with process-local hit, miss, eviction, reset,
+  policy-failure, and peak-use counters.
+- Cache identity now includes platform, normalized source context, local
+  derived-state and model versions, and the full Community generation,
+  projection, exact-reference, and validity token set. Variant identity also
+  contains provider and variant index.
+- Personal confirmation, correction, and retraction replace the derived
+  projection in the authority transaction before `derived_state_version`
+  advances. The resolver repeats local and Community observations before use.
+
+### Nur umgestellt
+
+- No query, projection, batch, migration, provider behavior, or storage index
+  was changed because the required isolated profile evidence is still absent.
+- No durable learning rebuild job was introduced. The existing synchronous
+  lifecycle remains the authority boundary until a later revision-bound
+  recovery proof supports an existing-job-backed alternative.
+- Phase 88 values remain a synthetic baseline only. They were not reclassified
+  as service or NAS evidence.
+
+## Root UAT checklist
+
+Perform these checks only against source inspection or an explicitly approved,
+private disposable MariaDB/cache harness. Do not create or run tests before a
+separate authorization. Do not use a NAS mount, existing Dev/UAT/production
+data, a provider, a browser automation session, or a deployed service.
+
+| Check                        | Safe observation                                                                                                  | Expected result                                                                                                | Required evidence                                                                                                                                      |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Concurrent scan reads        | In the disposable harness, hold a bounded concurrent scan/UI workload while reading the same source context.      | Each decision is provider-qualified under one stable token set, or OPEN. No direct ROM assignment is produced. | Run ID, profile/fixture version, worker count, source-context digest, decision level/reason, local and Community tokens, scan/UI p50/p95, query count. |
+| Immediate local correction   | Record the before state, apply a scoped correction only in the disposable profile, then read again.               | The old local cache identity is unreachable. The new coherent projection is used or the decision is OPEN.      | Before/after event and derived-state versions, target provider/ID hashes, cache metrics, decision reason, timestamps.                                  |
+| Retraction                   | Retract one disposable confirmation and repeat the same bounded read.                                             | The retracted target is absent from exact links and candidates. Any unstable observation is OPEN.              | Retraction event, before/after versions, projection row counts, decision reason, transaction duration.                                                 |
+| Community rollback           | Activate then roll back only a disposable Community generation.                                                   | A changed generation/projection/validity token prevents reuse of the earlier entry.                            | Generation and projection tokens, validity boundary, decision reason, cache metrics.                                                                   |
+| Contradictory or stale state | Introduce only the reviewed contradictory or stale fixture state.                                                 | The merger excludes invalid Community evidence; unavailable or incoherent state produces OPEN.                 | Fixture case ID, local/Community token snapshots, OPEN reason, conventional-detection continuation.                                                    |
+| Version change               | Use the reviewed local model-version transition in the disposable fixture.                                        | The resolver rebuilds or observes a coherent new version; a mixed read returns `learning_state_changed`.       | Old/new model and derived-state versions, decision level/reason, rebuild duration.                                                                     |
+| Process restart              | Restart only the disposable resolver process, then repeat a bounded read.                                         | Cache starts empty; it is refilled only after fresh authority reads.                                           | Process/run IDs, reset and cache counters, authority tokens, decision result.                                                                          |
+| Queue backlog                | Record a simulated or existing approved harness backlog without dispatching production work.                      | The synchronous implementation remains available; a future stale or incomplete derived state must be OPEN.     | Queue depth/age, job/revision identity if present, decision reason, scan latency.                                                                      |
+| Worker or service failure    | Interrupt only an approved disposable dependency or observe its controlled failure.                               | `learning_state_unavailable` or another attributable OPEN result leaves conventional detection available.      | Failure injection/observation, dependency identity, OPEN reason, conventional-detection result, recovery timestamp.                                    |
+| Conventional fallback        | For every OPEN case above, observe the existing normal provider detection seam with frozen local provider values. | The scan continues without a learned target and preserves valid provider-qualified handling.                   | OPEN reason, frozen-provider scenario ID, provider validation outcome, no-assignment assertion.                                                        |
+
+## OPEN acceptance and report requirements
+
+OPEN is acceptable when it prevents an incoherent or unproven learning result.
+Expected reasons include `missing_source_context`, `missing_learning_state`,
+`learning_state_unavailable`, `learning_state_changed`,
+`community_snapshot_changed`, `candidate_cap_reached`,
+`missing_ranker_state`, `no_compatible_candidate`, `no_rank_competitor`,
+`insufficient_independent_evidence`, `dominated_by_alternative`,
+`insufficient_rank_separation`, `unsupported_provider`,
+`ambiguous_community_reference`, and `invalid_community_reference`. A new,
+unknown reason is evidence to investigate, not an automatic acceptance.
+
+For each completed or open row, Root records: completed/open status and owner;
+UTC start/end; main-before and branch-after revisions; fixture/profile version;
+harness, schema, cache namespace, and frozen-provider identities; host CPU,
+memory, OS, Python and dependency versions; CPU, runtime, RSS, response-size,
+and cache limits; decision levels/reasons; authority tokens; query fingerprints
+and value-free plans; latency, throughput, cache, queue, and resource metrics;
+and any rollback or recovery outcome. Reports must exclude credentials, private
+paths, personal data, raw provider data, and provider URLs.
+
+Until all relevant Root-only rows are complete, record the result as **open**.
+Do not substitute Phase 88 synthetic values, a local estimate, or an unbounded
+scan for the missing service proof.
