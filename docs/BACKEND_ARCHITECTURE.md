@@ -751,26 +751,56 @@ is provider assistance only, never training input. A-to-B correction may retain
 the consciously replaced target as explicit negative evidence, while automatic
 matches and IDs of unknown origin never become labels.
 
-`MetadataLearningRepository` rebuilds the active exact-link and
-provider-qualified scan-candidate projections in the confirmation or retraction
-transaction. A manual confirmation can retain compatible native provider links
-together for one ROM context. A provider correction retracts only that ROM's
-old link for the corrected provider, while an explicit whole-ROM unmatch is the
-only operation that retracts every active relation in its ROM context. Repeated
-imports or duplicate files with the same platform, context and provider target
-remain one semantic observation, not independent training evidence. Retraction
-is idempotent and derived rows are rebuilt only from surviving confirmations,
-so withdrawn evidence cannot reappear. A context with several provider targets
+`MetadataLearningRepository` owns durable personal confirmation and retraction
+events. It invokes `LearningEvidenceLifecycle.rebuild()` in the same transaction
+to replace active exact-link and provider-qualified scan-candidate projections,
+recompute ranker state, and only then advance `derived_state_version`. A manual
+confirmation can retain compatible native provider links together for one ROM
+context. A provider correction retracts only that ROM's old link for the
+corrected provider, while an explicit whole-ROM unmatch is the only operation
+that retracts every active relation in its ROM context. Repeated imports or
+duplicate files with the same platform, context and provider target remain one
+semantic observation, not independent training evidence. Retraction is
+idempotent and derived rows are rebuilt only from surviving confirmations, so
+withdrawn evidence cannot reappear. A context with several provider targets
 retains one target per provider namespace when all evidence proves the same
 catalog identity; differing targets inside one provider namespace fail open.
-The scanner reads that
-versioned, platform-local projection through `ScanDecisionResolver` before its
-normal provider fallback. The resolver first checks an exact context link, then
-retrieves at most `MAX_CANDIDATES` token-indexed candidates and caches only a
-decision tied to the derived-state version. A changing or unavailable state, a
-full candidate page, an untrained model, insufficient independent contexts or a
-close/dominating alternative fails open. This prevents scan work from blocking
-on a rebuild or comparing one filename to the full library.
+
+`backend/handler/scan_metadata_context.py` calls its process-local
+`ScanDecisionResolver` once for each scanned ROM before the normal provider
+pipeline. The resolver first obtains the local derived-state and model versions,
+reads exact links and at most `MAX_CANDIDATES` token-indexed candidates, then
+merges Community evidence and repeats the local and Community observations.
+It can consume a learned result only when both reads describe one coherent
+authority state. Local changes return `learning_state_changed`; Community token
+changes return `community_snapshot_changed`; missing or failed state reads
+return `missing_learning_state` or `learning_state_unavailable`. The scan
+context preserves an attributable OPEN result for an unexpected resolver
+failure. OPEN contains no learned target, so the existing conventional provider
+detection stays available during learning, database/cache/service, training,
+queue, or resource failure.
+
+The resolver has separate process-local LRU caches for decisions and
+provider-qualified query variants. Each is bounded to 100,000 entries and
+128 MiB, with deterministic eviction and lifecycle counters. Its decision key
+contains platform ID, normalized source context, local derived-state version,
+local model version, and every active Community generation, projection, exact
+reference, and validity token. Variant entries add provider and variant index.
+The resolver reads all authority tokens before either cache can be used, so a
+local correction or retraction, Community retraction, catalog activation or
+rollback, contradiction, stale state, or validity transition makes prior
+entries unreachable immediately. A restart begins with empty caches; TTL is
+not an authority mechanism. Cache-accounting failure is a miss, never a reason
+to trust cache state over the repository or Community projection.
+
+The current lifecycle deliberately remains synchronous. No learning rebuild is
+queued or dispatched because the required isolated MariaDB/cache evidence does
+not yet demonstrate a revision-bound recovery path that preserves this
+transactional authority invariant. Existing scan-operation dispatch may only
+be reused after a later decision proves revision-bound claims, idempotency,
+recovery, and stale-result rejection. Until then, a failed transaction commits
+neither the authoritative event nor a partial projection, and scanning does not
+depend on a worker, queue, or service becoming available.
 
 An `exact` decision remains only a provider-qualified target that the existing
 provider path must resolve and validate. A `suggestion` is a rank-ordered manual
