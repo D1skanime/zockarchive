@@ -2072,12 +2072,12 @@ Plans:
 **Plans:** 6/6 plans complete
 
 Plans:
-- [ ] `90-01-PLAN.md` - Freeze the reference contract and identity-safe fixture conditions.
-- [ ] `90-02-PLAN.md` - Implement evidence eligibility, revocation and protected conflict gates.
+- [x] `90-01-PLAN.md` - Freeze the reference contract and identity-safe fixture conditions.
+- [x] `90-02-PLAN.md` - Implement evidence eligibility, revocation and protected conflict gates.
 - [x] `90-03-PLAN.md` - Produce the offline four-arm comparison with separate exact and alias reporting.
 - [x] `90-04-PLAN.md` - Add report-only calibration safety and privacy-safe Active Learning inputs.
 - [x] `90-05-PLAN.md` - Document ownership, comparison limits and the no-activation contract.
-- [ ] `90-06-PLAN.md` - Complete allowed static verification and the Root Dev UAT handoff.
+- [x] `90-06-PLAN.md` - Complete allowed static verification and the Root Dev UAT handoff.
 
 **Wave 1:** 90-01
 **Wave 2:** 90-02
