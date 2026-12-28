@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
 status: active
-stopped_at: Phase 89 Live-UAT accepted, full regression remains ki-run owned
-last_updated: "2026-12-28T16:10:00Z"
-last_activity: 2026-12-28 - Phase 89 full-regression scan fence repaired
+stopped_at: Phase 90 implemented, awaiting Root Dev-only UAT and repository build remediation
+last_updated: "2026-12-28T17:45:00Z"
+last_activity: 2026-12-28 - Phase 90 probabilistic recognition verified after review repair
 progress:
   total_phases: 88
   completed_phases: 79
@@ -17,6 +17,25 @@ progress:
 # Project State
 
 ## Accumulated Context
+
+### Phase 90 probabilistic game recognition (2026-12-28)
+
+Phase 90 freezes the existing resolver and deterministic ranker as the active
+reference and adds an offline, synthetic four-arm comparison only. Personal
+and approved Community evidence are provenance-, lifecycle- and
+independence-gated; explicit replacement records are negative evidence while
+unknown alternatives remain unknown. Platform, serial, sequel, region/language
+and edition conflicts veto transfer before ordinal ranking. Exact and alias
+rows remain outside learned-transfer denominators. Calibration and Active
+Learning outputs remain report-only and unavailable when the frozen sample is
+too small. The candidate model is inactive, and the existing exact,
+suggestion and OPEN fallback is unchanged.
+
+The final review repair wired evidence policy into the arm evaluator and split
+it into focused modules. Scoped Trunk and compilation passed, and a saved
+fixture replay produced four arms under TMPDIR. Root retains the bounded
+Dev-only read-only UAT. Repository-wide Mypy and root package build remain
+open pre-existing blockers and are not represented as green Phase 90 evidence.
 
 ### Phase 89 learning-path stability and scale (2026-12-28)
 
