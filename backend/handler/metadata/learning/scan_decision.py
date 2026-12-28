@@ -30,6 +30,11 @@ from .scan_decision_models import (
     ScanDecisionLevel,
     ScanSourceEvidence,
 )
+from .scan_decision_targets import (
+    community_exact_targets,
+    exact_links_for,
+    provider_qualified_exact_targets,
+)
 
 if TYPE_CHECKING:
     from models.metadata_learning import MetadataLearningModelState
@@ -94,7 +99,7 @@ class ScanDecisionResolver:
             before = repository.model_state()
             if before is None or before.derived_state_version is None:
                 return self._open(source, reasons=("missing_learning_state",))
-            exact_links = self._exact_links_for(repository, source)
+            exact_links = exact_links_for(repository, source)
             candidates = repository.candidates(
                 platform_id=source.platform_id,
                 source_context=source.original_source_context,
@@ -148,7 +153,7 @@ class ScanDecisionResolver:
             cache=self._variant_cache,
         )
 
-        exact_targets = self._provider_qualified_exact_targets(exact_links)
+        exact_targets = provider_qualified_exact_targets(exact_links)
         if exact_targets:
             decision = ScanDecision(
                 level=ScanDecisionLevel.EXACT,
@@ -171,7 +176,7 @@ class ScanDecisionResolver:
 
         # Community provenance can nominate a validated provider fetch only.
         # It never becomes personal learning or a direct ROM assignment.
-        community_targets, community_reason = self._community_exact_targets(
+        community_targets, community_reason = community_exact_targets(
             stable_snapshot.community_exact_references,
             stable_snapshot.community_exact_reason,
         )
@@ -234,73 +239,6 @@ class ScanDecisionResolver:
         decision: ScanDecision, variants: tuple[LearnedQueryVariant, ...]
     ) -> ScanDecision:
         return ScanDecision(**{**decision.__dict__, "query_variants": variants})
-
-    @staticmethod
-    def _exact_links_for(
-        repository: MetadataLearningRepository,
-        source: ScanSourceEvidence,
-    ) -> tuple[object, ...]:
-        """Read provider-qualified links, retaining legacy test-double support."""
-        exact_links = getattr(repository, "exact_links", None)
-        if callable(exact_links):
-            return tuple(
-                exact_links(
-                    platform_id=source.platform_id,
-                    source_context=source.original_source_context,
-                )
-            )
-        exact = repository.exact_link(
-            platform_id=source.platform_id,
-            source_context=source.original_source_context,
-        )
-        return (exact,) if exact is not None else ()
-
-    @staticmethod
-    def _provider_qualified_exact_targets(
-        links: tuple[object, ...],
-    ) -> tuple[ProviderQualifiedTarget, ...]:
-        """Keep exactly one active target per provider, otherwise fail open."""
-        targets_by_provider: dict[str, set[str]] = {}
-        for link in links:
-            provider = getattr(link, "provider", None)
-            provider_id = getattr(link, "provider_id", None)
-            if not isinstance(provider, str) or not isinstance(provider_id, str):
-                continue
-            targets_by_provider.setdefault(provider, set()).add(provider_id)
-        return tuple(
-            ProviderQualifiedTarget(provider, next(iter(provider_ids)))
-            for provider, provider_ids in sorted(targets_by_provider.items())
-            if len(provider_ids) == 1
-        )
-
-    @staticmethod
-    def _community_exact_targets(
-        references: tuple[object, ...],
-        reason: str,
-    ) -> tuple[tuple[ProviderQualifiedTarget, ...], str | None]:
-        """Keep one provider-qualified Community target per proven identity."""
-        if not references:
-            if reason in {"unsupported_provider", "ambiguous_community_reference"}:
-                return (), reason
-            return (), None
-        targets_by_provider: dict[str, set[str]] = {}
-        for reference in references:
-            provider = getattr(reference, "provider_namespace", None)
-            provider_id = getattr(reference, "provider_id", None)
-            if not isinstance(provider, str) or not isinstance(provider_id, str):
-                return (), "invalid_community_reference"
-            if not provider or not provider_id:
-                return (), "invalid_community_reference"
-            targets_by_provider.setdefault(provider, set()).add(provider_id)
-        if any(len(provider_ids) != 1 for provider_ids in targets_by_provider.values()):
-            return (), "ambiguous_community_reference"
-        return (
-            tuple(
-                ProviderQualifiedTarget(provider, next(iter(provider_ids)))
-                for provider, provider_ids in sorted(targets_by_provider.items())
-            ),
-            None,
-        )
 
     def _rank_candidates(
         self,
