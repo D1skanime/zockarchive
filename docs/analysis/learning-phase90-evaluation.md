@@ -50,9 +50,12 @@ no-transfer arm has no admitted transfer evidence. Calibration and held-out
 records never enter the transfer evidence pool. The reference arm remains the
 actual current resolver replay, rather than an experimental replacement.
 Eligible personal labels are independently confirmed corrections. A consciously
-replaced target is a negative label only for that explicit replacement;
-unchosen, proposed and unresolved alternatives stay unknown. Community evidence
-is eligible only from an active approved generation with retained provenance,
+replaced target is a negative label only for that active, provenance-valid,
+independent explicit replacement, even when its protected conflict explains
+the replacement. The retained conflict still vetoes later transfer ranking.
+Unchosen, proposed and unresolved alternatives stay unknown. Positive personal
+records with protected conflicts remain excluded. Community evidence is
+eligible only from an active approved generation with retained provenance,
 independence and non-conflict checks. Personal evidence wins over Community
 evidence. Retraction, withdrawal, conflict, rollback, or a protected-context
 change immediately excludes derived evidence.
@@ -71,6 +74,9 @@ Top-1 and Top-3 success, precision, wrong-assignment rate, automatic coverage,
 and exact, suggestion and OPEN counts. Counts and intervals accompany rates.
 An unavailable denominator, slice or interval remains unavailable; the report
 does not infer a result from an unlabelled alternative or a different arm.
+Its training-admission section additionally exposes aggregate eligible explicit
+negative-label counts by origin. It does not serialize source context, paths,
+raw observations, candidate payloads, or direct assignments.
 
 Rank values are ordering values only. The evaluator must not label an
 uncalibrated rank as a probability. Report-only calibration fits a decision

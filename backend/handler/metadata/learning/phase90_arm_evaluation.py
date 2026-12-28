@@ -92,7 +92,12 @@ def eligibility_report(evidence: AdmittedEvidence) -> dict[str, Any]:
     """Expose admissions and exclusions without serializing raw fixture content."""
     return {
         "training_split_only": True,
-        "personal": _admission_counts(evidence.personal),
+        "personal": {
+            "admissions": _admission_counts(evidence.personal),
+            "eligible_negative_labels_by_origin": _eligible_negative_label_counts(
+                evidence.personal
+            ),
+        },
         "community": _admission_counts(evidence.community),
     }
 
@@ -282,6 +287,21 @@ def _admission_counts(admissions: tuple[EvidenceAdmission, ...]) -> dict[str, in
     for admission in admissions:
         verdict = admission.result.verdict.value
         counts[verdict] = counts.get(verdict, 0) + 1
+    return counts
+
+
+def _eligible_negative_label_counts(
+    admissions: tuple[EvidenceAdmission, ...],
+) -> dict[str, int]:
+    """Report only aggregate explicit-negative admission evidence."""
+    counts: dict[str, int] = {}
+    for admission in admissions:
+        if (
+            admission.result.verdict is EligibilityVerdict.ELIGIBLE
+            and admission.record.is_explicit_negative
+        ):
+            origin = admission.record.origin.value
+            counts[origin] = counts.get(origin, 0) + 1
     return counts
 
 

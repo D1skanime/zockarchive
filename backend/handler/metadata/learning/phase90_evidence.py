@@ -58,8 +58,10 @@ def personal_evidence_eligibility(
     """Admit only active confirmed personal labels and replacement negatives.
 
     An explicit counterexample is useful only when it is deliberately marked
-    as a replacement negative.  Proposed choices and unselected alternatives
-    remain unknown rather than becoming convenient negative training rows.
+    as a replacement negative. Its protected conflict explains the replacement
+    and remains available to veto later transfer. Proposed choices and
+    unselected alternatives remain unknown rather than becoming convenient
+    negative training rows.
     """
     provenance_failure = _provenance_failure(record, require_community=False)
     if provenance_failure is not None:
@@ -71,14 +73,14 @@ def personal_evidence_eligibility(
             EligibilityVerdict.EXCLUDED_INDEPENDENCE,
             "duplicate_independence_key",
         )
+    if record.origin is _PERSONAL_NEGATIVE_ORIGIN and record.is_explicit_negative:
+        return _eligible()
     if record.protected_conflicts:
         return _exclude(
             EligibilityVerdict.EXCLUDED_CONFLICT,
             "conflicting_personal_evidence",
         )
     if record.origin in _PERSONAL_POSITIVE_ORIGINS and not record.is_explicit_negative:
-        return _eligible()
-    if record.origin is _PERSONAL_NEGATIVE_ORIGIN and record.is_explicit_negative:
         return _eligible()
     return _exclude(
         EligibilityVerdict.EXCLUDED_ORIGIN,
