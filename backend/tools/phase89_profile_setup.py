@@ -43,6 +43,7 @@ class HarnessConfiguration:
 
     database: dict[str, Any]
     cache: dict[str, Any]
+    application: dict[str, Any]
     harness_id: str
 
 
@@ -64,6 +65,12 @@ def load_source_checkout(path: Path, requested_revision: str) -> SourceCheckout:
     root = path.resolve()
     if not (root / "backend" / "handler").is_dir():
         refuse("--source-checkout must contain backend/handler")
+    isolated_revision = os.environ.get("PHASE89_ISOLATED_SOURCE_REVISION")
+    if (
+        os.environ.get("PHASE89_ISOLATION_MARKER") == ISOLATION_MARKER
+        and isolated_revision == requested_revision
+    ):
+        return SourceCheckout(root=root, revision=requested_revision)
     try:
         resolved = (
             subprocess.run(  # nosec B603 B607 - fixed executable and argument list
@@ -97,9 +104,16 @@ def load_source_checkout(path: Path, requested_revision: str) -> SourceCheckout:
 
 def import_source_modules(source: SourceCheckout) -> None:
     """Import only the validated resolver tree, never the profiler's branch tree."""
+    profiler_backend = str(Path(__file__).resolve().parent.parent)
+    if profiler_backend not in sys.path:
+        sys.path.insert(0, profiler_backend)
+    # Load the profiler's lazy database decorator before selecting the historical
+    # source tree. Older revisions import it while handler.database is partial.
+    import decorators.database  # noqa: F401
+
     source_backend = str(source.root / "backend")
     for name in tuple(sys.modules):
-        if name == "handler" or name.startswith("handler."):
+        if name in {"handler", "config"} or name.startswith(("handler.", "config.")):
             del sys.modules[name]
     sys.path.insert(0, source_backend)
 
@@ -205,16 +219,24 @@ def load_harness(path: Path, fixture: dict[str, Any]) -> HarnessConfiguration:
     if raw.get("frozen_local_provider") is not True:
         refuse("frozen local provider seam is not confirmed")
     harness_id = raw.get("harness_id")
-    database, cache = raw.get("database"), raw.get("cache")
+    database, cache, application = (
+        raw.get("database"),
+        raw.get("cache"),
+        raw.get("application"),
+    )
     if not isinstance(harness_id, str) or not re.fullmatch(
         r"[a-f0-9]{16,64}", harness_id
     ):
         refuse("harness_id must be a hexadecimal ephemeral identity")
-    if not isinstance(database, dict) or not isinstance(cache, dict):
-        refuse("database and cache configuration are required")
+    if not all(isinstance(value, dict) for value in (database, cache, application)):
+        refuse("database, cache and application configuration are required")
     required_database = {"driver", "host", "port", "name", "user", "password_env"}
     required_cache = {"host", "port", "database", "namespace", "password_env"}
-    if not required_database <= database.keys() or not required_cache <= cache.keys():
+    if (
+        not required_database <= database.keys()
+        or not required_cache <= cache.keys()
+        or not {"auth_secret_env"} <= application.keys()
+    ):
         refuse("service configuration is incomplete")
     if database["driver"] not in {"mariadb", "mysql"}:
         refuse("only an isolated MariaDB/MySQL harness is supported")
@@ -240,12 +262,24 @@ def load_harness(path: Path, fixture: dict[str, Any]) -> HarnessConfiguration:
             refuse("service password must use a dedicated environment name")
         if not os.environ.get(password_env):
             refuse(f"missing credential environment: {password_env}")
-    return HarnessConfiguration(database=database, cache=cache, harness_id=harness_id)
+    app_secret_env = application["auth_secret_env"]
+    if not isinstance(app_secret_env, str) or not re.fullmatch(
+        r"PHASE89_[A-Z0-9_]+", app_secret_env
+    ):
+        refuse("application secret must use a dedicated environment name")
+    if not os.environ.get(app_secret_env):
+        refuse(f"missing credential environment: {app_secret_env}")
+    return HarnessConfiguration(
+        database=database,
+        cache=cache,
+        application=application,
+        harness_id=harness_id,
+    )
 
 
 def apply_harness_environment(config: HarnessConfiguration) -> None:
     """Expose only the checked ephemeral targets before importing the application."""
-    database, cache = config.database, config.cache
+    database, cache, application = config.database, config.cache, config.application
     os.environ.update(
         {
             "ROMM_DB_DRIVER": database["driver"],
@@ -258,6 +292,7 @@ def apply_harness_environment(config: HarnessConfiguration) -> None:
             "REDIS_PORT": str(cache["port"]),
             "REDIS_DB": str(cache["database"]),
             "REDIS_PASSWORD": os.environ[cache["password_env"]],
+            "ROMM_AUTH_SECRET_KEY": os.environ[application["auth_secret_env"]],
             "PYTHON_DOTENV_DISABLED": "1",
         }
     )

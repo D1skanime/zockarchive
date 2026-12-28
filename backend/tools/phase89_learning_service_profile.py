@@ -189,6 +189,12 @@ def run_profile(
     resource_before = resource.getrusage(resource.RUSAGE_SELF)
 
     observed_decisions: dict[str, dict[str, object]] = {}
+    repository = MetadataLearningRepository()
+    # Surface a broken isolated projection instead of letting the scan fallback
+    # hide it as an ordinary open decision.
+    repository.ensure_current_state()
+    if repository.model_state() is None:
+        raise ValueError("Phase89 isolated profile refused: model state is absent")
 
     def scan(index: int) -> float:
         begun = perf_counter_ns()
@@ -202,6 +208,7 @@ def run_profile(
             observed_decisions[str(index)] = {
                 "level": decision.level.value,
                 "reason_count": len(decision.reasons),
+                "reasons": list(decision.reasons),
                 "target_present": decision.target is not None,
             }
         return (perf_counter_ns() - begun) / 1_000_000

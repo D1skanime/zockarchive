@@ -49,6 +49,11 @@ def _value(seed: str, kind: str, number: int) -> str:
     return hashlib.sha256(f"{seed}:{kind}:{number}".encode()).hexdigest()
 
 
+def _learning_context(source: str) -> str:
+    """Match the resolver's persisted lookup-key representation."""
+    return source.replace("-", " ")
+
+
 def _require(name: str) -> str:
     value = os.environ.get(name)
     if not value:
@@ -77,12 +82,11 @@ def _insert(connection: Any, table: str, rows: list[dict[str, Any]]) -> None:
     if table not in TABLES:
         refuse("seed table is not an approved migrated relation")
     columns = tuple(rows[0])
-    connection.execute(
-        text(
-            f"INSERT INTO {table} ({', '.join(columns)}) VALUES ({', '.join(':' + key for key in columns)})"  # nosec B608 - table is TABLES-whitelisted
-        ),
-        rows,
+    statement = text(
+        f"INSERT INTO {table} ({', '.join(columns)}) VALUES ({', '.join(':' + key for key in columns)})"  # nosec B608 - table is TABLES-whitelisted
     )
+    for row in rows:
+        connection.execute(statement, row)
 
 
 def _counts(scale: dict[str, int]) -> dict[str, int]:
@@ -140,7 +144,7 @@ def seed(*, fixture: dict[str, Any], scale_name: str, manifest: Path) -> dict[st
                         "fs_name_no_tags": source,
                         "fs_name_no_ext": source,
                         "fs_extension": "bin",
-                        "fs_path": "",
+                        "fs_path": f"/isolated/{source}.bin",
                         "fs_size_bytes": 0,
                         "incarnation_token": _value(marker, "rom", number)[:32],
                         "name": source,
@@ -151,21 +155,27 @@ def seed(*, fixture: dict[str, Any], scale_name: str, manifest: Path) -> dict[st
         rom_ids = [
             row[0]
             for row in connection.execute(
-                text("SELECT id FROM roms ORDER BY id DESC LIMIT :limit"),
-                {"limit": games},
+                text(
+                    "SELECT id FROM roms WHERE platform_id = :platform_id "
+                    "AND fs_name LIKE :prefix ORDER BY id"
+                ),
+                {"platform_id": 1, "prefix": f"phase89-{scale_name}-%"},
             ).all()
-        ][::-1]
-        if len(rom_ids) != games:
-            refuse("migrated ROM projection cannot satisfy selected fixture")
+        ]
+        if len(rom_ids) < active:
+            refuse(
+                "migrated ROM projection cannot satisfy selected fixture "
+                f"({len(rom_ids)} of {games} rows)"
+            )
         events = [
             {
                 "id": index + 1,
                 "idempotency_key": _value(marker, "event", index),
-                "kind": "confirm",
+                "kind": "CONFIRM",
                 "platform_id": 1,
                 "rom_id": rom_ids[index],
                 "source_name": source_context(scale_name, index),
-                "source_context": source_context(scale_name, index),
+                "source_context": _learning_context(source_context(scale_name, index)),
                 "target_provider": "frozen",
                 "target_id": _value(marker, "target", index)[:32],
                 "candidates": "{}",
@@ -201,7 +211,7 @@ def seed(*, fixture: dict[str, Any], scale_name: str, manifest: Path) -> dict[st
                     "id": index + 1,
                     "event_id": index + 1,
                     "platform_id": 1,
-                    "source_context": source,
+                    "source_context": _learning_context(source),
                     "provider": "frozen",
                     "provider_id": target,
                     "selected_title": source,
@@ -211,7 +221,7 @@ def seed(*, fixture: dict[str, Any], scale_name: str, manifest: Path) -> dict[st
             links.append(
                 {
                     "platform_id": 1,
-                    "source_context": source,
+                    "source_context": _learning_context(source),
                     "provider": "frozen",
                     "provider_id": target,
                     "event_id": index + 1,
@@ -234,11 +244,11 @@ def seed(*, fixture: dict[str, Any], scale_name: str, manifest: Path) -> dict[st
             {
                 "id": active + index + 1,
                 "idempotency_key": _value(marker, "retract", index),
-                "kind": "retract",
+                "kind": "RETRACT",
                 "platform_id": 1,
                 "rom_id": rom_ids[index],
                 "source_name": "retracted",
-                "source_context": source_context(scale_name, index),
+                "source_context": _learning_context(source_context(scale_name, index)),
                 "candidates": "{}",
                 "features": "{}",
                 "model_version": "phase89",
@@ -270,7 +280,7 @@ def seed(*, fixture: dict[str, Any], scale_name: str, manifest: Path) -> dict[st
                 "id": index + 1,
                 "release_id": 1,
                 "manifest_digest": _value(marker, "generation", index),
-                "state": "active" if index == 0 else "retired",
+                "state": "ACTIVE" if index == 0 else "RETIRED",
                 "entry_count": games,
                 "community_projection_version": index + 1,
             }
@@ -283,7 +293,7 @@ def seed(*, fixture: dict[str, Any], scale_name: str, manifest: Path) -> dict[st
                 "generation_id": 1,
                 "catalog_id": _value(marker, "catalog", index)[:32],
                 "revision": 1,
-                "state": "active",
+                "state": "ACTIVE",
                 "kind": "game",
                 "title": f"phase89-{index:06d}",
                 "platform_key": "phase89",
@@ -333,9 +343,9 @@ def seed(*, fixture: dict[str, Any], scale_name: str, manifest: Path) -> dict[st
                 "provenance": "{}",
                 "revision": 1,
                 "state": (
-                    "conflicted"
+                    "CONFLICTED"
                     if index < scale["contradictory_evidence"]
-                    else "active"
+                    else "ACTIVE"
                 ),
             }
             for index in range(active)

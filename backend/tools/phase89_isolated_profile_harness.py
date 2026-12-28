@@ -18,7 +18,7 @@ from phase89_profile_setup import CONFIGURATION_ENVIRONMENT, load_fixture, refus
 
 MAIN_REVISION = "44262e34b8caf1276f7f41c1001469d564c5172a"
 IMAGES = ("mariadb:11.3.2", "valkey/valkey:8", "pgdp-ci:latest")
-SMOKE_RESERVE_BYTES = 512 * 1024 * 1024
+SMOKE_RESERVE_BYTES = 128 * 1024 * 1024
 
 
 def _run(command: list[str]) -> subprocess.CompletedProcess[str]:

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import secrets
 import subprocess  # nosec B404 - fixed local Docker commands only
 import time
@@ -23,9 +24,18 @@ def run_source(
     write: Callable[[Path, dict[str, Any]], None],
 ) -> dict[str, Any]:
     """Provision, measure, and verify cleanup for one fresh source row."""
-    nonce, password = secrets.token_hex(12), secrets.token_urlsafe(24)
+    nonce, password = secrets.token_hex(12), secrets.token_hex(32)
+    application_secret = secrets.token_hex(32)
     names = names_for(nonce)
-    write(root, {"status": "PROVISIONED", "source": label, "nonce": nonce})
+    write(
+        root,
+        {
+            "status": "PROVISIONED",
+            "source": label,
+            "nonce": nonce,
+            "database": names["database"],
+        },
+    )
     config = root / "service-config.json"
     config.write_text(
         json.dumps(
@@ -48,6 +58,7 @@ def run_source(
                     "namespace": names["namespace"],
                     "password_env": "PHASE89_" + "CACHE_PASSWORD",
                 },
+                "application": {"auth_secret_env": "PHASE89_APP_SECRET"},
             },
             indent=2,
             sort_keys=True,
@@ -61,26 +72,92 @@ def run_source(
             command, text=True, capture_output=True, check=False
         )  # nosec B603
 
-    def execute(command: list[str]) -> subprocess.CompletedProcess[str]:
+    def failed(
+        stage: str, result: subprocess.CompletedProcess[str], reason: str
+    ) -> dict[str, str]:
+        excerpt = " ".join(result.stderr.strip().splitlines()[-5:])[-800:]
+        for value in (password, application_secret):
+            excerpt = excerpt.replace(value, "<redacted>")
+        excerpt = re.sub(r"://[^\s@]+@", "://<redacted>@", excerpt)
+        return {
+            "status": "OPEN",
+            "reason": reason,
+            "first_failed_stage": stage,
+            "stderr_excerpt": excerpt or "stderr unavailable",
+        }
+
+    def execute(
+        command: list[str], *, stage: str, workdir: str
+    ) -> subprocess.CompletedProcess[str]:
+        environment = [
+            "-e",
+            f"PHASE89_DB_PASSWORD={password}",
+            "-e",
+            f"PHASE89_CACHE_PASSWORD={password}",
+            "-e",
+            "TMPDIR=/evidence",
+            "-e",
+            "PYTHON_DOTENV_DISABLED=1",
+        ]
+        if stage in {"migration", "seed"}:
+            environment.extend(
+                [
+                    "-e",
+                    f"ROMM_AUTH_SECRET_KEY={application_secret}",
+                    "-e",
+                    "ROMM_DB_DRIVER=mariadb",
+                    "-e",
+                    f"DB_HOST={names['sql']}",
+                    "-e",
+                    "DB_PORT=3306",
+                    "-e",
+                    f"DB_NAME={names['database']}",
+                    "-e",
+                    "DB_USER=phase89",
+                    "-e",
+                    f"DB_PASSWD={password}",
+                    "-e",
+                    f"REDIS_HOST={names['cache']}",
+                    "-e",
+                    "REDIS_PORT=6379",
+                    "-e",
+                    "REDIS_DB=0",
+                    "-e",
+                    f"REDIS_PASSWORD={password}",
+                    "-e",
+                    f"PHASE89_SEED_DATABASE={names['database']}",
+                    "-e",
+                    (
+                        "PHASE89_SEED_DSN=mariadb+mariadbconnector://phase89:"
+                        f"{password}@{names['sql']}:3306/{names['database']}"
+                    ),
+                ]
+            )
+        if stage == "profiler":
+            environment.extend(
+                [
+                    "-e",
+                    "PHASE89_ISOLATION_MARKER=phase89-isolated-service-profile",
+                    "-e",
+                    f"PHASE89_ISOLATED_SOURCE_REVISION={revision}",
+                    "-e",
+                    f"PHASE89_APP_SECRET={application_secret}",
+                ]
+            )
         return run(
             [
                 engine,
                 "exec",
-                "-e",
-                f"PHASE89_{'DB_PASSWORD'}={password}",
-                "-e",
-                f"PHASE89_{'CACHE_PASSWORD'}={password}",
-                "-e",
-                "TMPDIR=/evidence",
+                *environment,
                 "-w",
-                "/source-branch/backend",
+                workdir,
                 names["runner"],
                 *command,
             ]
         )
 
     commands = (
-        [engine, "network", "create", names["network"]],
+        [engine, "network", "create", "--internal", names["network"]],
         [
             engine,
             "run",
@@ -89,6 +166,8 @@ def run_source(
             names["sql"],
             "--network",
             names["network"],
+            "--tmpfs",
+            "/var/lib/mysql:rw,nosuid,nodev,size=268435456",
             "-e",
             f"MARIADB_DATABASE={names['database']}",
             "-e",
@@ -123,7 +202,7 @@ def run_source(
             "-v",
             f"{root}:/evidence",
             "-v",
-            f"{branch}:/source-branch:ro",
+            f"{branch}:/harness-source:ro",
             "-v",
             f"{source}:/{label}:ro",
             images[2],
@@ -164,102 +243,120 @@ def run_source(
                 time.sleep(1)
             if not ready:
                 outcome = {"status": "OPEN", "reason": "owned MariaDB readiness failed"}
-            elif execute(
-                [
-                    "/app/.venv/bin/alembic",
-                    "-c",
-                    "/source-branch/backend/alembic.ini",
-                    "upgrade",
-                    "head",
-                ]
-            ).returncode:
-                outcome = {"status": "OPEN", "reason": "migration failed"}
             else:
-                write(
-                    root,
-                    {
-                        "status": "RUNNING",
-                        "source": label,
-                        "nonce": nonce,
-                        "database": names["database"],
-                    },
-                )
-                seeded = execute(
+                migration = execute(
                     [
-                        "/app/.venv/bin/python",
-                        "/source-branch/backend/tools/phase89_profile_seed.py",
-                        "--fixture",
-                        "/source-branch/backend/tools/phase89_learning_service_profile_fixture.json",
-                        "--scale",
-                        "smoke",
-                        "--manifest",
-                        "/evidence/phase89-harness-manifest.json",
-                    ]
+                        "/app/.venv/bin/alembic",
+                        "-c",
+                        f"/{label}/backend/alembic.ini",
+                        "upgrade",
+                        "head",
+                    ],
+                    stage="migration",
+                    workdir=f"/{label}/backend",
                 )
-                if seeded.returncode:
-                    outcome = {"status": "OPEN", "reason": "real-table seed failed"}
+                if migration.returncode:
+                    outcome = failed("migration", migration, "migration failed")
                 else:
-                    write(root, {"status": "SEEDED", "source": label})
-                    report = root / label / "phase89-learning-service-profile.json"
-                    profiler = execute(
+                    seeded = execute(
                         [
                             "/app/.venv/bin/python",
-                            "/source-branch/backend/tools/phase89_learning_service_profile.py",
+                            "/harness-source/backend/tools/phase89_profile_seed.py",
                             "--fixture",
-                            "/source-branch/backend/tools/phase89_learning_service_profile_fixture.json",
-                            "--service-config",
-                            "/evidence/service-config.json",
-                            "--source-checkout",
-                            f"/{label}",
-                            "--source-revision",
-                            revision,
-                            "--output-dir",
-                            f"/evidence/{label}",
+                            "/harness-source/backend/tools/phase89_learning_service_profile_fixture.json",
                             "--scale",
                             "smoke",
-                        ]
+                            "--manifest",
+                            "/evidence/phase89-harness-manifest.json",
+                        ],
+                        stage="seed",
+                        workdir="/harness-source/backend",
                     )
-                    if profiler.returncode or not report.is_file():
-                        outcome = {"status": "OPEN", "reason": "profiler failed"}
+                    if seeded.returncode:
+                        outcome = failed("seed", seeded, "real-table seed failed")
                     else:
-                        query = "SELECT COALESCE(SUM(data_length),0), COALESCE(SUM(index_length),0) FROM information_schema.tables WHERE table_schema = DATABASE()"
-                        storage = run(
+                        write(root, {"status": "SEEDED", "source": label})
+                        report = root / label / "phase89-learning-service-profile.json"
+                        profiler = execute(
                             [
-                                engine,
-                                "exec",
-                                names["sql"],
-                                "mariadb",
-                                "-N",
-                                "-B",
-                                "-uroot",
-                                names["database"],
-                                "-e",
-                                query,
-                            ]
+                                "/app/.venv/bin/python",
+                                "/harness-source/backend/tools/phase89_learning_service_profile.py",
+                                "--fixture",
+                                "/harness-source/backend/tools/phase89_learning_service_profile_fixture.json",
+                                "--service-config",
+                                "/evidence/service-config.json",
+                                "--source-checkout",
+                                f"/{label}",
+                                "--source-revision",
+                                revision,
+                                "--output-dir",
+                                f"/evidence/{label}",
+                                "--scale",
+                                "smoke",
+                            ],
+                            stage="profiler",
+                            workdir="/harness-source/backend",
                         )
-                        values = storage.stdout.strip().split("\t")
-                        sizes = (
-                            {
-                                "data_bytes": int(values[0]),
-                                "index_bytes": int(values[1]),
-                            }
-                            if storage.returncode == 0
-                            and len(values) == 2
-                            and all(item.isdigit() for item in values)
-                            else None
-                        )
-                        outcome = {
-                            "status": "MEASURED",
-                            "source_revision": revision,
-                            "storage": sizes,
-                            "report": report.name,
-                            "observed_decisions": json.loads(report.read_text()).get(
-                                "observed_decisions", {}
-                            ),
-                        }
+                        if profiler.returncode or not report.is_file():
+                            outcome = failed("profiler", profiler, "profiler failed")
+                        else:
+                            report_data = json.loads(report.read_text())
+                            decisions = report_data.get("observed_decisions", {})
+                            has_hit = any(
+                                item.get("target_present") is True
+                                for item in decisions.values()
+                                if isinstance(item, dict)
+                            )
+                            has_miss = any(
+                                item.get("target_present") is False
+                                for item in decisions.values()
+                                if isinstance(item, dict)
+                            )
+                            storage = run(
+                                [
+                                    engine,
+                                    "exec",
+                                    names["sql"],
+                                    "mariadb",
+                                    "-N",
+                                    "-B",
+                                    "-uroot",
+                                    f"-p{password}",
+                                    names["database"],
+                                    "-e",
+                                    "SELECT COALESCE(SUM(data_length),0), COALESCE(SUM(index_length),0) FROM information_schema.tables WHERE table_schema = DATABASE()",
+                                ]
+                            )
+                            values = storage.stdout.strip().split("\t")
+                            if (
+                                storage.returncode
+                                or len(values) != 2
+                                or not all(item.isdigit() for item in values)
+                            ):
+                                outcome = failed(
+                                    "storage", storage, "storage observation failed"
+                                )
+                            elif not (has_hit and has_miss):
+                                outcome = {
+                                    "status": "OPEN",
+                                    "reason": "profiler did not observe hit and miss",
+                                    "first_failed_stage": "profiler-observation",
+                                    "observed_decisions": decisions,
+                                }
+                            else:
+                                outcome = {
+                                    "status": "MEASURED",
+                                    "source_revision": revision,
+                                    "storage": {
+                                        "data_bytes": int(values[0]),
+                                        "index_bytes": int(values[1]),
+                                    },
+                                    "report": report.name,
+                                    "observed_decisions": decisions,
+                                }
     finally:
         for container in (names["runner"], names["cache"], names["sql"]):
-            run([engine, "rm", "-f", container])
+            run([engine, "rm", "-f", "-v", container])
         run([engine, "network", "rm", names["network"]])
         clean = all(
             run([engine, "container", "inspect", container]).returncode

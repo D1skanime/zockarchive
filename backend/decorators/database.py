@@ -5,8 +5,6 @@ from fastapi import HTTPException, status
 from sqlalchemy import event
 from sqlalchemy.exc import ProgrammingError
 
-from handler.database.base_handler import sync_session
-from handler.database.scan_write_fence import fence_bound_session
 from logger.logger import log
 
 
@@ -29,6 +27,8 @@ def begin_session(func):
     serialize = not operation_repository and not read_only
 
     def fence(session):
+        from handler.database.scan_write_fence import fence_bound_session
+
         return nullcontext() if operation_repository else fence_bound_session(session)
 
     @functools.wraps(func)
@@ -56,6 +56,8 @@ def begin_session(func):
                 return func(*args, **kwargs)
 
         try:
+            from handler.database.base_handler import sync_session
+
             with owned_writer_domain() if serialize else nullcontext():
                 with sync_session.begin() as s:
                     kwargs["session"] = s
