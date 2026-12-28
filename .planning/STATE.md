@@ -61,6 +61,7 @@ retains interpretation UAT.
 
 - Phase 88 added: ZA: Messbasis und reproduzierbare Evaluation fuer skalierbare Spielerkennung, bound to ki-run job 261227-bb3c.
 - Phase 89 added: ZA Lernpfad stabilisieren und skalieren, bound to ki-run job 261227-cf91
+- Phase 90 added: ZA: Probabilistische Spielerkennung, bound to ki-run job 261228-89e0.
 
 ### Phase 87 official community package authority (2026-12-26)
 

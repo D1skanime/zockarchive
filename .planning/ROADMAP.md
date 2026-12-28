@@ -2063,3 +2063,13 @@ Plans:
 **Wave 2:** 89-02, 89-03 complete
 **Wave 3:** 89-04 complete
 **Wave 4:** 89-05 complete
+
+### Phase 90: ZA: Probabilistische Spielerkennung
+
+**Goal:** [To be planned]
+**Requirements**: TBD
+**Depends on:** Phase 89
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 90 to break down)
