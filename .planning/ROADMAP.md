@@ -2069,7 +2069,7 @@ Plans:
 **Goal:** Evaluate an evidence-aware probabilistic candidate-ranking path against the frozen LocalLearningRanker without changing scanner activation, using an identity-safe offline four-arm comparison, revocable provenance, conflict vetoes, calibrated-decision reporting and a Root-owned Dev UAT handoff.
 **Requirements**: ZA-SCALE-C-REFERENCE, ZA-SCALE-C-EVIDENCE, ZA-SCALE-C-EVALUATION, ZA-SCALE-C-CALIBRATION, ZA-SCALE-C-ACTIVE-LEARNING, ZA-SCALE-C-DOCS, ZA-SCALE-C-UAT
 **Depends on:** Phase 89
-**Plans:** 1/6 plans executed
+**Plans:** 2/6 plans executed
 
 Plans:
 - [ ] `90-01-PLAN.md` - Freeze the reference contract and identity-safe fixture conditions.
