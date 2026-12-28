@@ -1,16 +1,13 @@
 """Bounded, provider-safe query variants derived from merged evidence."""
 
+from __future__ import annotations
+
 from collections import OrderedDict
 from dataclasses import dataclass, fields, is_dataclass
 from sys import getsizeof
 from threading import RLock
-from typing import Generic, TypeVar
+from typing import TYPE_CHECKING, Generic, TypeVar
 
-from .evidence_merge import (
-    COMMUNITY_PROVIDER_NAMESPACES,
-    MergedEvidence,
-    MergedEvidenceSnapshot,
-)
 from .features import (
     EDITION_WORDS,
     LANGUAGE_WORDS,
@@ -20,6 +17,9 @@ from .features import (
     provider_safe_title,
     transliterated_title,
 )
+
+if TYPE_CHECKING:
+    from .evidence_merge import MergedEvidence, MergedEvidenceSnapshot
 
 CachedValue = TypeVar("CachedValue")
 
@@ -164,7 +164,7 @@ def build_query_variants(
 ) -> tuple[LearnedQueryVariant, ...]:
     """Build at most three durable lookup attempts for each eligible provider."""
     variants: list[LearnedQueryVariant] = []
-    providers = set(COMMUNITY_PROVIDER_NAMESPACES)
+    providers = set(_community_provider_namespaces())
     providers.update(item.provider for item in snapshot.evidence)
     original = provider_safe_title(source_context)
     for provider in sorted(providers):
@@ -307,3 +307,10 @@ def _is_local_suffix(suffix: tuple[str, ...], selected_title: str) -> bool:
         and not any(SERIAL_PATTERN.fullmatch(token) for token in suffix)
         and all(token not in selected_tokens for token in suffix[:-1])
     )
+
+
+def _community_provider_namespaces() -> frozenset[str]:
+    """Load catalog provider namespaces only when a live resolver needs them."""
+    from .evidence_merge import COMMUNITY_PROVIDER_NAMESPACES
+
+    return COMMUNITY_PROVIDER_NAMESPACES

@@ -234,8 +234,13 @@
           "rank_value": 0.81
         },
         {
-          "target_digest": "sha256:db0f2ec747f941f81d3c24fa9b7bdcf1ac254eeacf0ab675c7a2f05ff1a144c9",
+          "target_digest": "sha256:4d6107cea6d74930dc3811026c9a64d1ad4f30168af97c87cc343fce6b00a443",
           "ordinal_rank": 2,
+          "rank_value": 0.8
+        },
+        {
+          "target_digest": "sha256:db0f2ec747f941f81d3c24fa9b7bdcf1ac254eeacf0ab675c7a2f05ff1a144c9",
+          "ordinal_rank": 3,
           "rank_value": 0.38
         }
       ],
@@ -249,7 +254,7 @@
         "approved_community_facts": [],
         "expected_level": "suggestion",
         "expected_target_digest": "sha256:4d6107cea6d74930dc3811026c9a64d1ad4f30168af97c87cc343fce6b00a443",
-        "expected_bounded_candidate_count": 2,
+        "expected_bounded_candidate_count": 3,
         "expected_reason_codes": [
           "independent_confirmed_contexts",
           "rank_separated_candidate"

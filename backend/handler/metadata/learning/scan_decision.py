@@ -8,10 +8,10 @@ provider target before it applies metadata or media.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 from .candidates import MAX_CANDIDATES, LearningCandidate
-from .evidence_merge import LearningEvidenceMerger
 from .features import (
     extract_features,
     has_candidate_identity_anchor,
@@ -34,6 +34,7 @@ from .scan_decision_models import (
 if TYPE_CHECKING:
     from models.metadata_learning import MetadataLearningModelState
 
+    from .evidence_merge import LearningEvidenceMerger
     from .repository import MetadataLearningRepository
 
 
@@ -44,7 +45,14 @@ class ScanDecisionResolver:
     _CACHE_ENTRY_LIMIT = 100_000
     _CACHE_BYTE_LIMIT = 128 * 1024 * 1024
 
-    def __init__(self) -> None:
+    def __init__(
+        self,
+        *,
+        merger: LearningEvidenceMerger | None = None,
+        query_variant_builder: Callable[..., tuple[LearnedQueryVariant, ...]] = (
+            build_query_variants
+        ),
+    ) -> None:
         self._cache = BoundedLearningCache[ScanDecision](
             entry_limit=self._CACHE_ENTRY_LIMIT,
             byte_limit=self._CACHE_BYTE_LIMIT,
@@ -53,7 +61,12 @@ class ScanDecisionResolver:
             entry_limit=self._CACHE_ENTRY_LIMIT,
             byte_limit=self._CACHE_BYTE_LIMIT,
         )
-        self._merger = LearningEvidenceMerger()
+        if merger is None:
+            from .evidence_merge import LearningEvidenceMerger
+
+            merger = LearningEvidenceMerger()
+        self._merger = merger
+        self._query_variant_builder = query_variant_builder
 
     def cache_metrics(self) -> dict[str, dict[str, int]]:
         """Provide cache lifecycle evidence without exposing mutable cache state."""
@@ -126,7 +139,7 @@ class ScanDecisionResolver:
         if cached is not None:
             return cached
 
-        variants = build_query_variants(
+        variants = self._query_variant_builder(
             platform_id=source.platform_id,
             normalized_lookup_key=source.normalized_lookup_key,
             source_context=source.original_source_context,

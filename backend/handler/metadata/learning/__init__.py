@@ -1,5 +1,7 @@
 """Local, conservative metadata-learning building blocks."""
 
+from typing import TYPE_CHECKING
+
 from .candidates import MAX_CANDIDATES, LearningCandidate, LearningCandidateProjection
 from .features import (
     MatchFeatures,
@@ -11,7 +13,6 @@ from .features import (
     original_source_context,
 )
 from .ranker import LearningOutcome, LocalLearningRanker, TrainingExample
-from .repository import LearningEvidence, MetadataLearningRepository
 from .scan_decision import (
     ProviderQualifiedTarget,
     RankedCandidateEvidence,
@@ -20,6 +21,20 @@ from .scan_decision import (
     ScanDecisionResolver,
     ScanSourceEvidence,
 )
+
+if TYPE_CHECKING:
+    from .evidence_lifecycle import LearningEvidence
+    from .repository import MetadataLearningRepository
+
+
+def __getattr__(name: str) -> object:
+    """Delay database-backed exports so pure offline tools need no config."""
+    if name in {"LearningEvidence", "MetadataLearningRepository"}:
+        from . import repository
+
+        return getattr(repository, name)
+    raise AttributeError(name)
+
 
 __all__ = [
     "LearningEvidence",
