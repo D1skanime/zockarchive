@@ -313,4 +313,4 @@ def _community_provider_namespaces() -> frozenset[str]:
     """Load catalog provider namespaces only when a live resolver needs them."""
     from .evidence_merge import COMMUNITY_PROVIDER_NAMESPACES
 
-    return COMMUNITY_PROVIDER_NAMESPACES
+    return frozenset(COMMUNITY_PROVIDER_NAMESPACES)

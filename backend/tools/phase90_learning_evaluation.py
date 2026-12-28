@@ -18,7 +18,7 @@ DEFAULT_FIXTURE = ROOT / "tools" / "phase90_learning_evaluation_fixture.json"
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from handler.metadata.learning.phase90_evaluator import evaluate
+from handler.metadata.learning.phase90_evaluator import evaluate  # noqa: E402
 
 
 def output_directory(raw: str) -> Path:

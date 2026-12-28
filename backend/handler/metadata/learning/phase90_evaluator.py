@@ -11,9 +11,10 @@ from datetime import UTC, datetime
 from hashlib import sha256
 from math import sqrt
 from types import SimpleNamespace
-from typing import Any
+from typing import TYPE_CHECKING, Any, cast
 
 from .candidates import LearningCandidate
+from .features import MatchFeatures
 from .phase90_review_inputs import (
     ReviewPriorityInput,
     priority_key,
@@ -24,6 +25,10 @@ from .phase90_review_inputs import (
 from .ranker import FEATURE_NAMES
 from .scan_decision import ScanDecisionResolver
 from .scan_decision_models import ScanDecision, ScanSourceEvidence
+
+if TYPE_CHECKING:
+    from .evidence_merge import LearningEvidenceMerger
+    from .repository import MetadataLearningRepository
 
 _ARMS = ("reference", "no_transfer", "personal", "personal_plus_verified_community")
 _LEARNED = "learned_transfer"
@@ -61,7 +66,9 @@ class _FixtureMerger:
     """Supply empty immutable Community snapshots without touching a service."""
 
     def snapshot(self, **kwargs: object) -> _FixtureSnapshot:
-        version = int(kwargs["personal_derived_state_version"])
+        version = kwargs["personal_derived_state_version"]
+        if not isinstance(version, int):
+            raise TypeError("fixture derived-state version must be an integer")
         return _FixtureSnapshot(personal_derived_state_version=version)
 
 
@@ -116,7 +123,15 @@ class _FixtureRepository:
                     provider=self._observation["provider_namespace"],
                     provider_id=target,
                     selected_title=title,
-                    selected_features=SimpleNamespace(),
+                    selected_features=MatchFeatures(
+                        title_similarity=0.0,
+                        token_overlap=0.0,
+                        sequel_agrees=False,
+                        edition_agrees=False,
+                        serial_agrees=False,
+                        region_agrees=False,
+                        language_agrees=False,
+                    ),
                 )
             )
         return tuple(candidates)
@@ -129,7 +144,8 @@ def replay_reference(fixture: dict[str, Any]) -> tuple[ResolverReplay, ...]:
         replay = _required_replay(observation)
         repository = _FixtureRepository(observation, replay)
         resolver = ScanDecisionResolver(
-            merger=_FixtureMerger(), query_variant_builder=lambda **_: ()
+            merger=cast("LearningEvidenceMerger", _FixtureMerger()),
+            query_variant_builder=lambda **_: (),
         )
         source_context = replay["synthetic_source_context"]
         if "conflicting_region" in observation.get("protected_conflicts", ()):
@@ -140,7 +156,9 @@ def replay_reference(fixture: dict[str, Any]) -> tuple[ResolverReplay, ...]:
             original_source_context=source_context,
             normalized_lookup_key=replay["normalized_lookup_key"],
         )
-        decision = resolver.resolve(repository=repository, source=source)
+        decision = resolver.resolve(
+            repository=cast("MetadataLearningRepository", repository), source=source
+        )
         result = _replay_from_decision(observation["id"], decision)
         _validate_replay(result, replay)
         replays.append(result)
@@ -524,9 +542,11 @@ def _reliability_bins(outcomes: list[tuple[float, bool]]) -> list[dict[str, Any]
         {
             "bin": name,
             "sample_count": len(values),
-            "mean_probability": _rate(sum(value[0] for value in values), len(values)),
+            "mean_probability": round(
+                sum(value[0] for value in values) / len(values), 4
+            ),
             "observed_frequency": _rate(
-                sum(correct for _, correct in values), len(values)
+                sum(1 for _, correct in values if correct), len(values)
             ),
         }
         for name, values in buckets.items()
