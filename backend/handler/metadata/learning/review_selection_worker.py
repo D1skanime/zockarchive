@@ -89,7 +89,10 @@ def _apply(session, selection, perms):
         {
             item.id: item
             for item in session.scalars(
-                select(IntelligenceReviewCase).where(IntelligenceReviewCase.id.in_(ids))
+                select(IntelligenceReviewCase)
+                .where(IntelligenceReviewCase.id.in_(ids))
+                .order_by(IntelligenceReviewCase.id)
+                .with_for_update()
             ).all()
         }
         if ids
@@ -133,7 +136,10 @@ def _undo(session, selection, perms):
         {
             case.id: case
             for case in session.scalars(
-                select(IntelligenceReviewCase).where(IntelligenceReviewCase.id.in_(ids))
+                select(IntelligenceReviewCase)
+                .where(IntelligenceReviewCase.id.in_(ids))
+                .order_by(IntelligenceReviewCase.id)
+                .with_for_update()
             ).all()
         }
         if ids

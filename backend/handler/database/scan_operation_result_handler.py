@@ -121,9 +121,14 @@ class ScanOperationResultRecording:
             except SQLAlchemyError:
                 result.review_enqueue_failed = True
                 result.review_failure_version = (result.review_failure_version or 0) + 1
-                result.review_failure_digest = hashlib.sha256(
-                    json.dumps(review_facts, sort_keys=True).encode("utf-8")
-                ).hexdigest()
+                recovery_facts = (checkpoint or {}).get("review_facts")
+                result.review_failure_digest = (
+                    hashlib.sha256(
+                        json.dumps(recovery_facts, sort_keys=True).encode("utf-8")
+                    ).hexdigest()
+                    if isinstance(recovery_facts, dict)
+                    else None
+                )
                 result.review_failure_attempt = attempt_id
                 result.review_failure_at = observed_at
                 log.warning("Review diagnostics could not be queued")

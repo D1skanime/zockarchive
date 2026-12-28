@@ -1386,11 +1386,18 @@ authoritative learning-state version, committed outbox watermark, canonical
 filters and a digest of effective permissions. Preview and confirmation recheck
 these boundaries, pending diagnostics, recovery acknowledgements, membership and
 case revisions. The worker repeats authority and permission checks between
-bounded chunks and records conflicts. Conditional undo only clears the same
-selection's reservation when the case revision is unchanged. Reservations never
+bounded chunks and records conflicts. Apply and undo lock the affected case
+rows in ID order before checking revisions and changing reservations. Conditional
+undo only clears the same selection's reservation when the case revision is
+unchanged. Reservations never
 create training events or alter ROM identity. The projection's unavailable
 historical diagnostic counter is distinct from pending recovery and cannot be
 reconstructed from a newer checkpoint.
+
+When an outbox enqueue fails, its recovery digest covers the bounded facts
+stored in the scan item's checkpoint, not the larger normal outbox payload.
+Recovery requires that digest and attempt to still match; missing or overwritten
+checkpoint facts remain unavailable rather than being reconstructed speculatively.
 
 The worker shares the existing low-priority scheduled diagnostic task, not the
 scanner's owned-writer transaction. Its one-minute schedule and 100-case chunks
