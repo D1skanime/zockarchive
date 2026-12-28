@@ -842,6 +842,36 @@ was considered but would add a dependency and still would not calibrate sparse,
 revocable evidence, so ranks are never probabilities. Measuring unseen-name and
 multi-platform transfer quality remains live UAT, not evidence claimed here.
 
+#### Offline candidate evaluation and activation boundary
+
+`MetadataLearningRepository` and `LearningEvidenceLifecycle` remain the
+authority for active personal corrections and their explicit replacement
+negatives. A proposed alternative, an unresolved candidate, or an unselected
+search result is unknown evidence, not a negative label. The active Community
+projection remains the separate read-only authority for approved, revocable
+Community provenance. It can contribute only while its generation, provenance,
+independence and protected context are eligible. Personal authority keeps
+precedence over a conflicting Community observation.
+
+The offline candidate experiment replays frozen `ScanDecisionResolver` inputs
+against an immutable fixture. Its eligibility policy preserves provider,
+platform, game identity, edition family, source, independence key, lifecycle
+state and model/catalog versions. Platform, serial, sequel, region, language,
+edition and contradictory-identity conflicts veto transfer before rank ordering.
+Retraction, withdrawal, conflict, rollback, or an incoherent version immediately
+excludes derived personal and Community evidence. A later reversion never
+revives evidence that is no longer valid.
+
+The evaluator and its review-input projection are fixture-only, offline and
+non-activating. They do not add a resolver, endpoint, queue, deployment, model
+promotion, or user interface. They preserve only bounded reasons and priority
+inputs for a later review workflow. The existing `ScanDecisionResolver` remains
+the active fail-open reference: exact decisions still require provider
+validation, suggestions remain review hints, and unsafe or unsupported cases
+remain OPEN with normal provider detection available. A candidate model cannot
+become active until quality, error-risk and calibration budgets are declared,
+met on appropriate evidence, and later approved by a human.
+
 A manual confirmation may include several explicitly selected provider IDs. The
 endpoint records one provider-qualified learning relation for each non-null
 selection after persistence, always from the original filename and platform.
