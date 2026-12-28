@@ -42,6 +42,13 @@ The resolver result is recorded as exactly one of these existing outcomes:
 
 The four reported arms are the frozen reference, no-transfer, eligible
 personal-transfer, and eligible personal-plus-verified-Community-transfer.
+For every run, the evaluator materializes immutable train-split records,
+admits personal and Community evidence separately, and reports each exclusion
+verdict. Experimental arm outcomes are derived from those admissions and the
+protected-transfer veto before an ordinal candidate is retained. The
+no-transfer arm has no admitted transfer evidence. Calibration and held-out
+records never enter the transfer evidence pool. The reference arm remains the
+actual current resolver replay, rather than an experimental replacement.
 Eligible personal labels are independently confirmed corrections. A consciously
 replaced target is a negative label only for that explicit replacement;
 unchosen, proposed and unresolved alternatives stay unknown. Community evidence

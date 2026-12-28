@@ -2586,6 +2586,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 20261228-phase90-review-fix | Repair Phase 90 evidence evaluation and decomposition review findings | 2026-12-28 | pending | [Phase-90 review repair](./quick/20261228-phase90-review-fix/) |
 | 261228-phase89-regression-scan-fence | Repair the Phase 89 scan-fence regression seam and accepted-test lint | 2026-12-28 | pending | [Phase-89 regression scan fence](./quick/261228-phase89-regression-scan-fence/) |
 | 261228-phase89-accepted-contract-tests | Post-UAT direct Phase 89 smoke-contract and 100k preflight coverage | 2026-12-28 | pending | [Phase-89 accepted contract tests](./quick/261228-phase89-accepted-contract-tests/) |
 | 261228-cfs | Phase-89-UAT: real-schema isolated smoke harness and per-scale admission | 2026-12-28 | 2513de30f | [Phase-89 real-schema smoke](./quick/261228-cfs-phase-89-uat-nachbesserung-ersetze-gener/) |

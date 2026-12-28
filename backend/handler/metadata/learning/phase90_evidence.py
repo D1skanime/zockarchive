@@ -223,9 +223,10 @@ def _provenance_failure(
 def _personal_contradicts(
     community: FrozenEvidenceRecord, personal: FrozenEvidenceRecord
 ) -> bool:
-    if personal.lifecycle is not EvidenceLifecycle.ACTIVE:
-        return False
-    if personal.origin not in _PERSONAL_POSITIVE_ORIGINS | {_PERSONAL_NEGATIVE_ORIGIN}:
+    if (
+        personal_evidence_eligibility(personal).verdict
+        is not EligibilityVerdict.ELIGIBLE
+    ):
         return False
     if personal.identity.platform_key != community.identity.platform_key:
         return False
