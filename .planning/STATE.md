@@ -2,10 +2,10 @@
 gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
-status: active
-stopped_at: Phase 90 implemented, awaiting Root Dev-only UAT and repository build remediation
+status: executing
+stopped_at: Phase 91 planned, implementation pending
 last_updated: "2026-12-28T17:45:00Z"
-last_activity: 2026-12-28 - Phase 90 probabilistic recognition verified after review repair
+last_activity: 2026-12-28 - Phase 91 planning prepared
 progress:
   total_phases: 88
   completed_phases: 79
@@ -77,6 +77,7 @@ claims. Compilation, scoped Trunk and direct offline execution passed; Root
 retains interpretation UAT.
 
 ### Roadmap Evolution
+- Phase 91 added: ZA Intelligence Center, bound to ki-run job 261228-0925.
 
 - Phase 88 added: ZA: Messbasis und reproduzierbare Evaluation fuer skalierbare Spielerkennung, bound to ki-run job 261227-bb3c.
 - Phase 89 added: ZA Lernpfad stabilisieren und skalieren, bound to ki-run job 261227-cf91
