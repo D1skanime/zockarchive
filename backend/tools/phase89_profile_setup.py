@@ -154,8 +154,8 @@ def load_fixture(path: Path) -> dict[str, Any]:
         "token_fan_out",
         "concurrent_scan_workers",
         "scan_decisions_per_worker",
-        "ui_read_samples",
-        "ui_read_parallelism",
+        "repository_probe_samples",
+        "repository_probe_parallelism",
     }
     for name, scale in fixture["scales"].items():
         if not isinstance(scale, dict) or not required_scale <= scale.keys():

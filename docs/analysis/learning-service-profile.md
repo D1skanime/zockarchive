@@ -19,7 +19,7 @@ ROM path, scan the NAS, or use Dev, UAT, or production data.
 and defines 100k and 500k profiles. Each profile includes games, localized
 descriptions, active confirmations, retractions, contradictory evidence,
 community generations, long histories, token fan-out, concurrent scan workers
-and bounded UI-read samples. The fixture carries no ROM names, paths,
+and bounded repository-probe samples. The fixture carries no ROM names, paths,
 identifiers, provider URLs, credentials, or raw provider responses.
 
 The same fixture fixes these limits for every comparable observation:
@@ -31,11 +31,11 @@ The same fixture fixes these limits for every comparable observation:
 | RSS               |         4 GiB |
 | Cache entries     |       200,000 |
 | Cache bytes       |       256 MiB |
-| UI response       |        64 KiB |
+| Response          |        64 KiB |
 | Structured report |         1 MiB |
 
 Each report carries the selected scale's complete profile volume and the full
-reviewed limits. Its explicit output bounds include the maximum UI response and
+reviewed limits. Its explicit output bounds include the maximum response and
 structured-report sizes. The safe host record is limited to CPU count,
 architecture, physical-memory total when exposed by the platform, OS
 family/release, Python version, and selected installed dependency names and
@@ -53,8 +53,10 @@ absent marker, inherited connection overrides, unmarked services, unsafe output
 paths, and schema or namespace names outside those prefixes.
 
 The harness is responsible for provisioning a private network and temporary
-services. It must provide frozen/local scan source rows and a bounded UI-read
-probe. It must not expose a service port beyond the isolated harness. The
+services. It must provide frozen/local scan source rows and a bounded
+`MetadataLearningRepository.active_links(limit=50, is_admin=True)` repository
+probe. This is a separately named repository read, not a UI endpoint, browser
+request, or resolver invocation. It must not expose a service port beyond the isolated harness. The
 runner does not start, stop, reset, or delete services.
 
 ## Required measurements
@@ -64,8 +66,12 @@ For each scale, retain a JSON report containing:
 - selected resolver-source revision, fixture version and isolated IDs;
 - normalized SQL fingerprints, statement counts and supported `EXPLAIN`
   output, without values or credentials;
-- p50/p95 scan-decision latency, decision throughput and bounded UI-read p50/p95
-  while concurrent scans run;
+- p50/p95 scan-decision latency, scan-only decision throughput, and independent
+  repository-read p50/p95. The scan and repository workloads are released from
+  one barrier, persist their monotonic start/finish windows and scheduled and
+  completed counters, and must have a positive intersection. Throughput is
+  completed scan decisions divided only by the scan-window duration, excluding
+  setup, barrier wait, repository-only tail work and report persistence;
 - peak RSS, queue counts, and an oldest-job age only when available. Empty or
   unavailable age is `null` with the stable `empty` or `unavailable` status;
 - separate `decisions` and `query_variants` cache reports, each with hits,
@@ -84,14 +90,16 @@ display checklist. The profiler validates every declared top-level and nested
 path immediately before persisting JSON, so a missing scale volume, limit,
 telemetry counter, queue status, safe host fact, or output bound fails closed.
 The report keeps separate `decisions` and `query_variants` telemetry, SQL
-fingerprints/plans, latency, throughput, RSS, and the open-proof marker.
+fingerprints/plans, latency, throughput, RSS, CPU/resource budgets, workload
+windows/counters and the open-proof marker. Invalid counts, timestamps or zero
+overlap fail the report before persistence.
 
 ## Root-only baseline and after-comparison handoff
 
 No approved disposable MariaDB/cache harness is available to this job, so no
 service reading is claimed here. The immutable main baseline is
 `44262e34b8caf1276f7f41c1001469d564c5172a`; the branch runner revision is
-`edcc3aae4`. The runner was not invoked because this job has no approved
+`b69340038876edc5f8df23450b7e952e0da3b428`. The runner was not invoked because this job has no approved
 isolated service configuration, credentials, or temporary checkout archive.
 Root must run both observations with the same harness, fixture, schema/cache
 naming convention, hardware and workload:
@@ -115,15 +123,19 @@ backend/tools/phase89_learning_service_profile_fixture.json --source-checkout
 44262e34b8caf1276f7f41c1001469d564c5172a --service-config
 <local-service-config.json> --output-dir "$TMPDIR/main-before" --scale 100k`.
    Repeat for 500k and attach both reports. The main result is labeled
-   `main_compatibility_adapter`, because its plain dictionaries do not expose
-   native `cache_metrics()` telemetry.
+   `main_compatibility_adapter` and `comparison_diagnostics.telemetry_mode` is
+   `compatibility_only`, because its plain dictionaries do not expose native
+   `cache_metrics()` telemetry. This profiler-owned adapter does not modify
+   main and is not evidence that main enforces the branch cache bounds.
 5. Recreate the identical disposable schema/cache profile, without reusing
    persistent data, for the branch-after reading. Invoke the same supplied tool
    with a detached read-only checkout of the final branch revision in both
    `--source-checkout` and `--source-revision`, with
    `--output-dir "$TMPDIR/branch-after"`. Attach both reports. The Phase 89
-   resolver result is labeled `native_bounded_cache` and serializes its two
-   `cache_metrics()` objects unchanged.
+   resolver result is labeled `native_bounded_cache`, its comparison diagnostic
+   is `native_bounded`, and it serializes its two `cache_metrics()` objects
+   unchanged. Cache figures may be rendered only inside their matching
+   telemetry mode, never as equivalent native comparisons.
 6. Export the four bounded JSON reports, SQL plan exports and harness manifest.
    Redact no report field by adding raw private data: the runner already stores
    only fingerprints and summarized metrics.
@@ -134,3 +146,18 @@ The four reports, main-before and branch-after for 100k and 500k, remain
 **OPEN** until Root uses the separately approved disposable harness. Later
 plans must not choose an index, cache, projection or batch change until Root
 attaches those observations or explicitly records an approved replacement.
+
+## 2026-12-28 isolated harness execution outcome
+
+The reviewed local preflight was run with detached immutable-main and captured
+branch checkouts. It found the pinned MariaDB and Valkey images locally, then
+stopped before creating a network, container, schema, cache key, app process,
+or API request. The available local disk was 7,922,988 KiB, while the 500k
+profile's documented conservative 180 GiB bound plus 20 percent reserve needs
+216 GiB. The bounded OPEN manifest was removed by the exact harness cleanup
+path after recording this outcome.
+
+Consequently `main-before-100k`, `branch-after-100k`, `main-before-500k`, and
+`branch-after-500k` are all OPEN. There are no API, scan, repository, SQL,
+cache, CPU, RSS, queue, throughput, or report-path values to compare. Phase 88
+remains a separate synthetic comparator and is not a substitute for any row.

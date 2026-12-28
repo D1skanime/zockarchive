@@ -16,11 +16,11 @@ does not assign a ROM and lets conventional provider detection continue.
 
 ## Evidence status
 
-| Evidence source                                   | What it establishes                                                                                                                                          | Status                           | What it does not establish                                                         |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------- | ---------------------------------------------------------------------------------- |
-| Phase 89 source inspection and static compilation | Bounded cache limits, token-first cache eligibility, transactional local lifecycle, and attributable OPEN fallback are implemented.                          | Completed isolated code evidence | It is not a MariaDB, cache, queue, worker, UI, NAS, or capacity observation.       |
-| Phase 89 isolated service profile                 | Comparable 100k and 500k MariaDB/cache readings, including concurrent scan and UI load, correction/retraction, restart, worker/service failure, and backlog. | **Root-only, open**              | Do not infer its missing readings from static inspection or any other profile.     |
-| Phase 88 evaluation baseline                      | Repeatable in-process synthetic quality and scale comparator with frozen candidates.                                                                         | Completed, separate baseline     | It is not an isolated service, provider, NAS, queue, or production capacity claim. |
+| Evidence source                                   | What it establishes                                                                                                                           | Status                             | What it does not establish                                                         |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- | ---------------------------------------------------------------------------------- |
+| Phase 89 source inspection and static compilation | Bounded cache limits, token-first cache eligibility, transactional local lifecycle, and attributable OPEN fallback are implemented.           | Completed isolated code evidence   | It is not a MariaDB, cache, queue, worker, UI, NAS, or capacity observation.       |
+| Phase 89 isolated service profile                 | Four comparable MariaDB/Valkey readings: main-before and branch-after at 100k and 500k, with overlapping scans and separate repository reads. | **OPEN unless each report exists** | Do not infer its missing readings from static inspection or any other profile.     |
+| Phase 88 evaluation baseline                      | Repeatable in-process synthetic quality and scale comparator with frozen candidates.                                                          | Completed, separate baseline       | It is not an isolated service, provider, NAS, queue, or production capacity claim. |
 
 ### Neu/geändert
 
@@ -61,6 +61,24 @@ counters are synchronized process-local telemetry, while branch-after
 and query variants must separately provide hit, miss, eviction, reset,
 current/peak entry, current/peak accounted-byte, limit, and policy-failure
 values. Redis service or queue observations remain separate from these reports.
+
+The main adapter is diagnostics only, not a main product change or evidence of
+native bounds. Cache figures must not be compared across the compatibility-only
+and native-bounded telemetry modes. Valkey service and queue observations stay
+separate from both cache measurements.
+
+### Required report matrix
+
+| Report              | Required source revision                                  | Scale | Status without a persisted report |
+| ------------------- | --------------------------------------------------------- | ----- | --------------------------------- |
+| `main-before-100k`  | immutable main `44262e34b8caf1276f7f41c1001469d564c5172a` | 100k  | OPEN                              |
+| `branch-after-100k` | execution-captured branch revision                        | 100k  | OPEN                              |
+| `main-before-500k`  | immutable main `44262e34b8caf1276f7f41c1001469d564c5172a` | 500k  | OPEN                              |
+| `branch-after-500k` | execution-captured branch revision                        | 500k  | OPEN                              |
+
+Every row uses the same fixture revision, frozen-local provider mode, image
+digests, service configuration shape, hardware and concurrency for its scale.
+Phase 88 stays a separate synthetic comparator and cannot fill an OPEN row.
 
 ## Root UAT checklist
 
@@ -113,6 +131,18 @@ The four 100k/500k main-before and branch-after reports, plus every Root
 service/UAT observation, remain **OPEN** until the separately approved
 disposable harness is used. Do not substitute Phase 88 synthetic values, a
 local estimate, or an unbounded scan for the missing service proof.
+
+## Isolated-harness preflight outcome, 2026-12-28
+
+The local harness preflight stopped at its disk-reserve gate before creating a
+private network, MariaDB/Valkey/app container, schema, namespace, credentials,
+or HTTP request. Local free capacity was 7,922,988 KiB; the reviewed 500k
+bound including its 20 percent reserve is 216 GiB. The exact temporary manifest
+and detached source checkouts were removed through their scoped cleanup paths.
+
+All four required primary rows are therefore OPEN. No latency, throughput,
+query, cache, CPU/RSS, queue, API status, response-size, or cleanup-resource
+measurement is available, and no Phase 88 result may fill one of those fields.
 
 ## Phase C small-NAS-pilot proposal, not authorization
 

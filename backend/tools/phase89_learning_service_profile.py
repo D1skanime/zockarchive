@@ -13,7 +13,9 @@ import hashlib
 import json
 import resource
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
 from pathlib import Path
+from threading import Barrier
 from time import perf_counter_ns
 from typing import Any, Callable
 
@@ -71,6 +73,80 @@ def percentile(samples: list[float], ratio: float) -> float | None:
     return round(ordered[min(len(ordered) - 1, int(len(ordered) * ratio))], 4)
 
 
+@dataclass(frozen=True)
+class WorkloadResult:
+    """Bounded measurements for one named workload released with its peer."""
+
+    name: str
+    scheduled: int
+    completed: int
+    started_ns: int
+    finished_ns: int
+    samples_ms: list[float]
+
+    def report(self) -> dict[str, int | str | float]:
+        """Return timestamps and counts without application values."""
+        return {
+            "name": self.name,
+            "scheduled": self.scheduled,
+            "completed": self.completed,
+            "started_ns": self.started_ns,
+            "finished_ns": self.finished_ns,
+            "duration_ms": round((self.finished_ns - self.started_ns) / 1_000_000, 4),
+        }
+
+
+def run_concurrent_workloads(
+    *,
+    scan: Callable[[int], float],
+    repository_read: Callable[[int], float],
+    scan_workers: int,
+    scan_count: int,
+    repository_workers: int,
+    repository_count: int,
+) -> tuple[WorkloadResult, WorkloadResult, float]:
+    """Run resolver scans and repository reads from one coordinated release point."""
+    release = Barrier(3)
+
+    def execute(
+        name: str, operation: Callable[[int], float], workers: int, count: int
+    ) -> WorkloadResult:
+        release.wait()
+        started_ns = perf_counter_ns()
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            samples = list(pool.map(operation, range(count)))
+        finished_ns = perf_counter_ns()
+        return WorkloadResult(
+            name=name,
+            scheduled=count,
+            completed=len(samples),
+            started_ns=started_ns,
+            finished_ns=finished_ns,
+            samples_ms=samples,
+        )
+
+    with ThreadPoolExecutor(max_workers=2) as coordinators:
+        scan_future = coordinators.submit(
+            execute, "scan_decisions", scan, scan_workers, scan_count
+        )
+        repository_future = coordinators.submit(
+            execute,
+            "repository_active_links",
+            repository_read,
+            repository_workers,
+            repository_count,
+        )
+        release.wait()
+        scan_result = scan_future.result()
+        repository_result = repository_future.result()
+    overlap_ns = min(scan_result.finished_ns, repository_result.finished_ns) - max(
+        scan_result.started_ns, repository_result.started_ns
+    )
+    if overlap_ns <= 0:
+        raise ValueError("Phase89 isolated profile refused: workload overlap is zero")
+    return scan_result, repository_result, round(overlap_ns / 1_000_000, 4)
+
+
 def run_profile(
     *,
     fixture: dict[str, Any],
@@ -108,9 +184,8 @@ def run_profile(
         fs_slug="phase89-profile",
         name="Phase 89 profile",
     )
-    scan_samples: list[float] = []
-    ui_samples: list[float] = []
     started = perf_counter_ns()
+    resource_before = resource.getrusage(resource.RUSAGE_SELF)
 
     def scan(index: int) -> float:
         begun = perf_counter_ns()
@@ -121,7 +196,7 @@ def run_profile(
         )
         return (perf_counter_ns() - begun) / 1_000_000
 
-    def ui_read(_: int) -> float:
+    def repository_read(_: int) -> float:
         begun = perf_counter_ns()
         MetadataLearningRepository().active_links(limit=50, is_admin=True)
         return (perf_counter_ns() - begun) / 1_000_000
@@ -130,21 +205,26 @@ def run_profile(
         total_scans = (
             scale["concurrent_scan_workers"] * scale["scan_decisions_per_worker"]
         )
-        with ThreadPoolExecutor(
-            max_workers=scale["concurrent_scan_workers"]
-        ) as workers:
-            scan_samples = list(workers.map(scan, range(total_scans)))
-            with ThreadPoolExecutor(
-                max_workers=scale["ui_read_parallelism"]
-            ) as ui_workers:
-                ui_samples = list(
-                    ui_workers.map(ui_read, range(scale["ui_read_samples"]))
-                )
+        scan_result, repository_result, overlap_ms = run_concurrent_workloads(
+            scan=scan,
+            repository_read=repository_read,
+            scan_workers=scale["concurrent_scan_workers"],
+            scan_count=total_scans,
+            repository_workers=scale["repository_probe_parallelism"],
+            repository_count=scale["repository_probe_samples"],
+        )
     finally:
         event.remove(Engine, "before_cursor_execute", observation.before_execute)
 
     sql_counts, sql_plans = observation.snapshot()
     elapsed_seconds = max((perf_counter_ns() - started) / 1_000_000_000, 0.0001)
+    cpu_seconds = max(
+        (resource.getrusage(resource.RUSAGE_SELF).ru_utime - resource_before.ru_utime)
+        + (
+            resource.getrusage(resource.RUSAGE_SELF).ru_stime - resource_before.ru_stime
+        ),
+        0.0,
+    )
     cache_report = cache_metrics()
     return {
         "profile_version": fixture["profile_version"],
@@ -162,19 +242,46 @@ def run_profile(
         "sql_statement_count": sum(sql_counts.values()),
         "supported_explain_plans": sql_plans,
         "scan_latency_ms": {
-            "p50": percentile(scan_samples, 0.5),
-            "p95": percentile(scan_samples, 0.95),
+            "p50": percentile(scan_result.samples_ms, 0.5),
+            "p95": percentile(scan_result.samples_ms, 0.95),
         },
-        "scan_throughput_per_second": round(len(scan_samples) / elapsed_seconds, 2),
-        "ui_read_latency_ms": {
-            "p50": percentile(ui_samples, 0.5),
-            "p95": percentile(ui_samples, 0.95),
+        "scan_throughput_per_second": round(
+            scan_result.completed
+            / max(
+                (scan_result.finished_ns - scan_result.started_ns) / 1_000_000_000,
+                0.0001,
+            ),
+            2,
+        ),
+        "repository_read_latency_ms": {
+            "p50": percentile(repository_result.samples_ms, 0.5),
+            "p95": percentile(repository_result.samples_ms, 0.95),
+        },
+        "workloads": {
+            "scan": scan_result.report(),
+            "repository_read": repository_result.report(),
+            "overlap_ms": overlap_ms,
         },
         "rss_kib": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
+        "cpu_seconds": round(cpu_seconds, 4),
+        "resource_budget": {
+            "max_cpu_seconds": fixture["limits"]["max_cpu_seconds"],
+            "max_rss_kib": fixture["limits"]["max_rss_kib"],
+            "max_runtime_seconds": fixture["limits"]["max_runtime_seconds"],
+        },
         "cache_telemetry": {
             "source": telemetry_source,
             "decisions": cache_report["decisions"],
             "query_variants": cache_report["query_variants"],
+        },
+        "comparison_diagnostics": {
+            "telemetry_mode": (
+                "native_bounded"
+                if telemetry_source == "native_bounded_cache"
+                else "compatibility_only"
+            ),
+            "cache_telemetry_native": telemetry_source == "native_bounded_cache",
+            "main_product_modified": False,
         },
         "queue": queue_observations((high_prio_queue, default_queue, low_prio_queue)),
         "hardware": safe_host_metadata(),

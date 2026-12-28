@@ -74,3 +74,48 @@ def validate_report_contract(fixture: dict[str, Any], report: dict[str, Any]) ->
                     f"Phase89 isolated profile refused: report lacks required field: {field}"
                 )
             value = value[part]
+    workloads = report["workloads"]
+    scan, repository = workloads["scan"], workloads["repository_read"]
+    for workload in (scan, repository):
+        if (
+            workload["scheduled"] <= 0
+            or workload["completed"] != workload["scheduled"]
+            or workload["started_ns"] <= 0
+            or workload["finished_ns"] < workload["started_ns"]
+            or workload["duration_ms"] < 0
+        ):
+            raise ValueError(
+                "Phase89 isolated profile refused: invalid workload counters"
+            )
+    if workloads["overlap_ms"] <= 0:
+        raise ValueError("Phase89 isolated profile refused: workload overlap is zero")
+    expected_overlap_ns = min(scan["finished_ns"], repository["finished_ns"]) - max(
+        scan["started_ns"], repository["started_ns"]
+    )
+    if expected_overlap_ns <= 0:
+        raise ValueError(
+            "Phase89 isolated profile refused: workload windows do not overlap"
+        )
+    if (
+        scan["name"] != "scan_decisions"
+        or repository["name"] != "repository_active_links"
+    ):
+        raise ValueError("Phase89 isolated profile refused: workload names are invalid")
+    expected_overlap_ms = round(expected_overlap_ns / 1_000_000, 4)
+    if workloads["overlap_ms"] != expected_overlap_ms:
+        raise ValueError(
+            "Phase89 isolated profile refused: overlap measurement mismatch"
+        )
+    limits = report["resource_budget"]
+    if (
+        report["cpu_seconds"] > limits["max_cpu_seconds"]
+        or report["rss_kib"] > limits["max_rss_kib"]
+        or report["runtime_seconds"] > limits["max_runtime_seconds"]
+    ):
+        raise ValueError("Phase89 isolated profile refused: resource budget exceeded")
+    diagnostics = report["comparison_diagnostics"]
+    native = diagnostics["cache_telemetry_native"]
+    if diagnostics["telemetry_mode"] not in {"native_bounded", "compatibility_only"}:
+        raise ValueError("Phase89 isolated profile refused: unknown telemetry mode")
+    if native != (report["cache_telemetry"]["source"] == "native_bounded_cache"):
+        raise ValueError("Phase89 isolated profile refused: telemetry mode mismatch")
