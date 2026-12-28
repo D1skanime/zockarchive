@@ -57,7 +57,7 @@ def _learning_context(source: str) -> str:
 def _event_context(scale_name: str, index: int) -> str:
     """Keep candidate evidence related without granting it an exact input key."""
     if scale_name == "smoke" and index in {4, 5}:
-        return f"phase89 smoke candidate evidence {index}"
+        return f"{_learning_context(source_context(scale_name, 4))} evidence {index}"
     return _learning_context(source_context(scale_name, index))
 
 

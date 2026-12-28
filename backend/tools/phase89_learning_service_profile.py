@@ -210,11 +210,11 @@ def run_profile(
             expected_level = expected["level"]
             expected_target = expected["target_present"]
             expected_exact_links = expected["exact_links"]
-            minimum_candidates = expected["minimum_candidates"]
+            expected_candidates = expected["candidates"]
             assert isinstance(expected_level, str)
             assert isinstance(expected_target, bool)
             assert isinstance(expected_exact_links, int)
-            assert isinstance(minimum_candidates, int)
+            assert isinstance(expected_candidates, int)
             exact_links = repository.exact_links(
                 platform_id=platform.id, source_context=context
             )
@@ -235,7 +235,7 @@ def run_profile(
                 decision.level.value == expected_level
                 and (decision.target is not None) == expected_target
                 and len(exact_links) == expected_exact_links
-                and len(candidates) >= minimum_candidates
+                and len(candidates) == expected_candidates
             )
             observed_decisions[case_name] = actual
         return (perf_counter_ns() - begun) / 1_000_000
