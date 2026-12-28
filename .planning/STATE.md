@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
 status: awaiting_uat
-stopped_at: Phase 89 static verification complete, Root isolated-service UAT pending
-last_updated: "2026-12-27T21:12:48Z"
-last_activity: 2026-12-27 - Phase 89 learning-path stability and scale implementation complete
+stopped_at: Phase 89 smoke admission measured, Root scale-comparison UAT pending
+last_updated: "2026-12-28T12:06:55Z"
+last_activity: 2026-12-28 - Phase 89 isolated smoke admission completed
 progress:
   total_phases: 88
   completed_phases: 79
@@ -18,17 +18,19 @@ progress:
 
 ## Accumulated Context
 
-### Phase 89 learning-path stability and scale (2026-12-27)
+### Phase 89 learning-path stability and scale (2026-12-28)
 
 Phase 89 retains the existing conservative scanner and only changes the
 resolver caches: both are bounded by entries and accounted bytes, have explicit
 full version identity, and expose lifecycle telemetry. Query, index, projection
 and asynchronous lifecycle changes were deliberately withheld because the
-required isolated MariaDB/cache comparison is Root-owned and still open.
+required 100k/500k isolated MariaDB/cache comparison is Root-owned and still open.
 The service profiler supports immutable-main compatibility, concurrent,
 value-free SQL observation and fail-closed report validation, so Root can now
 obtain comparable 100k/500k before/after evidence without using Dev, UAT,
-production, NAS or providers. Static verification is 15/15; Root retains the
+production, NAS or providers. A real smoke admission against immutable main and
+the branch observed exact hits and an OPEN miss on each source, then confirmed
+cleanup of its internal services. Static verification is 15/15; Root retains the
 isolated-service authority/fallback matrix and approval of any later Phase C
 NAS pilot. No tests were added or run before UAT.
 
@@ -2578,6 +2580,7 @@ Recent decisions affecting current work:
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
 | 261228-cfs | Phase-89-UAT: real-schema isolated smoke harness and per-scale admission | 2026-12-28 | 2513de30f | [Phase-89 real-schema smoke](./quick/261228-cfs-phase-89-uat-nachbesserung-ersetze-gener/) |
+| 261228-g6z | Phase-89-UAT: isolated smoke runtime configuration and measured admission | 2026-12-28 | 738fd846f | [Phase-89 smoke runtime](./quick/261228-g6z-phase89-isolated-runtime-config/) |
 | 261227-bb3c | Post-UAT Direkt-Tests für Phase-88-Evaluierungsrunner | 2026-12-27 | this commit | [Phase-88-Evaluierungstests](./quick/261227-bb3c-phase88-accepted-evaluation-tests/) |
 | 261227-bra | Regression: Katalog-Locale-Sortierung und Identitätsdigests korrigieren | 2026-12-27 | this commit | [Katalog-Locale-Regression](./quick/261227-bra-regression-katalog-locale-sortierung-und/) |
 | 261227-adf | Post-UAT Direkt-Tests für offizielle Community-Paketfreigabe | 2026-12-27 | this commit | [Post-UAT offizielle Pakettests](./quick/261227-adf-post-uat-direkt-tests-f-r-offizielle-com/) |

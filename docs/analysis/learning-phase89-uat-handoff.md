@@ -140,14 +140,16 @@ It records observed resolver decisions and SQL fingerprints from profiler
 execution, not the seed case list. The seed uses the same scale-prefixed source
 keys as the resolver, and its retracted link is inactive before observation.
 
-The executed smoke invocation stopped before provisioning: Docker managed
-storage had 0 free bytes, below the profile-specific 536,870,912-byte smoke
-reserve. Its state is OPEN, not provisioned, seeded, measured or cleaned. No
-service resources were created, so there is no measurement or cleanup proof to
-claim. The detached source checkout and temporary manifest root were removed
-through their bounded owner paths. All smoke, 100k and 500k primary rows remain
-OPEN; Phase 88 cannot fill them. The complete API and scan-job parallel claim
-also remains OPEN because this tool only measures resolver and repository reads.
+The executed smoke invocation measured the immutable main baseline and branch
+revision `738fd846feaf970a9eca041a5c0abef321a3082c` on separate fresh internal
+MariaDB/Valkey rows. Both profiler reports observed exact hits and an OPEN miss;
+both rows are `MEASURED`, and their owned containers and network are
+`confirmed_absent` after cleanup. The retained value-free manifest records
+1,638,400 data bytes and 5,324,800 index bytes for each smoke schema.
+
+The 100k/500k, HTTP/API and complete scan-job-parallel claims remain OPEN.
+This tool measures resolver and repository reads only, so it does not fill
+those service or NAS evidence gaps.
 
 ## Phase C small-NAS-pilot proposal, not authorization
 

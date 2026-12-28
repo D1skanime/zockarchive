@@ -94,15 +94,13 @@ fingerprints/plans, latency, throughput, RSS, CPU/resource budgets, workload
 windows/counters and the open-proof marker. Invalid counts, timestamps or zero
 overlap fail the report before persistence.
 
-## Root-only baseline and after-comparison handoff
+## Root-only scale-comparison handoff
 
-No approved disposable MariaDB/cache harness is available to this job, so no
-service reading is claimed here. The immutable main baseline is
-`44262e34b8caf1276f7f41c1001469d564c5172a`; the branch runner revision is
-`b69340038876edc5f8df23450b7e952e0da3b428`. The runner was not invoked because this job has no approved
-isolated service configuration, credentials, or temporary checkout archive.
-Root must run both observations with the same harness, fixture, schema/cache
-naming convention, hardware and workload:
+The isolated smoke admission run is complete. The immutable main baseline is
+`44262e34b8caf1276f7f41c1001469d564c5172a`; the measured branch revision is
+recorded in the smoke manifest. The 100k and 500k comparisons remain OPEN.
+Root must run those larger observations with the same harness, fixture,
+schema/cache naming convention, hardware and workload:
 
 1. Create a detached, read-only temporary checkout of main revision
    `44262e34b8caf1276f7f41c1001469d564c5172a`. Do not switch this shared
@@ -149,25 +147,17 @@ attaches those observations or explicitly records an approved replacement.
 
 ## 2026-12-28 executed smoke admission outcome
 
-The current harness performs an actual profile only after it has provisioned a
-nonce-owned internal network, MariaDB, Valkey and runner, migrated the selected
-database, seeded it, and persisted the profiler report. Each source gets a
-fresh fixture and service lifecycle. `PROVISIONED`, `SEEDED`, `MEASURED` and
-`CLEANED` are distinct manifest states. Cleanup is `CLEANED` only after the
-matching containers and network are absent.
+The foreground `--scale smoke` run measured both the detached immutable main
+baseline and branch revision `738fd846feaf970a9eca041a5c0abef321a3082c`.
+Each source used a fresh nonce-owned internal Docker network, MariaDB, Valkey,
+schema and cache namespace, with no published ports or provider access. The
+profiler observed exact hits and an OPEN miss on both rows; the manifest records
+both as `MEASURED` and records `confirmed_absent` cleanup after the owned
+containers and network were removed. Observed data/index storage was 1,638,400
+and 5,324,800 bytes respectively for each smoke schema.
 
-On 2026-12-28 the foreground smoke invocation validated detached immutable
-main and captured branch revisions plus all local images, then stopped at its
-selected smoke admission check before any service resource was created. Docker
-managed storage reported `0` free bytes; the smoke needs 536,870,912 bytes.
-Its value-free manifest is `OPEN` with `smoke disk bound`. It is not a measured
-row, and it contains no SQL, cache, decision, API, scan, throughput, CPU or RSS
-claim. The temporary checkout and invocation root were removed after reading
-the manifest.
-
-Consequently the smoke rows and all 100k/500k rows remain OPEN. The next run
-may attempt only smoke after Docker managed storage has at least 512 MiB free.
-It uses the observed smoke table/index growth plus the documented reserve to
-decide 100k, then applies an independent bound before 500k. Description
-history is a separate profile because the resolver read path does not query it.
-Phase 88 remains a synthetic comparator only.
+This is a small admission proof only. It does not establish 100k or 500k
+capacity, HTTP/API latency, full scan-job parallelism, queue behavior or NAS
+behavior. Those rows remain OPEN. Description history needs a separate profile
+because the resolver path does not read it. Phase 88 remains a synthetic
+comparator only.
