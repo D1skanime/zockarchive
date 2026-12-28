@@ -858,6 +858,8 @@ against an immutable fixture. Its eligibility policy preserves provider,
 platform, game identity, edition family, source, independence key, lifecycle
 state and model/catalog versions. Platform, serial, sequel, region, language,
 edition and contradictory-identity conflicts veto transfer before rank ordering.
+Its fixture validation rejects each game identity, edition family,
+provider-source identity or Community independence key reused across splits.
 Retraction, withdrawal, conflict, rollback, or an incoherent version immediately
 excludes derived personal and Community evidence. A later reversion never
 revives evidence that is no longer valid.

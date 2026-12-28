@@ -217,7 +217,7 @@ def _validate_manifest(fixture: dict[str, Any]) -> None:
             for key in ("candidate_revision", "catalog_generation", "model_reference")
         ):
             raise ValueError("arm conditions drift from the frozen manifest")
-    split_tokens: dict[str, set[tuple[str, str, str, str]]] = {}
+    split_tokens: dict[tuple[int, str], str] = {}
     for row in fixture["observations"]:
         split = row.get("split")
         if split not in {"train", "calibration", "held_out"}:
@@ -230,11 +230,11 @@ def _validate_manifest(fixture: dict[str, Any]) -> None:
         )
         if not all(isinstance(token, str) and token for token in tokens):
             raise ValueError("fixture lacks split-safe identity tokens")
-        if any(
-            tokens in values for name, values in split_tokens.items() if name != split
-        ):
-            raise ValueError("fixture identity leaks across splits")
-        split_tokens.setdefault(split, set()).add(tokens)
+        for index, token in enumerate(tokens):
+            key = (index, token)
+            if key in split_tokens and split_tokens[key] != split:
+                raise ValueError("fixture identity leaks across splits")
+            split_tokens[key] = split
 
 
 def _held_out(fixture: dict[str, Any]) -> list[dict[str, Any]]:

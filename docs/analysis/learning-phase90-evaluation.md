@@ -29,8 +29,9 @@ Every arm replays the same saved, immutable fixture through the current
 basis, deterministic seed, catalog generation, reference model version,
 identity and edition-family boundaries, split assignment, and metric
 definitions. Train, calibration and held-out records must remain independent by
-their declared source, identity and family keys. A mismatch or leakage makes a
-comparison invalid rather than an opportunity to fill a missing label.
+each declared game identity, edition family, provider-source identity and
+Community independence key. Reuse of any one of these within a different split
+invalidates the comparison rather than filling a missing label.
 
 The resolver result is recorded as exactly one of these existing outcomes:
 
