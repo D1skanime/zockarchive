@@ -62,3 +62,9 @@ export const v2Layouts = {
   // Each owns a section's chrome and renders the active child.
   settings: () => import("@/v2/layouts/SettingsLayout.vue"),
 };
+
+export function v2For(routeName: string): V2Route {
+  const component = v2RouteComponents[routeName];
+  if (!component) throw new Error("Missing v2 route component: " + routeName);
+  return component;
+}

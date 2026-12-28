@@ -13,11 +13,11 @@ from endpoints.responses.intelligence_review import (
 )
 from handler.auth.constants import Scope
 from handler.auth.dependencies import get_permissions
-from handler.metadata.learning.review_queries import (
+from handler.metadata.learning.review_detail_queries import (
     get_review_case,
     get_review_days,
-    list_review_cases,
 )
+from handler.metadata.learning.review_queries import list_review_cases
 from utils.router import APIRouter
 
 router = APIRouter(prefix="/intelligence/review", tags=["intelligence-review"])

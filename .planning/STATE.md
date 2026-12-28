@@ -2617,6 +2617,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261228-wc2 | Split review detail queries and Intelligence route to satisfy the file-size gate | 2026-12-28 | this commit | [File-size gate repair](./quick/261228-wc2-extract-review-detail-queries-and-intell/) |
 | 261228-td8 | Repair the open Community target regression test after helper extraction | 2026-12-28 | this commit | [Community target regression](./quick/261228-td8-regression-community-zieltest-korrigiere/) |
 | 261228-s17 | Add post-UAT Phase 90 logic tests and enforce independent split identities | 2026-12-28 | this commit | [Phase-90 post-UAT tests](./quick/261228-s17-post-uat-logiktests-fuer-phase-90/) |
 | 261228-p0o | Repair Phase 90 explicit negative-evidence admission after independent review | 2026-12-28 | ce79e27a9 | [Phase-90 negative evidence repair](./quick/261228-p0o-review-befund-negativevidenz-in-phase-90/) |

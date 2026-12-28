@@ -903,6 +903,9 @@ rather than displaying a static preview derivative.
 
 ### Intelligence review
 
+The Intelligence Center route is defined in `v2/router/intelligenceRoute.ts`;
+its view is resolved through the shared V2 route component registry.
+
 The V2 Intelligence Center uses the existing settings navigation and ZA
 primitives. The queue keeps search, platform, date, model, status and problem
 group filters on the server; pages contain at most 50 or 100 cases. The browser

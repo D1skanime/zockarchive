@@ -1365,6 +1365,10 @@ filtering remain one reusable endpoint boundary.
 
 ### Intelligence review selections
 
+Queue listing and shared visibility predicates live in `review_queries.py`;
+`review_detail_queries.py` uses those same predicates for bounded case-detail
+and daily-history reads. Both paths enforce the same visibility contract.
+
 Review reads join case identities to visible ROMs and platforms before counts or
 pagination. A candidate's local learning-event references are resolved in a
 batch; incomplete or hidden provenance fails closed for restricted users. Case
