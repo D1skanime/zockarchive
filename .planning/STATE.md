@@ -2577,6 +2577,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261228-cfs | Phase-89-UAT: real-schema isolated smoke harness and per-scale admission | 2026-12-28 | 2513de30f | [Phase-89 real-schema smoke](./quick/261228-cfs-phase-89-uat-nachbesserung-ersetze-gener/) |
 | 261227-bb3c | Post-UAT Direkt-Tests für Phase-88-Evaluierungsrunner | 2026-12-27 | this commit | [Phase-88-Evaluierungstests](./quick/261227-bb3c-phase88-accepted-evaluation-tests/) |
 | 261227-bra | Regression: Katalog-Locale-Sortierung und Identitätsdigests korrigieren | 2026-12-27 | this commit | [Katalog-Locale-Regression](./quick/261227-bra-regression-katalog-locale-sortierung-und/) |
 | 261227-adf | Post-UAT Direkt-Tests für offizielle Community-Paketfreigabe | 2026-12-27 | this commit | [Post-UAT offizielle Pakettests](./quick/261227-adf-post-uat-direkt-tests-f-r-offizielle-com/) |
