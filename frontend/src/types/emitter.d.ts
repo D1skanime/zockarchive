@@ -35,7 +35,7 @@ export type Events = {
   showRemoveFromCollectionDialog: SimpleRom[];
   showDeleteCollectionDialog: Collection;
   showDeleteSmartCollectionDialog: SmartCollection;
-  showMatchRomDialog: SimpleRom;
+  showMatchRomDialog: SimpleRom | { rom: SimpleRom; searchText: string };
   showPcMatchRomDialog: {
     target: PcMatchTarget;
     refresh: () => void | Promise<void>;

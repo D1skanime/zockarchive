@@ -2,9 +2,9 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
-import type { PcComponentLocalMediaSchema } from './PcComponentLocalMediaSchema';
 import type { CatalogLinkStatusSchema } from './CatalogLinkStatusSchema';
 import type { CatalogMetadataResolutionSchema } from './CatalogMetadataResolutionSchema';
+import type { PcComponentLocalMediaSchema } from './PcComponentLocalMediaSchema';
 import type { PcComponentManifestMemberSchema } from './PcComponentManifestMemberSchema';
 import type { PcComponentMetadataSchema } from './PcComponentMetadataSchema';
 import type { PcComponentOwnedMediaSchema } from './PcComponentOwnedMediaSchema';

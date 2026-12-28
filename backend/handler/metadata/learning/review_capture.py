@@ -4,11 +4,12 @@ import hashlib
 import json
 from datetime import datetime, timezone
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from models.intelligence_review import (
     IntelligenceReviewCase,
+    IntelligenceReviewCaseEvidence,
     IntelligenceReviewGeneration,
     IntelligenceReviewObservation,
     IntelligenceReviewObservationDay,
@@ -62,6 +63,63 @@ def _refresh_authority(session: Session, rom_id: int) -> None:
             generation.revision += 1
 
 
+def _priority_fields(facts: dict) -> tuple[str, str, int]:
+    """Use a finite set of qualitative groups, never a probability."""
+    reasons = [item for item in facts.get("reasons", []) if isinstance(item, str)]
+    if facts.get("level") == "exact":
+        return "resolved_exact", "exact", 0
+    if "candidate_count" not in facts or any(
+        item in reasons
+        for item in (
+            "missing_ranker_state",
+            "learning_state_unavailable",
+            "candidate_cap_reached",
+        )
+    ):
+        return "unavailable", "unavailable", 0
+    if "no_compatible_candidate" in reasons or not facts["candidate_count"]:
+        return "no_compatible_candidate", "no_candidate", 0
+    if any("conflict" in item for item in reasons):
+        return "conflict", "candidate", 2
+    if any("insufficient" in item for item in reasons):
+        return "insufficient_evidence", "candidate", 1
+    return "ambiguous", "candidate", 1
+
+
+def _sync_visibility_evidence(
+    session: Session, case: IntelligenceReviewCase, facts: dict
+) -> None:
+    """Keep the visibility fence aligned with the current bounded decision."""
+    candidates = facts.get("candidates")
+    complete = (
+        isinstance(candidates, list)
+        and not facts.get("candidate_details_truncated", False)
+        and (bool(candidates) or facts.get("candidate_count") == 0)
+    )
+    event_ids: set[int] = set()
+    for candidate in candidates if isinstance(candidates, list) else []:
+        refs = (
+            candidate.get("evidence_event_ids") if isinstance(candidate, dict) else None
+        )
+        if not isinstance(refs, list) or not refs:
+            complete = False
+            continue
+        if any(type(item) is not int for item in refs):
+            complete = False
+            continue
+        event_ids.update(refs)
+    session.execute(
+        delete(IntelligenceReviewCaseEvidence).where(
+            IntelligenceReviewCaseEvidence.case_id == case.id
+        )
+    )
+    session.add_all(
+        IntelligenceReviewCaseEvidence(case_id=case.id, event_id=event_id)
+        for event_id in sorted(event_ids)
+    )
+    case.evidence_complete = complete
+
+
 def record_review_observation(
     *,
     operation_id: str,
@@ -91,6 +149,7 @@ def record_review_observation(
             IntelligenceReviewCase.rom_id == rom_id,
         )
     )
+    problem_group, candidate_state, priority = _priority_fields(facts)
     if case is None and facts.get("level") == "exact":
         return
     if case is None:
@@ -99,6 +158,9 @@ def record_review_observation(
             rom_id=rom_id,
             platform_id=platform_id,
             status=_authority_status(session, rom_id),
+            problem_group=problem_group,
+            candidate_state=candidate_state,
+            priority=priority,
             revision=1,
             decision=facts,
             model_version=facts.get("model_version"),
@@ -107,6 +169,7 @@ def record_review_observation(
         )
         session.add(case)
         session.flush()
+        _sync_visibility_evidence(session, case, facts)
     else:
         existing = session.scalar(
             select(IntelligenceReviewObservation.id).where(
@@ -127,6 +190,10 @@ def record_review_observation(
             new_time = new_time.replace(tzinfo=timezone.utc)
         if (new_time, outbox_id) > (old_time, case.last_outbox_id):
             case.decision = facts
+            _sync_visibility_evidence(session, case, facts)
+            case.problem_group = problem_group
+            case.candidate_state = candidate_state
+            case.priority = priority
             authority_status = _authority_status(session, rom_id)
             case.status = (
                 "recognized"
@@ -139,11 +206,7 @@ def record_review_observation(
     group_facts = {
         "origin": facts.get("origin"),
         "reasons": facts.get("reasons", []),
-        "candidate_state": (
-            "unavailable"
-            if "candidate_count" not in facts
-            else "candidate" if facts["candidate_count"] else "no_candidate"
-        ),
+        "candidate_state": candidate_state,
         "diagnostic_unavailable": facts.get("diagnostic_unavailable"),
     }
     group_digest = hashlib.sha256(
@@ -210,6 +273,7 @@ def project_pending_reviews_in_session(*, limit: int, session: Session) -> dict:
             item.failure_code = "invalid_facts"
             item.processed = True
             generation.failed_total += 1
+            generation.unrecoverable_total += 1
             continue
         if item.facts.get("kind") == "authority_changed":
             _refresh_authority(session, item.rom_id)
@@ -222,11 +286,13 @@ def project_pending_reviews_in_session(*, limit: int, session: Session) -> dict:
             item.failure_code = "source_unavailable"
             item.processed = True
             generation.failed_total += 1
+            generation.unrecoverable_total += 1
             continue
         if rom.platform_id != mapping.platform_id:
             item.failure_code = "identity_mismatch"
             item.processed = True
             generation.failed_total += 1
+            generation.unrecoverable_total += 1
             continue
         record_review_observation(
             operation_id=item.operation_id,

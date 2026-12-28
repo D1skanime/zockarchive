@@ -2091,16 +2091,16 @@ Plans:
 **Goal:** Deliver the Intelligence Center review queue: durable, identity-safe consolidated cases, case details and server-bound bulk review reservation, following the approved sketch.
 **Requirements**: Phase D review queue and case workflows from the approved task and overall plan.
 **Depends on:** Phase 90
-**Plans:** 7 plans
+**Plans:** 7 plans; implementation and static verification complete, human Dev UAT pending.
 
 Plans:
 - [x] 91-01: Durable case and observation projection (wave 1).
-- [ ] 91-02: Bounded authorized case reads (wave 2, after 01).
-- [ ] 91-03: Revision-bound bulk reservation (wave 2, after 01).
-- [ ] 91-04: Queue, filters and navigation (wave 3, after 02 and 03).
-- [ ] 91-05: Details and reservation UI (wave 3, after 02 and 03).
-- [ ] 91-06: Small measurements and documentation (wave 4, after 04 and 05).
-- [ ] 91-07: Static verification and human UAT handoff (wave 5, after 06).
+- [x] 91-02: Bounded authorized case reads (wave 2, after 01).
+- [x] 91-03: Revision-bound bulk reservation (wave 2, after 01).
+- [x] 91-04: Queue, filters and navigation (wave 3, after 02 and 03).
+- [x] 91-05: Details and reservation UI (wave 3, after 02 and 03).
+- [x] 91-06: Small measurements and documentation (wave 4, after 04 and 05).
+- [x] 91-07: Static verification and human UAT handoff (wave 5, after 06).
 
 **Later Phase D implementation stages:**
 - Scan history, coverage, quality metrics and same-cohort model comparison; depends on durable event and version contracts established by the review queue.

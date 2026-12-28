@@ -751,6 +751,18 @@ is provider assistance only, never training input. A-to-B correction may retain
 the consciously replaced target as explicit negative evidence, while automatic
 matches and IDs of unknown origin never become labels.
 
+The review queue exposes bounded `GET /api/intelligence/review/cases` pages
+and separately paginated case history via `GET /api/intelligence/review/cases/{id}`.
+Search, platform, status, date and model filters run in SQL with stable ordering.
+A non-administrator sees a case only when its ROM, platform and every current
+candidate-evidence source are visible and the reference set is complete. The
+case detail resolves current evidence references in a single bounded query. The
+history page returns compact metadata without candidate evidence. Rank values
+are ordinal diagnostics, not
+probabilities; a candidate-free case is distinct from unavailable diagnostics.
+A synchronisation flag and administrator-only missing-diagnostic count expose
+projection lag without interpreting it as model quality.
+
 The review projection keeps scan diagnostics apart from authoritative manual
 learning events. The canonical scan checkpoint carries bounded decision facts;
 a savepoint appends an outbox entry without turning it into a training label.
@@ -1350,3 +1362,38 @@ without a data migration.
 and the owner-plus-ROM-visibility lookup used by the order routes. The router
 keeps mutation and HTTP coordination only, so visibility and dismissed-entry
 filtering remain one reusable endpoint boundary.
+
+### Intelligence review selections
+
+Review reads join case identities to visible ROMs and platforms before counts or
+pagination. A candidate's local learning-event references are resolved in a
+batch; incomplete or hidden provenance fails closed for restricted users. Case
+history retains a bounded detail page and exposes separately paginated UTC daily
+counts. A compacted observation retains its identity, timestamp, model version
+and count, but its former diagnostic details are unavailable. The daily counts
+are scan evaluations, not independent learning labels or model-quality scores.
+
+A selection lives in this installation's database and belongs to one actor. A
+filter-wide selection is materialized in short, low-priority transactions;
+individual selection and per-page exclusions accept at most 100 IDs per request.
+The client receives an opaque selection ID and a preview of at most ten names,
+not the selected dataset. Selection creation captures projection revision,
+authoritative learning-state version, committed outbox watermark, canonical
+filters and a digest of effective permissions. Preview and confirmation recheck
+these boundaries, pending diagnostics, recovery acknowledgements, membership and
+case revisions. The worker repeats authority and permission checks between
+bounded chunks and records conflicts. Conditional undo only clears the same
+selection's reservation when the case revision is unchanged. Reservations never
+create training events or alter ROM identity. The projection's unavailable
+historical diagnostic counter is distinct from pending recovery and cannot be
+reconstructed from a newer checkpoint.
+
+The worker shares the existing low-priority scheduled diagnostic task, not the
+scanner's owned-writer transaction. Its one-minute schedule and 100-case chunks
+are operational throughput limits, not a large-library capacity guarantee. Both
+selection and detailed per-observation identity rows remain durable; long-term
+storage sizing and 100,000/500,000-case behavior require separate measurement.
+Later work owns scan-quality cohorts, model comparison, offline training and
+model management; none of those interfaces or numbers are implied by the queue.
+
+Operator workflow and limitations: [Intelligence review operations](INTELLIGENCE_REVIEW_OPERATIONS.md).

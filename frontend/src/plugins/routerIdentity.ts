@@ -17,6 +17,7 @@ export const ROUTES = {
   RUFFLE: "ruffle",
   STREAM: "stream",
   SCAN: "scan",
+  INTELLIGENCE: "intelligence",
   UPLOAD: "upload",
   ACTIVITY: "activity",
   USER_PROFILE: "user-profile",

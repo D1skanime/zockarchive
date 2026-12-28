@@ -2,7 +2,9 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
+import type { ScanDecisionAttributionFacts } from './ScanDecisionAttributionFacts';
 import type { ScanInventoryFacts } from './ScanInventoryFacts';
+import type { ScanMediaPublicationFacts } from './ScanMediaPublicationFacts';
 import type { ScanOperationPlatform } from './ScanOperationPlatform';
 import type { ScanProviderFacts } from './ScanProviderFacts';
 export type ScanOperationItemResult = {
@@ -19,5 +21,6 @@ export type ScanOperationItemResult = {
     platform?: (ScanOperationPlatform | null);
     inventory?: (ScanInventoryFacts | null);
     provider_execution?: (ScanProviderFacts | null);
+    decision_attribution?: (ScanDecisionAttributionFacts | null);
+    media_publication?: (ScanMediaPublicationFacts | null);
 };
-

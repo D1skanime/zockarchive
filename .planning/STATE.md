@@ -2,21 +2,32 @@
 gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
-status: executing
-stopped_at: Phase 91 planned, implementation pending
-last_updated: "2026-12-28T17:45:00Z"
-last_activity: 2026-12-28 - Phase 91 planning prepared
+status: ready_for_uat
+stopped_at: Phase 91 technical implementation complete; human Dev UAT pending
+last_updated: "2026-12-28T23:13:33Z"
+last_activity: 2026-12-28 - Phase 91 implementation and technical checks completed; Dev UAT pending
 progress:
-  total_phases: 88
+  total_phases: 90
   completed_phases: 79
-  total_plans: 529
-  completed_plans: 497
+  total_plans: 542
+  completed_plans: 510
   percent: 94
 ---
 
 # Project State
 
 ## Accumulated Context
+
+### Phase 91 Intelligence Center review queue (2026-12-28)
+
+The first approved Phase D stage implements durable mapped-ROM review cases,
+visibility-filtered queue/detail reads, daily observation summaries and
+server-bound review-only reservations. Small synthetic PostgreSQL and MariaDB
+measurements, static checks and frontend build are recorded in the phase
+verification. Human Dev browser acceptance, real bounded correction/revocation,
+post-acceptance tests/Storybook and separately authorized 100k/500k scale work
+remain pending. Scan history/quality/model comparison and training/model
+management remain the next implementation stages, not completed scope.
 
 ### Phase 90 probabilistic game recognition (2026-12-28)
 

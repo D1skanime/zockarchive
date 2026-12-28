@@ -1,0 +1,35 @@
+# Intelligence review operations
+
+The Intelligence Center lists mapped game cases derived from captured scan
+decisions. The status and qualitative priority support review, not a model
+quality claim. Provider-qualified candidates, local event references and
+catalog/model versions are shown when their provenance is available and the
+operator can see it. A rank is not a probability. A case without a plausible
+candidate is distinct from a diagnostic that could not be captured.
+
+Search, platform, period, status, model version, problem group, sorting and
+pagination run on the server. The 50/100-row page limit does not limit the
+number of matching cases. Daily summaries count observations; compacted older
+observations retain their timestamp, model and identity but not their previous
+detail payload. A manual match or correction uses the existing matching dialog;
+a local link is withdrawn through its existing revocation operation. Local
+learning evidence and community catalog provenance remain separate.
+
+To reserve cases, choose individual cases or all current filter matches, wait
+for the server to prepare the selection, inspect its bounded preview and confirm.
+The action only marks cases for review; it does not create training labels.
+Changed cases, permissions, pending diagnostics or a changed learning authority
+invalidate the snapshot. Create a new selection after such a conflict. Undo
+only removes reservations that still belong to that selection and have not
+changed since the reservation. The result reports conflicts; a partially
+finished operation does not imply that every case was changed.
+
+The low-priority scheduled worker handles at most 100 selection cases per run,
+in addition to bounded diagnostic projection and compaction. A growing backlog
+or the absence of its worker delays availability. Failed or overwritten
+capture facts cannot be reconstructed: administrators can see the missing
+count, and projection freshness is not represented as model quality. No
+production or long-running load capacity is implied by the small synthetic
+measurements. Dedicated approval and measurement are still required for
+100,000/500,000-case runs. Scan quality, model comparisons, training and model
+management belong to the following stages.

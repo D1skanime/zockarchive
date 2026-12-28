@@ -900,3 +900,17 @@ cover file picker explicitly accepts `.apng` alongside GIF, PNG, JPEG and WebP;
 server-side content validation remains authoritative. Animated uploads retain
 original bytes, and the detail hero resolves the selected candidate content URL
 rather than displaying a static preview derivative.
+
+### Intelligence review
+
+The V2 Intelligence Center uses the existing settings navigation and ZA
+primitives. The queue keeps search, platform, date, model, status and problem
+group filters on the server; pages contain at most 50 or 100 cases. The browser
+holds only the current page and a server-owned selection reference. A separate
+bounded preview precedes confirmation, and the result distinguishes reservations
+from conflicts. Opening the existing manual-match dialog and retracting an
+existing local learning link retain their established permission and mutation
+contracts. Case details distinguish active local evidence, unavailable evidence,
+compacted diagnostic history and daily scan-evaluation counts. The list/detail
+layout collapses on narrow screens. Scan history, quality and model management
+remain later-stage navigation placeholders; no illustrative metrics are live.

@@ -234,6 +234,12 @@ const routes = [
             component: v2For(ROUTES.SCAN),
           },
           {
+            path: "intelligence",
+            name: ROUTES.INTELLIGENCE,
+            meta: { title: i18n.global.t("intelligence.title"), bare: true },
+            component: v2For(ROUTES.INTELLIGENCE),
+          },
+          {
             path: "upload",
             name: ROUTES.UPLOAD,
             meta: {

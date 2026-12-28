@@ -44,6 +44,7 @@ class IntelligenceReviewCase(BaseModel):
         Index("ix_review_case_platform_status", "platform_id", "status", "id"),
         Index("ix_review_case_updated", "last_observed_at", "id"),
         Index("ix_review_case_model", "model_version", "id"),
+        Index("ix_review_case_priority", "priority", "last_observed_at", "id"),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
@@ -57,6 +58,17 @@ class IntelligenceReviewCase(BaseModel):
         ForeignKey("platforms.id", ondelete="CASCADE"), nullable=False
     )
     status: Mapped[str] = mapped_column(String(32), nullable=False, default="open")
+    problem_group: Mapped[str] = mapped_column(
+        String(64), nullable=False, default="unavailable"
+    )
+    evidence_complete: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False
+    )
+    candidate_state: Mapped[str] = mapped_column(
+        String(24), nullable=False, default="unavailable"
+    )
+    priority: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    reserved_by_selection: Mapped[str | None] = mapped_column(String(36))
     model_version: Mapped[str | None] = mapped_column(String(64))
     revision: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     last_observed_at: Mapped[datetime] = mapped_column(
@@ -144,6 +156,8 @@ class IntelligenceReviewObservationDay(BaseModel):
             name="uq_review_observation_day",
         ),
         Index("ix_review_day_time_model", "observed_day", "model_version", "case_id"),
+        Index("ix_review_day_case_time", "case_id", "observed_day", "model_version"),
+        Index("ix_review_day_model_time", "model_version", "observed_day", "case_id"),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
@@ -155,3 +169,18 @@ class IntelligenceReviewObservationDay(BaseModel):
     group_digest: Mapped[str] = mapped_column(String(64), nullable=False)
     group_facts: Mapped[dict] = mapped_column(JSON, nullable=False)
     count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+
+class IntelligenceReviewCaseEvidence(BaseModel):
+    """References needed to enforce visibility of current candidate evidence."""
+
+    __tablename__ = "intelligence_review_case_evidence"
+    __table_args__ = (
+        UniqueConstraint("case_id", "event_id", name="uq_review_case_evidence"),
+        Index("ix_review_case_evidence_event", "event_id", "case_id"),
+    )
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    case_id: Mapped[int] = mapped_column(
+        ForeignKey("intelligence_review_cases.id", ondelete="CASCADE"), nullable=False
+    )
+    event_id: Mapped[int] = mapped_column(Integer, nullable=False)

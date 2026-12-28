@@ -26,12 +26,16 @@ class ProjectIntelligenceReviewsTask(PeriodicTask):
             recover_failed_enqueues,
             refresh_authority_batch,
         )
+        from handler.metadata.learning.review_selection_worker import (
+            process_review_selection,
+        )
 
         recover_failed_enqueues(limit=50)
         project_pending_reviews(limit=50)
         refresh_authority_batch(limit=50)
         compact_review_history(limit=200)
         prune_projected_outbox(limit=200)
+        process_review_selection()
 
 
 project_intelligence_reviews_task = ProjectIntelligenceReviewsTask()
