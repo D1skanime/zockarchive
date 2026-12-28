@@ -2605,6 +2605,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261228-omd | Repair Phase 90 fixture security findings and runtime file-size gates without changing tests | 2026-12-28 | 7e3b4cf33 | [Phase-90 quality-gate repair](./quick/261228-omd-qualit-ts-gate-reparieren-fixture-entrop/) |
 | 20261228-phase90-review-fix | Repair Phase 90 evidence evaluation and decomposition review findings | 2026-12-28 | pending | [Phase-90 review repair](./quick/20261228-phase90-review-fix/) |
 | 261228-phase89-regression-scan-fence | Repair the Phase 89 scan-fence regression seam and accepted-test lint | 2026-12-28 | pending | [Phase-89 regression scan fence](./quick/261228-phase89-regression-scan-fence/) |
 | 261228-phase89-accepted-contract-tests | Post-UAT direct Phase 89 smoke-contract and 100k preflight coverage | 2026-12-28 | pending | [Phase-89 accepted contract tests](./quick/261228-phase89-accepted-contract-tests/) |
