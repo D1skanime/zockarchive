@@ -7,7 +7,7 @@ from handler.metadata.learning.evidence_merge import (
     MergedEvidenceSnapshot,
 )
 from handler.metadata.learning.features import community_context_matches
-from handler.metadata.learning.scan_decision import ScanDecisionResolver
+from handler.metadata.learning.scan_decision_targets import community_exact_targets
 
 
 def test_generation_and_lifecycle_versions_have_a_deterministic_typed_order():
@@ -63,7 +63,7 @@ def test_packed_schema_two_context_uses_scan_grammar_and_keeps_guards():
 
 
 def test_exact_community_references_keep_one_target_per_provider():
-    targets, reason = ScanDecisionResolver._community_exact_targets(
+    targets, reason = community_exact_targets(
         (
             SimpleNamespace(provider_namespace="igdb", provider_id="14208"),
             SimpleNamespace(provider_namespace="screenscraper", provider_id="3054"),

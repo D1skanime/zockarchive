@@ -1,0 +1,426 @@
+{
+  "dataset_version": "phase90-fixture-v1",
+  "seed": 90027,
+  "candidate_revision": "phase90-frozen-candidate-basis-v1",
+  "catalog_generation": "phase90-fixture-catalog-generation-1",
+  "model_reference": "local-profile-v4",
+  "provider_namespace": "fixture-provider",
+  "metric_definition_version": "phase90-metrics-v1",
+  "methodology": {
+    "synthetic_only": true,
+    "production_claim": false,
+    "candidate_basis_shared_by_all_arms": true,
+    "rank_scores_are_probabilities": false,
+    "calibrated_probabilities_require_disjoint_calibration": true
+  },
+  "arms": [
+    {
+      "name": "reference",
+      "candidate_revision": "phase90-frozen-candidate-basis-v1",
+      "catalog_generation": "phase90-fixture-catalog-generation-1",
+      "model_reference": "local-profile-v4",
+      "transfer_policy": "frozen_current_reference"
+    },
+    {
+      "name": "no_transfer",
+      "candidate_revision": "phase90-frozen-candidate-basis-v1",
+      "catalog_generation": "phase90-fixture-catalog-generation-1",
+      "model_reference": "local-profile-v4",
+      "transfer_policy": "disabled"
+    },
+    {
+      "name": "personal",
+      "candidate_revision": "phase90-frozen-candidate-basis-v1",
+      "catalog_generation": "phase90-fixture-catalog-generation-1",
+      "model_reference": "local-profile-v4",
+      "transfer_policy": "eligible_personal_only"
+    },
+    {
+      "name": "personal_plus_verified_community",
+      "candidate_revision": "phase90-frozen-candidate-basis-v1",
+      "catalog_generation": "phase90-fixture-catalog-generation-1",
+      "model_reference": "local-profile-v4",
+      "transfer_policy": "eligible_personal_and_verified_community"
+    }
+  ],
+  "metric_definitions": {
+    "top_1": "target is first ordinal candidate on eligible held-out learned-transfer rows",
+    "top_3": "target is among first three ordinal candidates on eligible held-out learned-transfer rows",
+    "precision": "correct automatic resolver outcomes divided by automatic resolver outcomes",
+    "automatic_coverage": "exact or suggestion resolver outcomes divided by eligible held-out rows",
+    "exact_catalog_and_alias": "reported as separate strata and excluded from learned-transfer metrics"
+  },
+  "observations": [
+    {
+      "id": "obs-train-01",
+      "split": "train",
+      "platform_key": "fixture-platform-a",
+      "provider_namespace": "fixture-provider",
+      "source_digest": "fixture-token-04",
+      "game_identity": "fixture-game-train-01",
+      "edition_family": "fixture-edition-train-01",
+      "provider_source_identity": "fixture-provider-source-train-01",
+      "community_independence_key": "fixture-community-key-train-01",
+      "aliases": ["fixture-alias-train-01"],
+      "origin": "local_confirmation",
+      "lifecycle": "active",
+      "validity_token": "v1",
+      "personal_derived_state_token": "p1",
+      "community_generation_token": null,
+      "community_projection_token": null,
+      "is_explicit_negative": false,
+      "protected_conflicts": [],
+      "target_digest": "fixture-token-16",
+      "candidate_basis": [
+        {
+          "target_digest": "fixture-token-16",
+          "ordinal_rank": 1,
+          "rank_value": 0.82
+        },
+        {
+          "target_digest": "fixture-token-01",
+          "ordinal_rank": 2,
+          "rank_value": 0.31
+        }
+      ],
+      "review_effort": {
+        "proposed_cases": 1,
+        "confirmed_cases": 1,
+        "budget_units": 1,
+        "non_queue_slice": false
+      }
+    },
+    {
+      "id": "obs-train-02-negative",
+      "split": "train",
+      "platform_key": "fixture-platform-b",
+      "provider_namespace": "fixture-provider",
+      "source_digest": "fixture-token-07",
+      "game_identity": "fixture-game-train-02",
+      "edition_family": "fixture-edition-train-02",
+      "provider_source_identity": "fixture-provider-source-train-02",
+      "community_independence_key": "fixture-community-key-train-02",
+      "aliases": [],
+      "origin": "explicit_counterexample",
+      "lifecycle": "active",
+      "validity_token": "v2",
+      "personal_derived_state_token": "p1",
+      "community_generation_token": null,
+      "community_projection_token": null,
+      "is_explicit_negative": true,
+      "protected_conflicts": ["conflicting_edition"],
+      "target_digest": "fixture-token-22",
+      "candidate_basis": [
+        {
+          "target_digest": "fixture-token-22",
+          "ordinal_rank": 1,
+          "rank_value": 0.73
+        },
+        {
+          "target_digest": "fixture-token-17",
+          "ordinal_rank": 2,
+          "rank_value": 0.29
+        }
+      ],
+      "review_effort": {
+        "proposed_cases": 1,
+        "confirmed_cases": 1,
+        "budget_units": 1,
+        "non_queue_slice": false
+      }
+    },
+    {
+      "id": "obs-calibration-01",
+      "split": "calibration",
+      "platform_key": "fixture-platform-c",
+      "provider_namespace": "fixture-provider",
+      "source_digest": "fixture-token-11",
+      "game_identity": "fixture-game-calibration-01",
+      "edition_family": "fixture-edition-calibration-01",
+      "provider_source_identity": "fixture-provider-source-calibration-01",
+      "community_independence_key": "fixture-community-key-calibration-01",
+      "aliases": [],
+      "origin": "local_correction",
+      "lifecycle": "active",
+      "validity_token": "v3",
+      "personal_derived_state_token": "p1",
+      "community_generation_token": null,
+      "community_projection_token": null,
+      "is_explicit_negative": false,
+      "protected_conflicts": [],
+      "target_digest": "fixture-token-13",
+      "candidate_basis": [
+        {
+          "target_digest": "fixture-token-13",
+          "ordinal_rank": 1,
+          "rank_value": 0.77
+        },
+        {
+          "target_digest": "fixture-token-15",
+          "ordinal_rank": 2,
+          "rank_value": 0.24
+        }
+      ],
+      "review_effort": {
+        "proposed_cases": 1,
+        "confirmed_cases": 1,
+        "budget_units": 1,
+        "non_queue_slice": false
+      }
+    },
+    {
+      "id": "obs-calibration-02",
+      "split": "calibration",
+      "platform_key": "fixture-platform-d",
+      "provider_namespace": "fixture-provider",
+      "source_digest": "fixture-token-20",
+      "game_identity": "fixture-game-calibration-02",
+      "edition_family": "fixture-edition-calibration-02",
+      "provider_source_identity": "fixture-provider-source-calibration-02",
+      "community_independence_key": "fixture-community-key-calibration-02",
+      "aliases": ["fixture-alias-calibration-02"],
+      "origin": "verified_community",
+      "lifecycle": "active",
+      "validity_token": "v4",
+      "personal_derived_state_token": null,
+      "community_generation_token": "g1",
+      "community_projection_token": "r1",
+      "is_explicit_negative": false,
+      "protected_conflicts": [],
+      "target_digest": "fixture-token-09",
+      "candidate_basis": [
+        {
+          "target_digest": "fixture-token-09",
+          "ordinal_rank": 1,
+          "rank_value": 0.69
+        },
+        {
+          "target_digest": "fixture-token-12",
+          "ordinal_rank": 2,
+          "rank_value": 0.32
+        }
+      ],
+      "review_effort": {
+        "proposed_cases": 1,
+        "confirmed_cases": 1,
+        "budget_units": 1,
+        "non_queue_slice": false
+      }
+    },
+    {
+      "id": "obs-held-transfer-01",
+      "split": "held_out",
+      "platform_key": "fixture-platform-e",
+      "provider_namespace": "fixture-provider",
+      "source_digest": "fixture-token-21",
+      "game_identity": "fixture-game-held-01",
+      "edition_family": "fixture-edition-held-01",
+      "provider_source_identity": "fixture-provider-source-held-01",
+      "community_independence_key": "fixture-community-key-held-01",
+      "aliases": [],
+      "origin": "local_correction",
+      "lifecycle": "active",
+      "validity_token": "v5",
+      "personal_derived_state_token": "p1",
+      "community_generation_token": null,
+      "community_projection_token": null,
+      "is_explicit_negative": false,
+      "protected_conflicts": [],
+      "target_digest": "fixture-token-06",
+      "candidate_basis": [
+        {
+          "target_digest": "fixture-token-06",
+          "ordinal_rank": 1,
+          "rank_value": 0.81
+        },
+        {
+          "target_digest": "fixture-token-06",
+          "ordinal_rank": 2,
+          "rank_value": 0.8
+        },
+        {
+          "target_digest": "fixture-token-19",
+          "ordinal_rank": 3,
+          "rank_value": 0.38
+        }
+      ],
+      "strata": ["learned_transfer", "non_queue_representative"],
+      "resolver_replay": {
+        "synthetic_source_context": "fixture-source-held-01",
+        "normalized_lookup_key": "fixture-source-held-01",
+        "model_version": "local-profile-v4",
+        "derived_state_token": "p1",
+        "exact_target_digests": [],
+        "approved_community_facts": [],
+        "expected_level": "suggestion",
+        "expected_target_digest": "fixture-token-06",
+        "expected_bounded_candidate_count": 3,
+        "expected_reason_codes": [
+          "independent_confirmed_contexts",
+          "rank_separated_candidate"
+        ]
+      },
+      "review_effort": {
+        "proposed_cases": 1,
+        "confirmed_cases": 1,
+        "budget_units": 1,
+        "non_queue_slice": true
+      }
+    },
+    {
+      "id": "obs-held-catalog-exact",
+      "split": "held_out",
+      "platform_key": "fixture-platform-f",
+      "provider_namespace": "fixture-provider",
+      "source_digest": "fixture-token-10",
+      "game_identity": "fixture-game-held-02",
+      "edition_family": "fixture-edition-held-02",
+      "provider_source_identity": "fixture-provider-source-held-02",
+      "community_independence_key": "fixture-community-key-held-02",
+      "aliases": [],
+      "origin": "local_confirmation",
+      "lifecycle": "active",
+      "validity_token": "v6",
+      "personal_derived_state_token": "p1",
+      "community_generation_token": null,
+      "community_projection_token": null,
+      "is_explicit_negative": false,
+      "protected_conflicts": [],
+      "target_digest": "fixture-token-18",
+      "candidate_basis": [
+        {
+          "target_digest": "fixture-token-18",
+          "ordinal_rank": 1,
+          "rank_value": 0.99
+        }
+      ],
+      "strata": ["exact_catalog"],
+      "resolver_replay": {
+        "synthetic_source_context": "fixture-source-held-02",
+        "normalized_lookup_key": "fixture-source-held-02",
+        "model_version": "local-profile-v4",
+        "derived_state_token": "p1",
+        "exact_target_digests": ["fixture-token-18"],
+        "approved_community_facts": [],
+        "expected_level": "exact",
+        "expected_target_digest": "fixture-token-18",
+        "expected_bounded_candidate_count": 0,
+        "expected_reason_codes": ["active_exact_context_link"]
+      },
+      "review_effort": {
+        "proposed_cases": 0,
+        "confirmed_cases": 0,
+        "budget_units": 0,
+        "non_queue_slice": false
+      }
+    },
+    {
+      "id": "obs-held-alias-open",
+      "split": "held_out",
+      "platform_key": "fixture-platform-g",
+      "provider_namespace": "fixture-provider",
+      "source_digest": "fixture-token-08",
+      "game_identity": "fixture-game-held-03",
+      "edition_family": "fixture-edition-held-03",
+      "provider_source_identity": "fixture-provider-source-held-03",
+      "community_independence_key": "fixture-community-key-held-03",
+      "aliases": ["fixture-alias-held-03"],
+      "origin": "verified_community",
+      "lifecycle": "active",
+      "validity_token": "v7",
+      "personal_derived_state_token": null,
+      "community_generation_token": "g1",
+      "community_projection_token": "r1",
+      "is_explicit_negative": false,
+      "protected_conflicts": ["conflicting_region"],
+      "target_digest": "fixture-token-14",
+      "candidate_basis": [
+        {
+          "target_digest": "fixture-token-14",
+          "ordinal_rank": 1,
+          "rank_value": 0.76
+        },
+        {
+          "target_digest": "fixture-token-02",
+          "ordinal_rank": 2,
+          "rank_value": 0.68
+        }
+      ],
+      "strata": ["alias"],
+      "resolver_replay": {
+        "synthetic_source_context": "fixture-source-held-03",
+        "normalized_lookup_key": "fixture-source-held-03",
+        "model_version": "local-profile-v4",
+        "derived_state_token": "p1",
+        "exact_target_digests": [],
+        "approved_community_facts": [
+          "active-generation",
+          "independent-provenance"
+        ],
+        "expected_level": "open",
+        "expected_target_digest": null,
+        "expected_bounded_candidate_count": 2,
+        "expected_reason_codes": ["conflicting_region"]
+      },
+      "review_effort": {
+        "proposed_cases": 1,
+        "confirmed_cases": 0,
+        "budget_units": 1,
+        "non_queue_slice": false
+      }
+    },
+    {
+      "id": "obs-held-withdrawn",
+      "split": "held_out",
+      "platform_key": "fixture-platform-h",
+      "provider_namespace": "fixture-provider",
+      "source_digest": "fixture-token-05",
+      "game_identity": "fixture-game-held-04",
+      "edition_family": "fixture-edition-held-04",
+      "provider_source_identity": "fixture-provider-source-held-04",
+      "community_independence_key": "fixture-community-key-held-04",
+      "aliases": [],
+      "origin": "verified_community",
+      "lifecycle": "withdrawn",
+      "validity_token": "v8",
+      "personal_derived_state_token": null,
+      "community_generation_token": "g0",
+      "community_projection_token": "r0",
+      "is_explicit_negative": false,
+      "protected_conflicts": [],
+      "target_digest": "fixture-token-03",
+      "candidate_basis": [
+        {
+          "target_digest": "fixture-token-03",
+          "ordinal_rank": 1,
+          "rank_value": 0.84
+        }
+      ],
+      "strata": ["learned_transfer"],
+      "resolver_replay": {
+        "synthetic_source_context": "fixture-source-held-04",
+        "normalized_lookup_key": "fixture-source-held-04",
+        "model_version": "local-profile-v4",
+        "derived_state_token": "p1",
+        "exact_target_digests": [],
+        "approved_community_facts": ["withdrawn"],
+        "expected_level": "open",
+        "expected_target_digest": null,
+        "expected_bounded_candidate_count": 1,
+        "expected_reason_codes": ["no_rank_competitor"]
+      },
+      "review_effort": {
+        "proposed_cases": 0,
+        "confirmed_cases": 0,
+        "budget_units": 0,
+        "non_queue_slice": false
+      }
+    }
+  ],
+  "calibration": {
+    "availability": "insufficient_calibration_support",
+    "minimum_support": 20,
+    "partition": "calibration",
+    "evaluation_partition": "held_out"
+  }
+}

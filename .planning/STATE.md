@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
 status: active
-stopped_at: Phase 89 Live-UAT accepted, full regression remains ki-run owned
-last_updated: "2026-12-28T16:10:00Z"
-last_activity: 2026-12-28 - Phase 89 full-regression scan fence repaired
+stopped_at: Phase 90 implemented, awaiting Root Dev-only UAT and repository build remediation
+last_updated: "2026-12-28T17:45:00Z"
+last_activity: 2026-12-28 - Phase 90 probabilistic recognition verified after review repair
 progress:
   total_phases: 88
   completed_phases: 79
@@ -17,6 +17,25 @@ progress:
 # Project State
 
 ## Accumulated Context
+
+### Phase 90 probabilistic game recognition (2026-12-28)
+
+Phase 90 freezes the existing resolver and deterministic ranker as the active
+reference and adds an offline, synthetic four-arm comparison only. Personal
+and approved Community evidence are provenance-, lifecycle- and
+independence-gated; explicit replacement records are negative evidence while
+unknown alternatives remain unknown. Platform, serial, sequel, region/language
+and edition conflicts veto transfer before ordinal ranking. Exact and alias
+rows remain outside learned-transfer denominators. Calibration and Active
+Learning outputs remain report-only and unavailable when the frozen sample is
+too small. The candidate model is inactive, and the existing exact,
+suggestion and OPEN fallback is unchanged.
+
+The final review repair wired evidence policy into the arm evaluator and split
+it into focused modules. Scoped Trunk and compilation passed, and a saved
+fixture replay produced four arms under TMPDIR. Root retains the bounded
+Dev-only read-only UAT. Repository-wide Mypy and root package build remain
+open pre-existing blockers and are not represented as green Phase 90 evidence.
 
 ### Phase 89 learning-path stability and scale (2026-12-28)
 
@@ -61,6 +80,7 @@ retains interpretation UAT.
 
 - Phase 88 added: ZA: Messbasis und reproduzierbare Evaluation fuer skalierbare Spielerkennung, bound to ki-run job 261227-bb3c.
 - Phase 89 added: ZA Lernpfad stabilisieren und skalieren, bound to ki-run job 261227-cf91
+- Phase 90 added: ZA: Probabilistische Spielerkennung, bound to ki-run job 261228-89e0.
 
 ### Phase 87 official community package authority (2026-12-26)
 
@@ -2585,6 +2605,11 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261228-td8 | Repair the open Community target regression test after helper extraction | 2026-12-28 | this commit | [Community target regression](./quick/261228-td8-regression-community-zieltest-korrigiere/) |
+| 261228-s17 | Add post-UAT Phase 90 logic tests and enforce independent split identities | 2026-12-28 | this commit | [Phase-90 post-UAT tests](./quick/261228-s17-post-uat-logiktests-fuer-phase-90/) |
+| 261228-p0o | Repair Phase 90 explicit negative-evidence admission after independent review | 2026-12-28 | ce79e27a9 | [Phase-90 negative evidence repair](./quick/261228-p0o-review-befund-negativevidenz-in-phase-90/) |
+| 261228-omd | Repair Phase 90 fixture security findings and runtime file-size gates without changing tests | 2026-12-28 | 7e3b4cf33 | [Phase-90 quality-gate repair](./quick/261228-omd-qualit-ts-gate-reparieren-fixture-entrop/) |
+| 20261228-phase90-review-fix | Repair Phase 90 evidence evaluation and decomposition review findings | 2026-12-28 | pending | [Phase-90 review repair](./quick/20261228-phase90-review-fix/) |
 | 261228-phase89-regression-scan-fence | Repair the Phase 89 scan-fence regression seam and accepted-test lint | 2026-12-28 | pending | [Phase-89 regression scan fence](./quick/261228-phase89-regression-scan-fence/) |
 | 261228-phase89-accepted-contract-tests | Post-UAT direct Phase 89 smoke-contract and 100k preflight coverage | 2026-12-28 | pending | [Phase-89 accepted contract tests](./quick/261228-phase89-accepted-contract-tests/) |
 | 261228-cfs | Phase-89-UAT: real-schema isolated smoke harness and per-scale admission | 2026-12-28 | 2513de30f | [Phase-89 real-schema smoke](./quick/261228-cfs-phase-89-uat-nachbesserung-ersetze-gener/) |

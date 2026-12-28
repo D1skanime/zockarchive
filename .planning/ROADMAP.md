@@ -2063,3 +2063,25 @@ Plans:
 **Wave 2:** 89-02, 89-03 complete
 **Wave 3:** 89-04 complete
 **Wave 4:** 89-05 complete
+
+### Phase 90: ZA: Probabilistische Spielerkennung
+
+**Goal:** Evaluate an evidence-aware probabilistic candidate-ranking path against the frozen LocalLearningRanker without changing scanner activation, using an identity-safe offline four-arm comparison, revocable provenance, conflict vetoes, calibrated-decision reporting and a Root-owned Dev UAT handoff.
+**Requirements**: ZA-SCALE-C-REFERENCE, ZA-SCALE-C-EVIDENCE, ZA-SCALE-C-EVALUATION, ZA-SCALE-C-CALIBRATION, ZA-SCALE-C-ACTIVE-LEARNING, ZA-SCALE-C-DOCS, ZA-SCALE-C-UAT
+**Depends on:** Phase 89
+**Plans:** 6/6 plans complete
+
+Plans:
+- [x] `90-01-PLAN.md` - Freeze the reference contract and identity-safe fixture conditions.
+- [x] `90-02-PLAN.md` - Implement evidence eligibility, revocation and protected conflict gates.
+- [x] `90-03-PLAN.md` - Produce the offline four-arm comparison with separate exact and alias reporting.
+- [x] `90-04-PLAN.md` - Add report-only calibration safety and privacy-safe Active Learning inputs.
+- [x] `90-05-PLAN.md` - Document ownership, comparison limits and the no-activation contract.
+- [x] `90-06-PLAN.md` - Complete allowed static verification and the Root Dev UAT handoff.
+
+**Wave 1:** 90-01
+**Wave 2:** 90-02
+**Wave 3:** 90-03
+**Wave 4:** 90-04
+**Wave 5:** 90-05
+**Wave 6:** 90-06
