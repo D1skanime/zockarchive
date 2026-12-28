@@ -57,7 +57,7 @@ def _learning_context(source: str) -> str:
 def _event_context(scale_name: str, index: int) -> str:
     """Keep candidate evidence related without granting it an exact input key."""
     if scale_name == "smoke" and index in {4, 5}:
-        return f"{_learning_context(source_context(scale_name, 4))} evidence {index}"
+        return f"candidate orchid evidence {index}"
     return _learning_context(source_context(scale_name, index))
 
 
@@ -74,7 +74,7 @@ def _event_features(scale_name: str, index: int) -> str:
         return "{}"
     return json.dumps(
         {
-            "selected_title": source_context(scale_name, 4),
+            "selected_title": "candidate orchid",
             "chosen_features": {
                 "title_similarity": 0.96 if index == 4 else 0.91,
                 "token_overlap": 0.8 if index == 4 else 0.7,
@@ -250,7 +250,7 @@ def seed(*, fixture: dict[str, Any], scale_name: str, manifest: Path) -> dict[st
                     "provider": "frozen",
                     "provider_id": target,
                     "selected_title": (
-                        source_context(scale_name, 4)
+                        "candidate orchid"
                         if scale_name == "smoke" and index in {4, 5}
                         else source
                     ),
