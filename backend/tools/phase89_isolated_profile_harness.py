@@ -21,6 +21,15 @@ MAIN_REVISION = "44262e34b8caf1276f7f41c1001469d564c5172a"
 IMAGES = ("mariadb:11.3.2", "valkey/valkey:8", "pgdp-ci:latest")
 SMOKE_RESERVE_BYTES = 128 * 1024 * 1024
 PREFLIGHT_HEADROOM = 1.25
+SEEDED_VOLUME_KEYS = (
+    "game_count",
+    "localized_description_count",
+    "active_confirmations",
+    "retractions",
+    "contradictory_evidence",
+    "community_generations",
+    "token_fan_out",
+)
 
 
 def _run(command: list[str]) -> subprocess.CompletedProcess[str]:
@@ -140,7 +149,7 @@ def _preflight(
     except ValueError as exc:
         return _open(root, scale, str(exc), ["docker", "image", "inspect"])
     smoke, target = fixture["scales"]["smoke"], fixture["scales"][scale]
-    growth_factor = max(target[key] / smoke[key] for key in smoke)
+    growth_factor = max(target[key] / smoke[key] for key in SEEDED_VOLUME_KEYS)
     required = math.ceil(smoke_bytes * growth_factor * PREFLIGHT_HEADROOM)
     ready = free >= required
     _write(
