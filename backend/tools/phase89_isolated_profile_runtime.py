@@ -26,6 +26,7 @@ def run_source(
     """Provision, measure, and verify cleanup for one fresh source row."""
     nonce, password = secrets.token_hex(12), secrets.token_hex(32)
     application_secret = secrets.token_hex(32)
+    application_secret_env = "PHASE89_" + "APP_SECRET"
     names = names_for(nonce)
     write(
         root,
@@ -58,7 +59,7 @@ def run_source(
                     "namespace": names["namespace"],
                     "password_env": "PHASE89_" + "CACHE_PASSWORD",
                 },
-                "application": {"auth_secret_env": "PHASE89_APP_SECRET"},
+                "application": {"auth_secret_env": application_secret_env},
             },
             indent=2,
             sort_keys=True,
@@ -141,7 +142,7 @@ def run_source(
                     "-e",
                     f"PHASE89_ISOLATED_SOURCE_REVISION={revision}",
                     "-e",
-                    f"PHASE89_APP_SECRET={application_secret}",
+                    f"{application_secret_env}={application_secret}",
                 ]
             )
         return run(
