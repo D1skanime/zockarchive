@@ -148,13 +148,30 @@ attaches those observations or explicitly records an approved replacement.
 ## 2026-12-28 executed smoke admission outcome
 
 The foreground `--scale smoke` run measured both the detached immutable main
-baseline and branch revision `738fd846feaf970a9eca041a5c0abef321a3082c`.
+baseline and branch revision `0378a7e49f9a4ab02b96224c1db0395243af1c4e`.
 Each source used a fresh nonce-owned internal Docker network, MariaDB, Valkey,
 schema and cache namespace, with no published ports or provider access. The
 profiler observed exact hits and an OPEN miss on both rows; the manifest records
 both as `MEASURED` and records `confirmed_absent` cleanup after the owned
 containers and network were removed. Observed data/index storage was 1,638,400
 and 5,324,800 bytes respectively for each smoke schema.
+
+The smoke contract now records four actual cases instead of inferring them from
+the fixture names. On both sources, the exact case had one exact link and no
+candidates. The candidate case had two candidates and no exact link, returning
+OPEN with `no_rank_competitor`. The retracted and miss cases had neither exact
+links nor candidates, returning OPEN with `no_compatible_candidate`. The
+retraction is therefore observable in the resolver rather than merely present
+as a seed event.
+
+The `--scale 100k` command is a preflight, not a workload command. It reads a
+matching measured smoke manifest, calculates a conservative seed-volume budget
+from the materialized fixture fields and 25 percent headroom, then records free
+Docker storage without provisioning containers, migration or seed data. The
+2026-12-28 preflight measured 1,511,989,248 free bytes against a required
+652,800,000,000 bytes, so it is explicitly not ready. It did not start a 100k
+workload. Description-history fields are excluded from this resolver-seed
+budget because that path is not materialized by this profiler.
 
 This is a small admission proof only. It does not establish 100k or 500k
 capacity, HTTP/API latency, full scan-job parallelism, queue behavior or NAS

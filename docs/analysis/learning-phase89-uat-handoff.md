@@ -141,7 +141,7 @@ execution, not the seed case list. The seed uses the same scale-prefixed source
 keys as the resolver, and its retracted link is inactive before observation.
 
 The executed smoke invocation measured the immutable main baseline and branch
-revision `738fd846feaf970a9eca041a5c0abef321a3082c` on separate fresh internal
+revision `0378a7e49f9a4ab02b96224c1db0395243af1c4e` on separate fresh internal
 MariaDB/Valkey rows. Both profiler reports observed exact hits and an OPEN miss;
 both rows are `MEASURED`, and their owned containers and network are
 `confirmed_absent` after cleanup. The retained value-free manifest records
@@ -150,6 +150,19 @@ both rows are `MEASURED`, and their owned containers and network are
 The 100k/500k, HTTP/API and complete scan-job-parallel claims remain OPEN.
 This tool measures resolver and repository reads only, so it does not fill
 those service or NAS evidence gaps.
+
+The four smoke cases are now contract-checked from the actual seeded rows. The
+retracted case has zero exact links and candidates, the exact case has one exact
+link, the candidate case has two candidates and zero exact links, and the miss
+has neither. Both main and branch observed these values. The candidate result
+is intentionally OPEN with `no_rank_competitor`; it proves candidate projection
+selection without an exact-link shortcut, not a trained suggestion claim.
+
+The 100k invocation currently performs a read-only preflight. On 2026-12-28 it
+recorded 1,511,989,248 free Docker bytes and a conservative 652,800,000,000-byte
+requirement from the measured smoke schema, so readiness is false. No 100k
+container, schema, cache namespace, migration, seed, profiler or provider call
+was started.
 
 ## Phase C small-NAS-pilot proposal, not authorization
 
