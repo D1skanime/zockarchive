@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib
 import json
 import sys
 import tempfile
@@ -12,9 +13,11 @@ from types import SimpleNamespace
 TOOLS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOOLS))
 
-import phase89_isolated_profile_harness as harness  # noqa: E402
-import phase89_learning_service_profile as profile  # noqa: E402
-from phase89_profile_keys import smoke_cases, source_context  # noqa: E402
+harness = importlib.import_module("phase89_isolated_profile_harness")
+profile = importlib.import_module("phase89_learning_service_profile")
+profile_keys = importlib.import_module("phase89_profile_keys")
+smoke_cases = profile_keys.smoke_cases
+source_context = profile_keys.source_context
 
 
 class Repository:
