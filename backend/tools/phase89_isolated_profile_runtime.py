@@ -313,6 +313,11 @@ def run_source(
                                 for item in decisions.values()
                                 if isinstance(item, dict)
                             )
+                            cases_satisfied = bool(decisions) and all(
+                                item.get("contract_satisfied") is True
+                                for item in decisions.values()
+                                if isinstance(item, dict)
+                            )
                             storage = run(
                                 [
                                     engine,
@@ -337,10 +342,10 @@ def run_source(
                                 outcome = failed(
                                     "storage", storage, "storage observation failed"
                                 )
-                            elif not (has_hit and has_miss):
+                            elif not (has_hit and has_miss and cases_satisfied):
                                 outcome = {
                                     "status": "OPEN",
-                                    "reason": "profiler did not observe hit and miss",
+                                    "reason": "profiler case contract is not satisfied",
                                     "first_failed_stage": "profiler-observation",
                                     "observed_decisions": decisions,
                                 }

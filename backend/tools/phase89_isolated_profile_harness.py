@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import os
 import shutil
 import subprocess  # nosec B404 - fixed local Docker commands only
@@ -19,6 +20,7 @@ from phase89_profile_setup import CONFIGURATION_ENVIRONMENT, load_fixture, refus
 MAIN_REVISION = "44262e34b8caf1276f7f41c1001469d564c5172a"
 IMAGES = ("mariadb:11.3.2", "valkey/valkey:8", "pgdp-ci:latest")
 SMOKE_RESERVE_BYTES = 128 * 1024 * 1024
+PREFLIGHT_HEADROOM = 1.25
 
 
 def _run(command: list[str]) -> subprocess.CompletedProcess[str]:
@@ -110,19 +112,93 @@ def _names(nonce: str) -> dict[str, str]:
     }
 
 
+def _smoke_storage(manifest: Path) -> int:
+    """Read only measured, matching smoke storage without accepting estimates."""
+    try:
+        payload = json.loads(manifest.read_text(encoding="utf-8"))
+        outcomes = payload["outcomes"]
+        rows = [outcomes["main_before"], outcomes["branch_after"]]
+        values = {
+            int(row["storage"]["data_bytes"]) + int(row["storage"]["index_bytes"])
+            for row in rows
+            if row.get("status") == "MEASURED"
+            and row.get("cleanup") == "confirmed_absent"
+        }
+    except (KeyError, OSError, TypeError, ValueError) as exc:
+        raise ValueError("measured smoke manifest is unreadable") from exc
+    if len(values) != 1 or next(iter(values)) <= 0:
+        raise ValueError("measured smoke manifest has no comparable storage result")
+    return next(iter(values))
+
+
+def _preflight(
+    *, root: Path, scale: str, fixture: dict[str, Any], free: int, manifest: Path
+) -> int:
+    """Report a capacity gate without provisioning a workload or a service."""
+    try:
+        smoke_bytes = _smoke_storage(manifest)
+    except ValueError as exc:
+        return _open(root, scale, str(exc), ["docker", "image", "inspect"])
+    smoke, target = fixture["scales"]["smoke"], fixture["scales"][scale]
+    growth_factor = max(target[key] / smoke[key] for key in smoke)
+    required = math.ceil(smoke_bytes * growth_factor * PREFLIGHT_HEADROOM)
+    ready = free >= required
+    _write(
+        root,
+        {
+            "status": "PREFLIGHT",
+            "scale": scale,
+            "preflight": {
+                "workload_started": False,
+                "services_provisioned": False,
+                "smoke_storage_bytes": smoke_bytes,
+                "growth_factor": growth_factor,
+                "headroom_factor": PREFLIGHT_HEADROOM,
+                "required_bytes": required,
+                "free_bytes": free,
+                "ready": ready,
+            },
+            "updated_at": datetime.now(UTC).isoformat(),
+        },
+    )
+    print(
+        json.dumps(
+            {
+                "status": "PREFLIGHT",
+                "scale": scale,
+                "ready": ready,
+                "workload_started": False,
+                "services_provisioned": False,
+                "required_bytes": required,
+                "free_bytes": free,
+            },
+            sort_keys=True,
+        )
+    )
+    return 0 if ready else 2
+
+
 def run_scale(args: argparse.Namespace) -> int:
     root = _root()
     try:
-        engine, _ = _check_inputs(args)
+        engine, fixture = _check_inputs(args)
         _, free = _storage(engine)
     except RuntimeError as exc:
         return _open(root, args.scale, str(exc), ["docker", "image", "inspect"])
     if args.scale != "smoke":
-        return _open(
-            root,
-            args.scale,
-            "smoke admission required before larger scale",
-            ["docker", "run"],
+        if args.smoke_manifest is None:
+            return _open(
+                root,
+                args.scale,
+                "measured smoke manifest is required for scale preflight",
+                ["docker", "image", "inspect"],
+            )
+        return _preflight(
+            root=root,
+            scale=args.scale,
+            fixture=fixture,
+            free=free,
+            manifest=args.smoke_manifest,
         )
     if free < SMOKE_RESERVE_BYTES:
         return _open(
@@ -193,6 +269,7 @@ def main() -> int:
     parser.add_argument("--branch-checkout", type=Path, required=True)
     parser.add_argument("--branch-revision", required=True)
     parser.add_argument("--scale", choices=("smoke", "100k", "500k"), default="smoke")
+    parser.add_argument("--smoke-manifest", type=Path)
     return run_scale(parser.parse_args())
 
 

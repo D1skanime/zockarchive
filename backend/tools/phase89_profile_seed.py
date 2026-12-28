@@ -54,6 +54,41 @@ def _learning_context(source: str) -> str:
     return source.replace("-", " ")
 
 
+def _event_context(scale_name: str, index: int) -> str:
+    """Keep candidate evidence related without granting it an exact input key."""
+    if scale_name == "smoke" and index in {4, 5}:
+        return f"phase89 smoke candidate evidence {index}"
+    return _learning_context(source_context(scale_name, index))
+
+
+def _event_target(marker: str, scale_name: str, index: int) -> str:
+    """Give the candidate case two independent contexts for one target."""
+    if scale_name == "smoke" and index in {4, 5}:
+        return _value(marker, "candidate-target", 4)[:32]
+    return _value(marker, "target", index)[:32]
+
+
+def _event_features(scale_name: str, index: int) -> str:
+    """Seed only the reviewed candidate evidence needed by the smoke contract."""
+    if scale_name != "smoke" or index not in {4, 5}:
+        return "{}"
+    return json.dumps(
+        {
+            "selected_title": source_context(scale_name, 4),
+            "chosen_features": {
+                "title_similarity": 0.96 if index == 4 else 0.91,
+                "token_overlap": 0.8 if index == 4 else 0.7,
+                "sequel_agrees": True,
+                "edition_agrees": True,
+                "serial_agrees": True,
+                "region_agrees": True,
+                "language_agrees": True,
+            },
+        },
+        sort_keys=True,
+    )
+
+
 def _require(name: str) -> str:
     value = os.environ.get(name)
     if not value:
@@ -175,12 +210,13 @@ def seed(*, fixture: dict[str, Any], scale_name: str, manifest: Path) -> dict[st
                 "platform_id": 1,
                 "rom_id": rom_ids[index],
                 "source_name": source_context(scale_name, index),
-                "source_context": _learning_context(source_context(scale_name, index)),
+                "source_context": _event_context(scale_name, index),
                 "target_provider": "frozen",
-                "target_id": _value(marker, "target", index)[:32],
+                "target_id": _event_target(marker, scale_name, index),
                 "candidates": "{}",
-                "features": "{}",
+                "features": _event_features(scale_name, index),
                 "model_version": "phase89",
+                "is_active": index >= scale["retractions"],
             }
             for index in range(active)
         ]
@@ -202,26 +238,29 @@ def seed(*, fixture: dict[str, Any], scale_name: str, manifest: Path) -> dict[st
         links: list[dict[str, Any]] = []
         tokens: list[dict[str, Any]] = []
         for index in range(active):
-            source, target = (
-                source_context(scale_name, index),
-                _value(marker, "target", index)[:32],
+            source, target = source_context(scale_name, index), _event_target(
+                marker, scale_name, index
             )
             candidates.append(
                 {
                     "id": index + 1,
                     "event_id": index + 1,
                     "platform_id": 1,
-                    "source_context": _learning_context(source),
+                    "source_context": _event_context(scale_name, index),
                     "provider": "frozen",
                     "provider_id": target,
-                    "selected_title": source,
-                    "selected_features": "{}",
+                    "selected_title": (
+                        source_context(scale_name, 4)
+                        if scale_name == "smoke" and index in {4, 5}
+                        else source
+                    ),
+                    "selected_features": _event_features(scale_name, index),
                 }
             )
             links.append(
                 {
                     "platform_id": 1,
-                    "source_context": _learning_context(source),
+                    "source_context": _event_context(scale_name, index),
                     "provider": "frozen",
                     "provider_id": target,
                     "event_id": index + 1,

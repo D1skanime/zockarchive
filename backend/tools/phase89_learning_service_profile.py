@@ -20,7 +20,7 @@ from time import perf_counter_ns
 from typing import Any, Callable
 
 from phase89_profile_compatibility_cache import CompatibilityTelemetryCache
-from phase89_profile_keys import smoke_cases, source_context
+from phase89_profile_keys import smoke_case_for_index, source_context
 from phase89_profile_report_contract import (
     queue_observations,
     safe_host_metadata,
@@ -204,13 +204,40 @@ def run_profile(
             fs_name=context,
             fs_name_no_tags=context,
         )
-        if scale_name == "smoke" and index in smoke_cases().values():
-            observed_decisions[str(index)] = {
+        case = smoke_case_for_index(index) if scale_name == "smoke" else None
+        if case is not None:
+            case_name, expected = case
+            expected_level = expected["level"]
+            expected_target = expected["target_present"]
+            expected_exact_links = expected["exact_links"]
+            minimum_candidates = expected["minimum_candidates"]
+            assert isinstance(expected_level, str)
+            assert isinstance(expected_target, bool)
+            assert isinstance(expected_exact_links, int)
+            assert isinstance(minimum_candidates, int)
+            exact_links = repository.exact_links(
+                platform_id=platform.id, source_context=context
+            )
+            candidates = repository.candidates(
+                platform_id=platform.id, source_context=context
+            )
+            actual: dict[str, object] = {
                 "level": decision.level.value,
                 "reason_count": len(decision.reasons),
                 "reasons": list(decision.reasons),
                 "target_present": decision.target is not None,
+                "exact_links": len(exact_links),
+                "candidates": len(candidates),
             }
+            actual["case"] = case_name
+            actual["expected"] = expected
+            actual["contract_satisfied"] = (
+                decision.level.value == expected_level
+                and (decision.target is not None) == expected_target
+                and len(exact_links) == expected_exact_links
+                and len(candidates) >= minimum_candidates
+            )
+            observed_decisions[case_name] = actual
         return (perf_counter_ns() - begun) / 1_000_000
 
     def repository_read(_: int) -> float:
