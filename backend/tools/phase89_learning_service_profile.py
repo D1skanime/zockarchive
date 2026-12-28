@@ -219,7 +219,7 @@ def run_profile(
                 platform_id=platform.id, source_context=context
             )
             candidates = repository.candidates(
-                platform_id=platform.id, source_context=context
+                platform_id=platform.id, source_context=context, limit=24
             )
             actual: dict[str, object] = {
                 "level": decision.level.value,
