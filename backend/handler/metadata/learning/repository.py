@@ -100,6 +100,9 @@ class MetadataLearningRepository:
         session.add(event)
         session.flush()
         self._rebuild(session)
+        from .review_authority import queue_authority_change
+
+        queue_authority_change(session, event.rom_id)
         return event
 
     @begin_session
@@ -143,6 +146,9 @@ class MetadataLearningRepository:
         session.add(event)
         session.flush()
         self._rebuild(session)
+        from .review_authority import queue_authority_change
+
+        queue_authority_change(session, event.rom_id)
         return event
 
     @begin_session
@@ -236,6 +242,10 @@ class MetadataLearningRepository:
         if did_retract:
             session.flush()
             self._rebuild(session)
+            from .review_authority import queue_authority_change
+
+            for rom_id in {original.rom_id for original in originals}:
+                queue_authority_change(session, rom_id)
 
     @begin_session
     def exact_links(

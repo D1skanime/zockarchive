@@ -31,6 +31,7 @@ class MetadataLearningEvent(BaseModel):
     __table_args__ = (
         Index("uq_metadata_learning_event_key", "idempotency_key", unique=True),
         Index("idx_metadata_learning_event_platform", "platform_id", "is_active"),
+        Index("idx_metadata_learning_event_rom_state", "rom_id", "is_active", "kind"),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)

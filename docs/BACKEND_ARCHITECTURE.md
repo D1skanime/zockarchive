@@ -751,6 +751,25 @@ is provider assistance only, never training input. A-to-B correction may retain
 the consciously replaced target as explicit negative evidence, while automatic
 matches and IDs of unknown origin never become labels.
 
+The review projection keeps scan diagnostics apart from authoritative manual
+learning events. The canonical scan checkpoint carries bounded decision facts;
+a savepoint appends an outbox entry without turning it into a training label.
+A low-priority worker projects bounded batches into mapped-ROM cases and
+scan observations. Candidate event references are private until a read path
+checks the source ROM and platform permissions. A review generation and the
+local learning-state revision support change detection; authority reconciliation
+is incremental and may temporarily lag behind an explicit correction.
+
+Unprocessed outbox records are retained for retry. Successfully processed
+records are eligible for removal after 30 days, and failed records after 90;
+aggregate failure counters remain. An enqueue failure is recorded on the scan
+item and recovery reuses the checkpoint only if its digest and attempt still
+match. When the original facts are no longer available, the loss is counted,
+not reconstructed. Older observation payloads can be compacted after 90 days;
+the latest observation per case and idempotency keys remain, while UTC daily
+summaries retain counts and group facts. Detailed historical facts are then
+unavailable. These diagnostics are not quality measurements or probabilities.
+
 `MetadataLearningRepository` owns durable personal confirmation and retraction
 events. It invokes `LearningEvidenceLifecycle.rebuild()` in the same transaction
 to replace active exact-link and provider-qualified scan-candidate projections,

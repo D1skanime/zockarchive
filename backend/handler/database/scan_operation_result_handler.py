@@ -1,5 +1,6 @@
 """Item-result recording isolated from scan-operation lifecycle transitions."""
 
+import hashlib
 import json
 
 from sqlalchemy import select
@@ -28,7 +29,7 @@ _CHECKPOINT_PROJECTION_FIELDS = {
 
 class ScanOperationResultRecording:
     @begin_session
-    def record_item(self, identity, version, attempt_id, item, *, checkpoint=None, source_evidence=None, _advance_version=True, session: Session = None):  # type: ignore
+    def record_item(self, identity, version, attempt_id, item, *, checkpoint=None, source_evidence=None, review_facts=None, _advance_version=True, session: Session = None):  # type: ignore
         _slot(session)
         row = _row(session, identity)
         if row.state != "running" or not _alive(row.lease_expires_at):
@@ -88,9 +89,43 @@ class ScanOperationResultRecording:
             "source_evidence": source_evidence or {},
         }
         if result is None:
-            session.add(ScanOperationItem(operation_id=identity, **values))
+            result = ScanOperationItem(operation_id=identity, **values)
+            session.add(result)
         else:
             for key, value in values.items():
                 setattr(result, key, value)
+        if not isinstance(review_facts, dict) or len(json.dumps(review_facts)) > 65536:
+            review_facts = (checkpoint or {}).get("review_facts")
+        rom_id = (checkpoint or {}).get("rom_id")
+        if isinstance(review_facts, dict) and isinstance(rom_id, int):
+            from sqlalchemy.exc import SQLAlchemyError
+
+            from logger.logger import log
+            from models.base import utc_now
+            from models.intelligence_review import IntelligenceReviewOutbox
+
+            observed_at = utc_now()
+            try:
+                with session.begin_nested():
+                    session.add(
+                        IntelligenceReviewOutbox(
+                            operation_id=identity,
+                            attempt_id=attempt_id,
+                            mapping_id=validated.mapping_id,
+                            rom_id=rom_id,
+                            facts=review_facts,
+                            observed_at=observed_at,
+                        )
+                    )
+                    session.flush()
+            except SQLAlchemyError:
+                result.review_enqueue_failed = True
+                result.review_failure_version = (result.review_failure_version or 0) + 1
+                result.review_failure_digest = hashlib.sha256(
+                    json.dumps(review_facts, sort_keys=True).encode("utf-8")
+                ).hexdigest()
+                result.review_failure_attempt = attempt_id
+                result.review_failure_at = observed_at
+                log.warning("Review diagnostics could not be queued")
         session.flush()
         return operation_snapshot(session, row)

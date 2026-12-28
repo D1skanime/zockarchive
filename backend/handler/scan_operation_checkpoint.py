@@ -309,9 +309,15 @@ def record_checked_game(rom, *, outcome, cause_code=None, metadata_identified=No
             "outcome": outcome,
             "cause_code": cause_code,
         },
+        review_facts=getattr(rom, "_intelligence_full_review_facts", None),
         checkpoint={
             "rom_id": rom.id,
             "game_result": True,
+            **(
+                {"review_facts": rom._intelligence_review_facts}
+                if isinstance(getattr(rom, "_intelligence_review_facts", None), dict)
+                else {}
+            ),
             **(
                 {"metadata_identified": metadata_identified}
                 if metadata_identified is not None

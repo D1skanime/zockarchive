@@ -157,7 +157,15 @@ async def main() -> None:
         scan_operation_reconciliation_task.init()
         await reconcile_scan_operations()
 
+        from tasks.scheduled.project_intelligence_reviews import (
+            project_intelligence_reviews_task,
+        )
+
         # Initialize scheduled tasks
+        try:
+            project_intelligence_reviews_task.init()
+        except Exception:  # noqa: BLE001 - diagnostics must not prevent startup
+            log.warning("Review diagnostic scheduling is unavailable")
         cleanup_netplay_task.init()
         cleanup_download_transfer_sessions_task.init()
         cleanup_zip_cache_task.init()

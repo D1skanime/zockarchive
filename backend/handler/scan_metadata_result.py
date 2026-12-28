@@ -22,18 +22,34 @@ _RESULTS: ContextVar[list[dict[str, Any]] | None] = ContextVar(
     "scan_metadata_results", default=None
 )
 _DECISION_ATTRIBUTION_ATTRIBUTE = "_scan_decision_attribution"
+_REVIEW_FACTS_ATTRIBUTE = "_intelligence_review_facts"
+_FULL_REVIEW_FACTS_ATTRIBUTE = "_intelligence_full_review_facts"
 
 
 def record_scan_decision_attribution(rom, decision) -> None:
     """Keep the safe decision facts on the transient ROM until results persist.
 
-    Provider result rows are written after concurrent fetches complete. Keeping
-    only origin, stable reason codes, and provider-qualified IDs on that ROM
-    lets the existing checkpoint carry UAT evidence without retaining source
-    names, package rows, URLs, or filesystem paths.
+    Provider results and review diagnostics are persisted separately after fetches.
+    The bounded review facts exclude paths, source names and provider payloads.
     """
     if decision is None:
         return
+    from handler.metadata.learning.review_facts import review_facts
+
+    try:
+        full_facts, recovery_facts = review_facts(decision)
+        setattr(rom, _FULL_REVIEW_FACTS_ATTRIBUTE, full_facts)
+        setattr(rom, _REVIEW_FACTS_ATTRIBUTE, recovery_facts)
+    except Exception:  # noqa: BLE001 - diagnostics cannot prevent recognition
+        from logger.logger import log
+
+        log.warning("Review diagnostics could not be prepared")
+        unavailable = {
+            "level": decision.level.value,
+            "diagnostic_unavailable": "preparation_failed",
+        }
+        setattr(rom, _FULL_REVIEW_FACTS_ATTRIBUTE, unavailable)
+        setattr(rom, _REVIEW_FACTS_ATTRIBUTE, unavailable)
     targets = {
         target.provider: target.provider_id
         for target in decision.exact_targets
@@ -61,6 +77,12 @@ def transfer_scan_decision_attribution(source_rom, target_rom) -> None:
     transfer only its safe checkpoint facts instead of adding it to persisted
     ROM fields.
     """
+    full = getattr(source_rom, _FULL_REVIEW_FACTS_ATTRIBUTE, None)
+    if isinstance(full, dict):
+        setattr(target_rom, _FULL_REVIEW_FACTS_ATTRIBUTE, dict(full))
+    review = getattr(source_rom, _REVIEW_FACTS_ATTRIBUTE, None)
+    if isinstance(review, dict):
+        setattr(target_rom, _REVIEW_FACTS_ATTRIBUTE, dict(review))
     value = getattr(source_rom, _DECISION_ATTRIBUTION_ATTRIBUTE, None)
     if isinstance(value, dict):
         setattr(target_rom, _DECISION_ATTRIBUTION_ATTRIBUTE, dict(value))

@@ -9,6 +9,7 @@ provider target before it applies metadata or media.
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from .candidates import MAX_CANDIDATES, LearningCandidate
@@ -140,6 +141,20 @@ class ScanDecisionResolver:
             before.model_version,
             *stable_snapshot.cache_token,
         )
+        catalog_versions = tuple(
+            dict.fromkeys(
+                (
+                    *stable_snapshot.community_generations,
+                    *stable_snapshot.community_exact_tokens,
+                )
+            )
+        )
+
+        def cache_decision(decision: ScanDecision) -> ScanDecision:
+            return self._cache_decision(
+                cache_key, replace(decision, catalog_versions=catalog_versions)
+            )
+
         cached = self._cache.get(cache_key)
         if cached is not None:
             return cached
@@ -172,7 +187,7 @@ class ScanDecisionResolver:
                 origin="personal",
                 reason_code="active_exact_context_link",
             )
-            return self._cache_decision(cache_key, decision)
+            return cache_decision(decision)
 
         # Community provenance can nominate a validated provider fetch only.
         # It never becomes personal learning or a direct ROM assignment.
@@ -181,8 +196,7 @@ class ScanDecisionResolver:
             stable_snapshot.community_exact_reason,
         )
         if community_targets:
-            return self._cache_decision(
-                cache_key,
+            return cache_decision(
                 ScanDecision(
                     level=ScanDecisionLevel.EXACT,
                     source=source,
@@ -201,8 +215,7 @@ class ScanDecisionResolver:
                 ),
             )
         if community_reason is not None:
-            return self._cache_decision(
-                cache_key,
+            return cache_decision(
                 self._open(
                     source,
                     model_version=before.model_version,
@@ -217,8 +230,7 @@ class ScanDecisionResolver:
         # A full page cannot tell whether indexed candidates were truncated.
         # Keeping it open avoids ranking an incomplete set.
         if len(candidates) >= MAX_CANDIDATES:
-            return self._cache_decision(
-                cache_key,
+            return cache_decision(
                 self._with_query_variants(
                     self._open(
                         source,
@@ -232,7 +244,7 @@ class ScanDecisionResolver:
             )
         decision = self._rank_candidates(source, before, candidates)
         decision = self._with_query_variants(decision, variants)
-        return self._cache_decision(cache_key, decision)
+        return cache_decision(decision)
 
     @staticmethod
     def _with_query_variants(
@@ -359,6 +371,9 @@ class ScanDecisionResolver:
                         independent_evidence_count=len(independent_contexts),
                         features=features,
                         reasons=reasons,
+                        evidence_event_ids=tuple(
+                            sorted({item.event_id for item in evidence})
+                        ),
                     )
                 )
             entries.append(max(scored, key=lambda entry: entry.rank))

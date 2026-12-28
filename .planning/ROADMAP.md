@@ -2094,7 +2094,7 @@ Plans:
 **Plans:** 7 plans
 
 Plans:
-- [ ] 91-01: Durable case and observation projection (wave 1).
+- [x] 91-01: Durable case and observation projection (wave 1).
 - [ ] 91-02: Bounded authorized case reads (wave 2, after 01).
 - [ ] 91-03: Revision-bound bulk reservation (wave 2, after 01).
 - [ ] 91-04: Queue, filters and navigation (wave 3, after 02 and 03).
