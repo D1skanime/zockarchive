@@ -20,6 +20,7 @@ from time import perf_counter_ns
 from typing import Any, Callable
 
 from phase89_profile_compatibility_cache import CompatibilityTelemetryCache
+from phase89_profile_keys import smoke_cases, source_context
 from phase89_profile_report_contract import (
     queue_observations,
     safe_host_metadata,
@@ -187,13 +188,22 @@ def run_profile(
     started = perf_counter_ns()
     resource_before = resource.getrusage(resource.RUSAGE_SELF)
 
+    observed_decisions: dict[str, dict[str, object]] = {}
+
     def scan(index: int) -> float:
         begun = perf_counter_ns()
-        _resolve_learning_decision(
+        context = source_context(scale_name, index % scale["game_count"])
+        decision = _resolve_learning_decision(
             platform=platform,
-            fs_name=f"phase89-{scale_name}-{index:06d}",
-            fs_name_no_tags=f"phase89-{scale_name}-{index:06d}",
+            fs_name=context,
+            fs_name_no_tags=context,
         )
+        if scale_name == "smoke" and index in smoke_cases().values():
+            observed_decisions[str(index)] = {
+                "level": decision.level.value,
+                "reason_count": len(decision.reasons),
+                "target_present": decision.target is not None,
+            }
         return (perf_counter_ns() - begun) / 1_000_000
 
     def repository_read(_: int) -> float:
@@ -241,6 +251,7 @@ def run_profile(
         "sql_fingerprints": dict(sorted(sql_counts.items())),
         "sql_statement_count": sum(sql_counts.values()),
         "supported_explain_plans": sql_plans,
+        "observed_decisions": observed_decisions,
         "scan_latency_ms": {
             "p50": percentile(scan_result.samples_ms, 0.5),
             "p95": percentile(scan_result.samples_ms, 0.95),
@@ -308,7 +319,7 @@ def main() -> int:
     parser.add_argument("--source-checkout", type=Path, required=True)
     parser.add_argument("--source-revision", required=True)
     parser.add_argument("--output-dir", required=True)
-    parser.add_argument("--scale", choices=("100k", "500k"), required=True)
+    parser.add_argument("--scale", choices=("smoke", "100k", "500k"), required=True)
     args = parser.parse_args()
     fixture = load_fixture(args.fixture)
     destination = disposable_output_directory(args.output_dir)

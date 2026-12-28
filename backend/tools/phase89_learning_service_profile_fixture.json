@@ -89,6 +89,7 @@
     "sql_fingerprints",
     "sql_statement_count",
     "supported_explain_plans",
+    "observed_decisions",
     "scan_latency_ms",
     "scan_throughput_per_second",
     "repository_read_latency_ms",

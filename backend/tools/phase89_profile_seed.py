@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 from typing import Any
 
+from phase89_profile_keys import smoke_cases, source_context
 from phase89_profile_setup import load_fixture, refuse
 from sqlalchemy import bindparam, create_engine, text
 
@@ -63,7 +64,10 @@ def _owned(manifest: Path, database: str) -> None:
         raise ValueError(
             "Phase89 isolated profile refused: seed manifest is unreadable"
         ) from exc
-    if details.get("status") != "RUNNING" or details.get("database") != database:
+    if (
+        details.get("status") not in {"PROVISIONED", "SEEDED"}
+        or details.get("database") != database
+    ):
         refuse("seed database is not owned by the active harness manifest")
 
 
@@ -127,7 +131,7 @@ def seed(*, fixture: dict[str, Any], scale_name: str, manifest: Path) -> dict[st
         for offset in range(0, games, 500):
             rows = []
             for number in range(offset, min(offset + 500, games)):
-                source = f"phase89-{number:06d}"
+                source = source_context(scale_name, number)
                 rows.append(
                     {
                         "id": number + 1,
@@ -160,8 +164,8 @@ def seed(*, fixture: dict[str, Any], scale_name: str, manifest: Path) -> dict[st
                 "kind": "confirm",
                 "platform_id": 1,
                 "rom_id": rom_ids[index],
-                "source_name": f"phase89-{index:06d}",
-                "source_context": f"phase89-{index:06d}",
+                "source_name": source_context(scale_name, index),
+                "source_context": source_context(scale_name, index),
                 "target_provider": "frozen",
                 "target_id": _value(marker, "target", index)[:32],
                 "candidates": "{}",
@@ -189,7 +193,7 @@ def seed(*, fixture: dict[str, Any], scale_name: str, manifest: Path) -> dict[st
         tokens: list[dict[str, Any]] = []
         for index in range(active):
             source, target = (
-                f"phase89-{index:06d}",
+                source_context(scale_name, index),
                 _value(marker, "target", index)[:32],
             )
             candidates.append(
@@ -211,7 +215,7 @@ def seed(*, fixture: dict[str, Any], scale_name: str, manifest: Path) -> dict[st
                     "provider": "frozen",
                     "provider_id": target,
                     "event_id": index + 1,
-                    "is_active": True,
+                    "is_active": index >= scale["retractions"],
                     "explanation": "learned_from_correction",
                 }
             )
@@ -234,7 +238,7 @@ def seed(*, fixture: dict[str, Any], scale_name: str, manifest: Path) -> dict[st
                 "platform_id": 1,
                 "rom_id": rom_ids[index],
                 "source_name": "retracted",
-                "source_context": f"phase89-{index:06d}",
+                "source_context": source_context(scale_name, index),
                 "candidates": "{}",
                 "features": "{}",
                 "model_version": "phase89",
@@ -340,15 +344,11 @@ def seed(*, fixture: dict[str, Any], scale_name: str, manifest: Path) -> dict[st
         actual = dict(zip(TABLES, connection.execute(COUNT_QUERY).one(), strict=True))
     if actual != expected:
         refuse("real-table seed counts do not match the selected fixture")
+    cases = smoke_cases() if scale_name == "smoke" else {}
     return {
         "counts": actual,
         "tables": list(TABLES),
-        "cases": {
-            "exact_hit": 1,
-            "candidate_hit": 1,
-            "retracted": scale["retractions"],
-            "miss": 1,
-        },
+        "seed_case_indices": cases,
     }
 
 

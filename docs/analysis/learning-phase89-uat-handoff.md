@@ -132,17 +132,22 @@ service/UAT observation, remain **OPEN** until the separately approved
 disposable harness is used. Do not substitute Phase 88 synthetic values, a
 local estimate, or an unbounded scan for the missing service proof.
 
-## Isolated-harness preflight outcome, 2026-12-28
+## Isolated-harness smoke outcome, 2026-12-28
 
-The local harness preflight stopped at its disk-reserve gate before creating a
-private network, MariaDB/Valkey/app container, schema, namespace, credentials,
-or HTTP request. Local free capacity was 7,922,988 KiB; the reviewed 500k
-bound including its 20 percent reserve is 216 GiB. The exact temporary manifest
-and detached source checkouts were removed through their scoped cleanup paths.
+The foreground harness now invokes the actual profiler between migration/seed
+and cleanup, with a separate fresh main-before and branch-after source row.
+It records observed resolver decisions and SQL fingerprints from profiler
+execution, not the seed case list. The seed uses the same scale-prefixed source
+keys as the resolver, and its retracted link is inactive before observation.
 
-All four required primary rows are therefore OPEN. No latency, throughput,
-query, cache, CPU/RSS, queue, API status, response-size, or cleanup-resource
-measurement is available, and no Phase 88 result may fill one of those fields.
+The executed smoke invocation stopped before provisioning: Docker managed
+storage had 0 free bytes, below the profile-specific 536,870,912-byte smoke
+reserve. Its state is OPEN, not provisioned, seeded, measured or cleaned. No
+service resources were created, so there is no measurement or cleanup proof to
+claim. The detached source checkout and temporary manifest root were removed
+through their bounded owner paths. All smoke, 100k and 500k primary rows remain
+OPEN; Phase 88 cannot fill them. The complete API and scan-job parallel claim
+also remains OPEN because this tool only measures resolver and repository reads.
 
 ## Phase C small-NAS-pilot proposal, not authorization
 

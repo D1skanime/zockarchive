@@ -147,17 +147,27 @@ The four reports, main-before and branch-after for 100k and 500k, remain
 plans must not choose an index, cache, projection or batch change until Root
 attaches those observations or explicitly records an approved replacement.
 
-## 2026-12-28 isolated harness execution outcome
+## 2026-12-28 executed smoke admission outcome
 
-The reviewed local preflight was run with detached immutable-main and captured
-branch checkouts. It found the pinned MariaDB and Valkey images locally, then
-stopped before creating a network, container, schema, cache key, app process,
-or API request. The available local disk was 7,922,988 KiB, while the 500k
-profile's documented conservative 180 GiB bound plus 20 percent reserve needs
-216 GiB. The bounded OPEN manifest was removed by the exact harness cleanup
-path after recording this outcome.
+The current harness performs an actual profile only after it has provisioned a
+nonce-owned internal network, MariaDB, Valkey and runner, migrated the selected
+database, seeded it, and persisted the profiler report. Each source gets a
+fresh fixture and service lifecycle. `PROVISIONED`, `SEEDED`, `MEASURED` and
+`CLEANED` are distinct manifest states. Cleanup is `CLEANED` only after the
+matching containers and network are absent.
 
-Consequently `main-before-100k`, `branch-after-100k`, `main-before-500k`, and
-`branch-after-500k` are all OPEN. There are no API, scan, repository, SQL,
-cache, CPU, RSS, queue, throughput, or report-path values to compare. Phase 88
-remains a separate synthetic comparator and is not a substitute for any row.
+On 2026-12-28 the foreground smoke invocation validated detached immutable
+main and captured branch revisions plus all local images, then stopped at its
+selected smoke admission check before any service resource was created. Docker
+managed storage reported `0` free bytes; the smoke needs 536,870,912 bytes.
+Its value-free manifest is `OPEN` with `smoke disk bound`. It is not a measured
+row, and it contains no SQL, cache, decision, API, scan, throughput, CPU or RSS
+claim. The temporary checkout and invocation root were removed after reading
+the manifest.
+
+Consequently the smoke rows and all 100k/500k rows remain OPEN. The next run
+may attempt only smoke after Docker managed storage has at least 512 MiB free.
+It uses the observed smoke table/index growth plus the documented reserve to
+decide 100k, then applies an independent bound before 500k. Description
+history is a separate profile because the resolver read path does not query it.
+Phase 88 remains a synthetic comparator only.

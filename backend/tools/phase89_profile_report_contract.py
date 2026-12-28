@@ -74,6 +74,10 @@ def validate_report_contract(fixture: dict[str, Any], report: dict[str, Any]) ->
                     f"Phase89 isolated profile refused: report lacks required field: {field}"
                 )
             value = value[part]
+    if report["scale"] == "smoke" and not report.get("observed_decisions"):
+        raise ValueError(
+            "Phase89 isolated profile refused: smoke lacks observed decisions"
+        )
     workloads = report["workloads"]
     scan, repository = workloads["scan"], workloads["repository_read"]
     for workload in (scan, repository):
