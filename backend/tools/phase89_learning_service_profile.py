@@ -148,6 +148,52 @@ def run_concurrent_workloads(
     return scan_result, repository_result, round(overlap_ns / 1_000_000, 4)
 
 
+def observe_smoke_case(
+    *,
+    index: int,
+    decision: Any,
+    repository: Any,
+    platform_id: int,
+    source_context_value: str,
+) -> tuple[str, dict[str, object]] | None:
+    """Record a bounded smoke contract from the resolver's actual read results."""
+    case = smoke_case_for_index(index)
+    if case is None:
+        return None
+    case_name, expected = case
+    expected_level = expected["level"]
+    expected_target = expected["target_present"]
+    expected_exact_links = expected["exact_links"]
+    expected_candidates = expected["candidates"]
+    assert isinstance(expected_level, str)
+    assert isinstance(expected_target, bool)
+    assert isinstance(expected_exact_links, int)
+    assert isinstance(expected_candidates, int)
+    exact_links = repository.exact_links(
+        platform_id=platform_id, source_context=source_context_value
+    )
+    candidates = repository.candidates(
+        platform_id=platform_id, source_context=source_context_value, limit=24
+    )
+    actual: dict[str, object] = {
+        "level": decision.level.value,
+        "reason_count": len(decision.reasons),
+        "reasons": list(decision.reasons),
+        "target_present": decision.target is not None,
+        "exact_links": len(exact_links),
+        "candidates": len(candidates),
+        "case": case_name,
+        "expected": expected,
+    }
+    actual["contract_satisfied"] = (
+        decision.level.value == expected_level
+        and (decision.target is not None) == expected_target
+        and len(exact_links) == expected_exact_links
+        and len(candidates) == expected_candidates
+    )
+    return case_name, actual
+
+
 def run_profile(
     *,
     fixture: dict[str, Any],
@@ -204,40 +250,17 @@ def run_profile(
             fs_name=context,
             fs_name_no_tags=context,
         )
-        case = smoke_case_for_index(index) if scale_name == "smoke" else None
-        if case is not None:
-            case_name, expected = case
-            expected_level = expected["level"]
-            expected_target = expected["target_present"]
-            expected_exact_links = expected["exact_links"]
-            expected_candidates = expected["candidates"]
-            assert isinstance(expected_level, str)
-            assert isinstance(expected_target, bool)
-            assert isinstance(expected_exact_links, int)
-            assert isinstance(expected_candidates, int)
-            exact_links = repository.exact_links(
-                platform_id=platform.id, source_context=context
+        if scale_name == "smoke":
+            observation = observe_smoke_case(
+                index=index,
+                decision=decision,
+                repository=repository,
+                platform_id=platform.id,
+                source_context_value=context,
             )
-            candidates = repository.candidates(
-                platform_id=platform.id, source_context=context, limit=24
-            )
-            actual: dict[str, object] = {
-                "level": decision.level.value,
-                "reason_count": len(decision.reasons),
-                "reasons": list(decision.reasons),
-                "target_present": decision.target is not None,
-                "exact_links": len(exact_links),
-                "candidates": len(candidates),
-            }
-            actual["case"] = case_name
-            actual["expected"] = expected
-            actual["contract_satisfied"] = (
-                decision.level.value == expected_level
-                and (decision.target is not None) == expected_target
-                and len(exact_links) == expected_exact_links
-                and len(candidates) == expected_candidates
-            )
-            observed_decisions[case_name] = actual
+            if observation is not None:
+                case_name, actual = observation
+                observed_decisions[case_name] = actual
         return (perf_counter_ns() - begun) / 1_000_000
 
     def repository_read(_: int) -> float:

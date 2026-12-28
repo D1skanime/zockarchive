@@ -164,6 +164,11 @@ requirement from the measured smoke schema, so readiness is false. No 100k
 container, schema, cache namespace, migration, seed, profiler or provider call
 was started.
 
+After Live-UAT approval, direct host-only regression coverage was added for the
+four observed smoke contracts and the 100k non-provisioning capacity gate. It
+checks resolver and repository values rather than browser interaction or
+snapshots, and does not alter the bounded measurement evidence above.
+
 ## Phase C small-NAS-pilot proposal, not authorization
 
 This is a later decision handoff only. It does not start, schedule, automate,
