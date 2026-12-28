@@ -17,7 +17,11 @@ from .features import (
     has_candidate_identity_anchor,
     has_dominating_candidate_evidence,
 )
-from .query_variants import LearnedQueryVariant, build_query_variants
+from .query_variants import (
+    BoundedLearningCache,
+    LearnedQueryVariant,
+    build_query_variants,
+)
 from .ranker import LocalLearningRanker
 from .scan_decision_models import (
     ProviderQualifiedTarget,
@@ -37,11 +41,26 @@ class ScanDecisionResolver:
     """Evaluate only a bounded, version-consistent projection of local evidence."""
 
     _MIN_RANK_SEPARATION = 0.35
+    _CACHE_ENTRY_LIMIT = 100_000
+    _CACHE_BYTE_LIMIT = 128 * 1024 * 1024
 
     def __init__(self) -> None:
-        self._cache: dict[tuple[object, ...], ScanDecision] = {}
-        self._variant_cache: dict[tuple[object, ...], LearnedQueryVariant] = {}
+        self._cache = BoundedLearningCache[ScanDecision](
+            entry_limit=self._CACHE_ENTRY_LIMIT,
+            byte_limit=self._CACHE_BYTE_LIMIT,
+        )
+        self._variant_cache = BoundedLearningCache[LearnedQueryVariant](
+            entry_limit=self._CACHE_ENTRY_LIMIT,
+            byte_limit=self._CACHE_BYTE_LIMIT,
+        )
         self._merger = LearningEvidenceMerger()
+
+    def cache_metrics(self) -> dict[str, dict[str, int]]:
+        """Provide cache lifecycle evidence without exposing mutable cache state."""
+        return {
+            "decisions": self._cache.metrics(),
+            "query_variants": self._variant_cache.metrics(),
+        }
 
     def resolve(
         self,
@@ -100,6 +119,7 @@ class ScanDecisionResolver:
             source.platform_id,
             source.normalized_lookup_key,
             before.derived_state_version,
+            before.model_version,
             *stable_snapshot.cache_token,
         )
         cached = self._cache.get(cache_key)
@@ -110,6 +130,7 @@ class ScanDecisionResolver:
             platform_id=source.platform_id,
             normalized_lookup_key=source.normalized_lookup_key,
             source_context=source.original_source_context,
+            model_version=before.model_version,
             snapshot=stable_snapshot,
             cache=self._variant_cache,
         )
@@ -393,9 +414,9 @@ class ScanDecisionResolver:
         return tuple(entries)
 
     def _cache_decision(
-        self, cache_key: tuple[int, str, int], decision: ScanDecision
+        self, cache_key: tuple[object, ...], decision: ScanDecision
     ) -> ScanDecision:
-        self._cache[cache_key] = decision
+        self._cache.store(cache_key, decision)
         return decision
 
     @staticmethod

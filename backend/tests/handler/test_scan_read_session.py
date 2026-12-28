@@ -72,6 +72,7 @@ from contextlib import contextmanager
 from pathlib import Path
 import decorators.database as database
 from handler.database import db_rom_handler
+import handler.database.scan_write_fence as fence_module
 from handler.database.scan_write_fence import ScanWriteContext,bind_scan_write_context
 from handler.filesystem.owned_writer_domain import owned_writer_domain
 payload=json.load(sys.stdin)
@@ -83,7 +84,7 @@ def event(value):
 def domain():
  event("domain")
  with owned_writer_domain(): yield
-original_fence=database.fence_bound_session
+original_fence=fence_module.fence_bound_session
 @contextmanager
 def fence(session):
  event("slot")
@@ -91,7 +92,7 @@ def fence(session):
 database.owned_writer_domain=domain
 import handler.filesystem.owned_writer_domain as writer_module
 writer_module.owned_writer_domain=domain
-database.fence_bound_session=fence
+fence_module.fence_bound_session=fence
 with bind_scan_write_context(ScanWriteContext(payload["id"],payload["attempt"],"worker")):
  db_rom_handler.get_roms_scalar(platform_ids=[])
 event("complete")

@@ -92,7 +92,13 @@ class LearningEvidenceLifecycle:
 
     @classmethod
     def rebuild(cls, session: Session, *, scope_key: str) -> None:
-        """Rebuild links and ranker coefficients from active confirmations."""
+        """Atomically replace derived state before advancing its authority version.
+
+        Callers invoke this in the same transaction as a confirmation or
+        retraction. A scan can therefore observe the old complete projection,
+        the new complete projection, or fail open when its version changes,
+        but it cannot use a committed authority mutation with stale links.
+        """
         active_events = list(
             session.scalars(
                 select(MetadataLearningEvent)
@@ -136,6 +142,8 @@ class LearningEvidenceLifecycle:
         state.model_version = ranker.version
         state.coefficients = ranker.weights
         state.active_event_count = len(active_events)
+        # Advance only after every derived projection has been replaced. The
+        # resolver uses this token to reject a concurrent mixed observation.
         state.derived_state_version = (state.derived_state_version or 0) + 1
         state.trained_at = datetime.now(timezone.utc) if ranker.trained else None
         session.flush()

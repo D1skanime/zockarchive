@@ -2,21 +2,43 @@
 gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
-status: awaiting_uat
-stopped_at: Completed 88-03-PLAN.md, Root UAT pending
-last_updated: "2026-12-27T00:00:00Z"
-last_activity: 2026-12-27
+status: active
+stopped_at: Phase 89 Live-UAT accepted, full regression remains ki-run owned
+last_updated: "2026-12-28T16:10:00Z"
+last_activity: 2026-12-28 - Phase 89 full-regression scan fence repaired
 progress:
-  total_phases: 85
-  completed_phases: 74
-  total_plans: 518
-  completed_plans: 486
-  percent: 87
+  total_phases: 88
+  completed_phases: 79
+  total_plans: 529
+  completed_plans: 497
+  percent: 94
 ---
 
 # Project State
 
 ## Accumulated Context
+
+### Phase 89 learning-path stability and scale (2026-12-28)
+
+Phase 89 retains the existing conservative scanner and only changes the
+resolver caches: both are bounded by entries and accounted bytes, have explicit
+full version identity, and expose lifecycle telemetry. Query, index, projection
+and asynchronous lifecycle changes were deliberately withheld because the
+required 100k/500k isolated MariaDB/cache comparison is Root-owned and still open.
+The service profiler supports immutable-main compatibility, concurrent,
+value-free SQL observation and fail-closed report validation, so Root can now
+obtain comparable 100k/500k before/after evidence without using Dev, UAT,
+production, NAS or providers. A real smoke admission against immutable main and
+the branch observed exact hits and an OPEN miss on each source, then confirmed
+cleanup of its internal services. Static verification is 15/15; Root retains the
+isolated-service authority/fallback matrix and approval of any later Phase C
+NAS pilot. No tests were added or run before UAT.
+
+The smoke now verifies four database-observed case contracts: exact evidence,
+candidate projection without exact-link short circuit, revoked evidence, and a
+miss. Both immutable main and branch satisfy them. The 100k command now stops
+at a reproducible storage preflight: 1.51 GB free is below the 652.8 GB
+conservative seed-volume budget, so no 100k service, seed or workload started.
 
 ### Phase 88 evaluation foundation (2026-12-27)
 
@@ -38,6 +60,7 @@ retains interpretation UAT.
 ### Roadmap Evolution
 
 - Phase 88 added: ZA: Messbasis und reproduzierbare Evaluation fuer skalierbare Spielerkennung, bound to ki-run job 261227-bb3c.
+- Phase 89 added: ZA Lernpfad stabilisieren und skalieren, bound to ki-run job 261227-cf91
 
 ### Phase 87 official community package authority (2026-12-26)
 
@@ -189,6 +212,7 @@ compileall across every changed backend file.
 
 - Phase 87 added: ZA: Official community packages publisher approval and
   verification, bound to ki-run job 261226-da48.
+
 - Phase 85 added: ZA: Lerntransfer, reale GB-Befunde und Community-Lernwissen,
   bound to ki-run job 261224-3ae8.
 
@@ -2561,6 +2585,11 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261228-phase89-regression-scan-fence | Repair the Phase 89 scan-fence regression seam and accepted-test lint | 2026-12-28 | pending | [Phase-89 regression scan fence](./quick/261228-phase89-regression-scan-fence/) |
+| 261228-phase89-accepted-contract-tests | Post-UAT direct Phase 89 smoke-contract and 100k preflight coverage | 2026-12-28 | pending | [Phase-89 accepted contract tests](./quick/261228-phase89-accepted-contract-tests/) |
+| 261228-cfs | Phase-89-UAT: real-schema isolated smoke harness and per-scale admission | 2026-12-28 | 2513de30f | [Phase-89 real-schema smoke](./quick/261228-cfs-phase-89-uat-nachbesserung-ersetze-gener/) |
+| 261228-g6z | Phase-89-UAT: isolated smoke runtime configuration and measured admission | 2026-12-28 | 738fd846f | [Phase-89 smoke runtime](./quick/261228-g6z-phase89-isolated-runtime-config/) |
+| 261228-k9m | Phase-89-UAT: smoke case contract and 100k storage preflight | 2026-12-28 | 0378a7e49 | [Phase-89 case preflight](./quick/261228-k9m-phase89-smoke-case-preflight/) |
 | 261227-bb3c | Post-UAT Direkt-Tests für Phase-88-Evaluierungsrunner | 2026-12-27 | this commit | [Phase-88-Evaluierungstests](./quick/261227-bb3c-phase88-accepted-evaluation-tests/) |
 | 261227-bra | Regression: Katalog-Locale-Sortierung und Identitätsdigests korrigieren | 2026-12-27 | this commit | [Katalog-Locale-Regression](./quick/261227-bra-regression-katalog-locale-sortierung-und/) |
 | 261227-adf | Post-UAT Direkt-Tests für offizielle Community-Paketfreigabe | 2026-12-27 | this commit | [Post-UAT offizielle Pakettests](./quick/261227-adf-post-uat-direkt-tests-f-r-offizielle-com/) |

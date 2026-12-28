@@ -1,6 +1,10 @@
 """Bounded, provider-safe query variants derived from merged evidence."""
 
-from dataclasses import dataclass
+from collections import OrderedDict
+from dataclasses import dataclass, fields, is_dataclass
+from sys import getsizeof
+from threading import RLock
+from typing import Generic, TypeVar
 
 from .evidence_merge import (
     COMMUNITY_PROVIDER_NAMESPACES,
@@ -16,6 +20,127 @@ from .features import (
     provider_safe_title,
     transliterated_title,
 )
+
+CachedValue = TypeVar("CachedValue")
+
+
+class BoundedLearningCache(Generic[CachedValue]):
+    """Keep process-local learning output within explicit LRU resource bounds."""
+
+    def __init__(self, *, entry_limit: int, byte_limit: int) -> None:
+        self._entry_limit = entry_limit
+        self._byte_limit = byte_limit
+        self._entries: OrderedDict[tuple[object, ...], tuple[CachedValue, int]] = (
+            OrderedDict()
+        )
+        self._current_bytes = 0
+        self._peak_entries = 0
+        self._peak_bytes = 0
+        self._hits = 0
+        self._misses = 0
+        self._evictions = 0
+        self._resets = 0
+        self._policy_failures = 0
+        self._lock = RLock()
+
+    def get(self, key: tuple[object, ...]) -> CachedValue | None:
+        """Return a value only when its complete authority key matches."""
+        with self._lock:
+            entry = self._entries.get(key)
+            if entry is None:
+                self._misses += 1
+                return None
+            self._entries.move_to_end(key)
+            self._hits += 1
+            return entry[0]
+
+    def store(self, key: tuple[object, ...], value: CachedValue) -> bool:
+        """Retain a value only if it fits the deterministic LRU policy."""
+        try:
+            size = _accounted_size((key, value), self._byte_limit)
+        except (RecursionError, TypeError, ValueError):
+            with self._lock:
+                self._policy_failures += 1
+            return False
+        if size > self._byte_limit:
+            with self._lock:
+                self._policy_failures += 1
+            return False
+        with self._lock:
+            previous = self._entries.pop(key, None)
+            if previous is not None:
+                self._current_bytes -= previous[1]
+            while self._entries and (
+                len(self._entries) >= self._entry_limit
+                or self._current_bytes + size > self._byte_limit
+            ):
+                _, (_, evicted_size) = self._entries.popitem(last=False)
+                self._current_bytes -= evicted_size
+                self._evictions += 1
+            if self._current_bytes + size > self._byte_limit:
+                self._policy_failures += 1
+                return False
+            self._entries[key] = (value, size)
+            self._current_bytes += size
+            self._peak_entries = max(self._peak_entries, len(self._entries))
+            self._peak_bytes = max(self._peak_bytes, self._current_bytes)
+            return True
+
+    def reset(self) -> None:
+        """Discard retained process-local output without changing authority state."""
+        with self._lock:
+            self._entries.clear()
+            self._current_bytes = 0
+            self._resets += 1
+
+    def metrics(self) -> dict[str, int]:
+        """Expose bounded lifecycle counters for isolated profile evidence."""
+        with self._lock:
+            return {
+                "hits": self._hits,
+                "misses": self._misses,
+                "evictions": self._evictions,
+                "resets": self._resets,
+                "policy_failures": self._policy_failures,
+                "current_entries": len(self._entries),
+                "current_bytes": self._current_bytes,
+                "peak_entries": self._peak_entries,
+                "peak_bytes": self._peak_bytes,
+                "entry_limit": self._entry_limit,
+                "byte_limit": self._byte_limit,
+            }
+
+    def values(self) -> tuple[CachedValue, ...]:
+        """Retain the existing profile seam without exposing mutable entries."""
+        with self._lock:
+            return tuple(value for value, _ in self._entries.values())
+
+    def __len__(self) -> int:
+        with self._lock:
+            return len(self._entries)
+
+
+def _accounted_size(value: object, limit: int) -> int:
+    """Estimate one entry's retained object graph without unbounded traversal."""
+    seen: set[int] = set()
+
+    def visit(item: object) -> int:
+        identity = id(item)
+        if identity in seen:
+            return 0
+        seen.add(identity)
+        size = getsizeof(item)
+        if size > limit:
+            return size
+        if isinstance(item, dict):
+            size += sum(visit(key) + visit(value) for key, value in item.items())
+        elif isinstance(item, (list, tuple, set, frozenset)):
+            size += sum(visit(member) for member in item)
+        elif is_dataclass(item) and not isinstance(item, type):
+            size += sum(visit(getattr(item, field.name)) for field in fields(item))
+        return size
+
+    return visit(value)
 
 
 @dataclass(frozen=True)
@@ -33,8 +158,9 @@ def build_query_variants(
     platform_id: int,
     normalized_lookup_key: str,
     source_context: str,
+    model_version: str | None,
     snapshot: MergedEvidenceSnapshot,
-    cache: dict[tuple[object, ...], LearnedQueryVariant],
+    cache: BoundedLearningCache[LearnedQueryVariant],
 ) -> tuple[LearnedQueryVariant, ...]:
     """Build at most three durable lookup attempts for each eligible provider."""
     variants: list[LearnedQueryVariant] = []
@@ -55,14 +181,16 @@ def build_query_variants(
                 normalized_lookup_key,
                 provider,
                 index,
+                model_version,
                 *snapshot.cache_token,
             )
-            variants.append(
-                cache.setdefault(
-                    key,
-                    LearnedQueryVariant(provider, title, index, provenance),
-                )
-            )
+            cached = cache.get(key)
+            if cached is not None:
+                variants.append(cached)
+                continue
+            variant = LearnedQueryVariant(provider, title, index, provenance)
+            cache.store(key, variant)
+            variants.append(variant)
     return tuple(variants)
 
 

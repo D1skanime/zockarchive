@@ -2044,3 +2044,22 @@ Plans:
 **Wave 1:** 88-01 complete
 **Wave 2:** 88-02 complete
 **Wave 3:** 88-03 complete
+
+### Phase 89: ZA: Lernpfad stabilisieren und skalieren
+
+**Goal:** Stabilize the existing learning-assisted scan path with bounded, version-consistent resolver caches and evidence-gated query or lifecycle changes, while supplying an honest isolated-service measurement and Root-UAT handoff.
+**Requirements**: ZA-SCALE-B-PROFILE, ZA-SCALE-B-CACHE, ZA-SCALE-B-CONSISTENCY, ZA-SCALE-B-LIFECYCLE, ZA-SCALE-B-UAT
+**Depends on:** Phase 88
+**Plans:** 5/5 plans complete, awaiting Root UAT
+
+Plans:
+- [x] `89-01-PLAN.md` - Isolated main-before profile and Root service-evidence handoff.
+- [x] `89-02-PLAN.md` - Bounded full-identity resolver caches and observable lifecycle.
+- [x] `89-03-PLAN.md` - Evidence-gated read-path and query optimization decision.
+- [x] `89-04-PLAN.md` - Lifecycle and rebuild isolation boundary.
+- [x] `89-05-PLAN.md` - Architecture, Root UAT and Phase C NAS-pilot handoff.
+
+**Wave 1:** 89-01 complete
+**Wave 2:** 89-02, 89-03 complete
+**Wave 3:** 89-04 complete
+**Wave 4:** 89-05 complete
