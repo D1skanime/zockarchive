@@ -3,6 +3,21 @@
   "fixture_kind": "isolated_learning_service_profile",
   "provider_mode": "frozen_local_only",
   "scales": {
+    "smoke": {
+      "game_count": 24,
+      "localized_description_count": 24,
+      "active_confirmations": 12,
+      "retractions": 3,
+      "contradictory_evidence": 2,
+      "community_generations": 2,
+      "history_events": 1,
+      "long_history_events_per_context": 1,
+      "token_fan_out": 2,
+      "concurrent_scan_workers": 2,
+      "scan_decisions_per_worker": 12,
+      "repository_probe_samples": 8,
+      "repository_probe_parallelism": 1
+    },
     "100k": {
       "game_count": 100000,
       "localized_description_count": 1800000,

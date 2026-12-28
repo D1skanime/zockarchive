@@ -140,8 +140,8 @@ def load_fixture(path: Path) -> dict[str, Any]:
         or fixture["provider_mode"] != "frozen_local_only"
     ):
         refuse("fixture version or provider mode is not approved")
-    if set(fixture["scales"]) != {"100k", "500k"}:
-        refuse("fixture must define exactly 100k and 500k profiles")
+    if set(fixture["scales"]) != {"smoke", "100k", "500k"}:
+        refuse("fixture must define smoke, 100k and 500k profiles")
     required_scale = {
         "game_count",
         "localized_description_count",

@@ -1,9 +1,4 @@
-"""Deterministically seed only a nonce-owned Phase 89 MariaDB schema.
-
-This tool deliberately knows no application configuration.  The harness passes
-one reviewed fixture, scale and private database DSN through its environment.
-It is intentionally not an application bootstrap or a developer data seed.
-"""
+"""Seed actual migrated ZA learning projections in a manifest-owned database."""
 
 from __future__ import annotations
 
@@ -11,15 +6,49 @@ import argparse
 import hashlib
 import json
 import os
-import re
 from pathlib import Path
 from typing import Any
 
 from phase89_profile_setup import load_fixture, refuse
-from sqlalchemy import create_engine, text
+from sqlalchemy import bindparam, create_engine, text
+
+TABLES = (
+    "platforms",
+    "roms",
+    "metadata_learning_events",
+    "metadata_learning_links",
+    "metadata_learning_model_states",
+    "metadata_learning_candidates",
+    "metadata_learning_candidate_tokens",
+    "metadata_catalog_releases",
+    "metadata_catalog_generations",
+    "metadata_catalog_entries",
+    "metadata_catalog_localized_texts",
+    "metadata_catalog_community_identity_links",
+    "metadata_catalog_community_evidence",
+)
+COUNT_QUERY = text(
+    "SELECT "
+    "(SELECT COUNT(*) FROM platforms), (SELECT COUNT(*) FROM roms), "
+    "(SELECT COUNT(*) FROM metadata_learning_events), "
+    "(SELECT COUNT(*) FROM metadata_learning_links), "
+    "(SELECT COUNT(*) FROM metadata_learning_model_states), "
+    "(SELECT COUNT(*) FROM metadata_learning_candidates), "
+    "(SELECT COUNT(*) FROM metadata_learning_candidate_tokens), "
+    "(SELECT COUNT(*) FROM metadata_catalog_releases), "
+    "(SELECT COUNT(*) FROM metadata_catalog_generations), "
+    "(SELECT COUNT(*) FROM metadata_catalog_entries), "
+    "(SELECT COUNT(*) FROM metadata_catalog_localized_texts), "
+    "(SELECT COUNT(*) FROM metadata_catalog_community_identity_links), "
+    "(SELECT COUNT(*) FROM metadata_catalog_community_evidence)"
+)
 
 
-def _required_environment(name: str) -> str:
+def _value(seed: str, kind: str, number: int) -> str:
+    return hashlib.sha256(f"{seed}:{kind}:{number}".encode()).hexdigest()
+
+
+def _require(name: str) -> str:
     value = os.environ.get(name)
     if not value:
         refuse(f"missing private seed configuration: {name}")
@@ -27,92 +56,315 @@ def _required_environment(name: str) -> str:
     return value
 
 
-def _schema_name(nonce: str) -> str:
-    if not re.fullmatch(r"[a-f0-9]{16,64}", nonce):
-        refuse("seed nonce must be lowercase hexadecimal")
-    return f"za_phase89_{nonce}"
+def _owned(manifest: Path, database: str) -> None:
+    try:
+        details = json.loads(manifest.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise ValueError(
+            "Phase89 isolated profile refused: seed manifest is unreadable"
+        ) from exc
+    if details.get("status") != "RUNNING" or details.get("database") != database:
+        refuse("seed database is not owned by the active harness manifest")
 
 
-def _seed_value(seed: str, table: str, index: int) -> str:
-    """Return an opaque deterministic synthetic token, never a game value."""
-    return hashlib.sha256(f"{seed}:{table}:{index}".encode()).hexdigest()
+def _insert(connection: Any, table: str, rows: list[dict[str, Any]]) -> None:
+    if not rows:
+        return
+    if table not in TABLES:
+        refuse("seed table is not an approved migrated relation")
+    columns = tuple(rows[0])
+    connection.execute(
+        text(
+            f"INSERT INTO {table} ({', '.join(columns)}) VALUES ({', '.join(':' + key for key in columns)})"  # nosec B608 - table is TABLES-whitelisted
+        ),
+        rows,
+    )
 
 
-def _expected_counts(scale: dict[str, int]) -> dict[str, int]:
+def _counts(scale: dict[str, int]) -> dict[str, int]:
+    active = scale["active_confirmations"]
     return {
-        "phase89_games": scale["game_count"],
-        "phase89_localized_descriptions": scale["localized_description_count"],
-        "phase89_confirmations": scale["active_confirmations"],
-        "phase89_retractions": scale["retractions"],
-        "phase89_contradictory_evidence": scale["contradictory_evidence"],
-        "phase89_generations": scale["community_generations"],
-        "phase89_history": scale["history_events"],
-        "phase89_candidate_tokens": scale["game_count"] * scale["token_fan_out"],
+        "platforms": 1,
+        "roms": scale["game_count"],
+        "metadata_learning_events": active + scale["retractions"],
+        "metadata_learning_links": active,
+        "metadata_learning_model_states": 1,
+        "metadata_learning_candidates": active,
+        "metadata_learning_candidate_tokens": active * scale["token_fan_out"],
+        "metadata_catalog_releases": 1,
+        "metadata_catalog_generations": scale["community_generations"],
+        "metadata_catalog_entries": scale["game_count"],
+        "metadata_catalog_localized_texts": scale["localized_description_count"],
+        "metadata_catalog_community_identity_links": active,
+        "metadata_catalog_community_evidence": active,
     }
 
 
-def seed(*, fixture: dict[str, Any], scale_name: str, nonce: str) -> dict[str, int]:
-    """Create bounded synthetic relational tables and prove every declared count.
-
-    The compact generic rows retain the profile's relation/cardinality pressure
-    without encoding real names, paths, provider values or user credentials.
-    """
-    schema = _schema_name(nonce)
-    dsn = _required_environment("PHASE89_SEED_DSN")
-    engine = create_engine(dsn, pool_pre_ping=True)
-    counts = _expected_counts(fixture["scales"][scale_name])
-    seed_material = f"{fixture['profile_version']}:{scale_name}"
+def seed(*, fixture: dict[str, Any], scale_name: str, manifest: Path) -> dict[str, Any]:
+    """Write deterministic batched rows to relations read by resolver and API."""
+    database = _require("PHASE89_SEED_DATABASE")
+    _owned(manifest, database)
+    scale, expected = fixture["scales"][scale_name], _counts(
+        fixture["scales"][scale_name]
+    )
+    marker = f"{fixture['profile_version']}:{scale_name}"
+    engine = create_engine(_require("PHASE89_SEED_DSN"), pool_pre_ping=True)
     with engine.begin() as connection:
-        connection.execute(
-            text(f"DROP DATABASE IF EXISTS `{schema}`")
-        )  # nosec B608 - nonce is regex-validated
-        connection.execute(
-            text(f"CREATE DATABASE `{schema}`")
-        )  # nosec B608 - nonce is regex-validated
-        connection.execute(
-            text(f"USE `{schema}`")
-        )  # nosec B608 - nonce is regex-validated
-        for table, count in counts.items():
-            connection.execute(
-                text(
-                    f"CREATE TABLE `{table}` (id BIGINT PRIMARY KEY, value_hash CHAR(64) NOT NULL)"  # nosec B608 - fixture-derived fixed map
+        available = connection.execute(
+            text(
+                "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name IN :tables"
+            ).bindparams(bindparam("tables", expanding=True)),
+            {"tables": list(TABLES)},
+        ).scalar_one()
+        if available != len(TABLES):
+            refuse("migrated database lacks required real learning projections")
+        _insert(
+            connection,
+            "platforms",
+            [{"id": 1, "slug": "phase89", "fs_slug": "phase89", "name": "phase89"}],
+        )
+        games = scale["game_count"]
+        for offset in range(0, games, 500):
+            rows = []
+            for number in range(offset, min(offset + 500, games)):
+                source = f"phase89-{number:06d}"
+                rows.append(
+                    {
+                        "id": number + 1,
+                        "platform_id": 1,
+                        "fs_name": source,
+                        "fs_name_no_tags": source,
+                        "fs_name_no_ext": source,
+                        "fs_extension": "bin",
+                        "fs_path": "",
+                        "fs_size_bytes": 0,
+                        "incarnation_token": _value(marker, "rom", number)[:32],
+                        "name": source,
+                    }
                 )
+            _insert(connection, "roms", rows)
+        active = scale["active_confirmations"]
+        rom_ids = [
+            row[0]
+            for row in connection.execute(
+                text("SELECT id FROM roms ORDER BY id DESC LIMIT :limit"),
+                {"limit": games},
+            ).all()
+        ][::-1]
+        if len(rom_ids) != games:
+            refuse("migrated ROM projection cannot satisfy selected fixture")
+        events = [
+            {
+                "id": index + 1,
+                "idempotency_key": _value(marker, "event", index),
+                "kind": "confirm",
+                "platform_id": 1,
+                "rom_id": rom_ids[index],
+                "source_name": f"phase89-{index:06d}",
+                "source_context": f"phase89-{index:06d}",
+                "target_provider": "frozen",
+                "target_id": _value(marker, "target", index)[:32],
+                "candidates": "{}",
+                "features": "{}",
+                "model_version": "phase89",
+            }
+            for index in range(active)
+        ]
+        _insert(connection, "metadata_learning_events", events)
+        _insert(
+            connection,
+            "metadata_learning_model_states",
+            [
+                {
+                    "scope_key": "global",
+                    "model_version": "phase89",
+                    "coefficients": "{}",
+                    "active_event_count": active,
+                    "derived_state_version": 1,
+                }
+            ],
+        )
+        candidates: list[dict[str, Any]] = []
+        links: list[dict[str, Any]] = []
+        tokens: list[dict[str, Any]] = []
+        for index in range(active):
+            source, target = (
+                f"phase89-{index:06d}",
+                _value(marker, "target", index)[:32],
             )
-            # Recursive CTE bulk insert avoids external files and all host paths.
-            connection.execute(
-                text(
-                    f"INSERT INTO `{table}` (id, value_hash) "  # nosec B608 - table comes only from the fixed expected-count map
-                    "WITH RECURSIVE seq AS (SELECT 1 AS id UNION ALL "
-                    "SELECT id + 1 FROM seq WHERE id < :count) "
-                    "SELECT id, SHA2(CONCAT(:seed, ':', id), 256) FROM seq"
-                ),  # nosec B608 - table comes only from the fixed expected-count map
-                {"count": count, "seed": _seed_value(seed_material, table, 0)},
+            candidates.append(
+                {
+                    "id": index + 1,
+                    "event_id": index + 1,
+                    "platform_id": 1,
+                    "source_context": source,
+                    "provider": "frozen",
+                    "provider_id": target,
+                    "selected_title": source,
+                    "selected_features": "{}",
+                }
             )
-        actual = {
-            table: int(
-                connection.execute(
-                    text(
-                        f"SELECT COUNT(*) FROM `{table}`"  # nosec B608 - table comes only from the fixed expected-count map
-                    )  # nosec B608 - table comes only from the fixed expected-count map
-                ).scalar_one()  # nosec B608 - fixture-derived fixed map
+            links.append(
+                {
+                    "platform_id": 1,
+                    "source_context": source,
+                    "provider": "frozen",
+                    "provider_id": target,
+                    "event_id": index + 1,
+                    "is_active": True,
+                    "explanation": "learned_from_correction",
+                }
             )
-            for table in counts
-        }
-    if actual != counts:
-        refuse("selected seed counts do not match the reviewed fixture")
-    return actual
+            tokens.extend(
+                {
+                    "candidate_id": index + 1,
+                    "platform_id": 1,
+                    "token": _value(marker, "token", index * 100 + fan)[:40],
+                }
+                for fan in range(scale["token_fan_out"])
+            )
+        _insert(connection, "metadata_learning_candidates", candidates)
+        _insert(connection, "metadata_learning_links", links)
+        _insert(connection, "metadata_learning_candidate_tokens", tokens)
+        retracted = [
+            {
+                "id": active + index + 1,
+                "idempotency_key": _value(marker, "retract", index),
+                "kind": "retract",
+                "platform_id": 1,
+                "rom_id": rom_ids[index],
+                "source_name": "retracted",
+                "source_context": f"phase89-{index:06d}",
+                "candidates": "{}",
+                "features": "{}",
+                "model_version": "phase89",
+                "retracted_event_id": index + 1,
+                "is_active": False,
+            }
+            for index in range(scale["retractions"])
+        ]
+        _insert(connection, "metadata_learning_events", retracted)
+        _insert(
+            connection,
+            "metadata_catalog_releases",
+            [
+                {
+                    "id": 1,
+                    "namespace": "phase89",
+                    "release_id": "phase89",
+                    "schema_version": "1",
+                    "release_sequence": 1,
+                    "manifest_digest": _value(marker, "release", 0),
+                    "trust_level": "local",
+                    "source_label": "frozen",
+                    "is_delta": False,
+                }
+            ],
+        )
+        generations = [
+            {
+                "id": index + 1,
+                "release_id": 1,
+                "manifest_digest": _value(marker, "generation", index),
+                "state": "active" if index == 0 else "retired",
+                "entry_count": games,
+                "community_projection_version": index + 1,
+            }
+            for index in range(scale["community_generations"])
+        ]
+        _insert(connection, "metadata_catalog_generations", generations)
+        entries = [
+            {
+                "id": index + 1,
+                "generation_id": 1,
+                "catalog_id": _value(marker, "catalog", index)[:32],
+                "revision": 1,
+                "state": "active",
+                "kind": "game",
+                "title": f"phase89-{index:06d}",
+                "platform_key": "phase89",
+                "variant": "{}",
+                "aliases": "[]",
+                "fields": "{}",
+            }
+            for index in range(games)
+        ]
+        _insert(connection, "metadata_catalog_entries", entries)
+        texts = [
+            {
+                "entry_id": index % games + 1,
+                "field": "description",
+                "locale": f"x-{index}",
+                "value": _value(marker, "text", index),
+                "provenance": "{}",
+            }
+            for index in range(scale["localized_description_count"])
+        ]
+        _insert(connection, "metadata_catalog_localized_texts", texts)
+        identities = [
+            {
+                "id": index + 1,
+                "generation_id": 1,
+                "catalog_id": _value(marker, "catalog", index)[:32],
+                "identity_namespace": "frozen",
+                "identity_value": _value(marker, "identity", index)[:32],
+                "platform_key": "phase89",
+                "provider_namespace": "frozen",
+                "provider_id": _value(marker, "target", index)[:32],
+                "revision": 1,
+            }
+            for index in range(active)
+        ]
+        _insert(connection, "metadata_catalog_community_identity_links", identities)
+        evidence = [
+            {
+                "generation_id": 1,
+                "identity_link_id": index + 1,
+                "evidence_key": _value(marker, "evidence", index),
+                "platform_key": "phase89",
+                "provider_namespace": "frozen",
+                "provider_id": _value(marker, "target", index)[:32],
+                "original_context": "{}",
+                "aliases": "[]",
+                "provenance": "{}",
+                "revision": 1,
+                "state": (
+                    "conflicted"
+                    if index < scale["contradictory_evidence"]
+                    else "active"
+                ),
+            }
+            for index in range(active)
+        ]
+        _insert(connection, "metadata_catalog_community_evidence", evidence)
+        actual = dict(zip(TABLES, connection.execute(COUNT_QUERY).one(), strict=True))
+    if actual != expected:
+        refuse("real-table seed counts do not match the selected fixture")
+    return {
+        "counts": actual,
+        "tables": list(TABLES),
+        "cases": {
+            "exact_hit": 1,
+            "candidate_hit": 1,
+            "retracted": scale["retractions"],
+            "miss": 1,
+        },
+    }
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--fixture", type=Path, required=True)
-    parser.add_argument("--scale", choices=("100k", "500k"), required=True)
-    parser.add_argument("--nonce", required=True)
+    parser.add_argument("--scale", choices=("smoke", "100k", "500k"), required=True)
+    parser.add_argument("--manifest", type=Path, required=True)
     args = parser.parse_args()
-    fixture = load_fixture(args.fixture)
     print(
         json.dumps(
-            {"counts": seed(fixture=fixture, scale_name=args.scale, nonce=args.nonce)},
+            seed(
+                fixture=load_fixture(args.fixture),
+                scale_name=args.scale,
+                manifest=args.manifest,
+            ),
             sort_keys=True,
         )
     )
