@@ -4,6 +4,8 @@ Use the existing Dev environment after the central ki-run Portainer preparation;
 no extra UAT stack or sample directory is retained by this job. Use only a
 bounded, authorized existing Dev scan case and its stored provider identity.
 Do not run the unapproved 100k/500k profiles or use production data.
+Do not start a scan for this handoff; use existing Dev cases and stored provider
+references. The human-led accompanying session performs the browser inspection.
 
 ## New or changed
 
@@ -19,6 +21,13 @@ Do not run the unapproved 100k/500k profiles or use production data.
   bounded preview, confirm a reservation, inspect the result and conditionally
   undo it. Change a case or permission between preview and confirmation and
   verify the selection fails closed. Check that reservation creates no labels.
+- In Intelligence Center → review queue, prepare two overlapping selections in
+  separate authorized sessions using an existing case. Confirm them in turn and
+  check that the second cannot overwrite the first reservation or silently accept
+  a stale snapshot. Check the result and undo only the owning reservation.
+- If an existing failed-enqueue recovery case is available, inspect its recovery
+  and diagnostics after projection; otherwise record this as not observed. Do not
+  induce a scan failure or infer recovery correctness from the page alone.
 - Open the existing match dialog from a candidate, perform one authorized
   correction using the stored provider reference, then revoke its local link.
   Reopen history after the low-priority projection catches up and confirm the
