@@ -90,6 +90,12 @@ const groups = computed<Group[]>(() => {
           visible: scopes.value.includes("platforms.write"),
         },
         {
+          icon: "mdi-brain",
+          label: t("intelligence.title"),
+          to: { name: ROUTES.INTELLIGENCE },
+          visible: scopes.value.includes("roms.read"),
+        },
+        {
           icon: "mdi-table-cog",
           label: t("common.library-management"),
           to: { name: ROUTES.LIBRARY_MANAGEMENT, query: { tab: "direct" } },

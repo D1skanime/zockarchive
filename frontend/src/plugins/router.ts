@@ -8,17 +8,13 @@ import i18n from "@/locales";
 import romApi from "@/services/api/rom";
 import storeRoms from "@/stores/roms";
 import { PROJECT_NAME } from "@/v2/config/project";
-import { v2Layouts, v2RouteComponents } from "@/v2/router/routes";
+import { intelligenceRoute } from "@/v2/router/intelligenceRoute";
+import { v2For, v2Layouts } from "@/v2/router/routes";
 import { ROUTES, parseSafeRouteId } from "./routerIdentity";
 import { installNavigationGuards } from "./routerNavigation";
 
 export { ROUTES, parseSafeRouteId } from "./routerIdentity";
 export { isAuthExemptRoute } from "./routerNavigation";
-function v2For(routeName: string) {
-  const component = v2RouteComponents[routeName];
-  if (!component) throw new Error("Missing v2 route component: " + routeName);
-  return component;
-}
 const routes = [
   {
     path: "/setup",
@@ -233,6 +229,7 @@ const routes = [
             },
             component: v2For(ROUTES.SCAN),
           },
+          intelligenceRoute,
           {
             path: "upload",
             name: ROUTES.UPLOAD,

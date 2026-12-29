@@ -26,6 +26,13 @@ const serviceRoot = resolve(process.cwd(), "src/services/api");
 
 const routeAuthorities = [
   {
+    method: "DELETE",
+    route: /^\/metadata-learning\/links\/\{[^}]+\}$/,
+    operation: "CONTROL_PLANE",
+    storageClass: "database",
+    forbidden: false,
+  },
+  {
     method: "POST",
     route:
       /^\/roms\/\{[^}]+\}\/(?:pc-components\/\{[^}]+\}\/)?media(?:\/cover)?$/,
@@ -1489,6 +1496,26 @@ function payloadCapabilities(source: string): string[] {
 
 function finalAuthority(call: RawCall, source: string): Authority {
   const functionName = call.call.split(":", 1)[0];
+  const reviewActions: Record<string, RegExp> = {
+    loadMembership:
+      /^\/intelligence\/review\/selections\/\{[^}]+\}\/membership$/,
+    createSelection: /^\/intelligence\/review\/selections$/,
+    toggleCase: /^\/intelligence\/review\/selections\/\{[^}]+\}\/\{[^}]+\}$/,
+    selectionAction:
+      /^\/intelligence\/review\/selections\/\{[^}]+\}\/\{[^}]+\}$/,
+  };
+  if (
+    call.importer === "v2/composables/useIntelligenceReview/index.ts" &&
+    call.method === "POST" &&
+    reviewActions[functionName]?.test(call.route)
+  ) {
+    return {
+      ...call,
+      operation: "CONTROL_PLANE",
+      storageClass: "database",
+      forbidden: false,
+    };
+  }
   const marker = "function " + functionName;
   const start = source.indexOf(marker);
   let authoritySource = source;

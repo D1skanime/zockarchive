@@ -77,6 +77,7 @@ class ScanOperationItem(ScanTimestamps, BaseModel):
         UniqueConstraint(
             "operation_id", "target_key", "provider", name="uq_scan_operation_item"
         ),
+        Index("ix_scan_review_enqueue_failed", "review_enqueue_failed", "id"),
     )
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     operation_id: Mapped[str] = mapped_column(
@@ -92,6 +93,15 @@ class ScanOperationItem(ScanTimestamps, BaseModel):
     attempt_id: Mapped[str] = mapped_column(String(36))
     checkpoint: Mapped[dict] = mapped_column(JSON, default=dict)
     source_evidence: Mapped[dict] = mapped_column(JSON, default=dict)
+    review_enqueue_failed: Mapped[bool] = mapped_column(
+        Boolean, default=False, nullable=False
+    )
+    review_failure_version: Mapped[int] = mapped_column(
+        Integer, default=0, nullable=False
+    )
+    review_failure_digest: Mapped[str | None] = mapped_column(String(64))
+    review_failure_attempt: Mapped[str | None] = mapped_column(String(36))
+    review_failure_at: Mapped[datetime | None] = mapped_column(_PRECISE_TIME)
 
 
 class ScanExecutionSlot(ScanTimestamps, BaseModel):

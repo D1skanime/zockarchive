@@ -2,21 +2,32 @@
 gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
-status: active
-stopped_at: Phase 90 implemented, awaiting Root Dev-only UAT and repository build remediation
-last_updated: "2026-12-28T17:45:00Z"
-last_activity: 2026-12-28 - Phase 90 probabilistic recognition verified after review repair
+status: ready_for_uat
+stopped_at: Phase 91 technical implementation complete; human Dev UAT pending
+last_updated: "2026-12-28T23:13:33Z"
+last_activity: 2026-12-28 - Phase 91 implementation and technical checks completed; Dev UAT pending
 progress:
-  total_phases: 88
+  total_phases: 90
   completed_phases: 79
-  total_plans: 529
-  completed_plans: 497
+  total_plans: 542
+  completed_plans: 510
   percent: 94
 ---
 
 # Project State
 
 ## Accumulated Context
+
+### Phase 91 Intelligence Center review queue (2026-12-28)
+
+The first approved Phase D stage implements durable mapped-ROM review cases,
+visibility-filtered queue/detail reads, daily observation summaries and
+server-bound review-only reservations. Small synthetic PostgreSQL and MariaDB
+measurements, static checks and frontend build are recorded in the phase
+verification. Human Dev browser acceptance, real bounded correction/revocation,
+post-acceptance tests/Storybook and separately authorized 100k/500k scale work
+remain pending. Scan history/quality/model comparison and training/model
+management remain the next implementation stages, not completed scope.
 
 ### Phase 90 probabilistic game recognition (2026-12-28)
 
@@ -77,6 +88,7 @@ claims. Compilation, scoped Trunk and direct offline execution passed; Root
 retains interpretation UAT.
 
 ### Roadmap Evolution
+- Phase 91 added: ZA Intelligence Center, bound to ki-run job 261228-0925.
 
 - Phase 88 added: ZA: Messbasis und reproduzierbare Evaluation fuer skalierbare Spielerkennung, bound to ki-run job 261227-bb3c.
 - Phase 89 added: ZA Lernpfad stabilisieren und skalieren, bound to ki-run job 261227-cf91
@@ -2605,6 +2617,15 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261229-kqt | Improve Intelligence review presentation and immediate confirmed status | 2026-12-29 | this commit | [Intelligence review usability](./quick/261229-kqt-improve-intelligence-review-flow-and-con/) |
+| 261229-oue | Repair reported locale, inventory and backend regression failures | 2026-12-29 | this commit | [Regression repair](./quick/261229-oue-regression-lokalisierung-inventar-scan-u/) |
+| 261229-ne0 | Add post-UAT intelligence behavior tests | 2026-12-29 | this commit | [Intelligence behavior tests](./quick/261229-ne0-post-uat-verhaltenstests-intelligence-ce/) |
+| 261229-l7z | Synchronize review selection and show persisted learning feedback | 2026-12-29 | this commit | [Learning feedback](./quick/261229-l7z-auswahl-synchronisieren-und-lernbelege-a/) |
+| 261229-kgd | Preserve review facts through media reloads and canonical completion | 2026-12-29 | this commit | [Media completion review facts](./quick/261229-kgd-preserve-scan-review-facts-across-media-/) |
+| 261229-iqn | Preserve bounded review diagnostics across the scan ORM merge | 2026-12-29 | this commit | [Scan review facts](./quick/261229-iqn-preserve-review-facts-across-scan-identi/) |
+| 261229-dh8 | Scope selection consistency checks to affected cases and dynamic filters | 2026-12-29 | this commit | [Selection consistency repair](./quick/261229-dh8-scope-review-selection-consistency-to-af/) |
+| 261228-wmh | Correct review recovery digest and lock selection reservation rows | 2026-12-28 | this commit | [Review recovery and reservation](./quick/261228-wmh-correct-review-recovery-digest-and-selec/) |
+| 261228-wc2 | Split review detail queries and Intelligence route to satisfy the file-size gate | 2026-12-28 | this commit | [File-size gate repair](./quick/261228-wc2-extract-review-detail-queries-and-intell/) |
 | 261228-td8 | Repair the open Community target regression test after helper extraction | 2026-12-28 | this commit | [Community target regression](./quick/261228-td8-regression-community-zieltest-korrigiere/) |
 | 261228-s17 | Add post-UAT Phase 90 logic tests and enforce independent split identities | 2026-12-28 | this commit | [Phase-90 post-UAT tests](./quick/261228-s17-post-uat-logiktests-fuer-phase-90/) |
 | 261228-p0o | Repair Phase 90 explicit negative-evidence admission after independent review | 2026-12-28 | ce79e27a9 | [Phase-90 negative evidence repair](./quick/261228-p0o-review-befund-negativevidenz-in-phase-90/) |

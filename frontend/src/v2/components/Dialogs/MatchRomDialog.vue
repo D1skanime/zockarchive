@@ -80,7 +80,8 @@ const variantComponent = computed(() =>
 const { filteredMatchedRoms, sourceFilters, toggleSourceFilter } =
   useMatchRomSourceFilters(matchedRoms, pcCandidates);
 
-const openHandler = (romToSearch: SimpleRom) => {
+const openHandler = (payload: Events["showMatchRomDialog"]) => {
+  const romToSearch = "rom" in payload ? payload.rom : payload;
   matchLanguage.reset();
   searching.value = false;
   matching.value = false;
@@ -94,9 +95,12 @@ const openHandler = (romToSearch: SimpleRom) => {
   matchedRoms.value = [];
   providerWarningHeader.value = "";
   searched.value = false;
-  searchText.value = romToSearch.is_identified
-    ? (romToSearch.name ?? "")
-    : romToSearch.fs_name_no_tags;
+  searchText.value =
+    "rom" in payload
+      ? payload.searchText
+      : romToSearch.is_identified
+        ? (romToSearch.name ?? "")
+        : romToSearch.fs_name_no_tags;
 };
 emitter?.on("showMatchRomDialog", openHandler);
 const openPcHandler = ({ target, refresh }: Events["showPcMatchRomDialog"]) => {
@@ -315,6 +319,7 @@ async function onBodyConfirm(payload: ConfirmPayload) {
     if (!matchLanguage.isCurrent(capture)) return;
     snackbar.success(matchSuccessMessage(data, t), { icon: "mdi-check-bold" });
     romsStore.update(data.rom as SimpleRom);
+    emitter?.emit("intelligenceRomMatched", targetRom.id);
     if (route.name === "rom") romsStore.currentRom = data.rom;
     closeDialog();
   } catch (error: unknown) {

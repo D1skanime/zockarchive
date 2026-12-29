@@ -23,8 +23,13 @@ class IdentificationCompletion:
         self.rom = rom
 
     def record(self, rom: Rom) -> None:
+        from handler.scan_metadata_result import transfer_scan_decision_attribution
         from handler.scan_operation_checkpoint import record_completed_game
 
+        # Media publication can reload the same ROM after bind(), discarding its
+        # transient facts. Restore only the facts of this exact scan identity.
+        if self.rom is not None and self.rom.id is not None and self.rom.id == rom.id:
+            transfer_scan_decision_attribution(self.rom, rom)
         record_completed_game(rom)
         self.completed = True
 

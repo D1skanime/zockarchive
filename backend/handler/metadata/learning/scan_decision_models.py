@@ -58,6 +58,7 @@ class RankedCandidateEvidence:
     independent_evidence_count: int
     features: MatchFeatures
     reasons: tuple[str, ...]
+    evidence_event_ids: tuple[int, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -77,6 +78,7 @@ class ScanDecision:
     exact_targets: tuple[ProviderQualifiedTarget, ...] = ()
     origin: str = "ordinary"
     reason_code: str | None = None
+    catalog_versions: tuple[tuple[int | None, int, str | None], ...] = ()
 
     def exact_target_for(self, provider: str) -> ProviderQualifiedTarget | None:
         """Return one confirmed target only when that provider is unambiguous."""
@@ -98,6 +100,9 @@ class ScanDecision:
     def as_dict(self) -> dict[str, object]:
         """Expose bounded audit fields without relabeling ranks as scores."""
         result = asdict(self)
+        result.pop("catalog_versions", None)
+        for candidate in result["ranked_candidates"]:
+            candidate.pop("evidence_event_ids", None)
         result["level"] = self.level.value
         result["source"] = {
             "platform_id": self.source.platform_id,

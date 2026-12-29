@@ -2,6 +2,7 @@
 
 from types import SimpleNamespace
 from typing import cast
+from unittest.mock import Mock
 
 import pytest
 
@@ -106,3 +107,80 @@ async def test_checkpoint_failure_without_scan_error_remains_visible(monkeypatch
 
     with pytest.raises(ValueError, match="checkpoint-write-failed"):
         await identify()
+
+
+@pytest.mark.asyncio
+async def test_review_facts_survive_merge_and_media_reload_to_checkpoint(monkeypatch):
+    from handler import (
+        scan_collection_finalize,
+        scan_metadata_result,
+        scan_operation_checkpoint,
+    )
+    from handler.database import scan_operations_handler, scan_write_fence
+
+    original = make_child(9)
+    decision = SimpleNamespace(
+        level=SimpleNamespace(value="open"),
+        model_version="local-profile-v4",
+        catalog_versions=[],
+        index_version=1,
+        origin="ordinary",
+        reasons=["no_compatible_candidate"],
+        bounded_candidate_count=0,
+        ranked_candidates=[],
+        target=None,
+        rank_separation=None,
+        exact_targets=[],
+        reason_code="no_compatible_candidate",
+    )
+    scan_metadata_result.record_scan_decision_attribution(original, decision)
+    merged = make_child(9)
+    scan_metadata_result.transfer_scan_decision_attribution(original, merged)
+    reloaded = cast(
+        Rom,
+        SimpleNamespace(
+            id=9, fs_path="GB", fs_name="Monster Max.gb", is_unidentified=True
+        ),
+    )
+    recorder = SimpleNamespace(record_worker_item=Mock())
+    command = SimpleNamespace(mapping_id=1, expected_revision=2)
+    monkeypatch.setattr(
+        scan_operation_checkpoint, "current_checkpoint_command", lambda: command
+    )
+    monkeypatch.setattr(
+        scan_write_fence, "current_scan_write_context", lambda: object()
+    )
+    monkeypatch.setattr(
+        scan_operation_checkpoint,
+        "MappingReadContext",
+        lambda *_: SimpleNamespace(
+            validate=lambda: SimpleNamespace(relative_path="GB")
+        ),
+    )
+    monkeypatch.setattr(
+        scan_operations_handler, "DBScanOperationsHandler", lambda: recorder
+    )
+    monkeypatch.setattr(
+        scan_collection_finalize, "finalize_completed_game", lambda *_: None
+    )
+
+    @protect_identification_completion
+    async def identify():
+        bind_identification_completion(merged)
+        record_identification_completion(reloaded)
+
+    await identify()
+    call = recorder.record_worker_item.call_args
+    assert call.kwargs["checkpoint"]["rom_id"] == 9
+    assert call.kwargs["checkpoint"]["review_facts"]["reasons"] == [
+        "no_compatible_candidate"
+    ]
+    assert call.kwargs["review_facts"]["level"] == "open"
+    assert call.kwargs["checkpoint"]["metadata_identified"] is False
+
+
+def test_completion_fixture_does_not_leave_a_fake_repository_bound():
+    from handler import scan_collection_finalize
+    from handler.database.scan_operations_handler import DBScanOperationsHandler
+
+    assert scan_collection_finalize.DBScanOperationsHandler is DBScanOperationsHandler

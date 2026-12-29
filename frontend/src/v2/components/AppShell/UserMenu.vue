@@ -208,6 +208,13 @@ async function onLogout() {
         @click="open = false"
       />
       <ZAMenuItem
+        v-if="scopes.includes('roms.read')"
+        :to="{ name: ROUTES.INTELLIGENCE }"
+        icon="mdi-brain"
+        :label="t('intelligence.title')"
+        @click="open = false"
+      />
+      <ZAMenuItem
         v-if="canSeeLibraryMgmt"
         :to="{ name: ROUTES.LIBRARY_MANAGEMENT, query: { tab: 'direct' } }"
         icon="mdi-table-cog"

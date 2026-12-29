@@ -1,5 +1,18 @@
 from typing import TYPE_CHECKING
 
+from .intelligence_review import (
+    IntelligenceReviewCase,
+    IntelligenceReviewCaseEvidence,
+    IntelligenceReviewGeneration,
+    IntelligenceReviewObservation,
+    IntelligenceReviewObservationDay,
+    IntelligenceReviewOutbox,
+    IntelligenceReviewRecovery,
+)
+from .intelligence_review_selection import (
+    IntelligenceReviewSelection,
+    IntelligenceReviewSelectionItem,
+)
 from .metadata_catalog import (
     CatalogEntry,
     CatalogGeneration,
@@ -35,6 +48,15 @@ def __getattr__(name: str):
 
 
 __all__ = [
+    "IntelligenceReviewCase",
+    "IntelligenceReviewCaseEvidence",
+    "IntelligenceReviewGeneration",
+    "IntelligenceReviewObservation",
+    "IntelligenceReviewObservationDay",
+    "IntelligenceReviewOutbox",
+    "IntelligenceReviewRecovery",
+    "IntelligenceReviewSelection",
+    "IntelligenceReviewSelectionItem",
     "PcAutomationQueue",
     "MetadataLearningEvent",
     "MetadataLearningCandidate",

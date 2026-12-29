@@ -38,6 +38,7 @@ from handler.scan_identification_completion import (
     bind_identification_completion,
     protect_identification_completion,
 )
+from handler.scan_metadata_result import transfer_scan_decision_attribution
 from handler.scan_operation_checkpoint import current_checkpoint_command
 from handler.storage.read_context import MappingReadContext
 from logger.formatter import BLUE
@@ -287,6 +288,9 @@ async def _identify_rom(
     )
 
     _added_rom = merge_scan_rom(scanned_rom)
+    # add_rom returns a separately loaded ORM instance; transient scan facts
+    # must accompany that instance into the canonical completion checkpoint.
+    transfer_scan_decision_attribution(scanned_rom, _added_rom)
     bind_identification_completion(_added_rom)
 
     if not mapping_nested_unproven:

@@ -46,6 +46,10 @@ from endpoints.export import router as export_router
 from endpoints.feeds import router as feeds_router
 from endpoints.firmware import router as firmware_router
 from endpoints.heartbeat import router as heartbeat_router
+from endpoints.intelligence_review import router as intelligence_review_router
+from endpoints.intelligence_review_selection import (
+    router as intelligence_review_selection_router,
+)
 from endpoints.logs import router as logs_router
 from endpoints.metadata_catalog import router as metadata_catalog_router
 from endpoints.metadata_learning import router as metadata_learning_router
@@ -228,6 +232,8 @@ app.include_router(scan_operations_router, prefix="/api")
 app.include_router(feeds_router, prefix="/api")
 app.include_router(configs_router, prefix="/api")
 app.include_router(metadata_learning_router, prefix="/api")
+app.include_router(intelligence_review_router, prefix="/api")
+app.include_router(intelligence_review_selection_router, prefix="/api")
 app.include_router(metadata_catalog_router, prefix="/api")
 app.include_router(stats_router, prefix="/api")
 app.include_router(logs_router, prefix="/api")

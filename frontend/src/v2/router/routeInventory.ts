@@ -31,6 +31,7 @@ export const routeInventory = {
   ruffle: { kind: "view", component: "Player/Ruffle.vue" },
   stream: { kind: "view", component: "Player/Stream.vue" },
   scan: { kind: "view", component: "Scan.vue" },
+  intelligence: { kind: "view", component: "Intelligence.vue" },
   upload: { kind: "view", component: "Upload.vue" },
   activity: { kind: "view", component: "Activity.vue" },
   downloads: { kind: "view", component: "Downloads.vue" },

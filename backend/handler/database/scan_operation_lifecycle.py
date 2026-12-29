@@ -250,18 +250,29 @@ class ScanOperationLifecycle:
         }
 
     def record_worker_item(
-        self, context, item, *, checkpoint=None, source_evidence=None
+        self, context, item, *, checkpoint=None, source_evidence=None, review_facts=None
     ):
         from handler.filesystem.owned_writer_domain import owned_writer_domain
 
         with owned_writer_domain():
             return self._record_worker_item(
-                context, item, checkpoint=checkpoint, source_evidence=source_evidence
+                context,
+                item,
+                checkpoint=checkpoint,
+                source_evidence=source_evidence,
+                review_facts=review_facts,
             )
 
     @begin_session
     def _record_worker_item(
-        self, context, item, *, checkpoint=None, source_evidence=None, session=None
+        self,
+        context,
+        item,
+        *,
+        checkpoint=None,
+        source_evidence=None,
+        review_facts=None,
+        session=None
     ):
         from handler.database.scan_write_fence import (
             bind_scan_write_context,
@@ -276,6 +287,7 @@ class ScanOperationLifecycle:
                 item,
                 checkpoint=checkpoint,
                 source_evidence=source_evidence,
+                review_facts=review_facts,
                 _advance_version=False,
                 session=session,
             )
