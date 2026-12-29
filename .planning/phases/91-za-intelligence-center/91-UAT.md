@@ -21,6 +21,9 @@ references. The human-led accompanying session performs the browser inspection.
   the review queue, and a genuine candidate-free decision shows its reason.
   Unavailable learning state must remain distinct. Use only explicitly authorized
   bounded Dev data and stored provider results; do not initiate a NAS scan.
+  For the reported follow-up, Root checks Asterix, Darkwing Duck and Monster Max
+  (ROMs 7–9) through the authorized bounded Dev flow, including the normal media
+  continuation; inspect each game checkpoint, outbox projection and queue case.
 - Exercise search, platform, date/last-scan, status, model, group and sorting;
   verify both page sizes and navigation. Select cases across pages, inspect the
   bounded preview, confirm a reservation, inspect the result and conditionally

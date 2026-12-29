@@ -10,6 +10,8 @@ candidate is distinct from a diagnostic that could not be captured.
 Scans carry bounded review facts through ROM persistence into the game completion
 checkpoint and diagnostic outbox. A candidate-free reason requires an actual
 compatible-candidate miss; unavailable learning state remains unavailable.
+Media publication may reload the catalog ROM, but the scan's task-local
+completion carries its bounded facts to the final same-ROM checkpoint.
 
 Search, platform, period, status, model version, problem group, sorting and
 pagination run on the server. The 50/100-row page limit does not limit the

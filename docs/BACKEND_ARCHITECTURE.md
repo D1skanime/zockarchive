@@ -1403,9 +1403,11 @@ checkpoint facts remain unavailable rather than being reconstructed speculativel
 
 Bounded transient review facts follow the scan decision through unidentified
 ROM reconstruction and the ORM instance returned by the final scan merge. The
-canonical game checkpoint carries the small recovery copy and sends the full
-bounded facts to the outbox. A confirmed candidate-free lookup remains distinct
-from unavailable learning or diagnostic state.
+identification completion retains these facts in its task-local binding and
+transfers them to the same ROM identity immediately before recording, including
+after media reloads. The canonical game checkpoint carries the small recovery
+copy and sends the full bounded facts to the outbox. A confirmed candidate-free
+lookup remains distinct from unavailable learning or diagnostic state.
 
 The worker shares the existing low-priority scheduled diagnostic task, not the
 scanner's owned-writer transaction. Its one-minute schedule and 100-case chunks

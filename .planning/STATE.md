@@ -2617,6 +2617,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261229-kgd | Preserve review facts through media reloads and canonical completion | 2026-12-29 | this commit | [Media completion review facts](./quick/261229-kgd-preserve-scan-review-facts-across-media-/) |
 | 261229-iqn | Preserve bounded review diagnostics across the scan ORM merge | 2026-12-29 | this commit | [Scan review facts](./quick/261229-iqn-preserve-review-facts-across-scan-identi/) |
 | 261229-dh8 | Scope selection consistency checks to affected cases and dynamic filters | 2026-12-29 | this commit | [Selection consistency repair](./quick/261229-dh8-scope-review-selection-consistency-to-af/) |
 | 261228-wmh | Correct review recovery digest and lock selection reservation rows | 2026-12-28 | this commit | [Review recovery and reservation](./quick/261228-wmh-correct-review-recovery-digest-and-selec/) |
