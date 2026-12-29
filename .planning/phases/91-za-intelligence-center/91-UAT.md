@@ -25,6 +25,11 @@ references. The human-led accompanying session performs the browser inspection.
   separate authorized sessions using an existing case. Confirm them in turn and
   check that the second cannot overwrite the first reservation or silently accept
   a stale snapshot. Check the result and undo only the owning reservation.
+- For an explicit selection, preview an existing case, change an unrelated case
+  in another authorized session, then confirm the first selection. It should
+  remain usable. Repeat with a change to the selected case; confirmation must
+  report a conflict. For a filtered selection, check that a newly matching case
+  invalidates its previous preview. Do not start a scan for these checks.
 - If an existing failed-enqueue recovery case is available, inspect its recovery
   and diagnostics after projection; otherwise record this as not observed. Do not
   induce a scan failure or infer recovery correctness from the page alone.

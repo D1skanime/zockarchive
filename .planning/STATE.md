@@ -2617,6 +2617,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261229-dh8 | Scope selection consistency checks to affected cases and dynamic filters | 2026-12-29 | this commit | [Selection consistency repair](./quick/261229-dh8-scope-review-selection-consistency-to-af/) |
 | 261228-wmh | Correct review recovery digest and lock selection reservation rows | 2026-12-28 | this commit | [Review recovery and reservation](./quick/261228-wmh-correct-review-recovery-digest-and-selec/) |
 | 261228-wc2 | Split review detail queries and Intelligence route to satisfy the file-size gate | 2026-12-28 | this commit | [File-size gate repair](./quick/261228-wc2-extract-review-detail-queries-and-intell/) |
 | 261228-td8 | Repair the open Community target regression test after helper extraction | 2026-12-28 | this commit | [Community target regression](./quick/261228-td8-regression-community-zieltest-korrigiere/) |

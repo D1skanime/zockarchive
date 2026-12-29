@@ -1381,11 +1381,13 @@ A selection lives in this installation's database and belongs to one actor. A
 filter-wide selection is materialized in short, low-priority transactions;
 individual selection and per-page exclusions accept at most 100 IDs per request.
 The client receives an opaque selection ID and a preview of at most ten names,
-not the selected dataset. Selection creation captures projection revision,
-authoritative learning-state version, committed outbox watermark, canonical
-filters and a digest of effective permissions. Preview and confirmation recheck
-these boundaries, pending diagnostics, recovery acknowledgements, membership and
-case revisions. The worker repeats authority and permission checks between
+not the selected dataset. Selection creation records canonical filters and a
+digest of effective permissions. Preview and confirmation check current case
+authority, relevant pending diagnostics and recovery acknowledgements, membership
+and case revisions. Global generation and outbox changes alone do not invalidate
+an explicit selection. Filter-wide selections additionally detect new matches;
+unprojected work that could enter the filter remains pending until projected.
+The worker repeats authority and permission checks between
 bounded chunks and records conflicts. Apply and undo lock the affected case
 rows in ID order before checking revisions and changing reservations. Conditional
 undo only clears the same selection's reservation when the case revision is

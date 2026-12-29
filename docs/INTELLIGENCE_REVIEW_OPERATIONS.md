@@ -18,8 +18,11 @@ learning evidence and community catalog provenance remain separate.
 To reserve cases, choose individual cases or all current filter matches, wait
 for the server to prepare the selection, inspect its bounded preview and confirm.
 The action only marks cases for review; it does not create training labels.
-Changed cases, permissions, pending diagnostics or a changed learning authority
-invalidate the snapshot. Create a new selection after such a conflict. Undo
+Changes to selected cases, their pending diagnostics or their current authority,
+and changed permissions invalidate the snapshot. Unrelated projection updates
+do not invalidate explicit selections. Filter-wide selections additionally check
+for new matches; pending work that could enter the filter must be resolved first.
+Create a new selection after such a conflict. Undo
 only removes reservations that still belong to that selection and have not
 changed since the reservation. The result reports conflicts; a partially
 finished operation does not imply that every case was changed.

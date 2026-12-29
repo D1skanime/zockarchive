@@ -3,17 +3,15 @@
 import hashlib
 import json
 
-from sqlalchemy import exists, func, select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from handler.auth.permissions import ResolvedPermissions
 from models.intelligence_review import (
     IntelligenceReviewGeneration,
     IntelligenceReviewOutbox,
-    IntelligenceReviewRecovery,
 )
 from models.metadata_learning import MetadataLearningModelState
-from models.scan_operation import ScanOperationItem
 
 
 class SelectionChanged(Exception):
@@ -48,44 +46,17 @@ def snapshot(session: Session) -> tuple[IntelligenceReviewGeneration, int, int]:
         )
         or 0
     )
-    pending = session.scalar(
-        select(exists().where(IntelligenceReviewOutbox.processed.is_(False)))
-    )
-    recovery_pending = session.scalar(
-        select(
-            exists(
-                select(ScanOperationItem.id)
-                .outerjoin(
-                    IntelligenceReviewRecovery,
-                    IntelligenceReviewRecovery.scan_item_id == ScanOperationItem.id,
-                )
-                .where(
-                    ScanOperationItem.review_enqueue_failed.is_(True),
-                    ScanOperationItem.review_failure_version
-                    > func.coalesce(IntelligenceReviewRecovery.failure_version, 0),
-                )
-            )
-        )
-    )
-    if (
-        generation is None
-        or not generation.authority_complete
-        or generation.authority_version != authority
-        or pending
-        or recovery_pending
-    ):
+    if generation is None:
         raise SelectionChanged("projection_not_current")
     watermark = session.scalar(select(func.max(IntelligenceReviewOutbox.id))) or 0
     return generation, authority, watermark
 
 
 def check_snapshot(session: Session, selection, perms: ResolvedPermissions):
-    generation, authority, watermark = snapshot(session)
-    if (
-        generation.revision != selection.generation_revision
-        or authority != selection.authority_version
-        or watermark != selection.outbox_watermark
-        or permission_digest(perms) != selection.permission_digest
-    ):
-        raise SelectionChanged("selection_changed")
+    generation, _, _ = snapshot(session)
+    if permission_digest(perms) != selection.permission_digest:
+        raise SelectionChanged("permission_changed")
+    from handler.metadata.learning.review_selection_scope import check_scope
+
+    check_scope(session, selection, perms)
     return generation

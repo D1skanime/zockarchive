@@ -1,7 +1,5 @@
 """Bounded review-selection projection and reservation worker."""
 
-from datetime import date
-
 from sqlalchemy import select
 
 from handler.auth.permissions import resolve_permissions
@@ -11,6 +9,7 @@ from handler.metadata.learning.review_selection_guard import (
     SelectionChanged,
     check_snapshot,
 )
+from handler.metadata.learning.review_selection_scope import check_scope, filters_for
 from models.intelligence_review import IntelligenceReviewCase
 from models.intelligence_review_selection import (
     IntelligenceReviewSelection,
@@ -36,17 +35,9 @@ def _actor(session, selection):
     return perms
 
 
-def _filters(selection):
-    result = dict(selection.filters)
-    for key in ("start", "end"):
-        if result.get(key):
-            result[key] = date.fromisoformat(result[key])
-    return result
-
-
 def _build(session, selection, perms):
     case = IntelligenceReviewCase
-    clauses, _ = _conditions(perms, _filters(selection))
+    clauses, _ = _conditions(perms, filters_for(selection))
     rows = session.execute(
         select(case.id, case.revision)
         .join(Rom, Rom.id == case.rom_id)
@@ -69,11 +60,14 @@ def _build(session, selection, perms):
         selection.selected_count += len(rows)
     check_snapshot(session, selection, _actor(session, selection))
     if len(rows) < CHUNK_SIZE:
+        session.flush()
+        check_scope(session, selection, perms, membership=True)
         selection.state = "ready"
 
 
 def _apply(session, selection, perms):
     generation = check_snapshot(session, selection, perms)
+    check_scope(session, selection, perms, membership=True)
     items = session.scalars(
         select(IntelligenceReviewSelectionItem)
         .where(

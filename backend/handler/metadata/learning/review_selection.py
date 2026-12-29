@@ -2,7 +2,7 @@
 
 from uuid import uuid4
 
-from sqlalchemy import exists, func, select
+from sqlalchemy import func, select
 
 from handler.database.base_handler import sync_session
 from handler.metadata.learning.review_queries import _conditions
@@ -12,7 +12,8 @@ from handler.metadata.learning.review_selection_guard import (
     permission_digest,
     snapshot,
 )
-from handler.metadata.learning.review_selection_worker import _actor, _filters
+from handler.metadata.learning.review_selection_scope import check_scope, filters_for
+from handler.metadata.learning.review_selection_worker import _actor
 from models.intelligence_review import (
     IntelligenceReviewCase,
     IntelligenceReviewGeneration,
@@ -76,45 +77,6 @@ def _result(session, selection, perms, *, preview=False):
     )
 
 
-def _validate_membership(session, selection, perms):
-    item, case = IntelligenceReviewSelectionItem, IntelligenceReviewCase
-    clauses, _ = _conditions(perms, _filters(selection))
-    valid = (
-        select(case.id).join(Rom, Rom.id == case.rom_id).where(*clauses).correlate(None)
-    )
-    current_count = (
-        session.scalar(select(func.count()).select_from(valid.subquery())) or 0
-    )
-    stored_count = (
-        session.scalar(
-            select(func.count())
-            .select_from(item)
-            .where(item.selection_id == selection.id)
-        )
-        or 0
-    )
-    changed = session.scalar(
-        select(
-            exists(
-                select(item.case_id)
-                .outerjoin(case, case.id == item.case_id)
-                .where(
-                    item.selection_id == selection.id,
-                    (case.id.is_(None))
-                    | (case.revision != item.expected_revision)
-                    | (~case.id.in_(valid)),
-                )
-            )
-        )
-    )
-    if (
-        (selection.mode == "filtered" and current_count != selection.selected_count)
-        or stored_count != selection.selected_count
-        or changed
-    ):
-        raise SelectionChanged("membership_changed")
-
-
 def create_selection(actor_id, filters, mode):
     with sync_session.begin() as session:
         session.connection(execution_options={"isolation_level": "READ COMMITTED"})
@@ -169,13 +131,13 @@ def selection_action(actor_id, selection_id, action, case_ids=(), excluded=False
         if selection.state != "ready":
             raise SelectionChanged("selection_not_ready")
         check_snapshot(session, selection, perms)
-        _validate_membership(session, selection, perms)
+        check_scope(session, selection, perms, membership=True)
         if action == "include":
             if selection.mode != "explicit":
                 raise SelectionChanged("invalid_selection_mode")
             ids = set(case_ids)
             case = IntelligenceReviewCase
-            clauses, _ = _conditions(perms, _filters(selection))
+            clauses, _ = _conditions(perms, filters_for(selection))
             rows = session.execute(
                 select(case.id, case.revision)
                 .join(Rom, Rom.id == case.rom_id)
