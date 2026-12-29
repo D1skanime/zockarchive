@@ -2618,6 +2618,7 @@ Recent decisions affecting current work:
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
 | 261229-kqt | Improve Intelligence review presentation and immediate confirmed status | 2026-12-29 | this commit | [Intelligence review usability](./quick/261229-kqt-improve-intelligence-review-flow-and-con/) |
+| 261229-ne0 | Add post-UAT intelligence behavior tests | 2026-12-29 | this commit | [Intelligence behavior tests](./quick/261229-ne0-post-uat-verhaltenstests-intelligence-ce/) |
 | 261229-l7z | Synchronize review selection and show persisted learning feedback | 2026-12-29 | this commit | [Learning feedback](./quick/261229-l7z-auswahl-synchronisieren-und-lernbelege-a/) |
 | 261229-kgd | Preserve review facts through media reloads and canonical completion | 2026-12-29 | this commit | [Media completion review facts](./quick/261229-kgd-preserve-scan-review-facts-across-media-/) |
 | 261229-iqn | Preserve bounded review diagnostics across the scan ORM merge | 2026-12-29 | this commit | [Scan review facts](./quick/261229-iqn-preserve-review-facts-across-scan-identi/) |
