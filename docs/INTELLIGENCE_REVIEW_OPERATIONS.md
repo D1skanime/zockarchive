@@ -7,6 +7,10 @@ catalog/model versions are shown when their provenance is available and the
 operator can see it. A rank is not a probability. A case without a plausible
 candidate is distinct from a diagnostic that could not be captured.
 
+Scans carry bounded review facts through ROM persistence into the game completion
+checkpoint and diagnostic outbox. A candidate-free reason requires an actual
+compatible-candidate miss; unavailable learning state remains unavailable.
+
 Search, platform, period, status, model version, problem group, sorting and
 pagination run on the server. The 50/100-row page limit does not limit the
 number of matching cases. Daily summaries count observations; compacted older

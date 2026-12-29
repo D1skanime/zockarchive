@@ -1401,6 +1401,12 @@ stored in the scan item's checkpoint, not the larger normal outbox payload.
 Recovery requires that digest and attempt to still match; missing or overwritten
 checkpoint facts remain unavailable rather than being reconstructed speculatively.
 
+Bounded transient review facts follow the scan decision through unidentified
+ROM reconstruction and the ORM instance returned by the final scan merge. The
+canonical game checkpoint carries the small recovery copy and sends the full
+bounded facts to the outbox. A confirmed candidate-free lookup remains distinct
+from unavailable learning or diagnostic state.
+
 The worker shares the existing low-priority scheduled diagnostic task, not the
 scanner's owned-writer transaction. Its one-minute schedule and 100-case chunks
 are operational throughput limits, not a large-library capacity guarantee. Both

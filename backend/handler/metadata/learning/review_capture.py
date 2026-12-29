@@ -77,8 +77,10 @@ def _priority_fields(facts: dict) -> tuple[str, str, int]:
         )
     ):
         return "unavailable", "unavailable", 0
-    if "no_compatible_candidate" in reasons or not facts["candidate_count"]:
+    if "no_compatible_candidate" in reasons:
         return "no_compatible_candidate", "no_candidate", 0
+    if not facts["candidate_count"]:
+        return "unavailable", "unavailable", 0
     if any("conflict" in item for item in reasons):
         return "conflict", "candidate", 2
     if any("insufficient" in item for item in reasons):

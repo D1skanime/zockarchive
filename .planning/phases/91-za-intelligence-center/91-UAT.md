@@ -16,6 +16,11 @@ references. The human-led accompanying session performs the browser inspection.
   conflicts, local evidence, model/catalog versions, the explicit uncalibrated
   notice, observation history and daily summary. Check that no-candidate and
   unavailable-diagnostic cases remain distinguishable where available.
+- Root checks the targeted GB no-match flow after Dev preparation: the canonical
+  game checkpoint contains bounded review facts, its outbox entry projects into
+  the review queue, and a genuine candidate-free decision shows its reason.
+  Unavailable learning state must remain distinct. Use only explicitly authorized
+  bounded Dev data and stored provider results; do not initiate a NAS scan.
 - Exercise search, platform, date/last-scan, status, model, group and sorting;
   verify both page sizes and navigation. Select cases across pages, inspect the
   bounded preview, confirm a reservation, inspect the result and conditionally
