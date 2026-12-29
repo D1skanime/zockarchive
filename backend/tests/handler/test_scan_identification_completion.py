@@ -111,7 +111,11 @@ async def test_checkpoint_failure_without_scan_error_remains_visible(monkeypatch
 
 @pytest.mark.asyncio
 async def test_review_facts_survive_merge_and_media_reload_to_checkpoint(monkeypatch):
-    from handler import scan_metadata_result, scan_operation_checkpoint
+    from handler import (
+        scan_collection_finalize,
+        scan_metadata_result,
+        scan_operation_checkpoint,
+    )
     from handler.database import scan_operations_handler, scan_write_fence
 
     original = make_child(9)
@@ -157,7 +161,7 @@ async def test_review_facts_survive_merge_and_media_reload_to_checkpoint(monkeyp
         scan_operations_handler, "DBScanOperationsHandler", lambda: recorder
     )
     monkeypatch.setattr(
-        "handler.scan_collection_finalize.finalize_completed_game", lambda *_: None
+        scan_collection_finalize, "finalize_completed_game", lambda *_: None
     )
 
     @protect_identification_completion
@@ -173,3 +177,10 @@ async def test_review_facts_survive_merge_and_media_reload_to_checkpoint(monkeyp
     ]
     assert call.kwargs["review_facts"]["level"] == "open"
     assert call.kwargs["checkpoint"]["metadata_identified"] is False
+
+
+def test_completion_fixture_does_not_leave_a_fake_repository_bound():
+    from handler import scan_collection_finalize
+    from handler.database.scan_operations_handler import DBScanOperationsHandler
+
+    assert scan_collection_finalize.DBScanOperationsHandler is DBScanOperationsHandler

@@ -48,12 +48,14 @@ class _FixtureSnapshot:
 
     personal_derived_state_version: int
     evidence: tuple[object, ...] = ()
+    community_generations: tuple[tuple[int | None, int, str | None], ...] = ()
+    community_exact_tokens: tuple[tuple[int | None, int, str | None], ...] = ()
     community_exact_references: tuple[object, ...] = ()
     community_exact_reason: str = "no_exact_community_reference"
 
     @property
-    def cache_token(self) -> tuple[int]:
-        return (self.personal_derived_state_version,)
+    def cache_token(self) -> tuple[object, ...]:
+        return (self.personal_derived_state_version, "community_exact_reference")
 
 
 class _FixtureMerger:
