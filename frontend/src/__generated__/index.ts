@@ -272,6 +272,7 @@ export type { ReviewEvidence } from './models/ReviewEvidence';
 export type { ReviewGroup } from './models/ReviewGroup';
 export type { ReviewHistoryItem } from './models/ReviewHistoryItem';
 export type { ReviewLearningLink } from './models/ReviewLearningLink';
+export type { ReviewProviderObservation } from './models/ReviewProviderObservation';
 export type { ReviewSelectionCreate } from './models/ReviewSelectionCreate';
 export type { ReviewSelectionExclusions } from './models/ReviewSelectionExclusions';
 export type { ReviewSelectionFilters } from './models/ReviewSelectionFilters';

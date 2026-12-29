@@ -13,6 +13,24 @@ compatible-candidate miss; unavailable learning state remains unavailable.
 Media publication may reload the catalog ROM, but the scan's task-local
 completion carries its bounded facts to the final same-ROM checkpoint.
 
+The displayed review status is resolved from current manual learning events,
+while the original scan decision and its history remain unchanged. The case
+detail separately reports recorded provider observations for the latest stored
+evaluation; a local learning candidate miss is not a provider-search outcome.
+When the actual query was not recorded, the interface says so. Provider images
+are not fetched by review list or detail reads.
+
+The Dev examples Asterix, Darkwing Duck and Monster Max share `(Germany)-d1sk`.
+The three named Dev games provide only one confirmed provider assignment; this
+is insufficient evidence that the suffix is irrelevant. Some saved earlier
+LaunchBox observations reported a no-match, while the later QUICK observations
+say selected but not invoked. No actual query string was recorded. The regular
+name-parser path would retain the suffix and preceding region tag for these
+filenames, but that alone does not establish why any earlier lookup missed.
+Future Active Learning work must assess additional independent game identities,
+confirmed provider targets and counterexamples, retain region/edition evidence,
+and require explicit validation before any normalization or community release.
+
 Search, platform, period, status, model version, problem group, sorting and
 pagination run on the server. The 50/100-row page limit does not limit the
 number of matching cases. Daily summaries count observations; compacted older

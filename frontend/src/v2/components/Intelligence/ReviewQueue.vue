@@ -5,12 +5,19 @@ import {
   ZACard,
   ZACheckbox,
   ZASelect,
+  ZAPlatformIcon,
   ZASwitch,
   ZATag,
   ZATextField,
 } from "@v2/lib";
-import { onMounted } from "vue";
+import type { Emitter } from "mitt";
+import { computed, inject, onBeforeUnmount, onMounted } from "vue";
+import type { Events } from "@/types/emitter";
 import ReviewDetail from "@/v2/components/Intelligence/ReviewDetail.vue";
+import {
+  filenameRegion,
+  reviewTitle,
+} from "@/v2/components/Intelligence/reviewPresentation";
 import PlatformSelect from "@/v2/components/shared/PlatformSelect.vue";
 import { useCan } from "@/v2/composables/useCan";
 import { useIntelligenceReview } from "@/v2/composables/useIntelligenceReview";
@@ -23,6 +30,7 @@ const {
   pageSize,
   offset,
   page,
+  openTotal,
   detail,
   selection,
   membership,
@@ -43,9 +51,35 @@ const {
 } = useIntelligenceReview();
 const canEdit = useCan("rom.edit");
 const platforms = storePlatforms();
+const emitter = inject<Emitter<Events>>("emitter");
+const matched = (romId: number) => {
+  if (detail.value?.case.rom_id === romId) void refreshDetail();
+  else void loadPage();
+};
 onMounted(() => {
   if (!platforms.allPlatforms.length) void platforms.fetchPlatforms();
+  emitter?.on("intelligenceRomMatched", matched);
 });
+onBeforeUnmount(() => emitter?.off("intelligenceRomMatched", matched));
+const activeFilters = computed(
+  () => Object.values(filters).filter(Boolean).length,
+);
+const filterLabels = computed(() =>
+  [
+    filters.search && `${t("intelligence.search")}: ${filters.search}`,
+    filters.platform_id &&
+      `${t("intelligence.platform")}: ${platforms.get(filters.platform_id)?.name ?? filters.platform_id}`,
+    filters.start && `${t("intelligence.start")}: ${filters.start}`,
+    filters.end && `${t("intelligence.end")}: ${filters.end}`,
+    filters.status &&
+      `${t("intelligence.status")}: ${t(`intelligence.${filters.status}`)}`,
+    filters.group &&
+      `${t("intelligence.group")}: ${t(`intelligence.${filters.group}`)}`,
+    filters.model_version &&
+      `${t("intelligence.model")}: ${filters.model_version}`,
+    filters.last_scan && t("intelligence.last-scan"),
+  ].filter(Boolean),
+);
 const statuses = [
   "open",
   "uncertain",
@@ -57,10 +91,15 @@ const statuses = [
 </script>
 
 <template>
-  <main class="d-flex flex-column ga-4 pa-4">
+  <main class="review-queue d-flex flex-column ga-4 pa-4">
     <header>
       <h1>{{ t("intelligence.title") }}</h1>
       <p>{{ t("intelligence.subtitle") }}</p>
+      <p v-if="openTotal !== null">
+        {{ t("intelligence.open-count", { count: openTotal }) }} ·
+        {{ t("intelligence.active-filters", { count: activeFilters }) }}
+      </p>
+      <p v-if="filterLabels.length">{{ filterLabels.join(" · ") }}</p>
     </header>
     <nav class="d-flex flex-wrap ga-2" :aria-label="t('intelligence.title')">
       <ZABtn variant="flat">{{ t("intelligence.queue") }}</ZABtn>
@@ -95,16 +134,24 @@ const statuses = [
           clearable
           searchable
         />
-        <ZATextField
-          v-model="filters.start"
-          :label="t('intelligence.start')"
-          type="date"
-        />
-        <ZATextField
-          v-model="filters.end"
-          :label="t('intelligence.end')"
-          type="date"
-        />
+        <div>
+          <label for="review-date-from">{{ t("intelligence.start") }}</label>
+          <ZATextField
+            id="review-date-from"
+            v-model="filters.start"
+            :aria-label="t('intelligence.start')"
+            type="date"
+          />
+        </div>
+        <div>
+          <label for="review-date-to">{{ t("intelligence.end") }}</label>
+          <ZATextField
+            id="review-date-to"
+            v-model="filters.end"
+            :aria-label="t('intelligence.end')"
+            type="date"
+          />
+        </div>
         <ZATextField
           v-model="filters.model_version"
           :label="t('intelligence.model')"
@@ -252,10 +299,15 @@ const statuses = [
         >
         <p v-else-if="loading">{{ t("common.loading") }}</p>
         <p v-else-if="!page?.items.length">{{ t("common.no-results") }}</p>
+        <div class="d-flex ga-3 font-weight-bold" aria-hidden="true">
+          <span class="flex-grow-1">{{ t("intelligence.game") }}</span>
+          <span>{{ t("intelligence.problem") }}</span>
+          <span>{{ t("intelligence.observations") }}</span>
+        </div>
         <div
           v-for="item in page?.items"
           :key="item.id"
-          class="d-flex align-center ga-3 py-3"
+          class="d-flex flex-wrap align-center ga-3 py-3"
         >
           <ZACheckbox
             v-if="selectionReady && canEdit"
@@ -264,22 +316,43 @@ const statuses = [
             :disabled="busy"
             @update:model-value="(value) => toggleCase(item.id, !!value)"
           />
-          <div class="flex-grow-1">
-            <strong>{{ item.name }}</strong>
-            <p>{{ item.file_name }} · {{ item.platform_name }}</p>
-            <ZATag>{{ t(`intelligence.${item.problem_group}`) }}</ZATag>
-            <ZATag>{{ t(`intelligence.${item.status}`) }}</ZATag>
-            <ZATag v-if="item.reserved">{{ t("intelligence.reserved") }}</ZATag>
-            <small
-              >{{ t("intelligence.model") }}:
-              {{ item.model_version ?? t("intelligence.unavailable") }} ·
-              {{ new Date(item.last_observed_at).toLocaleString() }}</small
+          <div class="review-game flex-grow-1">
+            <strong>{{ reviewTitle(item.name, item.file_name) }}</strong
+            ><small
+              v-if="reviewTitle(item.name, item.file_name) === item.file_name"
             >
-            <small>
-              {{ t("intelligence.observations") }}:
-              {{ item.observation_count }}</small
+              · {{ t("intelligence.filename") }}</small
             >
+            <small v-else-if="item.name === item.file_name">
+              · {{ t("intelligence.title-from-filename") }}</small
+            >
+            <div class="d-flex align-center ga-1">
+              <ZAPlatformIcon
+                :slug="platforms.get(item.platform_id)?.slug"
+                :size="20"
+                :show-tooltip="false"
+              />
+              <span>{{ item.platform_name }}</span>
+              <span v-if="filenameRegion(item.file_name)">
+                · {{ t("intelligence.filename-region") }}:
+                {{ filenameRegion(item.file_name) }}</span
+              >
+            </div>
+            <p v-if="reviewTitle(item.name, item.file_name) !== item.file_name">
+              <small
+                >{{ t("intelligence.filename") }}: {{ item.file_name }}</small
+              >
+            </p>
           </div>
+          <div>
+            <ZATag>{{
+              t(
+                `intelligence.${item.status === "confirmed" ? item.status : item.problem_group}`,
+              )
+            }}</ZATag>
+            <ZATag v-if="item.reserved">{{ t("intelligence.reserved") }}</ZATag>
+          </div>
+          <span>{{ item.observation_count }}</span>
           <ZABtn size="small" @click="openCase(item.id)">{{
             t("intelligence.details")
           }}</ZABtn>
@@ -315,6 +388,13 @@ const statuses = [
 </template>
 
 <style scoped>
+.review-queue {
+  color: var(--r-color-fg);
+}
+.review-game {
+  min-width: min(100%, 180px);
+  overflow-wrap: anywhere;
+}
 .review-filters {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));

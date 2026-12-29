@@ -319,6 +319,7 @@ async function onBodyConfirm(payload: ConfirmPayload) {
     if (!matchLanguage.isCurrent(capture)) return;
     snackbar.success(matchSuccessMessage(data, t), { icon: "mdi-check-bold" });
     romsStore.update(data.rom as SimpleRom);
+    emitter?.emit("intelligenceRomMatched", targetRom.id);
     if (route.name === "rom") romsStore.currentRom = data.rom;
     closeDialog();
   } catch (error: unknown) {

@@ -3,6 +3,7 @@
 from datetime import datetime, time, timezone
 from typing import Any
 
+from sqlalchemy import case as sql_case
 from sqlalchemy import exists, func, or_, select
 from sqlalchemy.orm import Session, defer
 
@@ -19,6 +20,7 @@ from models.intelligence_review import (
 )
 from models.metadata_learning import (
     MetadataLearningEvent,
+    MetadataLearningEventKind,
     MetadataLearningModelState,
 )
 from models.platform import Platform
@@ -55,6 +57,29 @@ def _visible(perms: ResolvedPermissions):
     return clauses
 
 
+def _effective_status():
+    case = IntelligenceReviewCase
+    active = exists(
+        select(MetadataLearningEvent.id).where(
+            MetadataLearningEvent.rom_id == case.rom_id,
+            MetadataLearningEvent.kind == MetadataLearningEventKind.CONFIRM,
+            MetadataLearningEvent.is_active.is_(True),
+        )
+    )
+    revoked = exists(
+        select(MetadataLearningEvent.id).where(
+            MetadataLearningEvent.rom_id == case.rom_id,
+            MetadataLearningEvent.kind == MetadataLearningEventKind.RETRACT,
+        )
+    )
+    return sql_case(
+        (active, "confirmed"),
+        (revoked, "revoked"),
+        (case.decision["level"].as_string() == "exact", "recognized"),
+        else_="open",
+    )
+
+
 def _conditions(perms, filters):
     case = IntelligenceReviewCase
     obs = IntelligenceReviewObservation
@@ -74,11 +99,15 @@ def _conditions(perms, filters):
         clauses.append(case.problem_group == filters["group"])
     selected_status = filters.get("status")
     if selected_status == "conflict":
-        clauses.extend((case.status == "open", case.problem_group == "conflict"))
+        clauses.extend(
+            (_effective_status() == "open", case.problem_group == "conflict")
+        )
     elif selected_status == "uncertain":
-        clauses.extend((case.status == "open", case.problem_group != "conflict"))
+        clauses.extend(
+            (_effective_status() == "open", case.problem_group != "conflict")
+        )
     elif selected_status:
-        clauses.append(case.status == selected_status)
+        clauses.append(_effective_status() == selected_status)
     event_filters = [obs.case_id == case.id]
     if filters.get("model_version"):
         event_filters.append(obs.model_version == filters["model_version"])
@@ -124,6 +153,7 @@ def _base(clauses):
             Rom.fs_name,
             Platform.name,
             Platform.custom_name,
+            _effective_status().label("effective_status"),
         )
         .join(Rom, Rom.id == IntelligenceReviewCase.rom_id)
         .join(Platform, Platform.id == IntelligenceReviewCase.platform_id)
@@ -132,7 +162,7 @@ def _base(clauses):
 
 
 def _row(
-    case, rom_name, file_name, platform_name, custom_name, count: int
+    case, rom_name, file_name, platform_name, custom_name, status, count: int
 ) -> dict[str, Any]:
     return {
         "id": case.id,
@@ -141,7 +171,7 @@ def _row(
         "platform_name": custom_name or platform_name,
         "name": rom_name or file_name,
         "file_name": file_name,
-        "status": case.status,
+        "status": status,
         "problem_group": case.problem_group,
         "candidate_state": case.candidate_state,
         "priority": case.priority,
@@ -229,9 +259,10 @@ def list_review_cases(*, perms: ResolvedPermissions, filters: dict, limit: int, 
                 file_name,
                 platform_name,
                 custom_name,
+                effective_status,
                 counts.get(case_.id, 0),
             )
-            for case_, name, file_name, platform_name, custom_name in rows
+            for case_, name, file_name, platform_name, custom_name, effective_status in rows
         ],
         "total": total,
         "limit": limit,

@@ -2105,5 +2105,6 @@ Plans:
 **Later Phase D implementation stages:**
 - Scan history, coverage, quality metrics and same-cohort model comparison; depends on durable event and version contracts established by the review queue.
 - Isolated, resource-bounded training and model administration; depends on validated evaluation and model lifecycle contracts. No automatic activation.
+- Active Learning grouping/validation: investigate recurring filename additions as hypotheses across additional independent games with confirmed provider identities. Preserve region tags, edition and game identities; require independent confirmations and counterexamples before proposing any rule. Three `-d1sk` names and one confirmed assignment in the current Dev sample do not justify suppression, training or community release.
 
 The later stages remain part of the approved Phase D scope and retain their original acceptance criteria. They are not implemented or accepted by Phase 91.

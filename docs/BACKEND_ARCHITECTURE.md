@@ -1368,6 +1368,11 @@ filtering remain one reusable endpoint boundary.
 Queue listing and shared visibility predicates live in `review_queries.py`;
 `review_detail_queries.py` uses those same predicates for bounded case-detail
 and daily-history reads. Both paths enforce the same visibility contract.
+Current review status and status filters derive from authoritative manual
+confirmation/retraction events, without waiting for asynchronous projection or
+rewriting historical scan facts. Detail reads expose bounded stored provider
+observations for the latest evaluation, with no new provider request and no
+inferred search query.
 
 Review reads join case identities to visible ROMs and platforms before counts or
 pagination. A candidate's local learning-event references are resolved in a

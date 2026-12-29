@@ -106,11 +106,19 @@ class ReviewLearningLink(BaseModel):
     provider_id: str
 
 
+class ReviewProviderObservation(BaseModel):
+    provider: str
+    selected: bool
+    invoked: bool
+    outcome: str
+
+
 class ReviewCaseDetail(BaseModel):
     case: ReviewCaseRow
     decision: ReviewDecision
     links: list[ReviewLearningLink]
     links_truncated: bool
+    provider_observations: list[ReviewProviderObservation]
     history: list[ReviewHistoryItem]
     history_total: int
     history_limit: int

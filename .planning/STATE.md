@@ -2617,6 +2617,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261229-kqt | Improve Intelligence review presentation and immediate confirmed status | 2026-12-29 | this commit | [Intelligence review usability](./quick/261229-kqt-improve-intelligence-review-flow-and-con/) |
 | 261229-kgd | Preserve review facts through media reloads and canonical completion | 2026-12-29 | this commit | [Media completion review facts](./quick/261229-kgd-preserve-scan-review-facts-across-media-/) |
 | 261229-iqn | Preserve bounded review diagnostics across the scan ORM merge | 2026-12-29 | this commit | [Scan review facts](./quick/261229-iqn-preserve-review-facts-across-scan-identi/) |
 | 261229-dh8 | Scope selection consistency checks to affected cases and dynamic filters | 2026-12-29 | this commit | [Selection consistency repair](./quick/261229-dh8-scope-review-selection-consistency-to-af/) |

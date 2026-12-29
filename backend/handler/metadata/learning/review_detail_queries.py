@@ -12,6 +12,7 @@ from models.intelligence_review import (
     IntelligenceReviewObservationDay,
 )
 from models.metadata_learning import MetadataLearningEvent, MetadataLearningLink
+from models.scan_operation import ScanOperationItem
 
 
 def _event_map(
@@ -105,7 +106,7 @@ def get_review_case(*, case_id: int, perms: ResolvedPermissions, limit: int, off
     row = session.execute(_base(clauses)).first()
     if row is None:
         return None
-    case, name, file_name, platform_name, custom_name = row
+    case, name, file_name, platform_name, custom_name, effective_status = row
     obs = IntelligenceReviewObservation
     total = (
         session.scalar(select(func.count(obs.id)).where(obs.case_id == case.id)) or 0
@@ -121,6 +122,7 @@ def get_review_case(*, case_id: int, perms: ResolvedPermissions, limit: int, off
             obs.facts["origin"].as_string(),
             obs.facts["diagnostic_unavailable"].as_string(),
             obs.facts["reasons"],
+            obs.attempt_id,
         )
         .where(obs.case_id == case.id)
         .order_by(obs.observed_at.desc(), obs.id.desc())
@@ -147,14 +149,45 @@ def get_review_case(*, case_id: int, perms: ResolvedPermissions, limit: int, off
         .order_by(MetadataLearningLink.id)
         .limit(51)
     ).all()
+    provider_observations = []
+    if history:
+        rows = session.execute(
+            select(ScanOperationItem.provider, ScanOperationItem.checkpoint)
+            .where(
+                ScanOperationItem.operation_id == history[0].operation_id,
+                ScanOperationItem.attempt_id == history[0].attempt_id,
+                ScanOperationItem.checkpoint["rom_id"].as_integer() == case.rom_id,
+                ScanOperationItem.provider != "",
+            )
+            .order_by(ScanOperationItem.id.desc())
+            .limit(20)
+        ).all()
+        for provider, checkpoint in rows:
+            observation = (
+                checkpoint.get("provider_observation")
+                if isinstance(checkpoint, dict)
+                else None
+            )
+            if isinstance(observation, dict):
+                provider_observations.append(
+                    {
+                        "provider": provider,
+                        "selected": bool(observation.get("selected")),
+                        "invoked": bool(observation.get("invoked")),
+                        "outcome": observation.get("outcome") or "not_invoked",
+                    }
+                )
     return {
-        "case": _row(case, name, file_name, platform_name, custom_name, total),
+        "case": _row(
+            case, name, file_name, platform_name, custom_name, effective_status, total
+        ),
         "decision": _sanitized_facts(case.decision, visible, perms),
         "links": [
             {"id": link.id, "provider": link.provider, "provider_id": link.provider_id}
             for link in links[:50]
         ],
         "links_truncated": len(links) > 50,
+        "provider_observations": provider_observations,
         "history": [
             {
                 "id": row.id,

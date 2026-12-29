@@ -24,6 +24,12 @@ references. The human-led accompanying session performs the browser inspection.
   For the reported follow-up, Root checks Asterix, Darkwing Duck and Monster Max
   (ROMs 7–9) through the authorized bounded Dev flow, including the normal media
   continuation; inspect each game checkpoint, outbox projection and queue case.
+- On desktop and mobile, inspect the compact queue, filename/region labels,
+  visible date bounds and detail disclosures. Compare local-learning reasons
+  with recorded provider outcomes; a non-invoked provider is not a failed
+  search. Open the existing match dialog, confirm an authorized assignment and
+  verify the current case status immediately while its old scan history stays
+  intact. Recheck filters, pagination, multiple selection, preview and undo.
 - Exercise search, platform, date/last-scan, status, model, group and sorting;
   verify both page sizes and navigation. Select cases across pages, inspect the
   bounded preview, confirm a reservation, inspect the result and conditionally

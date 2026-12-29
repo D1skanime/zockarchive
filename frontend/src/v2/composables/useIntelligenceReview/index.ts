@@ -41,6 +41,7 @@ export function useIntelligenceReview() {
   const pageSize = ref<50 | 100>(50);
   const offset = ref(0);
   const page = ref<ReviewCasesPage | null>(null);
+  const openTotal = ref<number | null>(null);
   const detail = ref<ReviewCaseDetail | null>(null);
   const selection = ref<ReviewSelectionResponse | null>(null);
   const membership = ref<Record<number, boolean>>({});
@@ -97,6 +98,14 @@ export function useIntelligenceReview() {
       });
       if (sequence !== requestSequence) return;
       page.value = data;
+      if (filters.status === "open") openTotal.value = data.total;
+      else {
+        const openPage = await api.get<ReviewCasesPage>(`${root}/cases`, {
+          params: { ...params(), status: "open", offset: 0, limit: 50 },
+        });
+        if (sequence !== requestSequence) return;
+        openTotal.value = openPage.data.total;
+      }
       await loadMembership();
     } catch {
       if (sequence === requestSequence) error.value = true;
@@ -284,6 +293,7 @@ export function useIntelligenceReview() {
     pageSize,
     offset,
     page,
+    openTotal,
     detail,
     selection,
     membership,
