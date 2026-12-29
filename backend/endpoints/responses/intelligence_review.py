@@ -104,6 +104,8 @@ class ReviewLearningLink(BaseModel):
     id: int
     provider: str
     provider_id: str
+    source_name: str
+    selected_title: str | None
 
 
 class ReviewProviderObservation(BaseModel):

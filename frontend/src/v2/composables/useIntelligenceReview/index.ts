@@ -43,6 +43,8 @@ export function useIntelligenceReview() {
   const page = ref<ReviewCasesPage | null>(null);
   const openTotal = ref<number | null>(null);
   const detail = ref<ReviewCaseDetail | null>(null);
+  const feedback = ref<ReviewCaseDetail | null>(null);
+  const selectedCaseId = ref<number | null>(null);
   const selection = ref<ReviewSelectionResponse | null>(null);
   const membership = ref<Record<number, boolean>>({});
   const mode = ref<"filtered" | "explicit" | null>(null);
@@ -98,6 +100,19 @@ export function useIntelligenceReview() {
       });
       if (sequence !== requestSequence) return;
       page.value = data;
+      const selected = selectedCaseId.value;
+      if (
+        selected !== null &&
+        !data.items.some((item) => item.id === selected)
+      ) {
+        detailSequence++;
+        detail.value = null;
+        selectedCaseId.value = null;
+        const next = data.items.find((item) => item.status === "open");
+        if (next) void openCase(next.id, 0, false);
+      } else if (selected !== null && !detail.value) {
+        void openCase(selected, 0, false);
+      }
       if (filters.status === "open") openTotal.value = data.total;
       else {
         const openPage = await api.get<ReviewCasesPage>(`${root}/cases`, {
@@ -113,20 +128,49 @@ export function useIntelligenceReview() {
       if (sequence === requestSequence) loading.value = false;
     }
   }
-  async function openCase(id: number, historyOffset = 0) {
+  async function openCase(id: number, historyOffset = 0, showDetail = true) {
+    if (selectedCaseId.value !== id) detail.value = null;
+    selectedCaseId.value = id;
     const sequence = ++detailSequence;
     try {
       const { data } = await api.get<ReviewCaseDetail>(`${root}/cases/${id}`, {
         params: { offset: historyOffset, limit: 10 },
       });
-      if (sequence !== detailSequence) return;
+      if (sequence !== detailSequence || disposed) return;
       detail.value = data;
-      listOnly.value = false;
+      if (showDetail) listOnly.value = false;
     } catch {
-      snackbar.error(t("intelligence.load-error"));
+      if (sequence === detailSequence && !disposed)
+        snackbar.error(t("intelligence.load-error"));
     }
   }
+  async function matched(romId: number) {
+    const current = detail.value;
+    const detailRequest = detailSequence;
+    if (current?.case.rom_id === romId) {
+      try {
+        const { data } = await api.get<ReviewCaseDetail>(
+          `${root}/cases/${current.case.id}`,
+          {
+            params: { offset: 0, limit: 10 },
+          },
+        );
+        if (!disposed) {
+          feedback.value = data;
+          if (
+            detailSequence === detailRequest &&
+            selectedCaseId.value === data.case.id
+          )
+            detail.value = data;
+        }
+      } catch {
+        snackbar.error(t("intelligence.load-error"));
+      }
+    }
+    await loadPage();
+  }
   async function refreshDetail() {
+    feedback.value = null;
     if (detail.value)
       await openCase(detail.value.case.id, detail.value.history_offset);
     await loadPage();
@@ -235,6 +279,8 @@ export function useIntelligenceReview() {
   watch(
     [filters, sort, pageSize],
     () => {
+      requestSequence++;
+      detailSequence++;
       selectionSequence++;
       clearTimeout(debounceTimer);
       clearTimeout(pollTimer);
@@ -295,6 +341,7 @@ export function useIntelligenceReview() {
     page,
     openTotal,
     detail,
+    feedback,
     selection,
     membership,
     mode,
@@ -307,6 +354,7 @@ export function useIntelligenceReview() {
     loadPage,
     openCase,
     refreshDetail,
+    matched,
     createSelection,
     toggleCase,
     selectionAction,

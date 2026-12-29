@@ -6,6 +6,7 @@ import { useI18n } from "vue-i18n";
 import type { ReviewCaseDetail, ReviewDaysPage } from "@/__generated__";
 import api from "@/services/api";
 import type { Events } from "@/types/emitter";
+import LearningFeedback from "@/v2/components/Intelligence/LearningFeedback.vue";
 import {
   filenameRegion,
   filenameSuffix,
@@ -127,6 +128,10 @@ async function retract(id: number) {
         }}</ZATag>
       </div>
       <p>{{ t("intelligence.historical-decision") }}</p>
+      <LearningFeedback
+        v-if="detail.case.status === 'confirmed'"
+        :detail="detail"
+      />
       <p>
         {{
           detail.case.problem_group === "no_compatible_candidate"
@@ -378,6 +383,7 @@ async function retract(id: number) {
 <style scoped>
 .review-detail {
   color: var(--r-color-fg);
+  background: var(--r-color-panel);
   overflow-wrap: anywhere;
 }
 </style>

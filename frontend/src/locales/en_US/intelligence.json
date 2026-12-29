@@ -97,5 +97,12 @@
   "origin-ordinary": "Regular game recognition",
   "historical-decision": "Last saved scan evaluation",
   "title-from-filename": "Title from file name",
-  "provider-failed": "Executed, provider request failed"
+  "provider-failed": "Executed, provider request failed",
+  "learning-feedback": "Local learning feedback",
+  "learning-target": "Confirmed game",
+  "learning-source": "Saved learning evidence (complete name)",
+  "learning-reference": "Provider reference",
+  "learning-local": "Active local confirmation evidence; not an independently confirmed title alias.",
+  "learning-unavailable": "No active saved learning evidence is currently established.",
+  "learning-hypothesis": "Possible name addition “{suffix}”: hypothesis awaiting independent validation; not a general rule."
 }

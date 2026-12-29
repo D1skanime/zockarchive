@@ -97,5 +97,12 @@
   "origin-ordinary": "Reguläre Spielerkennung",
   "historical-decision": "Letzte gespeicherte Scanbewertung",
   "title-from-filename": "Titel aus Dateiname",
-  "provider-failed": "Ausgeführt, Anbieterabfrage fehlgeschlagen"
+  "provider-failed": "Ausgeführt, Anbieterabfrage fehlgeschlagen",
+  "learning-feedback": "Lokale Lernrückmeldung",
+  "learning-target": "Bestätigtes Spiel",
+  "learning-source": "Gespeicherter Lernbeleg (vollständige Benennung)",
+  "learning-reference": "Anbieterreferenz",
+  "learning-local": "Aktiver lokaler Bestätigungsbeleg; kein eigenständig bestätigter Titelalias.",
+  "learning-unavailable": "Ein aktiver gespeicherter Lernbeleg ist derzeit nicht nachgewiesen.",
+  "learning-hypothesis": "Möglicher Namenszusatz „{suffix}“: Hypothese, weitere unabhängige Prüfung ausstehend; keine allgemeine Regel."
 }

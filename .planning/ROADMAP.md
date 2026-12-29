@@ -2108,3 +2108,5 @@ Plans:
 - Active Learning grouping/validation: investigate recurring filename additions as hypotheses across additional independent games with confirmed provider identities. Preserve region tags, edition and game identities; require independent confirmations and counterexamples before proposing any rule. Three `-d1sk` names and one confirmed assignment in the current Dev sample do not justify suppression, training or community release.
 
 The later stages remain part of the approved Phase D scope and retain their original acceptance criteria. They are not implemented or accepted by Phase 91.
+
+**Later Training & Modelle: Erlerntes Wissen.** Provide a read-only view of each fact's scope, lifecycle status and independent evidence, keeping local knowledge distinct from reviewed Community knowledge. A confirmed complete filename is not an independently confirmed title alias; recurring additions remain hypotheses until validated across independent identities and counterexamples. This view depends on the later model-management and evidence contracts and is not part of Phase 91.

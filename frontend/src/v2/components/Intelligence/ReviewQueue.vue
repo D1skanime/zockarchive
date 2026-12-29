@@ -13,6 +13,7 @@ import {
 import type { Emitter } from "mitt";
 import { computed, inject, onBeforeUnmount, onMounted } from "vue";
 import type { Events } from "@/types/emitter";
+import LearningFeedback from "@/v2/components/Intelligence/LearningFeedback.vue";
 import ReviewDetail from "@/v2/components/Intelligence/ReviewDetail.vue";
 import {
   filenameRegion,
@@ -32,6 +33,7 @@ const {
   page,
   openTotal,
   detail,
+  feedback,
   selection,
   membership,
   mode,
@@ -44,6 +46,7 @@ const {
   loadPage,
   openCase,
   refreshDetail,
+  matched,
   createSelection,
   toggleCase,
   selectionAction,
@@ -52,15 +55,12 @@ const {
 const canEdit = useCan("rom.edit");
 const platforms = storePlatforms();
 const emitter = inject<Emitter<Events>>("emitter");
-const matched = (romId: number) => {
-  if (detail.value?.case.rom_id === romId) void refreshDetail();
-  else void loadPage();
-};
+const onMatched = (romId: number) => void matched(romId);
 onMounted(() => {
   if (!platforms.allPlatforms.length) void platforms.fetchPlatforms();
-  emitter?.on("intelligenceRomMatched", matched);
+  emitter?.on("intelligenceRomMatched", onMatched);
 });
-onBeforeUnmount(() => emitter?.off("intelligenceRomMatched", matched));
+onBeforeUnmount(() => emitter?.off("intelligenceRomMatched", onMatched));
 const activeFilters = computed(
   () => Object.values(filters).filter(Boolean).length,
 );
@@ -119,9 +119,10 @@ const statuses = [
     <ZAAlert v-if="page?.missing_diagnostics" type="warning">{{
       t("intelligence.missing", { count: page.missing_diagnostics })
     }}</ZAAlert>
-    <ZACard class="pa-4">
+    <ZACard class="pa-4 review-surface">
       <div class="review-filters">
         <ZATextField
+          class="review-search"
           v-model="filters.search"
           :label="t('intelligence.search')"
           clearable
@@ -207,7 +208,7 @@ const statuses = [
         >
       </div>
     </ZACard>
-    <div class="d-flex flex-wrap ga-2 align-center">
+    <div class="d-flex flex-wrap ga-1 align-center review-actions">
       <ZABtn :variant="listOnly ? 'text' : 'flat'" @click="listOnly = false">{{
         t("intelligence.split")
       }}</ZABtn>
@@ -251,6 +252,7 @@ const statuses = [
         >{{ t("intelligence.undo") }}</ZABtn
       >
     </div>
+    <LearningFeedback v-if="feedback" :detail="feedback" />
     <ZAAlert
       v-if="
         selection &&
@@ -288,7 +290,7 @@ const statuses = [
       </ul>
     </ZACard>
     <div class="review-layout" :class="{ 'review-layout--split': !listOnly }">
-      <ZACard class="pa-4">
+      <ZACard class="pa-4 review-surface">
         <h2>
           {{ t("intelligence.queue") }}
           <span v-if="page">({{ page.total }})</span>
@@ -391,9 +393,18 @@ const statuses = [
 .review-queue {
   color: var(--r-color-fg);
 }
+.review-surface {
+  background: var(--r-color-panel);
+}
 .review-game {
   min-width: min(100%, 180px);
   overflow-wrap: anywhere;
+}
+.review-game strong {
+  font-size: var(--r-font-size-lg);
+}
+.review-actions :deep(button) {
+  min-height: 32px;
 }
 .review-filters {
   display: grid;
@@ -405,6 +416,9 @@ const statuses = [
   gap: 16px;
 }
 @media (min-width: 960px) {
+  .review-search {
+    grid-column: span 2;
+  }
   .review-layout--split {
     grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
     align-items: start;

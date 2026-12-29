@@ -11,7 +11,11 @@ from models.intelligence_review import (
     IntelligenceReviewObservation,
     IntelligenceReviewObservationDay,
 )
-from models.metadata_learning import MetadataLearningEvent, MetadataLearningLink
+from models.metadata_learning import (
+    MetadataLearningCandidate,
+    MetadataLearningEvent,
+    MetadataLearningLink,
+)
 from models.scan_operation import ScanOperationItem
 
 
@@ -135,10 +139,16 @@ def get_review_case(*, case_id: int, perms: ResolvedPermissions, limit: int, off
             MetadataLearningLink.id,
             MetadataLearningLink.provider,
             MetadataLearningLink.provider_id,
+            MetadataLearningEvent.source_name,
+            MetadataLearningCandidate.selected_title,
         )
         .join(
             MetadataLearningEvent,
             MetadataLearningEvent.id == MetadataLearningLink.event_id,
+        )
+        .outerjoin(
+            MetadataLearningCandidate,
+            MetadataLearningCandidate.event_id == MetadataLearningEvent.id,
         )
         .where(
             MetadataLearningEvent.rom_id == case.rom_id,
@@ -183,7 +193,13 @@ def get_review_case(*, case_id: int, perms: ResolvedPermissions, limit: int, off
         ),
         "decision": _sanitized_facts(case.decision, visible, perms),
         "links": [
-            {"id": link.id, "provider": link.provider, "provider_id": link.provider_id}
+            {
+                "id": link.id,
+                "provider": link.provider,
+                "provider_id": link.provider_id,
+                "source_name": link.source_name,
+                "selected_title": link.selected_title,
+            }
             for link in links[:50]
         ],
         "links_truncated": len(links) > 50,

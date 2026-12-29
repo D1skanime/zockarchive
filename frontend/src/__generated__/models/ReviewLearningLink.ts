@@ -6,4 +6,6 @@ export type ReviewLearningLink = {
     id: number;
     provider: string;
     provider_id: string;
+    source_name: string;
+    selected_title: string | null;
 };
