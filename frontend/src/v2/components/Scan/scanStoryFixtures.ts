@@ -23,16 +23,34 @@ export const storyPlatform = {
 };
 
 /** All story requests are answered locally, including unknown endpoints. */
-export function useScanStoryApi(mode: "normal" | "empty" | "error" = "normal") {
+export function useScanStoryApi(
+  mode: "normal" | "empty" | "error" | "longMany" = "normal",
+) {
   const previous = api.defaults.adapter;
+  const platforms =
+    mode === "longMany"
+      ? Array.from({ length: 32 }, (_, index) => ({
+          ...storyPlatform,
+          id: index + 7,
+          slug: `example-${index}`,
+          fs_slug: `example-${index}`,
+          selection_key: `example-${index}`,
+          name: `Fictional platform ${index} ${"extended collection ".repeat(5)}`,
+          display_name: `Fictional platform ${index} ${"extended collection ".repeat(5)}`,
+        }))
+      : mode === "empty"
+        ? []
+        : [storyPlatform];
   api.defaults.adapter = async (config) => {
     const url = config.url || "";
     let data: unknown = [];
     if (url.includes("/setup/folders/assignments"))
       data = {
-        folders: [
-          { disposition: "platform", mapping_id: 1, platform_slug: "gb" },
-        ],
+        folders: platforms.map((platform) => ({
+          disposition: "platform",
+          mapping_id: platform.id,
+          platform_slug: platform.slug,
+        })),
       };
     else if (url.includes("/storage/roots"))
       data = [
@@ -51,8 +69,7 @@ export function useScanStoryApi(mode: "normal" | "empty" | "error" = "normal") {
         version: 1,
         relative_path: "",
       };
-    else if (url.includes("/platforms"))
-      data = mode === "empty" ? [] : [storyPlatform];
+    else if (url.includes("/platforms")) data = platforms;
     else if (url.includes("/scan-folder-review/inventory"))
       data = {
         run_id: "a".repeat(64),

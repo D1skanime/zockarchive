@@ -10,10 +10,10 @@ const meta = {
     "components/Scan/ScanViewContent.stories.ts",
   ),
   decorators: [
-    (story) => ({
+    (story, context) => ({
       components: { story },
       setup() {
-        useScanStoryApi();
+        useScanStoryApi(context.parameters.scanFixture ?? "normal");
       },
       template: "<story />",
     }),
@@ -23,25 +23,9 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 export const Normal: Story = {};
 export const Empty: Story = {
-  decorators: [
-    (story) => ({
-      components: { story },
-      setup() {
-        useScanStoryApi("empty");
-      },
-      template: "<story />",
-    }),
-  ],
+  parameters: { scanFixture: "empty" },
 };
-export const LongMany: Story = {};
+export const LongMany: Story = { parameters: { scanFixture: "longMany" } };
 export const Error: Story = {
-  decorators: [
-    (story) => ({
-      components: { story },
-      setup() {
-        useScanStoryApi("error");
-      },
-      template: "<story />",
-    }),
-  ],
+  parameters: { scanFixture: "error" },
 };
