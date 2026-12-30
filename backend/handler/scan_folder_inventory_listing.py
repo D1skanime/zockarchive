@@ -6,8 +6,10 @@ from pathlib import PurePosixPath
 
 from sqlalchemy import select
 
+from exceptions.storage_exceptions import StorageResolutionError
 from handler.filesystem.storage_policy import StorageOperation
 from handler.scan_collection_policy import digest_path
+from handler.scan_folder_inventory_evidence import entry_evidence
 from models.scan_folder_inventory import FolderInventoryObservation
 
 PAGE_SIZE = 256
@@ -46,7 +48,29 @@ def observe_page(session, context, run, work, *, quota: int):
             run.status = "refresh_required"
             run.complete = False
             return "path_too_long"
-        paths.append((entry, path, digest_path(path)))
+        try:
+            evidence = (
+                entry_evidence(context, path, entry.metadata)
+                if stat.S_ISREG(entry.metadata.st_mode)
+                else json.dumps(
+                    [
+                        entry.metadata.st_dev,
+                        entry.metadata.st_ino,
+                        entry.metadata.st_mode,
+                        entry.metadata.st_size,
+                        entry.metadata.st_mtime_ns,
+                        entry.metadata.st_ctime_ns,
+                        None,
+                    ],
+                    separators=(",", ":"),
+                )
+            )
+        except (OSError, ValueError, StorageResolutionError):
+            work.status = "refresh_required"
+            run.status = "refresh_required"
+            run.complete = False
+            return "unreadable_or_changed_evidence"
+        paths.append((entry, path, digest_path(path), evidence))
     hashes = [item[2] for item in paths]
     prior = (
         session.scalar(
@@ -62,7 +86,7 @@ def observe_page(session, context, run, work, *, quota: int):
     )
     if prior is not None:
         raise ValueError("inventory_listing_duplicate")
-    for entry, path, path_hash in paths:
+    for entry, path, path_hash, evidence in paths:
         metadata = entry.metadata
         session.add(
             FolderInventoryObservation(
@@ -70,17 +94,7 @@ def observe_page(session, context, run, work, *, quota: int):
                 relative_path=path,
                 path_digest=path_hash,
                 kind="directory" if stat.S_ISDIR(metadata.st_mode) else "file",
-                evidence=json.dumps(
-                    [
-                        metadata.st_dev,
-                        metadata.st_ino,
-                        metadata.st_mode,
-                        metadata.st_size,
-                        metadata.st_mtime_ns,
-                        metadata.st_ctime_ns,
-                    ],
-                    separators=(",", ":"),
-                ),
+                evidence=evidence,
             )
         )
     run.entry_count += len(page.entries)
