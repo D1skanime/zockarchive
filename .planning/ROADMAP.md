@@ -2129,3 +2129,13 @@ Plans:
 - [x] `92-06-PLAN.md` - Conflict consequences, risk prioritization and invalidation.
 - [x] `92-07-PLAN.md` - Community evidence lifecycle and explicit categories.
 - [x] `92-08-PLAN.md` - Revision-bound packages, history and technical handoff.
+
+### Phase 93: ZA Schnellscan: hierarchische Sammlungserkennung und kontextbasiertes Lernen
+
+**Goal:** [To be planned]
+**Requirements**: TBD
+**Depends on:** Phase 92
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 93 to break down)
