@@ -59,3 +59,11 @@ For the next bounded Dev check:
 2. For the remaining successful end-to-end scan proof, use Game Boy Advance mapping 3, revision 1, file scope `De - Version/007 - Everything or Nothing (Germany)-d1sk/007 - Everything or Nothing (Germany).gba`. It was read-only verified present and `new` without an owner; inventory this exact file, confirm one candidate, and start only its selected quick scan. Verify worker completion and individual recognition with provider calls controlled as required by the UAT environment.
 
 NAS stays read-only. No full scan, automatic legacy correction, release or already passed Saturn recheck is authorized.
+
+## Wave 6 Dev recheck on f701cffd6
+
+The human verified that Darkwing Duck was blocked with the exact path and a clear legacy-conflict message; only that test operation was stopped. The selected conflict-free GBA file scan `d26261f8-446c-425c-a262-55612d7d9b04` created ROM 10, recorded one completed item and had totals 1/1/0, but the operation remained interrupted after reload even though RQ reported Job OK. Individual recognition obtained ScreenScraper, LaunchBox and Libretro matches. Saturn preview, grouping, reuse and revocation remain passed. Do not repeat these passed cases.
+
+Quick `261230-vv3` corrected the conflict check for a `RomFile.file_path` of `.` only when the owning ROM is uniquely mapped and the filename matches. An inventory rejection is reported as blocked rather than worker loss, while stale attempts remain fenced. An isolated MariaDB probe with the actual worker and scanner reached durable completed twice with one ROM and the same ID on repeat. It used a temporary fixture, disabled or substituted external services and a lightweight schema, not the production database.
+
+For the next Dev recheck, repeat only the existing ROM 10's exact GBA file scope `De - Version/007 - Everything or Nothing (Germany)-d1sk/007 - Everything or Nothing (Germany).gba` through the selected quick-scan flow. Verify the operation remains completed after reload, totals remain consistent and the existing ROM is reused without a duplicate. No full scan or NAS writes.

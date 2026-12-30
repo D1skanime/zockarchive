@@ -3793,3 +3793,7 @@ On Dev `e412396a6`, Darkwing Duck file admission passed with HTTP 202, but the w
 ### Phase 93 Wave 6 historical-conflict retry
 
 On Dev `3ecb4e633`, Darkwing Duck admission and the former MariaDB lock path passed, but worker processing stopped at a genuine historical catalog overlap. Both GB file paths are protected by existing entries. Quick `261230-vgz` (`e840e8cf4`) reports relevant conflict paths and avoids unrelated global blocking. A read-only check found a conflict-free GBA file scope on mapping 3 for bounded successful-flow UAT; see 93-UAT-HANDOFF.md. Saturn preview, reuse and revocation remain passed. No automatic legacy correction, full scan, regression, merge or release is authorized.
+
+### Phase 93 Wave 6 completion-status retry
+
+On Dev `f701cffd6`, Darkwing Duck conflict messaging passed and the GBA scan created ROM 10 with one completed item, but the operation remained interrupted despite RQ Job OK. Quick `261230-vv3` (`ffe1de129`) fixed the mapped `.` file path and source-rejection status; an isolated MariaDB actual-worker scan and repeat completed using the same single ROM. Repeat only the existing GBA file scan in Dev and verify durable completion without duplication. Prior Saturn and conflict evidence remain passed; no regression, merge or release approved.
