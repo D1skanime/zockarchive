@@ -19,9 +19,11 @@ An isolated FastAPI probe used the real SQLite inventory and candidate tables,
 the real inventory engine, request schema and admission logic, with a mocked
 read-only mapping and real files at the two reported relative paths. Each
 preview showed exactly one flat candidate and HTTP admission returned 202 for
-both unchanged scopes. The probe used a small replacement route and did not
-persist an operation or dispatch a worker. It also confirmed 409 conflict codes
-`scan_already_active` and `request_payload_conflict` remain distinct. No real
+both unchanged scopes. A replacement route invoked the real operation
+repository against the same isolated SQLite database without dispatching a
+worker. Replaying an identical request returned 202; changing its payload under
+the same request key returned 409 `request_payload_conflict`, and a new request
+while the slot was occupied returned 409 `scan_already_active`. No real
 NAS, providers or scans were used. Probe: `$TMPDIR/uat409_real_probe.py`.
 
 ESLint for the changed composable passed. A frontend typecheck exhausted the
@@ -30,4 +32,6 @@ tests were added or run before UAT. Documentation describes no new API or
 workflow; the UI now respects the existing server error detail.
 
 The original 409 requires its response detail or an exact Dev reproduction;
-this quick task does not claim the reported scan-start issue is fixed.
+this quick task does not claim the reported scan-start issue is fixed. On the
+next bounded Dev check retain the precise response `detail`, request key and
+whether an operation is active. Do not copy cookies, headers or credentials.

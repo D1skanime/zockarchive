@@ -81,8 +81,12 @@ def descriptor_step(session, context, run, work):
                     work, state, "independent_or_overlapping_descriptor_groups"
                 )
             members.update(current)
-        if state["directories"] or verify_group(session, run, work, state, 0):
+        if state["directories"] or verify_group(
+            session, run, work, state, 0, allow_extra=True
+        ):
             return _review(work, state, "independent_or_overlapping_descriptor_groups")
+        if len(union) != state["count"]:
+            return _review(work, state, "possible_multidisc")
         work.state = work.classification = "collection"
         work.status = "classified"
         work.reason = "verified_descriptor_collections"
@@ -119,9 +123,12 @@ def descriptor_step(session, context, run, work):
     return "classified"
 
 
-def verify_group(session, run, work, state, descendant_files):
+def verify_group(session, run, work, state, descendant_files, *, allow_extra=False):
     union = set(state.get("descriptor_union", ()))
-    if len(union) != state["count"] - state["directories"] + descendant_files:
+    observed_count = state["count"] - state["directories"] + descendant_files
+    if len(union) > observed_count or (
+        not allow_extra and len(union) != observed_count
+    ):
         return "mixed_descriptor_group"
     for path in union:
         parent = PurePosixPath(path).parent.as_posix()
