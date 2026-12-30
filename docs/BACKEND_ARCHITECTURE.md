@@ -18,17 +18,26 @@ The backend owns catalog state and API shapes. The Vue frontend never accesses t
 
 ## Component Responsibilities
 
-| Component         | Responsibility                                                        | File                                                                                                                   |
-| ----------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Application       | FastAPI composition, middleware, routers, WebSocket mounts            | backend/main.py                                                                                                        |
-| Scan pipeline     | Filesystem scan, ROM/component reconciliation, provider enrichment    | `scan_handler.py` facade; metadata facade plus discovery, provider lookup, application, persistence, and asset modules |
-| API boundary      | Request validation, scopes, delegation and serialization              | backend/endpoints/                                                                                                     |
-| Catalog aggregate | ROM identity, metadata, files, PC components, media, saves and states | backend/models/rom/ (compatibility exports at `models.rom`)                                                            |
-| Storage boundary  | External read-only versus ZockArchive-owned roots                     | backend/handler/filesystem/storage_composition.py, backend/handler/filesystem/storage_policy.py                        |
-| Metadata          | Provider clients, normalization, merge and priority                   | backend/handler/metadata/, backend/adapters/services/                                                                  |
-| PC automation     | Guarded unique decisions and review queue                             | backend/handler/metadata/pc_automation.py, backend/models/pc_automation.py                                             |
-| Frontend shell    | Bootstrap, initial auth/config/heartbeat, themes and routes           | frontend/src/main.ts, frontend/src/PGDP.vue                                                                            |
-| Frontend data     | Pinia state and API/socket adapters                                   | frontend/src/v2/data/adapters/legacy/, frontend/src/stores/                                                            |
+| Component     | Responsibility                                                     | File                                                                                                                   |
+| ------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| Application   | FastAPI composition, middleware, routers, WebSocket mounts         | backend/main.py                                                                                                        |
+| Scan pipeline | Filesystem scan, ROM/component reconciliation, provider enrichment | `scan_handler.py` facade; metadata facade plus discovery, provider lookup, application, persistence, and asset modules |
+
+| API boundary | Request validation, scopes, delegation and serialization | backend/endpoints/ |
+| Catalog aggregate | ROM identity, metadata, files, PC components, media, saves and states | backend/models/rom/ (compatibility exports at `models.rom`) |
+| Storage boundary | External read-only versus ZockArchive-owned roots | backend/handler/filesystem/storage_composition.py, backend/handler/filesystem/storage_policy.py |
+| Metadata | Provider clients, normalization, merge and priority | backend/handler/metadata/, backend/adapters/services/ |
+| PC automation | Guarded unique decisions and review queue | backend/handler/metadata/pc_automation.py, backend/models/pc_automation.py |
+| Frontend shell | Bootstrap, initial auth/config/heartbeat, themes and routes | frontend/src/main.ts, frontend/src/PGDP.vue |
+| Frontend data | Pinia state and API/socket adapters | frontend/src/v2/data/adapters/legacy/, frontend/src/stores/ |
+
+Folder structure classification is a separate, mapping-bound scan policy in
+`scan_folder_classification.py`. It returns a collection, a single game, or an
+uncertain result with a reason. It consumes platform-specific primary file
+extensions and already classified child observations; callers retain authority
+and must validate inventory freshness. Descriptor references are bounded and
+opened through the mapping read capability. Incomplete, unsafe, mixed, or
+conflicting evidence stays uncertain. Folder names do not determine region.
 
 ## Pattern Overview
 
