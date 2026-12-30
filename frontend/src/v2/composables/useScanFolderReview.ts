@@ -49,7 +49,9 @@ export function useScanFolderReview(
   }
   watch(() => JSON.stringify(toValue(binding)), reset, { flush: "sync" });
 
-  async function fetchInventory(mode: "fresh" | "advance" | "page") {
+  async function fetchInventory(
+    mode: "fresh" | "advance" | "page" | "current",
+  ) {
     const current = toValue(binding);
     if (!current || loading.value || pending.value) return;
     const previous = inventory.value;
@@ -166,7 +168,13 @@ export function useScanFolderReview(
         if (result.outcome !== "pending") {
           pending.value = null;
           loading.value = false;
-          await fetchInventory("fresh");
+          // Deferrals belong to this inventory, whereas durable decisions
+          // invalidate it and require a fresh observation.
+          await fetchInventory(
+            command.revokeId == null && command.body.decision === "later"
+              ? "current"
+              : "fresh",
+          );
           return;
         }
       }

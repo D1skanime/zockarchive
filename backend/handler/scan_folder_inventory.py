@@ -20,6 +20,7 @@ from handler.scan_folder_inventory_choices import (
     prepare_specialized_choice,
 )
 from handler.scan_folder_inventory_classify import classify_page
+from handler.scan_folder_inventory_deferred import defer_page
 from handler.scan_folder_inventory_descriptors import descriptor_step
 from handler.scan_folder_inventory_expand import expand_page
 from handler.scan_folder_inventory_fingerprint import fingerprint_page, leaf_digest
@@ -140,6 +141,7 @@ def continue_folder_inventory(
                 FolderInventoryWork.state.in_(
                     (
                         "listing",
+                        "deferring",
                         "classify",
                         "expand",
                         "descriptor",
@@ -149,7 +151,9 @@ def continue_folder_inventory(
                     )
                 ),
             )
-            .order_by(FolderInventoryWork.id)
+            .order_by(
+                (FolderInventoryWork.state != "deferring"), FolderInventoryWork.id
+            )
             .limit(1)
         )
         if work is None:
@@ -162,7 +166,12 @@ def continue_folder_inventory(
                 continue
             status = "review_or_validation_required"
             break
-        if work.state == "listing":
+        if work.state == "deferring":
+            outcome, added = defer_page(
+                session, run, work, page_size=min(256, MAX_WORK_PER_CALL - added_work)
+            )
+            added_work += added
+        elif work.state == "listing":
             previous = run.entry_count
             outcome = observe_page(
                 session,

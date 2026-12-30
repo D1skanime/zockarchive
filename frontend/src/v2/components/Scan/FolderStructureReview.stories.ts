@@ -67,3 +67,13 @@ export const Error: Story = {
   args: { inventory: null, cases: [], error: "stale" },
 };
 export const Pending: Story = { args: { pending: true } };
+export const Deferred: Story = {
+  args: {
+    inventory: {
+      ...sample,
+      pending_reason: "deferred_subtrees_excluded",
+      cases: [],
+    },
+    cases: [],
+  },
+};

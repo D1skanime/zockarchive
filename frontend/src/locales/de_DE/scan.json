@@ -37,6 +37,7 @@
   "folder-review-choice-single-game": "Ein Spiel",
   "folder-review-confirm": "Entscheidung bestätigen",
   "folder-review-confirm-body": "Dies betrifft die Ordnerstruktur und zugehörige Prüffälle. Spielidentität und Region bleiben getrennt.",
+  "folder-review-deferred": "Zurückgestellte Ordner bleiben in diesem Inventarlauf ausgeschlossen. Andere geprüfte Spiele können gescannt werden; ein späterer neuer Lauf prüft den Ordner erneut.",
   "folder-review-confirm-title": "Strukturentscheidung bestätigen?",
   "folder-review-conflicts": "Identitäts- und Regionskonflikte wurden nicht geprüft.",
   "folder-review-continue": "Fortsetzen",

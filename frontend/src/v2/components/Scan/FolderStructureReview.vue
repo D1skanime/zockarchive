@@ -76,6 +76,12 @@ function confirm() {
         <p v-if="!inventory.complete">
           {{ t("scan.folder-review-partial", { n: inventory.entry_count }) }}
         </p>
+        <p
+          v-if="inventory.pending_reason === 'deferred_subtrees_excluded'"
+          role="status"
+        >
+          {{ t("scan.folder-review-deferred") }}
+        </p>
         <p v-if="inventory.complete && !cases.length">
           {{ t("scan.folder-review-empty") }}
         </p>
@@ -159,6 +165,9 @@ function confirm() {
       <template #header>{{ t("scan.folder-review-confirm-title") }}</template>
       <template #content
         ><p>{{ t("scan.folder-review-confirm-body") }}</p>
+        <p v-if="selected?.choice === 'later'">
+          {{ t("scan.folder-review-deferred") }}
+        </p>
         <p v-if="selected">
           {{ selected.item.relative_path }}:
           {{

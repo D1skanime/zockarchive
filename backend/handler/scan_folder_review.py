@@ -13,6 +13,7 @@ from handler.scan_folder_collection_policy import collection_conflicts
 from handler.scan_folder_decisions import _find, _mapping, save_folder_decision
 from handler.scan_folder_directory_choices import save_directory_choice
 from handler.scan_folder_inventory import CLASSIFIER_VERSION
+from handler.scan_folder_inventory_deferred import start_deferral
 from handler.scan_folder_inventory_results import get_folder_candidate_page
 from handler.scan_folder_inventory_revalidate import revalidate_page
 from handler.scan_folder_inventory_store import decision_watermark, lock_run
@@ -308,7 +309,11 @@ def decide_folder(actor_id, body, decision_id=None, *, session=None):
     if decision_watermark(session, body.mapping_id) != run.decision_watermark:
         raise ValueError("inventory_refresh_required")
     work = session.get(FolderInventoryWork, body.work_id)
-    if work is None or work.run_id != run.id or not work.relative_path:
+    if (
+        work is None
+        or work.run_id != run.id
+        or (not work.relative_path and action != "later")
+    ):
         raise ValueError("inventory_case_unavailable")
     state = _state(work)
     if not state or work.status not in {"pending_review", "validated"}:
@@ -350,7 +355,9 @@ def decide_folder(actor_id, body, decision_id=None, *, session=None):
     if not _revalidate(session, context, run, work, request):
         return {"decision_id": None, "outcome": "pending"}
     row = None
-    if action != "later":
+    if action == "later":
+        start_deferral(run, work)
+    else:
         if state["directories"] and action != "revoked":
             row = save_directory_choice(
                 body.mapping_id,

@@ -33,6 +33,7 @@ def fingerprint_page(session, run, work):
             .where(
                 FolderInventoryWork.run_id == run.id,
                 FolderInventoryWork.parent_digest == work.path_digest,
+                FolderInventoryWork.status != "deferred",
                 FolderInventoryWork.path_digest > state["fingerprint_last"],
             )
             .order_by(FolderInventoryWork.path_digest)

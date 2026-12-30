@@ -244,6 +244,10 @@ The scan-operation endpoint is authoritative for the compact operation snapshot.
 
 On the Scan page, selecting one mapped platform exposes `ScanFolderPanel` to scan-capable users. Its relative path is rooted at the selected mapping; an empty path selects the platform root. Inventory displays provisional counts and one candidate page at a time. A selected quick scan carries that exact inventory run and generation with the selected scope. A stale admission keeps the path and requires explicit inventory refresh. The older PC collection-promotion dialog remains a separate path and is not a legacy correction workflow. Candidate navigation retains at most 100 previous page cursors in memory. Identity and region remain separate from structural decisions, and protected catalog conflicts are reported by the operation instead of offering automatic correction.
 
+Choosing “Later” excludes the case subtree from the current inventory only.
+The panel retains that inventory and explains that other validated games remain
+eligible; refreshing starts a new inventory and revisits the deferred folder.
+
 An owned-content verifier timeout is server-confirmed before the status view
 labels it. The overview exposes its dedicated counter, and an actionable result
 shows the known platform and game only when the backend durably associated the

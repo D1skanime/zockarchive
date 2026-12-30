@@ -91,6 +91,22 @@ def get_folder_candidate_page(
         ):
             raise ValueError("inventory_baseline_unavailable")
     extensions = INDEPENDENT_CARTRIDGES.get(mapping.platform.slug, frozenset())
+    deferred = (
+        session.scalar(
+            select(FolderInventoryWork.id)
+            .where(
+                FolderInventoryWork.run_id == run.id,
+                FolderInventoryWork.status == "deferred",
+            )
+            .limit(1)
+        )
+        is not None
+    )
+    ready_reason = (
+        "deferred_subtrees_excluded"
+        if deferred
+        else "publication_revalidation_required"
+    )
     candidates: list[FolderCandidate] = []
     cursor = (work_cursor, observation_cursor)
     for _ in range(1000):
@@ -112,7 +128,7 @@ def get_folder_candidate_page(
                 tuple(candidates),
                 None,
                 True,
-                "publication_revalidation_required",
+                ready_reason,
             )
         _check_local_choice(session, run, work)
         offset = cursor[1] if work.id == cursor[0] else 0
@@ -198,7 +214,7 @@ def get_folder_candidate_page(
         tuple(candidates),
         cursor,
         True,
-        "publication_revalidation_required",
+        ready_reason,
     )
 
 

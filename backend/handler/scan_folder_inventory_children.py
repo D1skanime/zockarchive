@@ -39,7 +39,12 @@ def resolve_parent(session, run, work):
     counts = session.execute(
         select(
             func.count(),
-            func.sum(case((FolderInventoryWork.status != "classified", 1), else_=0)),
+            func.sum(
+                case(
+                    (~FolderInventoryWork.status.in_(("classified", "deferred")), 1),
+                    else_=0,
+                )
+            ),
             func.sum(case((FolderInventoryWork.state == "collection", 1), else_=0)),
             func.sum(FolderInventoryWork.installer_count),
             func.sum(FolderInventoryWork.payload_count),
@@ -48,6 +53,7 @@ def resolve_parent(session, run, work):
         ).where(
             FolderInventoryWork.run_id == run.id,
             FolderInventoryWork.parent_digest == work.path_digest,
+            FolderInventoryWork.status != "deferred",
         )
     ).one()
     (

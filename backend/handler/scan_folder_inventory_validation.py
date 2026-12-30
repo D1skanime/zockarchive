@@ -23,7 +23,7 @@ def start_validation(session, run):
         .select_from(FolderInventoryWork)
         .where(
             FolderInventoryWork.run_id == run.id,
-            FolderInventoryWork.status != "classified",
+            ~FolderInventoryWork.status.in_(("classified", "deferred")),
         )
     )
     count = session.scalar(
@@ -79,7 +79,15 @@ def validate_one_page(session, context, run):
             FolderInventoryWork.status == "validated",
         )
     )
-    if validated != run.item_count:
+    deferred = session.scalar(
+        select(func.count())
+        .select_from(FolderInventoryWork)
+        .where(
+            FolderInventoryWork.run_id == run.id,
+            FolderInventoryWork.status == "deferred",
+        )
+    )
+    if validated + deferred != run.item_count:
         run.status = "refresh_required"
         return "refresh_required"
     pending_choice = session.scalar(
@@ -87,6 +95,7 @@ def validate_one_page(session, context, run):
         .where(
             FolderInventoryWork.run_id == run.id,
             FolderInventoryWork.choice_pending.is_(True),
+            FolderInventoryWork.status == "validated",
         )
         .order_by(FolderInventoryWork.id)
         .limit(1)

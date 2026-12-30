@@ -1644,6 +1644,13 @@ event invalidates the mapping-bound inventory conservatively, including pages
 whose previously traversed parent is no longer in the current page. Folder paths and
 local choices are not community evidence.
 
+Deferring a structural case excludes its entire subtree only from the current
+inventory capability. Exclusion advances in bounded pages and survives scan
+continuation; independently classified siblings can still be validated and
+scanned. A completed capability with deferred work covers only its admitted
+scope and never authorizes missing-game reconciliation. A fresh inventory
+revisits the deferred structure; deferral is not a reusable classification.
+
 The `scan-folder-review` API requires `tasks.run`. Each inventory capability is
 bound to its actor, active mapping revision, scope, classifier and generation.
 An inventory request advances only bounded work and returns paged review cases

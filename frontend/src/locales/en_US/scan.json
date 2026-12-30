@@ -37,6 +37,7 @@
   "folder-review-choice-single-game": "One game",
   "folder-review-confirm": "Confirm decision",
   "folder-review-confirm-body": "This affects the folder structure and related cases. Game identity and region remain separate.",
+  "folder-review-deferred": "Deferred folders are excluded from this inventory. Other checked games can be scanned; a new inventory will review the folder again.",
   "folder-review-confirm-title": "Confirm structure decision?",
   "folder-review-conflicts": "Identity and region conflicts have not been evaluated.",
   "folder-review-continue": "Continue",
