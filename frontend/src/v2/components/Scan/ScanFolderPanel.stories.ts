@@ -35,3 +35,12 @@ export const RequestConflict: Story = {
   args: { scanError: "request-conflict" },
 };
 export const InvalidCommand: Story = { args: { scanError: "invalid-command" } };
+export const MissingStorageContent: Story = {
+  args: { scanError: "storage-content-missing" },
+};
+export const MissingCandidate: Story = {
+  args: { scanError: "inventory-candidate-missing" },
+};
+export const OpenInventoryConflict: Story = {
+  args: { scanError: "inventory-conflict-open" },
+};

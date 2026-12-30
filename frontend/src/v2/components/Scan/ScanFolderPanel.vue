@@ -55,6 +55,9 @@ const conflictMessage = computed(() => {
     "scan-active": "scan.folder-panel-conflict-active",
     "request-conflict": "scan.folder-panel-conflict-request",
     "invalid-command": "scan.folder-panel-conflict-command",
+    "storage-content-missing": "scan.folder-panel-content-missing",
+    "inventory-candidate-missing": "scan.folder-panel-candidate-missing",
+    "inventory-conflict-open": "scan.folder-panel-conflict-open",
   };
   return keys[props.scanError ?? ""];
 });

@@ -277,6 +277,9 @@ export function useLibraryOperation() {
         const detail = scanOperationResponseDetail(error);
         const conflicts = new Map([
           ["inventory_refresh_required", "inventory-stale"],
+          ["missing_storage_content", "storage-content-missing"],
+          ["inventory_candidate_unobserved", "inventory-candidate-missing"],
+          ["inventory_conflict_unresolved", "inventory-conflict-open"],
           ["scan_already_active", "scan-active"],
           ["request_payload_conflict", "request-conflict"],
           ["invalid_scan_command", "invalid-command"],

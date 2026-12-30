@@ -49,3 +49,33 @@ the previously missing deferred-subtree text was translated in 16 locales.
 The focused ESLint run had no errors (the component retains pre-existing style
 warnings), and the frontend typecheck passed with a 4 GiB Node heap. No browser
 or new tests were run. The original Dev response detail remains unknown.
+
+## Follow-up: confirmed missing storage content
+
+Dev identified `missing_storage_content`: directory-only `RESOLVE` rejected an
+otherwise validated file scope. Admission now uses `STAT` only for a regular
+file explicitly admitted by the actor-bound inventory and mapping revision;
+directory scopes still use `RESOLVE`. The worker's inventory preparation and
+checkpoint validation already use `STAT` to identify a file scope, followed by
+the existing snapshot and candidate publication checks. No worker changes were
+needed for this assumption.
+
+The endpoint passes only three explicitly allowed inventory conflict details
+through, and the folder panel has distinct messages for missing mapped content,
+unobserved candidates, and unresolved conflicts. Unknown details remain generic.
+Documentation describes the admission boundary.
+
+An isolated HTTP/SQLite probe used the real `MappingReadContext` and descriptor
+capabilities during command admission on a read-only temporary fixture. Its
+inventory setup used the existing fixture adapter. `STAT` accepted a file and
+`RESOLVE` rejected it; both reported path shapes produced one preview candidate
+and HTTP 202, without dispatching a worker. A file without a snapshot was
+rejected, and the allowlist preserved the three intended details while hiding an
+unknown one. Probe: `$TMPDIR/uat409_secure_probe.py`. This does not establish a
+successful Dev scan or validate worker execution against the real NAS.
+
+Backend compilation passed with a temporary bytecode cache; focused frontend
+ESLint found no errors and 19 pre-existing component style warnings. No tests,
+browser, real NAS, external providers or deployment were used. The confirmed
+Saturn preview, decision reuse and revocation from Dev remain valid; no Saturn
+scan was performed.

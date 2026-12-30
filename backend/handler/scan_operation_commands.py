@@ -1,5 +1,6 @@
 """Bind public scan choices to existing immutable mapped scan commands."""
 
+import stat
 from dataclasses import asdict
 
 from endpoints.responses.scan_operations import ScanOperationRequest
@@ -73,6 +74,7 @@ def normalize_scan_request(
     if body.collection_promotion is not None:
         raise ValueError("collection_correction_unavailable")
     snapshots = body.folder_inventory_snapshots
+    admitted_files: set[tuple[int, str]] = set()
     if snapshots:
         if body.type != "quick" or actor_id is None:
             raise ValueError("invalid_inventory_snapshot")
@@ -105,14 +107,20 @@ def normalize_scan_request(
                         snapshot.generation,
                         selected_file,
                     )
+                    admitted_files.add((command.mapping_id, selected_file))
     mapped_platforms = set()
     for command in commands:
         context = MappingReadContext(command.mapping_id, command.expected_revision)
         mapping = context.validate()
         mapped_platforms.add(mapping.platform_id)
         relative = dict(command.options).get("relative_path", "")
-        with context.open(StorageOperation.RESOLVE, relative):
-            pass
+        if (command.mapping_id, relative) in admitted_files:
+            with context.open(StorageOperation.STAT, relative) as source:
+                if not stat.S_ISREG(source.stat().st_mode):
+                    raise ValueError("inventory_refresh_required")
+        else:
+            with context.open(StorageOperation.RESOLVE, relative):
+                pass
     expected_platforms = (
         {rom.platform_id for rom in selected_roms}
         if selected_roms

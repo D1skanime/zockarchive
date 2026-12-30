@@ -46,11 +46,12 @@ def _call(function, *args, **kwargs):
     except StorageResolutionError as error:
         raise HTTPException(409, error.code) from None
     except ValueError as error:
-        detail = (
-            "inventory_refresh_required"
-            if str(error).startswith("inventory_")
-            else "invalid_scan_command"
-        )
+        allowed = {
+            "inventory_refresh_required",
+            "inventory_candidate_unobserved",
+            "inventory_conflict_unresolved",
+        }
+        detail = str(error) if str(error) in allowed else "invalid_scan_command"
         raise HTTPException(409, detail) from None
 
 
