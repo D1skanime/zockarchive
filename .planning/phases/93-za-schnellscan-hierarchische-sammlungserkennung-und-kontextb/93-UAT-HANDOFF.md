@@ -46,3 +46,16 @@ The human verified the unchanged Darkwing Duck file-scope preview contained one 
 Quick `261230-v4m` corrected nested mapping reads to reuse the owning fenced session. In isolated MariaDB 11.3.2 the real operation worker, repository claim, inventory snapshot, candidate lookup and publication guard completed for one candidate; a completed attempt was then rejected by the fence. Filesystem and downstream scan/provider work were fixture doubles. No real NAS scan or metadata recognition was proven by that probe.
 
 Repeat only the two open GB file-scope flows, Darkwing Duck and 3-pun Yosou: refresh their inventories, start each through selected quick scan, and check worker completion and individual recognition. NAS remains read-only; do not start a library full scan. Do not repeat the already passed Saturn preview.
+
+## Wave 6 Dev recheck on 3ecb4e633
+
+The human confirmed Darkwing Duck file preview and HTTP 202 admission; the worker reached `snapshot_entries` without the prior MariaDB lock timeout. It then blocked with zero games. Read-only Dev analysis identified historical catalog ownership: collection ROM 1 and game ROM 8 overlap Darkwing Duck, and collection ROM 3 overlaps 3-pun Yosou through mapping-relative historical RomFile paths. These are protected legacy conflicts, not candidates to delete, move, split or override. Saturn preview, decision reuse and revocation remain passed; do not repeat them. Loose Dreamcast archives remain uncertain.
+
+Quick `261230-vgz` makes relevant historical overlaps candidate-specific and publishes a bounded affected candidate path and reason through the authorized scan results. Isolated MariaDB worker evidence shows a blocked result and denial to another actor. On commit `e840e8cf4`, a new read-only Dev process using the matching module identified both reported GB paths as conflicts and the following separate path as `new` without an owner. No Dev scan was started in this check.
+
+For the next bounded Dev check:
+
+1. Retry only the selected Darkwing Duck file scope to verify that the existing protected overlap is reported with its path and a clear legacy-conflict reason, with no automatic correction. The second GB file has the same confirmed conflict category and need not be rescanned.
+2. For the remaining successful end-to-end scan proof, use Game Boy Advance mapping 3, revision 1, file scope `De - Version/007 - Everything or Nothing (Germany)-d1sk/007 - Everything or Nothing (Germany).gba`. It was read-only verified present and `new` without an owner; inventory this exact file, confirm one candidate, and start only its selected quick scan. Verify worker completion and individual recognition with provider calls controlled as required by the UAT environment.
+
+NAS stays read-only. No full scan, automatic legacy correction, release or already passed Saturn recheck is authorized.

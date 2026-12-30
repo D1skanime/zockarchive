@@ -29,3 +29,9 @@ On `9b596c97a`, frontend typecheck and production build passed with 6144 MiB Nod
 ## Dev recheck on e412396a6
 
 The human confirmed one Darkwing Duck preview candidate and HTTP 202 admission. Its worker failed with a MariaDB lock wait before processing games; the second GB scan was not started. The Saturn preview, reuse and revocation remain passed. Quick `261230-v4m` (`da26dfac3`) corrected nested session reuse. An isolated MariaDB 11.3.2 probe used the real operation worker, claim, fence, snapshot, candidate lookup and publication guard; one candidate completed and the completed attempt was rejected by the fence. Filesystem and downstream scan/provider work were doubles, so real NAS and recognition remain unverified. Scoped Trunk, Python compilation and diff checks passed; no new tests, suites, browser or provider calls were made. Repeat only the two open GB scans.
+
+## Dev recheck on 3ecb4e633
+
+Human evidence: Darkwing Duck file admission returned 202 and the worker reached snapshot processing without lock timeout, then blocked before processing games. Read-only analysis found existing historical catalog owners for both GB scopes; the second scan was not started. The Saturn preview, reuse and revocation remain passed.
+
+Quick `261230-vgz` (`e840e8cf4`) preserves overlapping historical entries, narrows conflict comparison to relevant candidates and exposes a bounded path and legacy-conflict reason via authorized scan results. An isolated MariaDB worker probe returned a blocked historical conflict and denied a second actor; an isolated independent candidate was admitted. Typecheck, build, Python compilation, locale parity and scoped Trunk passed. A new read-only Dev process using the matching module reported both GB paths as conflict and the exact GBA scope in 93-UAT-HANDOFF.md as new; the existing running worker was not thereby tested. No NAS writes, live providers or full scans were used. Human Dev UAT remains open.

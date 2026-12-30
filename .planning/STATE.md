@@ -3789,3 +3789,7 @@ The human confirmed the Saturn preview, decision reuse and revocation on `5829e4
 ### Phase 93 Wave 6 MariaDB retry
 
 On Dev `e412396a6`, Darkwing Duck file admission passed with HTTP 202, but the worker failed on a self-lock of the scan execution slot before processing a game. Quick `261230-v4m` (`da26dfac3`) reuses the owning fenced session; an isolated MariaDB worker and publication-guard probe passed. The second GB scan was not attempted. The already passed Saturn preview, decision reuse and revocation remain valid. Only the two GB selected file scans remain for human Dev recheck; regression, merge and release remain unapproved.
+
+### Phase 93 Wave 6 historical-conflict retry
+
+On Dev `3ecb4e633`, Darkwing Duck admission and the former MariaDB lock path passed, but worker processing stopped at a genuine historical catalog overlap. Both GB file paths are protected by existing entries. Quick `261230-vgz` (`e840e8cf4`) reports relevant conflict paths and avoids unrelated global blocking. A read-only check found a conflict-free GBA file scope on mapping 3 for bounded successful-flow UAT; see 93-UAT-HANDOFF.md. Saturn preview, reuse and revocation remain passed. No automatic legacy correction, full scan, regression, merge or release is authorized.
