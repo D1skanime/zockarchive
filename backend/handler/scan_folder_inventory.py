@@ -1,7 +1,7 @@
 """Transaction boundaries for private mapping-bound inventory checkpoints.
 
-This service only advances listing pages. It never declares a subtree complete:
-classification, descendant validation, and publication are separate steps.
+This service never declares a subtree complete: descendant validation and
+publication remain separate steps.
 Callers must enforce the scan permission before creating or resuming a run.
 """
 
@@ -11,6 +11,9 @@ from dataclasses import dataclass
 from sqlalchemy import select
 
 from decorators.database import begin_session
+from handler.metadata.ss_main_file_candidates import FOLDER_CARTRIDGE_EXTENSIONS
+from handler.scan_folder_inventory_classify import classify_page
+from handler.scan_folder_inventory_expand import expand_page
 from handler.scan_folder_inventory_listing import observe_page
 from handler.scan_folder_inventory_store import checkpoint, create_run, lock_run
 from handler.storage.read_context import MappingReadContext
@@ -80,33 +83,60 @@ def continue_folder_inventory(
     if run.status != "pending" or run.complete:
         raise ValueError("inventory_run_not_resumable")
     observed = 0
+    added_work = 0
     quota = _state_quota()
     status = "pending"
+    platform_slug = mapping.platform.slug
+    extensions = FOLDER_CARTRIDGE_EXTENSIONS.get(platform_slug, frozenset())
     for _ in range(MAX_WORK_PER_CALL):
         work = session.scalar(
             select(FolderInventoryWork)
             .where(
                 FolderInventoryWork.run_id == run.id,
                 FolderInventoryWork.status == "pending",
-                FolderInventoryWork.state == "listing",
+                FolderInventoryWork.state.in_(("listing", "classify", "expand")),
             )
             .order_by(FolderInventoryWork.id)
             .limit(1)
         )
         if work is None:
-            status = "classification_required"
+            status = "review_or_validation_required"
             break
-        previous = run.entry_count
-        outcome = observe_page(
-            session,
-            context,
-            run,
-            work,
-            quota=quota,
-            page_size=min(256, MAX_OBSERVED_PER_CALL - observed),
-        )
-        observed += run.entry_count - previous
-        if outcome != "pending" or observed >= MAX_OBSERVED_PER_CALL:
+        if work.state == "listing":
+            previous = run.entry_count
+            outcome = observe_page(
+                session,
+                context,
+                run,
+                work,
+                quota=quota,
+                page_size=min(256, MAX_OBSERVED_PER_CALL - observed),
+            )
+            observed += run.entry_count - previous
+        elif work.state == "classify":
+            outcome = classify_page(
+                session, run, work, platform_slug, extensions, extensions
+            )
+            if outcome != "pending" and (
+                outcome == "collection" or (not run.scope and not work.relative_path)
+            ):
+                work.state = "expand"
+                work.status = "pending"
+            outcome = "pending"
+        else:
+            outcome, added = expand_page(
+                session,
+                run,
+                work,
+                quota=quota,
+                page_size=min(256, MAX_WORK_PER_CALL - added_work),
+            )
+            added_work += added
+        if (
+            outcome != "pending"
+            or observed >= MAX_OBSERVED_PER_CALL
+            or added_work >= MAX_WORK_PER_CALL
+        ):
             status = outcome
             break
     context.boundary()
