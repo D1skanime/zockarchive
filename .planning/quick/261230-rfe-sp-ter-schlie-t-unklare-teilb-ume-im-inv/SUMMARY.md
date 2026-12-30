@@ -39,3 +39,11 @@ Fälle erhalten im Review keine verfügbare „Später“-Aktion; Widerruf bleib
 verfügbar. Eine isolierte SQLite-Probe mit tatsächlichem PS3-Marker und
 unklarem Geschwister bestätigt, dass das Spiel nach der Fortsetzung erreichbar
 bleibt. HTTP und Browser sind weiterhin nicht geprüft.
+
+Beim nächsten Review wurde die allgemeine Wiederaufnahme ergänzt: Eine explizite
+Sammlungsentscheidung für einen weiterhin unklaren Vorfahren setzt denselben
+Lauf fort und behält dessen Ausschlüsse. Die dauerhafte Verzeichnisentscheidung
+bleibt bis zu vollständiger Prüfung vorläufig. Eine isolierte SQLite-Probe mit
+echtem CUE/BIN-Gruppenkind und unklarem Geschwister übt den tatsächlichen
+Entscheidungshandler samt identischer Wiederholung und weiterer Inventararbeit;
+eine separate PS3-Markerprobe bleibt erfolgreich. Kein HTTP oder Browser.

@@ -1654,6 +1654,9 @@ An independently verified PS3 game marker makes a neutral parent traversable
 when another child is deferred; PC installer and descriptor grouping rules
 still take precedence. Already validated choices cannot be deferred through
 the review panel, but remain revocable there.
+If a partial ancestor remains ambiguous, an explicit collection decision resumes
+that same inventory instead of discarding its exclusions. Its directory choice
+remains provisional until a later complete inventory validates the full tree.
 
 The `scan-folder-review` API requires `tasks.run`. Each inventory capability is
 bound to its actor, active mapping revision, scope, classifier and generation.

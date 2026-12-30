@@ -171,7 +171,8 @@ export function useScanFolderReview(
           // Deferrals belong to this inventory, whereas durable decisions
           // invalidate it and require a fresh observation.
           await fetchInventory(
-            command.revokeId == null && command.body.decision === "later"
+            (command.revokeId == null && command.body.decision === "later") ||
+              result.outcome === "collection_continued"
               ? "current"
               : "fresh",
           );

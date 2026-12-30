@@ -13,7 +13,10 @@ from handler.scan_folder_collection_policy import collection_conflicts
 from handler.scan_folder_decisions import _find, _mapping, save_folder_decision
 from handler.scan_folder_directory_choices import save_directory_choice
 from handler.scan_folder_inventory import CLASSIFIER_VERSION
-from handler.scan_folder_inventory_deferred import start_deferral
+from handler.scan_folder_inventory_deferred import (
+    resume_partial_collection,
+    start_deferral,
+)
 from handler.scan_folder_inventory_results import get_folder_candidate_page
 from handler.scan_folder_inventory_revalidate import revalidate_page
 from handler.scan_folder_inventory_store import decision_watermark, lock_run
@@ -380,6 +383,10 @@ def decide_folder(actor_id, body, decision_id=None, *, session=None):
                 actor_id,
                 session=session,
             )
+    session.flush()
+    if action == "collection" and resume_partial_collection(session, run, work, state):
+        run.decision_watermark = decision_watermark(session, body.mapping_id)
+        action = "collection_continued"
     request.decision_id = row.id if row else None
     request.outcome = action
     session.flush()
