@@ -77,7 +77,7 @@ def create_run(
             FolderInventoryRun.actor_id == actor_id,
             FolderInventoryRun.mapping_id == mapping.id,
             FolderInventoryRun.expires_at > now,
-            FolderInventoryRun.status == "pending",
+            FolderInventoryRun.status.in_(("pending", "revalidating")),
         )
     )
     if count >= MAX_ACTIVE_RUNS:

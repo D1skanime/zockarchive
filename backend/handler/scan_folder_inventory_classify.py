@@ -99,6 +99,8 @@ def classify_page(
     work.observed_digest = state["digest"] or hashlib.sha256(b"").hexdigest()
     reason = _outcome(state, platform_slug)
     work.state = reason[0]
+    work.classification = reason[0]
+    work.reason = reason[1]
     work.status = (
         "classified" if reason[0] in {"collection", "single_game"} else "pending_review"
     )

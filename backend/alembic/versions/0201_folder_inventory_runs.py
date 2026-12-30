@@ -78,6 +78,8 @@ def upgrade():
         sa.Column("cursor", sa.BigInteger(), nullable=False),
         sa.Column("signature", sa.Text()),
         sa.Column("observed_digest", sa.String(64)),
+        sa.Column("classification", sa.String(32)),
+        sa.Column("reason", sa.String(80)),
         *timestamps(),
         sa.UniqueConstraint(
             "run_id", "path_digest", name="uq_folder_inventory_run_path"

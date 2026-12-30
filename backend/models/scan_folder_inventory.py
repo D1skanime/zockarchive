@@ -69,6 +69,8 @@ class FolderInventoryWork(BaseModel):
     cursor: Mapped[int] = mapped_column(BigInteger)
     signature: Mapped[str | None] = mapped_column(Text)
     observed_digest: Mapped[str | None] = mapped_column(String(64))
+    classification: Mapped[str | None] = mapped_column(String(32))
+    reason: Mapped[str | None] = mapped_column(String(80))
 
 
 class FolderInventoryObservation(BaseModel):

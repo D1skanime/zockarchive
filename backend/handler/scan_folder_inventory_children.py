@@ -61,3 +61,5 @@ def resolve_parent(session, run, work):
         work.status = "pending_review"
         state["reason"] = "insufficient_child_structure"
     work.signature = json.dumps(state, separators=(",", ":"))
+    work.classification = work.state
+    work.reason = state["reason"]

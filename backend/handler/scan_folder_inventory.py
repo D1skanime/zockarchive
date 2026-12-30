@@ -18,6 +18,7 @@ from handler.scan_folder_inventory_classify import classify_page
 from handler.scan_folder_inventory_expand import expand_page
 from handler.scan_folder_inventory_listing import observe_page
 from handler.scan_folder_inventory_store import checkpoint, create_run, lock_run
+from handler.scan_folder_inventory_validation import start_validation, validate_one_page
 from handler.storage.read_context import MappingReadContext
 from models.scan_folder_inventory import FolderInventoryWork
 
@@ -82,7 +83,7 @@ def continue_folder_inventory(
     context = MappingReadContext(mapping_id, revision)
     mapping = context.validate()
     run = lock_run(session, run_id, generation, actor_id, mapping, CLASSIFIER_VERSION)
-    if run.status != "pending" or run.complete:
+    if run.status not in {"pending", "revalidating"} or run.complete:
         raise ValueError("inventory_run_not_resumable")
     observed = 0
     added_work = 0
@@ -91,6 +92,16 @@ def continue_folder_inventory(
     platform_slug = mapping.platform.slug
     extensions = FOLDER_CARTRIDGE_EXTENSIONS.get(platform_slug, frozenset())
     for _ in range(MAX_WORK_PER_CALL):
+        if run.status == "revalidating":
+            outcome = validate_one_page(session, context, run)
+            observed += 256
+            if (
+                outcome not in {"pending", "validated_local"}
+                or observed >= MAX_OBSERVED_PER_CALL
+            ):
+                status = outcome
+                break
+            continue
         work = session.scalar(
             select(FolderInventoryWork)
             .where(
@@ -106,6 +117,8 @@ def continue_folder_inventory(
             if parent is not None:
                 resolve_parent(session, run, parent)
                 session.flush()
+                continue
+            if start_validation(session, run):
                 continue
             status = "review_or_validation_required"
             break
@@ -126,7 +139,14 @@ def continue_folder_inventory(
             )
             if outcome != "pending":
                 state = json.loads(work.signature)
-                root = not run.scope and not work.relative_path
+                root = (
+                    not run.scope
+                    and not work.relative_path
+                    and not any(
+                        state[key]
+                        for key in ("other", "descriptors", "disc", "non_independent")
+                    )
+                )
                 safe_probe = outcome == "inspect_children" and not any(
                     state[key]
                     for key in ("other", "descriptors", "disc", "non_independent")
