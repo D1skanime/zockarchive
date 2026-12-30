@@ -45,6 +45,11 @@ def descriptor_step(session, context, run, work):
             group = _descriptor_group(context, row.relative_path)
         except (OSError, ValueError, UnicodeError, StorageResolutionError):
             return _review(work, state, "invalid_or_unreadable_descriptor")
+        groups = state.get("descriptor_groups", [])
+        groups.append({"root": row.relative_path, "members": sorted(group)})
+        if sum(len(item["members"]) for item in groups) > 1024:
+            return _review(work, state, "descriptor_reference_limit")
+        state["descriptor_groups"] = groups
         union = set(state.get("descriptor_union", ())) | group
         if len(union) > MAX_REFERENCES:
             return _review(work, state, "descriptor_reference_limit")
@@ -59,8 +64,35 @@ def descriptor_step(session, context, run, work):
         work.signature = json.dumps(state, separators=(",", ":"))
         return "pending"
     union = set(state.get("descriptor_union", ()))
-    if not union or union != set(state.get("descriptor_largest", ())):
-        return _review(work, state, "independent_or_overlapping_descriptor_groups")
+    if not union:
+        return _review(work, state, "invalid_or_unreadable_descriptor")
+    groups = state.get("descriptor_groups", [])
+    maximal = [
+        g
+        for g in groups
+        if not any(set(g["members"]) < set(other["members"]) for other in groups)
+    ]
+    if len(maximal) > 1:
+        members = set()
+        for group in maximal:
+            current = set(group["members"])
+            if members & current:
+                return _review(
+                    work, state, "independent_or_overlapping_descriptor_groups"
+                )
+            members.update(current)
+        if state["directories"] or verify_group(session, run, work, state, 0):
+            return _review(work, state, "independent_or_overlapping_descriptor_groups")
+        work.state = work.classification = "collection"
+        work.status = "classified"
+        work.reason = "verified_descriptor_collections"
+        work.subtree_digest = leaf_digest(work.observed_digest)
+        work.decision_context = json.dumps(
+            {"descriptor_groups": maximal}, separators=(",", ":")
+        )
+        return "classified"
+    if not (run.scope or work.relative_path):
+        return _review(work, state, "platform_root_cannot_be_game")
     if state["directories"]:
         state["force_descriptor"] = True
         work.state = "expand"

@@ -26,6 +26,7 @@ class FolderCandidate:
     relative_path: str
     kind: str
     unchanged: bool
+    grouped_source_files: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -123,6 +124,27 @@ def get_folder_candidate_page(
                 )
             )
             cursor = (work.id + 1, 0)
+        elif (
+            work.classification == "collection"
+            and work.reason == "verified_descriptor_collections"
+        ):
+            groups = json.loads(work.decision_context)["descriptor_groups"]
+            if offset > len(groups):
+                raise ValueError("invalid_inventory_cursor")
+            for index, group in enumerate(groups[offset:], start=offset + 1):
+                candidates.append(
+                    FolderCandidate(
+                        group["root"],
+                        "grouped",
+                        _unchanged_work(session, baseline, work),
+                        tuple(PurePosixPath(p).name for p in group["members"]),
+                    )
+                )
+                cursor = (work.id, index)
+                if len(candidates) == 256:
+                    break
+            if cursor[1] == len(groups):
+                cursor = (work.id + 1, 0)
         elif work.classification == "collection":
             rows = list(
                 session.scalars(

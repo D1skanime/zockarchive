@@ -1621,7 +1621,11 @@ The implementation uses the storage read context and never modifies archive file
 
 Independent cartridge files may form collection candidates. Descriptor groups,
 PS3 game markers and PC installer payloads are treated conservatively as grouped
-games; ambiguous cases require a local choice. A choice for a directory with
+games; multiple complete, disjoint descriptor groups in one directory produce
+separate advisory `grouped` candidates carrying the descriptor path and their
+explicit source filenames. Overlaps and unobserved members stay unresolved.
+A scanner consumer must explicitly support grouped identities before publishing
+these candidates. Other ambiguous cases require a local choice. A choice for a directory with
 children starts as provisional and becomes reusable only after its complete
 observed subtree has passed bounded validation. A changed subtree, changed mapping
 or revoked choice cannot be used as the same confirmed decision. Folder paths and

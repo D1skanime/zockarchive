@@ -222,7 +222,6 @@ def continue_folder_inventory(
                     outcome == "specialized"
                     and state["descriptors"]
                     and platform_slug not in {"ps3", "pc", "win", "windows"}
-                    and (run.scope or work.relative_path)
                 ):
                     work.state = "descriptor"
                     work.status = "pending"
