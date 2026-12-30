@@ -3781,3 +3781,7 @@ Phase 93 implementation plans 01–07 are recorded on job branch `ki/za-261230-4
 ### Phase 93 Wave 6 retry
 
 The human's Wave 6 Dev UAT on `286c1f9fbaa743ad126fe5c291485d0a1cfee1d3` failed. Progress display, explicit multidisc review and conflict reporting were corrected in Quick tasks; the original file-scope POST 409 cause remains unproven despite realistic isolated HTTP/SQLite probes. The retry must use the exact two previously previewed scopes and the bounded Saturn scope in `93-UAT-HANDOFF.md`. No regression, merge or release has been approved.
+
+### Phase 93 Wave 6 second retry
+
+The human confirmed the Saturn preview, decision reuse and revocation on `5829e4ebc`; no Saturn scan was run. Both GB file-scope scan submissions returned `missing_storage_content`, traced to directory-only RESOLVE. Resumed Quick `261230-ud7` corrected admission and isolated HTTP/capability checks passed. Classifier version 5 invalidates prior evidence for future reuse. Only the two GB file-scope scans remain for the next bounded Dev check; regression, merge and release remain unapproved.

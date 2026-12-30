@@ -19,3 +19,9 @@ Tested stand `2c0f9cc19`, including page integration `80d485041` and subsequent 
 The human reported the `286c1f9fbaa743ad126fe5c291485d0a1cfee1d3` Dev UAT failed. Details and the two already successful file previews are in 93-UAT-HANDOFF.md. Quick corrections: `261230-uda-inventory-progress` adds validation progress; `261230-ud7-einzeldatei-scan-409` distinguishes conflict messages, but the original 409 cause remains unproven; `261230-4d35-multidisc-uat` enables explicit grouping and documents the already mapped Saturn scope. Their summaries describe probe limits.
 
 At `18b49e7ab`, frontend typecheck and production build passed with 6144 MiB Node heap; backend handler/model/endpoint compilation and `git diff --check` passed. The build emitted CSS/dependency warnings. No new tests, full suite, browser, provider request, full scan or release was performed. A new human Dev UAT is required; this is not acceptance.
+
+## Dev recheck on 5829e4ebc
+
+Human evidence: Saturn selected-folder preview (12 files), explicit one-game decision, reuse after refresh and question after revocation passed; the decision was revoked and no Saturn scan occurred. Both GB file scopes still returned 409. Read-only Dev diagnosis established `missing_storage_content` at directory-only RESOLVE on an admitted file. Quick `261230-ud7` was resumed and corrected in `9b596c97a`; an isolated HTTP/SQLite probe with real storage capabilities accepted both file path shapes, but did not run a worker or prove the real NAS scan. A separate Quick corrects classifier-version invalidation and progress observability (`1349b65e4`).
+
+On `9b596c97a`, frontend typecheck and production build passed with 6144 MiB Node heap; backend handler/model/endpoint compilation and diff check passed. Build emitted CSS/dependency warnings. No new tests, suites, browser, NAS writes, external provider calls or release were performed. Repeat only the two open GB file-scope tests in Dev.

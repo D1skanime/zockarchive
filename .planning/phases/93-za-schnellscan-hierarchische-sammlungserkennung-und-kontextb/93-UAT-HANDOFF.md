@@ -30,3 +30,11 @@ Both corresponding scan-operation POSTs returned 409. The retained access logs d
 The 2544 listing count can stay constant while validation progresses. The UI now separately displays validated directories. The original run no longer exists, so its actual progress versus a stall could not be established. Repeat only the bounded progress observation and report whether validation advances.
 
 A real bounded multidisc scope already exists: Sega Saturn mapping 12, revision 1, relative path `Panzer.Dragoon.Saga.EUR.SATURN-d1sk`. It contains four CUE/BIN disc pairs with associated BWT files. Inventory only that folder, inspect the `possible_multidisc` reason and explicitly confirm one game, then verify one candidate retaining the four discs. Do not rename, copy or write NAS contents. The separate loose Dreamcast discs may remain uncertain; do not force them together.
+
+## Wave 6 Dev recheck on 5829e4ebc
+
+The operator confirmed that both previously documented GB file previews still showed exactly one candidate, but both scan admission requests returned HTTP 409. A read-only Dev diagnosis established `missing_storage_content`: the validated regular file was incorrectly passed to directory-only `RESOLVE`. Quick `261230-ud7` now uses safe `STAT` for exactly admitted regular files; directory resolution and snapshot bindings remain in force. The isolated HTTP/capability probe passed for both path shapes without starting a worker. The real Dev scan remains unverified.
+
+The Saturn preview for the selected `Panzer.Dragoon.Saga.EUR.SATURN-d1sk` scope passed: 12 files, one game after explicit confirmation, decision reused after inventory refresh and the question returned after revocation. The test decision was revoked; no Saturn scan was performed. Preserve this successful evidence without rerunning it. Classifier version 5 invalidates earlier evidence for future reuse; saved decisions remain stored and may need renewed confirmation on a fresh inventory.
+
+For the next Dev recheck, repeat only the two open GB file-scope previews and their respective **selected quick scan** actions. Confirm actual scan start and individual recognition. Do not use the general scan button or run a full library scan. The source NAS remains read-only. Do not repeat the passed Saturn preview workflow.
