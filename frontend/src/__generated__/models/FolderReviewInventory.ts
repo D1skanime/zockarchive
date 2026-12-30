@@ -14,6 +14,7 @@ export type FolderReviewInventory = {
     status: string;
     complete: boolean;
     entry_count: number;
+    work_phase?: (string | null);
     validated_directories?: (number | null);
     validation_directories?: (number | null);
     cases: Array<FolderReviewCase>;

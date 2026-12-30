@@ -151,6 +151,31 @@ def get_review_inventory(
     )
     validated_directories = None
     validation_directories = None
+    work_phase = None
+    if run.status == "pending":
+        work_phase = session.scalar(
+            select(FolderInventoryWork.state)
+            .where(
+                FolderInventoryWork.run_id == run.id,
+                FolderInventoryWork.status == "pending",
+                FolderInventoryWork.state.in_(
+                    (
+                        "listing",
+                        "deferring",
+                        "classify",
+                        "expand",
+                        "descriptor",
+                        "evidence_count",
+                        "fingerprint",
+                        "revalidate",
+                    )
+                ),
+            )
+            .order_by(
+                (FolderInventoryWork.state != "deferring"), FolderInventoryWork.id
+            )
+            .limit(1)
+        )
     if run.status == "revalidating":
         validated_directories = session.scalar(
             select(func.count())
@@ -173,6 +198,7 @@ def get_review_inventory(
         "status": run.status,
         "complete": run.complete,
         "entry_count": run.entry_count,
+        "work_phase": work_phase,
         "validated_directories": validated_directories,
         "validation_directories": validation_directories,
         "cases": cases,

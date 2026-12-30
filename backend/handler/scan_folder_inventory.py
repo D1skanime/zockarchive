@@ -39,7 +39,8 @@ from handler.storage.read_context import MappingReadContext
 from models.scan_folder_inventory import FolderInventoryWork
 from models.storage import PlatformStorageMapping
 
-CLASSIFIER_VERSION = 4
+# Changes to structural classification invalidate both run and decision evidence.
+CLASSIFIER_VERSION = 5
 MAX_OBSERVED_PER_CALL = 2048
 MAX_WORK_PER_CALL = 1000
 DEFAULT_STATE_QUOTA = 100_000

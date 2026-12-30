@@ -68,6 +68,19 @@ export const Error: Story = {
   args: { inventory: null, cases: [], error: "stale" },
 };
 export const Pending: Story = { args: { pending: true } };
+export const Analysing: Story = {
+  args: {
+    inventory: {
+      ...sample,
+      status: "pending",
+      complete: false,
+      entry_count: 2544,
+      generation: 11,
+      work_phase: "classify",
+    },
+    cases: [],
+  },
+};
 export const Validating: Story = {
   args: {
     inventory: {

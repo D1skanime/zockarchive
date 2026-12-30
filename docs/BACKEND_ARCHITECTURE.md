@@ -1621,6 +1621,11 @@ quota exhaustion, unreadable evidence and unresolved structure remain incomplete
 The review response distinguishes the number of listed entries from freshness
 coverage: during revalidation it reports validated or deferred directories and
 the fixed directory total. A listing count alone does not measure that work.
+Pending responses also expose the next bounded work phase and continuation
+generation. The generation is a checkpoint, not a percentage or file count.
+Classifier version changes invalidate old inventory runs and baselines. Local
+decisions remain stored but their evidence is not reusable across versions;
+operators must refresh the inventory and confirm affected folders again.
 The implementation uses the storage read context and never modifies archive files.
 
 Platform-qualified independent cartridge files may form collection candidates.
@@ -1726,8 +1731,10 @@ batch; the legacy unpaged adapter remains limited to 2048 candidates.
 Explicit one-file scans use an inventory of the containing directory and
 restrict the operation to the admitted file or its unique verified descriptor
 group; a supplied preview token is validated against that directory and
-selection. Previous completed
-whole-scope scans may supply a baseline for unchanged candidate reuse.
+selection. Admission checks an exactly admitted file with a secure file stat, while directory
+scopes continue to require directory resolution. The worker independently binds
+and revalidates the same inventory authority before publication.
+Previous completed whole-scope scans may supply a baseline for unchanged candidate reuse.
 Existing collection-promotion commands are blocked, including previously
 accepted ones, until the separate reversible correction workflow can preserve
 and restore the parent safely. Mapped scans do not implicitly rebind missing

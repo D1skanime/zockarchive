@@ -76,6 +76,19 @@ function confirm() {
         <p v-if="!inventory.complete">
           {{ t("scan.folder-review-partial", { n: inventory.entry_count }) }}
         </p>
+        <p
+          v-if="inventory.status === 'pending' && inventory.work_phase"
+          role="status"
+        >
+          {{
+            t(
+              inventory.work_phase === "listing"
+                ? "scan.folder-review-listing-progress"
+                : "scan.folder-review-analysis-progress",
+              { n: inventory.generation },
+            )
+          }}
+        </p>
         <p v-if="inventory.status === 'revalidating'" role="status">
           {{
             t("scan.folder-review-validation", {
