@@ -22,7 +22,14 @@ _SPECIAL = frozenset({".m3u", ".cue", ".gdi"})
 
 
 def classify_page(
-    session, run, work, platform_slug, primary_extensions, independent_extensions
+    session,
+    run,
+    work,
+    platform_slug,
+    primary_extensions,
+    independent_extensions,
+    *,
+    platform_root=False
 ):
     """Consume at most one stored page, retaining no file contents in state."""
     if work.run_id != run.id or work.state != "classify" or work.status != "pending":
@@ -52,6 +59,7 @@ def classify_page(
         else {
             "contract": contract,
             "platform_slug": platform_slug,
+            "platform_root": platform_root,
             "primary": 0,
             "other": 0,
             "directories": 0,
@@ -117,6 +125,14 @@ def classify_page(
 
 
 def _outcome(state, platform_slug):
+    if (
+        state.get("platform_root")
+        and state["count"] == 1
+        and state["primary"] == 1
+        and state["non_independent"] == 1
+        and not state["disc"]
+    ):
+        return "collection", "single_root_source"
     if platform_slug in {"ps3", "pc", "win", "windows"} or state["descriptors"]:
         return "specialized", "specialized_group_evidence_required"
     if state["directories"]:

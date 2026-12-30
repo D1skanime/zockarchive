@@ -11,7 +11,7 @@ from pathlib import PurePosixPath
 from sqlalchemy import select
 
 from decorators.database import begin_session
-from handler.scan_folder_cartridges import INDEPENDENT_CARTRIDGES
+from handler.scan_folder_cartridges import INDEPENDENT_CARTRIDGES, SINGLE_ROOT_SOURCES
 from handler.scan_folder_decisions import get_folder_decision
 from handler.scan_folder_directory_choices import get_directory_choice_hint
 from handler.scan_folder_inventory import CLASSIFIER_VERSION
@@ -165,7 +165,12 @@ def get_folder_candidate_page(
                 suffix = (
                     PurePosixPath(row.relative_path).suffix.lower().removeprefix(".")
                 )
-                if suffix not in extensions:
+                allowed = extensions | (
+                    SINGLE_ROOT_SOURCES.get(mapping.platform.slug, frozenset())
+                    if work.reason == "single_root_source"
+                    else frozenset()
+                )
+                if suffix not in allowed:
                     if work.reason == "local_confirmed_collection":
                         cursor = (work.id, row.id)
                         continue

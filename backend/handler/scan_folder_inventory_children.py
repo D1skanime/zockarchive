@@ -108,7 +108,11 @@ def resolve_parent(session, run, work):
         state["reason"] = (
             "local_confirmed_collection"
             if state.get("local_choice_collection")
-            else "verified_child_structure"
+            else (
+                "single_root_source"
+                if state.get("reason") == "single_root_source"
+                else "verified_child_structure"
+            )
         )
     else:
         work.state = "uncertain"

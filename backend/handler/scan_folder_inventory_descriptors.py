@@ -92,7 +92,16 @@ def descriptor_step(session, context, run, work):
         )
         return "classified"
     if not (run.scope or work.relative_path):
-        return _review(work, state, "platform_root_cannot_be_game")
+        if state["directories"] or verify_group(session, run, work, state, 0):
+            return _review(work, state, "platform_root_requires_complete_group")
+        work.state = work.classification = "collection"
+        work.status = "classified"
+        work.reason = "verified_descriptor_collections"
+        work.subtree_digest = leaf_digest(work.observed_digest)
+        work.decision_context = json.dumps(
+            {"descriptor_groups": maximal}, separators=(",", ":")
+        )
+        return "classified"
     if state["directories"]:
         state["force_descriptor"] = True
         work.state = "expand"

@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from sqlalchemy import select
 
 from decorators.database import begin_session
-from handler.scan_folder_cartridges import INDEPENDENT_CARTRIDGES
+from handler.scan_folder_cartridges import INDEPENDENT_CARTRIDGES, SINGLE_ROOT_SOURCES
 from handler.scan_folder_inventory_children import ready_parent, resolve_parent
 from handler.scan_folder_inventory_choices import (
     apply_existing_choice,
@@ -38,7 +38,7 @@ from handler.storage.read_context import MappingReadContext
 from models.scan_folder_inventory import FolderInventoryWork
 from models.storage import PlatformStorageMapping
 
-CLASSIFIER_VERSION = 2
+CLASSIFIER_VERSION = 3
 MAX_OBSERVED_PER_CALL = 2048
 MAX_WORK_PER_CALL = 1000
 DEFAULT_STATE_QUOTA = 100_000
@@ -174,8 +174,20 @@ def continue_folder_inventory(
             )
             observed += run.entry_count - previous
         elif work.state == "classify":
+            platform_root = not run.scope and not work.relative_path
+            primary = extensions | (
+                SINGLE_ROOT_SOURCES.get(platform_slug, frozenset())
+                if platform_root
+                else frozenset()
+            )
             outcome = classify_page(
-                session, run, work, platform_slug, extensions, extensions
+                session,
+                run,
+                work,
+                platform_slug,
+                primary,
+                extensions,
+                platform_root=platform_root,
             )
             if outcome != "pending":
                 state = json.loads(work.signature)

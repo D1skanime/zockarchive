@@ -1621,8 +1621,10 @@ The implementation uses the storage read context and never modifies archive file
 
 Platform-qualified independent cartridge files may form collection candidates.
 The inventory recognises the existing GB, GBC, GBA, NES, SNES, N64, NDS, 3DS,
-Genesis, Master System and Game Gear cartridge extensions; archive, disc and
-installer formats are not inferred to be independent cartridge files. Descriptor groups,
+Genesis, Master System and Game Gear cartridge extensions. ZIP and 7z sources on
+those platforms remain indivisible scanner files; archive members are not split.
+An explicitly qualified installer or disc image is accepted at the platform root
+only when it is the sole observed entry. Descriptor groups,
 PS3 game markers and PC installer payloads are treated conservatively as grouped
 games; multiple complete, disjoint descriptor groups in one directory produce
 separate advisory `grouped` candidates carrying the descriptor path and their
