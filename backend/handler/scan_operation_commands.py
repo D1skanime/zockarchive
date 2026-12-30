@@ -80,7 +80,7 @@ def normalize_scan_request(
             raise ValueError("invalid_inventory_snapshot")
         from handler.scan_folder_execution import inventory_scope_for_command
         from handler.scan_folder_publication import (
-            admitted_folder_candidate,
+            admitted_folder_selection,
             validate_folder_snapshot,
         )
 
@@ -97,7 +97,7 @@ def normalize_scan_request(
                     scope,
                 )
                 if selected_file:
-                    admitted_folder_candidate(
+                    admitted_folder_selection(
                         command.mapping_id,
                         command.expected_revision,
                         actor_id,

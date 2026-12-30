@@ -73,6 +73,49 @@ def admitted_folder_candidate(
 
 
 @begin_session
+def admitted_folder_selection(
+    mapping_id, revision, actor_id, run_id, generation, relative_path, *, session=None
+):
+    """Resolve a selected file to its one admitted game or descriptor group."""
+    path = normalize_relative_path(relative_path)
+    cursor = (0, 0)
+    selected = None
+    while True:
+        page = get_folder_candidate_page(
+            mapping_id,
+            revision,
+            actor_id,
+            run_id,
+            generation,
+            work_cursor=cursor[0],
+            observation_cursor=cursor[1],
+            session=session,
+        )
+        if not page.complete:
+            raise ValueError("inventory_refresh_required")
+        for candidate in page.candidates:
+            members = (
+                {
+                    str(PurePosixPath(candidate.relative_path).parent / name)
+                    for name in candidate.grouped_source_files
+                }
+                if candidate.kind == "grouped"
+                else set()
+            )
+            if candidate.relative_path == path or path in members:
+                if selected is not None:
+                    raise ValueError("inventory_conflict_unresolved")
+                selected = candidate
+        if page.continuation is None:
+            if selected is None:
+                raise ValueError("inventory_candidate_unobserved")
+            return selected
+        if page.continuation <= cursor:
+            raise ValueError("invalid_inventory_cursor")
+        cursor = page.continuation
+
+
+@begin_session
 def revalidate_folder_publication(
     mapping_id, revision, actor_id, run_id, generation, relative_path, *, session=None
 ):

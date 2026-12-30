@@ -226,9 +226,9 @@ def prepare_folder_snapshot(command, actor_id, policy, repository, write_context
             scope,
         )
         if selected_file:
-            from handler.scan_folder_publication import admitted_folder_candidate
+            from handler.scan_folder_publication import admitted_folder_selection
 
-            admitted_folder_candidate(
+            selected = admitted_folder_selection(
                 command.mapping_id,
                 command.expected_revision,
                 actor_id,
@@ -236,6 +236,7 @@ def prepare_folder_snapshot(command, actor_id, policy, repository, write_context
                 reference["generation"],
                 selected_file,
             )
+            selected_file = selected.relative_path
     except ValueError:
         raise SourceEvidenceRejected("inventory_refresh_required") from None
     _save_reference(repository, write_context, command.mapping_id, reference)

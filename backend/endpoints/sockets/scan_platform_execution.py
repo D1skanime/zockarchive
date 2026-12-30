@@ -142,9 +142,9 @@ async def scan_platforms(
             mapping = MappingReadContext(
                 folder_snapshot.mapping_id, folder_snapshot.revision
             ).validate()
-            selected = dict(current_checkpoint_command().options).get(
-                "relative_path", ""
-            )
+            selected = folder_snapshot.selected_file or dict(
+                current_checkpoint_command().options
+            ).get("relative_path", "")
             existing_roms, entries_by_identity = scope_media_roms(
                 mapping, selected, folder_entries or [], existing_roms
             )
