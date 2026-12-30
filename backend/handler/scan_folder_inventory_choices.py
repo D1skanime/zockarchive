@@ -27,6 +27,10 @@ def apply_existing_choice(session, run, work):
     if work.status != "validated" or not work.decision_context:
         raise ValueError("inventory_choice_evidence_incomplete")
     state = json.loads(work.decision_context)
+    if state.get("reason") == "independent_or_overlapping_descriptor_groups":
+        work.state = work.classification = "uncertain"
+        work.status = "pending_review"
+        return None
     evidence = InventoryEvidence(
         digest=state.get("listing_digest") or work.subtree_digest,
         entry_count=state["count"],

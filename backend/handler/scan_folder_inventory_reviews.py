@@ -84,6 +84,11 @@ def confirm_folder_inventory_review(
     if work is None or not work.decision_context:
         raise ValueError("folder_evidence_incomplete")
     state = json.loads(work.decision_context)
+    if (
+        choice != "revoked"
+        and state.get("reason") == "independent_or_overlapping_descriptor_groups"
+    ):
+        raise ValueError("folder_descriptor_groups_conflict")
     if choice == "single_game" and not (run.scope or work.relative_path):
         raise ValueError("platform_root_cannot_be_game")
     if choice == "collection" and (
