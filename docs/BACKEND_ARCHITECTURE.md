@@ -1609,3 +1609,28 @@ Later work owns scan-quality cohorts, model comparison, offline training and
 model management; none of those interfaces or numbers are implied by the queue.
 
 Operator workflow and limitations: [Intelligence review operations](INTELLIGENCE_REVIEW_OPERATIONS.md).
+
+### Mapping-bound hierarchical inventory
+
+A folder inventory is private to the authenticated actor and storage mapping.
+Its persisted run and per-directory work items carry the mapping binding,
+revision, classifier version and an expiring continuation generation. Listing,
+classification, child traversal and freshness coverage advance in bounded pages;
+quota exhaustion, unreadable evidence and unresolved structure remain incomplete.
+The implementation uses the storage read context and never modifies archive files.
+
+Independent cartridge files may form collection candidates. Descriptor groups,
+PS3 game markers and PC installer payloads are treated conservatively as grouped
+games; ambiguous cases require a local choice. A choice for a directory with
+children starts as provisional and becomes reusable only after its complete
+observed subtree has passed bounded validation. A changed subtree, changed mapping
+or revoked choice cannot be used as the same confirmed decision. Folder paths and
+local choices are not community evidence.
+
+A completed inventory records advisory candidate evidence, not an atomic NAS
+snapshot or permission to reconcile missing games. A consumer must perform its
+publication fence and authorization checks before scan writes. Even an unchanged
+baseline needs bounded freshness coverage of every observed directory and relevant
+file; absent a recursive change journal this can require a full sequence of small
+listings. Expired persisted state is removed in bounded batches. Scanner wiring
+and the user-facing review flow are provided by subsequent phase plans.

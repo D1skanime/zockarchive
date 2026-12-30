@@ -4,6 +4,7 @@ These pages do not authorize scan writes or missing-item reconciliation.
 Sources may change after validation, so publication requires a fresh fence.
 """
 
+import json
 from dataclasses import dataclass
 from pathlib import PurePosixPath
 
@@ -11,8 +12,11 @@ from sqlalchemy import select
 
 from decorators.database import begin_session
 from handler.metadata.ss_main_file_candidates import FOLDER_CARTRIDGE_EXTENSIONS
+from handler.scan_folder_decisions import get_folder_decision
+from handler.scan_folder_directory_choices import get_directory_choice_hint
 from handler.scan_folder_inventory import CLASSIFIER_VERSION
 from handler.scan_folder_inventory_store import lock_run
+from handler.scan_inventory_contracts import InventoryEvidence
 from handler.storage.read_context import MappingReadContext
 from models.scan_folder_inventory import FolderInventoryObservation, FolderInventoryWork
 
@@ -94,6 +98,7 @@ def get_folder_candidate_page(
                 True,
                 "publication_revalidation_required",
             )
+        _check_local_choice(session, run, work)
         offset = cursor[1] if work.id == cursor[0] else 0
         if work.classification == "single_game":
             if offset:
@@ -197,3 +202,48 @@ def _unchanged_file(session, baseline, work, row):
         and previous.kind == row.kind
         and previous.evidence == row.evidence
     )
+
+
+def _check_local_choice(session, run, work):
+    """Reject candidate pages when their own local decision has been revoked."""
+    if not work.decision_context or work.reason not in {
+        "local_confirmed_single_game",
+        "local_confirmed_collection",
+    }:
+        return
+    state = json.loads(work.decision_context)
+    expected = "collection" if work.classification == "collection" else "single_game"
+    evidence = InventoryEvidence(
+        digest=state.get("listing_digest") or work.subtree_digest,
+        entry_count=state["count"],
+        complete=True,
+        classifier_version=run.classifier_version,
+    )
+    if state["directories"]:
+        hint = get_directory_choice_hint(
+            run.mapping_id,
+            run.mapping_revision,
+            work.relative_path,
+            evidence,
+            session=session,
+        )
+        valid = bool(
+            hint
+            and not hint.pending_tree
+            and hint.choice == expected
+            and hint.tree_digest == work.subtree_digest
+            and hint.tree_entries == work.subtree_entries
+        )
+    else:
+        valid = (
+            get_folder_decision(
+                run.mapping_id,
+                run.mapping_revision,
+                work.relative_path,
+                evidence,
+                session=session,
+            )
+            == expected
+        )
+    if not valid:
+        raise ValueError("inventory_choice_changed")
