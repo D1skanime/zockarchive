@@ -5,6 +5,7 @@ publication remain separate steps.
 Callers must enforce the scan permission before creating or resuming a run.
 """
 
+import json
 import os
 from dataclasses import dataclass
 
@@ -12,6 +13,7 @@ from sqlalchemy import select
 
 from decorators.database import begin_session
 from handler.metadata.ss_main_file_candidates import FOLDER_CARTRIDGE_EXTENSIONS
+from handler.scan_folder_inventory_children import ready_parent, resolve_parent
 from handler.scan_folder_inventory_classify import classify_page
 from handler.scan_folder_inventory_expand import expand_page
 from handler.scan_folder_inventory_listing import observe_page
@@ -100,6 +102,11 @@ def continue_folder_inventory(
             .limit(1)
         )
         if work is None:
+            parent = ready_parent(session, run.id)
+            if parent is not None:
+                resolve_parent(session, run, parent)
+                session.flush()
+                continue
             status = "review_or_validation_required"
             break
         if work.state == "listing":
@@ -117,11 +124,18 @@ def continue_folder_inventory(
             outcome = classify_page(
                 session, run, work, platform_slug, extensions, extensions
             )
-            if outcome != "pending" and (
-                outcome == "collection" or (not run.scope and not work.relative_path)
-            ):
-                work.state = "expand"
-                work.status = "pending"
+            if outcome != "pending":
+                state = json.loads(work.signature)
+                root = not run.scope and not work.relative_path
+                safe_probe = outcome == "inspect_children" and not any(
+                    state[key]
+                    for key in ("other", "descriptors", "disc", "non_independent")
+                )
+                if outcome == "collection" or root or safe_probe:
+                    state["force_collection"] = root or outcome == "collection"
+                    work.signature = json.dumps(state, separators=(",", ":"))
+                    work.state = "expand"
+                    work.status = "pending"
             outcome = "pending"
         else:
             outcome, added = expand_page(

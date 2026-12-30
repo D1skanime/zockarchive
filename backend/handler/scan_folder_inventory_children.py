@@ -1,0 +1,63 @@
+"""Resolve a container only after its bounded child observations finish."""
+
+import json
+
+from sqlalchemy import case, func, select
+from sqlalchemy.orm import aliased
+
+from models.scan_folder_inventory import FolderInventoryWork
+
+
+def ready_parent(session, run_id):
+    child = aliased(FolderInventoryWork)
+    unfinished = (
+        select(child.id)
+        .where(
+            child.run_id == FolderInventoryWork.run_id,
+            child.parent_digest == FolderInventoryWork.path_digest,
+            child.status.in_(("pending", "waiting_children")),
+        )
+        .exists()
+    )
+    return session.scalar(
+        select(FolderInventoryWork)
+        .where(
+            FolderInventoryWork.run_id == run_id,
+            FolderInventoryWork.status == "waiting_children",
+            ~unfinished,
+        )
+        .order_by(FolderInventoryWork.id)
+        .limit(1)
+    )
+
+
+def resolve_parent(session, run, work):
+    if work.run_id != run.id or work.status != "waiting_children":
+        raise ValueError("invalid_inventory_work")
+    counts = session.execute(
+        select(
+            func.count(),
+            func.sum(case((FolderInventoryWork.status != "classified", 1), else_=0)),
+            func.sum(case((FolderInventoryWork.state == "collection", 1), else_=0)),
+        ).where(
+            FolderInventoryWork.run_id == run.id,
+            FolderInventoryWork.parent_digest == work.path_digest,
+        )
+    ).one()
+    total, unresolved, child_collections = (int(value or 0) for value in counts)
+    state = json.loads(work.signature)
+    if unresolved:
+        work.state = "uncertain"
+        work.status = "pending_review"
+        state["reason"] = "unresolved_child_structure"
+    elif state.get("force_collection") or (
+        state["primary"] + total >= 2 or (total == 1 and child_collections == 1)
+    ):
+        work.state = "collection"
+        work.status = "classified"
+        state["reason"] = "verified_child_structure"
+    else:
+        work.state = "uncertain"
+        work.status = "pending_review"
+        state["reason"] = "insufficient_child_structure"
+    work.signature = json.dumps(state, separators=(",", ":"))

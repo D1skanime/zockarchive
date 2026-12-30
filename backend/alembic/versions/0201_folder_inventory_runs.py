@@ -88,6 +88,11 @@ def upgrade():
         "folder_inventory_work",
         ["run_id", "status", "id"],
     )
+    op.create_index(
+        "ix_folder_inventory_work_parent",
+        "folder_inventory_work",
+        ["run_id", "parent_digest", "status"],
+    )
     op.create_table(
         "folder_inventory_observations",
         sa.Column("id", sa.Integer(), primary_key=True, autoincrement=True),

@@ -56,6 +56,7 @@ class FolderInventoryWork(BaseModel):
     __table_args__ = (
         UniqueConstraint("run_id", "path_digest", name="uq_folder_inventory_run_path"),
         Index("ix_folder_inventory_work_queue", "run_id", "status", "id"),
+        Index("ix_folder_inventory_work_parent", "run_id", "parent_digest", "status"),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
