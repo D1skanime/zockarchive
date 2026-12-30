@@ -67,3 +67,11 @@ The human verified that Darkwing Duck was blocked with the exact path and a clea
 Quick `261230-vv3` corrected the conflict check for a `RomFile.file_path` of `.` only when the owning ROM is uniquely mapped and the filename matches. An inventory rejection is reported as blocked rather than worker loss, while stale attempts remain fenced. An isolated MariaDB probe with the actual worker and scanner reached durable completed twice with one ROM and the same ID on repeat. It used a temporary fixture, disabled or substituted external services and a lightweight schema, not the production database.
 
 For the next Dev recheck, repeat only the existing ROM 10's exact GBA file scope `De - Version/007 - Everything or Nothing (Germany)-d1sk/007 - Everything or Nothing (Germany).gba` through the selected quick-scan flow. Verify the operation remains completed after reload, totals remain consistent and the existing ROM is reused without a duplicate. No full scan or NAS writes.
+
+## Wave 6 Dev result on 971114fd7 and folder-picker follow-up
+
+The human confirmed that the selected GBA 007 scan remained completed after reload, reused ROM ID 10 and created no duplicate. The legacy-conflict display and Saturn multidisc preview, reuse and revocation remain passed. Preserve these results; do not repeat them.
+
+Quick `261230-wmp` adds a read-only platform folder picker using the existing mapping-bound storage browse endpoint. An isolated composable probe passed the selected `DE - Version` scope to inventory; a separate SQLite inventory probe returned a DE candidate and no Japan sibling. The storage adapter in that backend probe was a fixture, and browser/real NAS behavior remains unverified. Browse failure blocks inventory rather than silently selecting the root; platform changes discard the former scope and preview.
+
+For the next live UAT, select exactly Game Boy, click the existing `DE - Version` folder, generate preview and confirm every displayed candidate is below `DE - Version/` with no sibling folders. This is preview only: do not start a scan or a library-wide scan. NAS remains read-only. No regression, merge or release has been approved.

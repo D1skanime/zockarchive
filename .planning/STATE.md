@@ -3797,3 +3797,7 @@ On Dev `3ecb4e633`, Darkwing Duck admission and the former MariaDB lock path pas
 ### Phase 93 Wave 6 completion-status retry
 
 On Dev `f701cffd6`, Darkwing Duck conflict messaging passed and the GBA scan created ROM 10 with one completed item, but the operation remained interrupted despite RQ Job OK. Quick `261230-vv3` (`ffe1de129`) fixed the mapped `.` file path and source-rejection status; an isolated MariaDB actual-worker scan and repeat completed using the same single ROM. Repeat only the existing GBA file scan in Dev and verify durable completion without duplication. Prior Saturn and conflict evidence remain passed; no regression, merge or release approved.
+
+### Phase 93 Wave 6 folder-picker UAT
+
+The human confirmed the GBA 007 selected scan on Dev `971114fd7` stayed completed after reload, reused ROM ID 10 and created no duplicate. Prior legacy-conflict and Saturn preview evidence remain passed. At the operator's request, Quick `261230-wmp` adds direct mapping-bound folder selection (`e195ba77f`, isolated scope evidence `a5bfc333a`). The next human Dev UAT is only Game Boy > `DE - Version` selection and preview, checking that no sibling candidates appear. Do not start a scan, regression, merge or release.

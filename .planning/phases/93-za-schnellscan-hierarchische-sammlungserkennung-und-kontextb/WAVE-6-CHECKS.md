@@ -39,3 +39,9 @@ Quick `261230-vgz` (`e840e8cf4`) preserves overlapping historical entries, narro
 ## Dev recheck on f701cffd6
 
 The human confirmed the Darkwing Duck historical-conflict message. The conflict-free GBA scan created ROM 10 and one completed item with provider matches; RQ reported Job OK, but the operation remained interrupted. No UAT pass was given. Quick `261230-vv3` (`ffe1de129`) fixed the mapped `.` RomFile path handling and classification of source rejection. An isolated MariaDB probe ran actual mapping, scanner, candidate, item persistence and finalization: first scan and repeat both completed, with one ROM and the same ID. The probe used a temporary fixture, external services disabled or substituted, and a lightweight schema; real Dev recheck remains open. Scoped Trunk, Python compilation and diff check passed. No new durable tests, suite, browser or NAS writes were used.
+
+## Dev result on 971114fd7 and folder-picker follow-up
+
+The human confirmed selected GBA 007 operation `e1238dea-6791-4a57-9bd1-ddf8ebf3e1d1` remained completed after reload, reused ROM ID 10 and created no duplicate. Legacy-conflict reporting and Saturn preview, reuse and revocation remain passed. The operator separately requested direct platform subfolder selection and a new preview-only UAT.
+
+Quick `261230-wmp` (`e195ba77f`, evidence `a5bfc333a`) reuses the existing paginated storage browse API and adds the visible picker and story. Typecheck, build, locale checks and Trunk passed. An isolated frontend composable probe passed `DE - Version` to the inventory API; a separate SQLite fixture inventory contained only the DE candidate and no Japan sibling. The backend storage adapter was a double; actual browser and NAS behavior are not proven. No new tests, suites, browser or NAS writes were used. Human preview-only Dev UAT remains open.
