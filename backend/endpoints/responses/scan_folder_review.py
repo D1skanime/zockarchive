@@ -66,5 +66,7 @@ class FolderRevokeRequest(StrictContract):
 
 
 class FolderDecisionResult(StrictContract):
+    """Repeat the identical request while outcome is pending."""
+
     decision_id: int | None
     outcome: str

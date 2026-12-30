@@ -5,7 +5,7 @@ import json
 from pathlib import PurePosixPath
 from types import SimpleNamespace
 
-from sqlalchemy import select
+from sqlalchemy import delete, func, or_, select
 
 from decorators.database import begin_session
 from handler.scan_folder_decisions import _find, _mapping, save_folder_decision
@@ -16,12 +16,15 @@ from handler.scan_folder_inventory_revalidate import revalidate_page
 from handler.scan_folder_inventory_store import decision_watermark, lock_run
 from handler.scan_inventory_contracts import InventoryEvidence
 from handler.storage.read_context import MappingReadContext
-from models.scan_folder_inventory import FolderInventoryWork
+from models.base import utc_now
+from models.scan_folder_inventory import FolderInventoryRun, FolderInventoryWork
 from models.scan_folder_review_request import ScanFolderReviewRequest
 from models.user import User
 
 PAGE_SIZE = 50
 MAX_REVALIDATION_PAGES = 16
+MAX_ACTOR_REQUESTS = 1000
+REVIEW_CLEANUP_PAGE = 100
 
 
 def _state(work):
@@ -167,26 +170,105 @@ def get_review_inventory(
     }
 
 
-def _revalidate(session, context, run, work):
-    """Bound synchronous validation; larger listings need another inventory."""
-    probe = SimpleNamespace(
-        id=work.id,
-        run_id=run.id,
-        relative_path=work.relative_path,
-        status="pending",
-        state="revalidate",
-        cursor=0,
-        signature=None,
+def _revalidate(session, context, run, work, request):
+    """Advance a bounded checkpoint, retaining each listing cursor and ancestor."""
+    progress = (
+        json.loads(request.progress)
+        if request.progress
+        else {
+            "path": work.relative_path,
+            "cursor": 0,
+            "signature": None,
+        }
     )
     scratch = SimpleNamespace(id=run.id, status=run.status, complete=run.complete)
     for _ in range(MAX_REVALIDATION_PAGES):
+        path = progress["path"]
+        if run.scope and path != run.scope and not path.startswith(run.scope + "/"):
+            raise ValueError("inventory_refresh_required")
+        current = session.scalar(
+            select(FolderInventoryWork).where(
+                FolderInventoryWork.run_id == run.id,
+                FolderInventoryWork.relative_path == path,
+            )
+        )
+        if current is None or not current.observed_digest:
+            raise ValueError("inventory_refresh_required")
+        probe = SimpleNamespace(
+            id=current.id,
+            run_id=run.id,
+            relative_path=path,
+            status="pending",
+            state="revalidate",
+            cursor=progress["cursor"],
+            signature=progress["signature"],
+        )
         before = probe.cursor
         result = revalidate_page(session, context, scratch, probe)
         if result == "validated_local":
-            return
-        if result != "pending" or probe.cursor <= before:
-            break
-    raise ValueError("inventory_refresh_required")
+            if path == run.scope:
+                request.progress = None
+                context.boundary()
+                return True
+            parent = str(PurePosixPath(path).parent)
+            progress = {
+                "path": "" if parent == "." else parent,
+                "cursor": 0,
+                "signature": None,
+            }
+        elif result == "pending" and probe.cursor > before:
+            progress.update(cursor=probe.cursor, signature=probe.signature)
+        else:
+            raise ValueError("inventory_refresh_required")
+    context.boundary()
+    request.progress = json.dumps(progress, separators=(",", ":"))
+    return False
+
+
+def _admit_request(session, actor_id, body, digest):
+    """Keep replay keys until their inventory expires, with bounded per-actor state."""
+    expired = list(
+        session.scalars(
+            select(ScanFolderReviewRequest.id)
+            .outerjoin(
+                FolderInventoryRun,
+                FolderInventoryRun.id == ScanFolderReviewRequest.run_id,
+            )
+            .where(
+                ScanFolderReviewRequest.actor_id == actor_id,
+                or_(
+                    FolderInventoryRun.id.is_(None),
+                    FolderInventoryRun.expires_at <= utc_now(),
+                ),
+            )
+            .order_by(ScanFolderReviewRequest.id)
+            .limit(REVIEW_CLEANUP_PAGE)
+        )
+    )
+    if expired:
+        session.execute(
+            delete(ScanFolderReviewRequest).where(
+                ScanFolderReviewRequest.id.in_(expired)
+            )
+        )
+    count = session.scalar(
+        select(func.count())
+        .select_from(ScanFolderReviewRequest)
+        .where(ScanFolderReviewRequest.actor_id == actor_id)
+    )
+    if count >= MAX_ACTOR_REQUESTS:
+        raise ValueError("folder_review_request_quota")
+    request = ScanFolderReviewRequest(
+        actor_id=actor_id,
+        request_key=body.request_key,
+        payload_digest=digest,
+        run_id=body.run_id,
+        outcome="pending",
+        decision_id=None,
+    )
+    session.add(request)
+    session.flush()
+    return request
 
 
 @begin_session
@@ -214,7 +296,8 @@ def decide_folder(actor_id, body, decision_id=None, *, session=None):
     if previous:
         if previous.payload_digest != digest:
             raise ValueError("request_key_conflict")
-        return {"decision_id": previous.decision_id, "outcome": previous.outcome}
+        if previous.outcome != "pending":
+            return {"decision_id": previous.decision_id, "outcome": previous.outcome}
     context = MappingReadContext(body.mapping_id, body.revision)
     run = lock_run(
         session, body.run_id, body.generation, actor_id, mapping, CLASSIFIER_VERSION
@@ -263,24 +346,9 @@ def decide_folder(actor_id, body, decision_id=None, *, session=None):
         )
         if conflict is not None:
             raise ValueError("folder_grouping_conflict")
-    parents = list(PurePosixPath(work.relative_path).parents)
-    if len(parents) > 32:
-        raise ValueError("inventory_review_budget_exceeded")
-    for parent in parents:
-        path = "" if str(parent) == "." else str(parent)
-        if run.scope and path != run.scope and not path.startswith(run.scope + "/"):
-            continue
-        ancestor = session.scalar(
-            select(FolderInventoryWork).where(
-                FolderInventoryWork.run_id == run.id,
-                FolderInventoryWork.relative_path == path,
-            )
-        )
-        if ancestor is None or not ancestor.observed_digest:
-            raise ValueError("inventory_refresh_required")
-        _revalidate(session, context, run, ancestor)
-    _revalidate(session, context, run, work)
-    context.boundary()
+    request = previous or _admit_request(session, actor_id, body, digest)
+    if not _revalidate(session, context, run, work, request):
+        return {"decision_id": None, "outcome": "pending"}
     row = None
     if action != "later":
         if state["directories"] and action != "revoked":
@@ -304,13 +372,7 @@ def decide_folder(actor_id, body, decision_id=None, *, session=None):
                 actor_id,
                 session=session,
             )
-    result = ScanFolderReviewRequest(
-        actor_id=actor_id,
-        request_key=body.request_key,
-        payload_digest=digest,
-        decision_id=row.id if row else None,
-        outcome=action,
-    )
-    session.add(result)
+    request.decision_id = row.id if row else None
+    request.outcome = action
     session.flush()
-    return {"decision_id": result.decision_id, "outcome": result.outcome}
+    return {"decision_id": request.decision_id, "outcome": request.outcome}

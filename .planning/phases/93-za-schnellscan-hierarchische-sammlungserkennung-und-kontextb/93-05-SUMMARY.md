@@ -48,6 +48,12 @@ OpenAPI export; unrelated generated models were preserved.
   local runtime configuration; the successful export used a temporary base path.
 - Frontend typecheck passed with `NODE_OPTIONS=--max-old-space-size=4096`; the
   default heap attempt ran out of memory. No tests or suites were run.
+- The resumed review validation was observed with a synthetic doubled listing:
+  41 directory levels of 20 pages each completed over 52 requests. An isolated
+  SQLite probe verified a reduced per-actor quota and expired-run cleanup; the
+  revised migration upgraded and downgraded on SQLite. Scoped Trunk and Python
+  compilation passed after the change. These probes do not establish NAS or
+  multi-dialect concurrency behavior.
 
 ## Limitations and integration
 
@@ -58,11 +64,13 @@ OpenAPI export; unrelated generated models were preserved.
 - Identity and region conflicts are not evaluated by this structural service;
   clients must present that state and cannot treat it as an all-clear. Existing
   catalog overlap protection remains the publication boundary.
-- Review listing revalidation is limited to 16 pages per directory and 32
-  ancestor levels. Larger cases fail closed. The filesystem is not atomic and
-  can change after a check; a single-game subtree requires subsequent inventory
-  validation before reuse. Request-key ledger retention is not yet bounded by a
-  cleanup policy.
+- Each review command validates at most 16 listing pages, persists its position
+  and returns `pending` until the client repeats the identical command and key.
+  The ledger limits each actor to 1,000 keys and deletes up to 100 keys attached
+  to expired or removed inventories per new admission. Existing keys remain
+  replayable while their inventory is valid. The filesystem is not atomic and
+  can change after a paged check; a single-game subtree requires subsequent
+  inventory validation before reuse.
 - Case effect lists are limited to 50 existing descendant cases and report
   truncation. A decision is not a bulk identity confirmation. Storybook and wave
   report generation remain the orchestrator's responsibility; this plan adds no
