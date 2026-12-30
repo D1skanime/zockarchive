@@ -41,6 +41,11 @@ def expand_page(session, run, work, *, quota, page_size):
                 state="listing",
                 status="pending",
                 cursor=0,
+                classification=(
+                    "evidence_only"
+                    if state.get("evidence_only") or state.get("force_game")
+                    else None
+                ),
             )
         )
         state["expand_last"] = row.path_digest

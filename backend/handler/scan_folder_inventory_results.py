@@ -106,6 +106,8 @@ def get_folder_candidate_page(
                 cursor = (work.id, row.id)
             if not rows:
                 cursor = (work.id + 1, 0)
+        elif work.classification == "evidence_only":
+            cursor = (work.id + 1, 0)
         else:
             raise ValueError("inventory_classification_incomplete")
         if len(candidates) == 256:

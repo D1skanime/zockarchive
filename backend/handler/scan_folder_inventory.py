@@ -18,6 +18,7 @@ from handler.scan_folder_inventory_classify import classify_page
 from handler.scan_folder_inventory_descriptors import descriptor_step
 from handler.scan_folder_inventory_expand import expand_page
 from handler.scan_folder_inventory_listing import observe_page
+from handler.scan_folder_inventory_ps3 import prepare_ps3
 from handler.scan_folder_inventory_store import checkpoint, create_run, lock_run
 from handler.scan_folder_inventory_validation import start_validation, validate_one_page
 from handler.storage.read_context import MappingReadContext
@@ -154,7 +155,22 @@ def continue_folder_inventory(
                     state[key]
                     for key in ("other", "descriptors", "disc", "non_independent")
                 )
-                if outcome == "collection" or root or safe_probe:
+                ps3_candidate = (
+                    outcome == "specialized"
+                    and platform_slug == "ps3"
+                    and bool(run.scope or work.relative_path)
+                )
+                ps3_result = (
+                    prepare_ps3(session, context, run, work) if ps3_candidate else None
+                )
+                ps3_container = (
+                    ps3_result == "absent"
+                    and state["directories"]
+                    and not (state["other"] or state["descriptors"])
+                )
+                if ps3_result == "game":
+                    pass
+                elif outcome == "collection" or root or safe_probe or ps3_container:
                     state["force_collection"] = root or outcome == "collection"
                     work.signature = json.dumps(state, separators=(",", ":"))
                     work.state = "expand"

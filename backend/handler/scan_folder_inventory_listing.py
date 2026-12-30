@@ -105,9 +105,13 @@ def observe_page(
     run.entry_count += len(page.entries)
     work.signature = json.dumps(page.signature, separators=(",", ":"))
     if page.next_cookie is None:
-        work.state = "classify"
+        work.state = "expand" if work.classification == "evidence_only" else "classify"
         work.cursor = 0
-        work.signature = None
+        work.signature = (
+            json.dumps({"evidence_only": True}, separators=(",", ":"))
+            if work.classification == "evidence_only"
+            else None
+        )
     else:
         work.cursor = page.next_cookie
     run.status = "pending"

@@ -50,6 +50,14 @@ def resolve_parent(session, run, work):
         work.state = "uncertain"
         work.status = "pending_review"
         state["reason"] = "unresolved_child_structure"
+    elif state.get("evidence_only"):
+        work.state = "evidence_only"
+        work.status = "classified"
+        state["reason"] = "game_subtree_evidence"
+    elif state.get("force_game"):
+        work.state = "single_game"
+        work.status = "classified"
+        state["reason"] = "ps3_game_marker"
     elif state.get("force_collection") or (
         state["primary"] + total >= 2 or (total == 1 and child_collections == 1)
     ):
