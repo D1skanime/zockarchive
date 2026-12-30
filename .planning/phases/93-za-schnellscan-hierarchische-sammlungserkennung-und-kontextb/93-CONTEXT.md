@@ -2,6 +2,9 @@
 
 **Gathered:** 2026-12-30
 **Status:** Ready for planning
+**Job ID:** 261230-4d35
+**Phase directory:** `.planning/phases/93-za-schnellscan-hierarchische-sammlungserkennung-und-kontextb`
+**Assignment:** `.planning/ki-run/261230-4d35.json`
 
 <domain>
 ## Phase Boundary

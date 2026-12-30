@@ -2657,6 +2657,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261230-x99 | Bind Phase 93 context explicitly to job 261230-4d35 | 2026-12-30 | this commit | [Phase 93 job binding](./quick/261230-x99-auftragskennung-im-gsd-kontext-eindeutig/) |
 | 261230-d13 | Repair five MariaDB regression test doubles | 2026-12-30 | this commit | [MariaDB regression repair](./quick/261230-d13-fix-five-mariadb-regression-cases/) |
 | 261230-be4 | Add post-UAT Community behavior tests | 2026-12-30 | this commit | [Community behavior tests](./quick/261230-be4-add-post-uat-community-management-behavi/) |
 | 261230-4jg | Restore conflict review reason input; Root UAT assigned | 2026-12-30 | this commit | [Conflict review input](./quick/261230-4jg-repair-community-conflict-reason-field-i/) |
