@@ -83,6 +83,7 @@ from .scan_folder_inventory import (
     FolderInventoryRun,
     FolderInventoryWork,
 )
+from .scan_folder_review_request import ScanFolderReviewRequest
 from .scan_inventory import ScanInventoryBaseline, ScanMetadataRetry
 from .scan_operation import ScanExecutionSlot, ScanOperation, ScanOperationItem
 from .setup_folder_exclusion import SetupFolderExclusion
@@ -151,6 +152,7 @@ __all__ = [
     "ScanCollectionFolder",
     "ScanFolderDecision",
     "ScanFolderDecisionEvent",
+    "ScanFolderReviewRequest",
     "FolderInventoryRun",
     "FolderInventoryWork",
     "FolderInventoryObservation",

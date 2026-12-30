@@ -174,6 +174,12 @@ export type { FileDownloadCategoryRequest } from './models/FileDownloadCategoryR
 export type { FilesystemDict } from './models/FilesystemDict';
 export type { FirmwareSchema } from './models/FirmwareSchema';
 export type { FolderDownloadCapabilitySchema } from './models/FolderDownloadCapabilitySchema';
+export type { FolderDecisionRequest } from './models/FolderDecisionRequest';
+export type { FolderDecisionResult } from './models/FolderDecisionResult';
+export type { FolderInventorySnapshot } from './models/FolderInventorySnapshot';
+export type { FolderReviewCase } from './models/FolderReviewCase';
+export type { FolderReviewInventory } from './models/FolderReviewInventory';
+export type { FolderRevokeRequest } from './models/FolderRevokeRequest';
 export type { FrontendDict } from './models/FrontendDict';
 export type { GenericTaskMeta } from './models/GenericTaskMeta';
 export type { GenericTaskStatusResponse } from './models/GenericTaskStatusResponse';

@@ -1638,6 +1638,20 @@ event invalidates the mapping-bound inventory conservatively, including pages
 whose previously traversed parent is no longer in the current page. Folder paths and
 local choices are not community evidence.
 
+The `scan-folder-review` API requires `tasks.run`. Each inventory capability is
+bound to its actor, active mapping revision, scope, classifier and generation.
+An inventory request advances only bounded work and returns paged review cases
+and candidate pages; a file scope inventories its parent and retains the selected
+file for scan admission. Structural commands require the case fingerprint and
+revalidate its listing and observed ancestors before persisting a local choice.
+Directory choices remain provisional until a later inventory validates their
+subtrees. A per-actor request-key ledger makes retries idempotent and rejects key
+reuse with another payload. A changed decision invalidates the preview, so the
+client starts another inventory. Identity and region conflicts are explicitly
+reported as not evaluated, not cleared by a structural decision. Revalidation is
+limited to 32 ancestor levels and 16 listing pages per directory; larger cases
+fail closed. These checks do not make a changing filesystem atomic.
+
 ROM source identity uses the platform and a SHA-256 digest of the complete
 logical `fs_path` and `fs_name` pair. The database enforces this identity while
 allowing equal filenames in different folders. Normal ORM writes derive the
