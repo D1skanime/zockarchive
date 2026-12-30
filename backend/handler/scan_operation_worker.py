@@ -391,6 +391,18 @@ async def run_scan_operation(operation_id):
                     from handler.scan_folder_write_guard import bind_folder_write_guard
                     from handler.scan_operation_checkpoint import SourceEvidenceRejected
 
+                    if current["checkpoint"].get("previous_rq_job_id"):
+                        from handler.scan_folder_retry_resume import (
+                            restore_folder_retry_work,
+                        )
+
+                        await restore_folder_retry_work(
+                            operation_id,
+                            [decode_command(data) for data in commands],
+                            folder_batches,
+                            retry_coordinator,
+                        )
+
                     async def guarded_retry_dispatch(command, **kwargs):
                         snapshot = folder_batches.get(command.mapping_id)
                         if snapshot is None:

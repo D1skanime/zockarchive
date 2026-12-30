@@ -1687,6 +1687,6 @@ legacy ROMs or reconcile firmware while a folder snapshot is active. Media-only
 and retry operations use the same per-game folder authority. Recovery checks
 the recorded mapping and inventory generation, resumes at the last completed
 page and rechecks completed games before skipping them. A crash before a game's
-result checkpoint can repeat that game's work. A previously queued automatic
-metadata retry is not reconstructed from completed pages, and media detail
-counters from an interrupted page are not reconstructed.
+result checkpoint can repeat that game's work. PC quick decisions recorded by
+this version are reconsidered for automatic retry after their sources are
+revalidated; older result records do not carry that retry marker.

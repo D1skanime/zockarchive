@@ -211,6 +211,20 @@ async def scan_platforms(
                     from handler.scan_operation_checkpoint import record_checked_game
 
                     record_checked_game(rom, outcome="warning")
+                else:
+                    from handler.scan_operation_checkpoint import record_checked_game
+
+                    record_checked_game(
+                        refreshed,
+                        outcome="completed",
+                        metadata_identified=refreshed.is_identified,
+                        scan_counts={
+                            "scanned_roms": 1,
+                            "new_roms": 0,
+                            "identified_roms": int(refreshed.is_identified),
+                            **provider_media_outcome_counts(media_outcomes),
+                        },
+                    )
                 await scan_stats.increment(
                     socket_manager=socket_manager,
                     scanned_roms=1,

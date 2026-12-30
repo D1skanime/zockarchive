@@ -119,6 +119,13 @@ async def publish_identified_rom_media(
             )
             catalog_rom = refreshed_rom
             if media_outcomes:
+                from handler.scan_identification_completion import (
+                    add_identification_media_counts,
+                )
+
+                add_identification_media_counts(
+                    provider_media_outcome_counts(media_outcomes)
+                )
                 media_outcome_codes.update(
                     outcome.outcome for outcome in media_outcomes if outcome.outcome
                 )

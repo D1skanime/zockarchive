@@ -289,10 +289,23 @@ def record_completed_game(rom):
     from handler.scan_collection_finalize import finalize_completed_game
 
     finalize_completed_game(rom, command)
+    media_counts = getattr(rom, "_folder_scan_media_counts", None)
+    newly_added = getattr(rom, "_folder_scan_newly_added", None)
+    scan_counts = (
+        {
+            "scanned_roms": 1,
+            "new_roms": int(newly_added),
+            "identified_roms": int(rom.is_identified),
+            **media_counts,
+        }
+        if isinstance(media_counts, dict) and isinstance(newly_added, bool)
+        else None
+    )
     record_checked_game(
         rom,
         outcome="completed",
         metadata_identified=not rom.is_unidentified,
+        scan_counts=scan_counts,
     )
 
 
@@ -372,7 +385,15 @@ def is_selected_collection_scope(relative_path):
     )
 
 
-def record_checked_game(rom, *, outcome, cause_code=None, metadata_identified=None):
+def record_checked_game(
+    rom,
+    *,
+    outcome,
+    cause_code=None,
+    metadata_identified=None,
+    scan_counts=None,
+    retry_pending=False,
+):
     """Persist one canonical result per scanned game, independent of providers."""
     from handler.database.scan_write_fence import current_scan_write_context
 
@@ -409,6 +430,8 @@ def record_checked_game(rom, *, outcome, cause_code=None, metadata_identified=No
         checkpoint={
             "rom_id": rom.id,
             "game_result": True,
+            **({"retry_pending": True} if retry_pending else {}),
+            **({"scan_counts": scan_counts} if scan_counts is not None else {}),
             **(
                 {"newly_added": rom._folder_scan_newly_added}
                 if isinstance(getattr(rom, "_folder_scan_newly_added", None), bool)

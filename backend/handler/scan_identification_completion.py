@@ -32,6 +32,8 @@ class IdentificationCompletion:
             transfer_scan_decision_attribution(self.rom, rom)
             if hasattr(self.rom, "_folder_scan_newly_added"):
                 rom._folder_scan_newly_added = self.rom._folder_scan_newly_added
+            if hasattr(self.rom, "_folder_scan_media_counts"):
+                rom._folder_scan_media_counts = self.rom._folder_scan_media_counts
         record_completed_game(rom)
         self.completed = True
 
@@ -75,9 +77,18 @@ def protect_identification_completion(
 
 
 def bind_identification_completion(rom: Rom) -> None:
+    rom._folder_scan_media_counts = {}
     completion = _CURRENT.get()
     if completion is not None:
         completion.bind(rom)
+
+
+def add_identification_media_counts(counts):
+    completion = _CURRENT.get()
+    if completion is not None and completion.rom is not None:
+        stored = completion.rom._folder_scan_media_counts
+        for key, value in counts.items():
+            stored[key] = stored.get(key, 0) + value
 
 
 def record_identification_completion(rom: Rom) -> None:

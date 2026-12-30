@@ -43,6 +43,33 @@ def remaining_folder_entries(operation_id, snapshot, entries):
                 check_folder_write(session)
             counts["scanned_roms"] += 1
             if result.outcome == "completed":
+                scan_counts = result.checkpoint.get("scan_counts")
+                if isinstance(scan_counts, dict):
+                    allowed = {
+                        "scanned_roms",
+                        "new_roms",
+                        "identified_roms",
+                        "provider_media_added",
+                        "provider_media_present",
+                        "provider_media_suppressed",
+                        "provider_media_duplicate",
+                        "provider_media_missing_association",
+                        "provider_media_provider_failure",
+                    }
+                    if (
+                        set(scan_counts) - allowed
+                        or scan_counts.get("scanned_roms") != 1
+                        or any(
+                            type(v) is not int or v < 0 for v in scan_counts.values()
+                        )
+                    ):
+                        raise SourceEvidenceRejected(
+                            "inventory_resume_counters_unavailable"
+                        )
+                    counts["scanned_roms"] -= 1
+                    for field, value in scan_counts.items():
+                        counts[field] = counts.get(field, 0) + value
+                    continue
                 if not isinstance(
                     result.checkpoint.get("newly_added"), bool
                 ) or not isinstance(result.checkpoint.get("metadata_identified"), bool):

@@ -364,6 +364,11 @@ async def _identify_platform(
                                     )
                                 record_checked_game(
                                     rom,
+                                    retry_pending=quick.decision
+                                    in {
+                                        QuickScanDecision.REUSE,
+                                        QuickScanDecision.METADATA_ONLY,
+                                    },
                                     outcome=(
                                         "warning"
                                         if quick.decision
