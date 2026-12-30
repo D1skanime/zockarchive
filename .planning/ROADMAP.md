@@ -2142,6 +2142,6 @@ Plans:
 - [x] `93-02-PLAN.md` - Mapping-bound structure decisions.
 - [x] `93-03-PLAN.md` - Bounded resumable inventory.
 - [x] `93-04-PLAN.md` - Shared preview and scan identities with legacy protection.
-- [ ] `93-05-PLAN.md` - Protected review API.
+- [x] `93-05-PLAN.md` - Protected review API.
 - [ ] `93-06-PLAN.md` - Structural review component and stories.
 - [ ] `93-07-PLAN.md` - Scan integration, page story and documentation.
