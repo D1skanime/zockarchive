@@ -17,6 +17,7 @@ from handler.scan_folder_inventory_children import ready_parent, resolve_parent
 from handler.scan_folder_inventory_classify import classify_page
 from handler.scan_folder_inventory_descriptors import descriptor_step
 from handler.scan_folder_inventory_expand import expand_page
+from handler.scan_folder_inventory_fingerprint import fingerprint_page
 from handler.scan_folder_inventory_listing import observe_page
 from handler.scan_folder_inventory_pc import begin_pc_probe, count_evidence_page
 from handler.scan_folder_inventory_ps3 import prepare_ps3
@@ -111,7 +112,14 @@ def continue_folder_inventory(
                 FolderInventoryWork.run_id == run.id,
                 FolderInventoryWork.status == "pending",
                 FolderInventoryWork.state.in_(
-                    ("listing", "classify", "expand", "descriptor", "evidence_count")
+                    (
+                        "listing",
+                        "classify",
+                        "expand",
+                        "descriptor",
+                        "evidence_count",
+                        "fingerprint",
+                    )
                 ),
             )
             .order_by(FolderInventoryWork.id)
@@ -200,6 +208,8 @@ def continue_folder_inventory(
             outcome = "pending"
         elif work.state == "evidence_count":
             outcome = count_evidence_page(session, run, work)
+        elif work.state == "fingerprint":
+            outcome = fingerprint_page(session, run, work)
         else:
             outcome, added = expand_page(
                 session,

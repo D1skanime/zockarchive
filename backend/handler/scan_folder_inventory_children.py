@@ -6,6 +6,7 @@ from sqlalchemy import case, func, select
 from sqlalchemy.orm import aliased
 
 from handler.scan_folder_inventory_descriptors import verify_group
+from handler.scan_folder_inventory_fingerprint import start_fingerprint
 from models.scan_folder_inventory import FolderInventoryWork
 
 
@@ -97,3 +98,5 @@ def resolve_parent(session, run, work):
     work.signature = json.dumps(state, separators=(",", ":"))
     work.classification = work.state
     work.reason = state["reason"]
+    if work.status == "classified":
+        start_fingerprint(work, state)

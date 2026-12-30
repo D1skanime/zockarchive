@@ -12,6 +12,7 @@ from sqlalchemy import select
 from exceptions.storage_exceptions import StorageResolutionError
 from handler.scan_collection_policy import digest_path
 from handler.scan_folder_classification import MAX_REFERENCES, _descriptor_group
+from handler.scan_folder_inventory_fingerprint import leaf_digest
 from models.scan_folder_inventory import FolderInventoryObservation, FolderInventoryWork
 
 _DESCRIPTORS = frozenset({".m3u", ".cue", ".gdi"})
@@ -71,6 +72,7 @@ def descriptor_step(session, context, run, work):
     work.state = work.classification = "single_game"
     work.status = "classified"
     work.reason = "verified_descriptor_group"
+    work.subtree_digest = leaf_digest(work.observed_digest)
     state["reason"] = work.reason
     work.signature = json.dumps(state, separators=(",", ":"))
     return "classified"

@@ -78,6 +78,7 @@ def upgrade():
         sa.Column("cursor", sa.BigInteger(), nullable=False),
         sa.Column("signature", sa.Text()),
         sa.Column("observed_digest", sa.String(64)),
+        sa.Column("subtree_digest", sa.String(64)),
         sa.Column("classification", sa.String(32)),
         sa.Column("reason", sa.String(80)),
         sa.Column("installer_count", sa.BigInteger()),
@@ -96,6 +97,11 @@ def upgrade():
         "ix_folder_inventory_work_parent",
         "folder_inventory_work",
         ["run_id", "parent_digest", "status"],
+    )
+    op.create_index(
+        "ix_folder_inventory_work_fingerprint",
+        "folder_inventory_work",
+        ["run_id", "parent_digest", "path_digest"],
     )
     op.create_table(
         "folder_inventory_observations",

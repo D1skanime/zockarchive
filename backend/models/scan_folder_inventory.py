@@ -57,6 +57,12 @@ class FolderInventoryWork(BaseModel):
         UniqueConstraint("run_id", "path_digest", name="uq_folder_inventory_run_path"),
         Index("ix_folder_inventory_work_queue", "run_id", "status", "id"),
         Index("ix_folder_inventory_work_parent", "run_id", "parent_digest", "status"),
+        Index(
+            "ix_folder_inventory_work_fingerprint",
+            "run_id",
+            "parent_digest",
+            "path_digest",
+        ),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
@@ -69,6 +75,7 @@ class FolderInventoryWork(BaseModel):
     cursor: Mapped[int] = mapped_column(BigInteger)
     signature: Mapped[str | None] = mapped_column(Text)
     observed_digest: Mapped[str | None] = mapped_column(String(64))
+    subtree_digest: Mapped[str | None] = mapped_column(String(64))
     classification: Mapped[str | None] = mapped_column(String(32))
     reason: Mapped[str | None] = mapped_column(String(80))
     installer_count: Mapped[int | None] = mapped_column(BigInteger)

@@ -1,5 +1,6 @@
 """Count installer and payload evidence in bounded persisted pages."""
 
+import hashlib
 import json
 from pathlib import PurePosixPath
 
@@ -36,6 +37,14 @@ def count_evidence_page(session, run, work):
         )
     )
     for row in rows:
+        state["evidence_digest"] = hashlib.sha256(
+            (
+                state.get("evidence_digest", "")
+                + row.path_digest
+                + row.kind
+                + row.evidence
+            ).encode()
+        ).hexdigest()
         if row.kind == "file":
             if PurePosixPath(row.relative_path).suffix.lower() in {".exe", ".msi"}:
                 state["installer_count"] = state.get("installer_count", 0) + 1
@@ -43,6 +52,9 @@ def count_evidence_page(session, run, work):
                 state["payload_count"] = state.get("payload_count", 0) + 1
         state["evidence_last"] = row.path_digest
     if len(rows) < 256:
+        work.observed_digest = (
+            state.get("evidence_digest") or hashlib.sha256(b"").hexdigest()
+        )
         work.installer_count = state.get("installer_count", 0)
         work.payload_count = state.get("payload_count", 0)
         work.state = "expand"

@@ -13,6 +13,7 @@ from typing import Any
 
 from sqlalchemy import select
 
+from handler.scan_folder_inventory_fingerprint import leaf_digest
 from models.scan_folder_inventory import FolderInventoryObservation
 
 PAGE_SIZE = 256
@@ -104,6 +105,8 @@ def classify_page(
     work.status = (
         "classified" if reason[0] in {"collection", "single_game"} else "pending_review"
     )
+    if reason[0] == "single_game":
+        work.subtree_digest = leaf_digest(work.observed_digest)
     state["reason"] = reason[1]
     work.signature = json.dumps(state, separators=(",", ":"))
     return reason[0]
