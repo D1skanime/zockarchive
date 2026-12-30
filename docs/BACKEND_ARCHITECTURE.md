@@ -112,7 +112,7 @@ records retain the catalog identity and field snapshot when a draft field is
 deleted. The identity-history endpoint remains available after deletion, while
 the per-field history endpoint requires a surviving field.
 The editorial contribution list reads existing private draft fields through one
-bounded, cursor-paginated projection. Its filters are bound to the cursor, and its
+bounded, cursor-paginated projection using `metadata_catalog_contribution_query.py`. Its filters are bound to the cursor, and its
 title and platform are derived from the associated draft and local target. ID
 ordering and creation-time ordering use the field ID as a tie-breaker and are
 bound to the cursor. The protected contribution routes live in
@@ -143,12 +143,13 @@ identities and identities with multiple provider IDs in the same provider and
 platform. These are candidates, since legitimate context can explain them.
 Members are paginated and each assessment is actor-attributed and revision-bound;
 confirming or dismissing a candidate does not change catalog data or train a model.
+Local evidence withdrawal and export are handled by `metadata_catalog_evidence_withdrawal.py`.
 An editor may also mark a description as conflicted only when an active catalog
 value for the same identity and locale exists and differs. The action and its
 resolution require a reason and the expected field revision. Its comparison
 generation remains visible after a generation change; resolving it does not
 modify the catalog. The protected conflict overview merges bounded evidence,
-identity and description pages by observation time with a source and identity
+identity and description pages with `metadata_catalog_conflict_cursor.py` by observation time with a source and identity
 tie-breaker. The candidate timestamp
 is the time the second distinct member was detected, not the historical time the
 source conflict arose. Unknown risk remains unknown, and the complete overview

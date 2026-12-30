@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ZAAlert, ZABtn, ZASelect, ZATextField } from "@v2/lib";
+import { ZAAlert, ZABtn, ZASelect } from "@v2/lib";
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
@@ -13,6 +13,7 @@ import type {
 } from "@/__generated__";
 import { configApi } from "@/services/api/config";
 import CommunityEvidenceDetail from "@/v2/components/Community/CommunityEvidenceDetail.vue";
+import CommunityEvidenceFilters from "@/v2/components/Community/CommunityEvidenceFilters.vue";
 import CommunityEvidencePager from "@/v2/components/Community/CommunityEvidencePager.vue";
 import CommunityEvidenceRow from "@/v2/components/Community/CommunityEvidenceRow.vue";
 import CommunityProjection from "@/v2/components/Community/CommunityProjection.vue";
@@ -323,101 +324,21 @@ watch(
       :label="t('community.evidence')"
       @ready="load(param('evidence_cursor') || null)"
     />
-    <div class="d-flex flex-wrap ga-2 align-center">
-      <ZATextField
-        v-model="catalog"
-        :label="t('community.catalog')"
-        @keyup.enter="applyFilters"
-      />
-      <ZATextField
-        v-model="platform"
-        :label="t('common.platform')"
-        @keyup.enter="applyFilters"
-      />
-      <ZATextField
-        v-model="provider"
-        :label="t('scan.section-providers')"
-        @keyup.enter="applyFilters"
-      />
-      <ZATextField
-        v-model="source"
-        :label="t('intelligence.origin')"
-        @keyup.enter="applyFilters"
-      />
-      <ZATextField
-        v-model="language"
-        :label="t('settings.language')"
-        @keyup.enter="applyFilters"
-      />
-      <ZATextField
-        v-model="region"
-        :label="t('platform.region')"
-        @keyup.enter="applyFilters"
-      />
-      <ZASelect
-        v-model="category"
-        :label="t('common.kind')"
-        :items="[
-          { value: '', title: t('common.all') },
-          ...[
-            'provider_reference',
-            'alternative_title',
-            'region_context',
-            'edition_context',
-            'unknown',
-          ].map((value) => ({
-            value,
-            title: t(`community.category-${value}`),
-          })),
-        ]"
-      />
-      <ZASelect
-        v-model="state"
-        :label="t('community.evidence-state')"
-        :items="[
-          { value: '', title: t('common.all') },
-          { value: 'active', title: t('intelligence.active') },
-          { value: 'conflicted', title: t('community.status-conflicted') },
-          { value: 'tombstoned', title: t('intelligence.revoked') },
-        ]"
-      />
-      <ZASelect
-        v-model="status"
-        :label="t('intelligence.status')"
-        :items="[
-          { value: '', title: t('common.all') },
-          ...[
-            'unreviewed',
-            'in_review',
-            'approved',
-            'rejected',
-            'withdrawal_requested',
-          ].map((value) => ({ value, title: t(`community.status-${value}`) })),
-        ]"
-      />
-      <ZASelect
-        v-model="validity"
-        :label="t('community.validity')"
-        :items="[
-          { value: '', title: t('common.all') },
-          ...['valid', 'invalid', 'unknown'].map((value) => ({
-            value,
-            title: t(`community.validity-${value}`),
-          })),
-        ]"
-      />
-      <ZASelect
-        v-model="sort"
-        :label="t('intelligence.sort')"
-        :items="[
-          { value: 'id_asc', title: 'ID ↑' },
-          { value: 'id_desc', title: 'ID ↓' },
-        ]"
-      />
-      <ZABtn :loading="loading" @click="applyFilters">{{
-        t("common.apply")
-      }}</ZABtn>
-    </div>
+    <CommunityEvidenceFilters
+      v-model:catalog="catalog"
+      v-model:platform="platform"
+      v-model:provider="provider"
+      v-model:source="source"
+      v-model:language="language"
+      v-model:region="region"
+      v-model:category="category"
+      v-model:state="state"
+      v-model:status="status"
+      v-model:validity="validity"
+      v-model:sort="sort"
+      :loading="loading"
+      @apply="applyFilters"
+    />
     <p>{{ t("community.editorial-only") }}</p>
     <ZAAlert v-if="page && !page.withdrawal_index_complete" type="warning">
       {{ t("community.withdrawal-index-unavailable") }}

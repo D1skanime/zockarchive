@@ -8,3 +8,10 @@ export const intelligenceRoute = {
   meta: { title: i18n.global.t("intelligence.title"), bare: true },
   component: v2For(ROUTES.INTELLIGENCE),
 };
+
+export const communityManagementRoute = {
+  path: "community-management",
+  name: ROUTES.COMMUNITY_MANAGEMENT,
+  meta: { title: i18n.global.t("community.title"), bare: true },
+  component: v2For(ROUTES.COMMUNITY_MANAGEMENT),
+};

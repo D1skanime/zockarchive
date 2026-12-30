@@ -31,7 +31,9 @@ automatic multi-downloads while retaining a reimportable package.
 The Community Management route in the settings navigation is available to
 users with the catalog read scope and checks the deployment curation gate before
 loading data. Its current catalog, coverage, contribution and conflict views
-use protected server pages and generated contracts. The URL retains the selected
+use protected server pages and generated contracts. Conflict/evidence filter controls
+and selection status are feature components; the generated API index is split into
+bounded barrels by `scripts/split-openapi-index.mjs`. The URL retains the selected
 namespace and catalog filters; a coverage cell opens the corresponding missing
 language and platform filter. Unavailable background projections can be queued
 by a user with write scope. Individual contribution and identity-candidate

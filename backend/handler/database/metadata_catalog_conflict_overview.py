@@ -4,10 +4,11 @@ import base64
 import json
 from datetime import datetime
 
-from sqlalchemy import and_, exists, false, func, or_, select, true
+from sqlalchemy import exists, func, or_, select, true
 from sqlalchemy.orm import Session
 
 from decorators.database import begin_session
+from handler.database.metadata_catalog_conflict_cursor import _PRIORITY, _apply_cursor
 from handler.database.metadata_catalog_identity_conflicts import _active_generation
 from handler.metadata_catalog.provider_namespaces import (
     catalog_provider_namespaces_for_search,
@@ -30,55 +31,6 @@ from models.metadata_catalog_provider_projection import (
 )
 from models.platform import Platform
 from models.rom import Rom, RomComponent
-
-
-def _after_conditions(
-    column, identifier, source, after_time, after_source, after_id, descending
-):
-    date_cmp = column < after_time if descending else column > after_time
-    source_before = source < after_source if descending else source > after_source
-    tie = []
-    if source_before:
-        tie.append(column == after_time)
-    elif source == after_source:
-        id_cmp = identifier < after_id if descending else identifier > after_id
-        tie.append(and_(column == after_time, id_cmp))
-    return or_(date_cmp, *tie)
-
-
-_PRIORITY = {"identity": 3, "evidence": 2, "contribution": 1}
-
-
-def _apply_cursor(
-    clauses,
-    source,
-    timestamp,
-    identifier,
-    after_time,
-    after_source,
-    after_id,
-    descending,
-    sort,
-):
-    if after_time is None:
-        return
-    if sort == "priority":
-        if _PRIORITY[source] > _PRIORITY[after_source]:
-            clauses.append(false())
-            return
-        if _PRIORITY[source] < _PRIORITY[after_source]:
-            return
-    clauses.append(
-        _after_conditions(
-            timestamp,
-            identifier,
-            source,
-            after_time,
-            after_source,
-            after_id,
-            descending,
-        )
-    )
 
 
 class MetadataCatalogConflictOverview:

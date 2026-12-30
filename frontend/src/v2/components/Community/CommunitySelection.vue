@@ -14,6 +14,7 @@ import { configApi } from "@/services/api/config";
 import CommunityJob from "@/v2/components/Community/CommunityJob.vue";
 import CommunitySelectionPreview from "@/v2/components/Community/CommunitySelectionPreview.vue";
 import CommunitySelectionRecovery from "@/v2/components/Community/CommunitySelectionRecovery.vue";
+import CommunitySelectionStatus from "@/v2/components/Community/CommunitySelectionStatus.vue";
 import { communityErrorKey } from "@/v2/components/Community/communityError";
 import { normalizedFilterKey } from "@/v2/components/Community/selectionFilterKey";
 import { useConfirm } from "@/v2/composables/useConfirm";
@@ -40,13 +41,7 @@ const membershipReady = ref(false);
 const busy = ref(false);
 const error = ref("");
 const root = "/metadata-catalog/curation/selections";
-const routeKey = computed(() =>
-  props.target === "catalog"
-    ? "catalog_selection"
-    : props.target === "conflict"
-      ? "conflict_selection"
-      : "contribution_selection",
-);
+const routeKey = computed(() => `${props.target}_selection`);
 const selectionId = computed(() =>
   typeof route.query[routeKey.value] === "string"
     ? (route.query[routeKey.value] as string)
@@ -409,48 +404,11 @@ defineExpose({ toggle });
         >
       </div>
       <template v-if="selection">
-        <p>
-          {{
-            t("intelligence.selected-count", {
-              count: selection.selected_count,
-            })
-          }}
-        </p>
-        <p
-          v-if="
-            selection.state === 'building' || selection.state === 'validating'
-          "
-        >
-          {{ t("intelligence.selection-building") }} ·
-          {{ selection.processed_count }}
-        </p>
-        <p v-else-if="selection.state === 'previewing'">
-          {{ t("community.selection-previewing") }} ·
-          {{ selection.processed_count }}
-        </p>
-        <ZAAlert
-          v-else-if="['stale', 'expired'].includes(selection.state)"
-          type="warning"
-          >{{ t("community.stale") }}</ZAAlert
-        >
-        <ZAAlert v-else-if="selection.state === 'failed'" type="error">{{
-          t(
-            selection.error_code === "selection_limit_exceeded"
-              ? "community.selection-limit"
-              : "intelligence.load-error",
-          )
-        }}</ZAAlert>
-        <ZABtn
-          v-if="
-            ['failed', 'building', 'validating', 'previewing'].includes(
-              selection.state,
-            ) && selection.error_code !== 'selection_limit_exceeded'
-          "
-          variant="text"
-          :loading="busy"
-          @click="retry"
-          >{{ t("common.refresh") }}</ZABtn
-        >
+        <CommunitySelectionStatus
+          :selection="selection"
+          :busy="busy"
+          @retry="retry"
+        />
         <div
           v-if="selection.state === 'ready' && selection.selected_count"
           class="d-flex flex-wrap ga-2"
