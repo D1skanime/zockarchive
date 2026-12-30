@@ -21,6 +21,7 @@ from models.scan_folder_inventory import FolderInventoryObservation, FolderInven
 class FolderCandidate:
     relative_path: str
     kind: str
+    unchanged: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -51,8 +52,24 @@ def get_folder_candidate_page(
     context = MappingReadContext(mapping_id, revision)
     mapping = context.validate()
     run = lock_run(session, run_id, generation, actor_id, mapping, CLASSIFIER_VERSION)
-    if run.status != "coverage_complete" or run.complete:
+    if run.status != "complete" or not run.complete:
         raise ValueError("inventory_coverage_required")
+    baseline = None
+    if run.baseline_run_id is not None:
+        baseline = lock_run(
+            session,
+            run.baseline_run_id,
+            run.baseline_generation,
+            actor_id,
+            mapping,
+            CLASSIFIER_VERSION,
+        )
+        if (
+            baseline.status != "complete"
+            or not baseline.complete
+            or baseline.scope != run.scope
+        ):
+            raise ValueError("inventory_baseline_unavailable")
     extensions = FOLDER_CARTRIDGE_EXTENSIONS.get(mapping.platform.slug, frozenset())
     candidates: list[FolderCandidate] = []
     cursor = (work_cursor, observation_cursor)
@@ -74,14 +91,20 @@ def get_folder_candidate_page(
                 run.scope,
                 tuple(candidates),
                 None,
-                False,
+                True,
                 "publication_revalidation_required",
             )
         offset = cursor[1] if work.id == cursor[0] else 0
         if work.classification == "single_game":
             if offset:
                 raise ValueError("invalid_inventory_cursor")
-            candidates.append(FolderCandidate(work.relative_path, "nested"))
+            candidates.append(
+                FolderCandidate(
+                    work.relative_path,
+                    "nested",
+                    _unchanged_work(session, baseline, work),
+                )
+            )
             cursor = (work.id + 1, 0)
         elif work.classification == "collection":
             rows = list(
@@ -105,7 +128,13 @@ def get_folder_candidate_page(
                         cursor = (work.id, row.id)
                         continue
                     raise ValueError("inventory_candidate_inconsistent")
-                candidates.append(FolderCandidate(row.relative_path, "flat"))
+                candidates.append(
+                    FolderCandidate(
+                        row.relative_path,
+                        "flat",
+                        _unchanged_file(session, baseline, work, row),
+                    )
+                )
                 cursor = (work.id, row.id)
             if not rows:
                 cursor = (work.id + 1, 0)
@@ -121,6 +150,50 @@ def get_folder_candidate_page(
         run.scope,
         tuple(candidates),
         cursor,
-        False,
+        True,
         "publication_revalidation_required",
+    )
+
+
+def _baseline_work(session, baseline, work):
+    if baseline is None:
+        return None
+    previous = session.scalar(
+        select(FolderInventoryWork).where(
+            FolderInventoryWork.run_id == baseline.id,
+            FolderInventoryWork.path_digest == work.path_digest,
+            FolderInventoryWork.status == "validated",
+        )
+    )
+    if previous is None or previous.relative_path != work.relative_path:
+        return None
+    return previous
+
+
+def _unchanged_work(session, baseline, work):
+    previous = _baseline_work(session, baseline, work)
+    return bool(
+        previous is not None
+        and previous.classification == work.classification
+        and previous.subtree_digest
+        and previous.subtree_digest == work.subtree_digest
+        and previous.subtree_entries == work.subtree_entries
+    )
+
+
+def _unchanged_file(session, baseline, work, row):
+    previous_work = _baseline_work(session, baseline, work)
+    if previous_work is None or previous_work.classification != "collection":
+        return False
+    previous = session.scalar(
+        select(FolderInventoryObservation).where(
+            FolderInventoryObservation.work_id == previous_work.id,
+            FolderInventoryObservation.path_digest == row.path_digest,
+        )
+    )
+    return bool(
+        previous is not None
+        and previous.relative_path == row.relative_path
+        and previous.kind == row.kind
+        and previous.evidence == row.evidence
     )

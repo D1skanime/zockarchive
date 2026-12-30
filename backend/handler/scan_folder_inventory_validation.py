@@ -75,5 +75,6 @@ def validate_one_page(session, context, run):
     if validated != run.item_count:
         run.status = "refresh_required"
         return "refresh_required"
-    run.status = "coverage_complete"
-    return "coverage_complete"
+    run.status = "complete"
+    run.complete = True
+    return "complete"

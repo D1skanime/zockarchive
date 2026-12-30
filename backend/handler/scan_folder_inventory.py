@@ -244,4 +244,4 @@ def continue_folder_inventory(
     context.boundary()
     checkpoint(run)
     session.flush()
-    return InventoryContinuation(run.id, run.generation, status, False, observed)
+    return InventoryContinuation(run.id, run.generation, status, run.complete, observed)
