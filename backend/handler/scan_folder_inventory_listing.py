@@ -10,6 +10,7 @@ from exceptions.storage_exceptions import StorageResolutionError
 from handler.filesystem.storage_policy import StorageOperation
 from handler.scan_collection_policy import digest_path
 from handler.scan_folder_inventory_evidence import entry_evidence
+from handler.scan_folder_inventory_quota import reserve_rows
 from models.scan_folder_inventory import FolderInventoryObservation
 
 PAGE_SIZE = 256
@@ -40,10 +41,6 @@ def observe_page(
         run.status = "refresh_required"
         run.complete = False
         return page.reason
-    if run.entry_count + run.item_count + len(page.entries) > quota:
-        run.status = "quota_exceeded"
-        run.complete = False
-        return "quota_exceeded"
     paths = []
     for entry in page.entries:
         path = (PurePosixPath(work.relative_path) / entry.name).as_posix()
@@ -90,6 +87,10 @@ def observe_page(
     )
     if prior is not None:
         raise ValueError("inventory_listing_duplicate")
+    if not reserve_rows(session, len(paths), quota):
+        run.status = "quota_exceeded"
+        run.complete = False
+        return "quota_exceeded"
     for entry, path, path_hash, evidence in paths:
         metadata = entry.metadata
         session.add(

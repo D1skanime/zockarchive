@@ -11,6 +11,7 @@ from sqlalchemy import delete, func, select
 
 from handler.filesystem.storage_resolver import normalize_relative_path
 from handler.scan_collection_policy import digest_path, mapping_binding
+from handler.scan_folder_inventory_quota import release_rows, reserve_rows
 from models.base import utc_now
 from models.scan_folder_inventory import (
     FolderInventoryObservation,
@@ -30,6 +31,7 @@ def create_run(
     scope: str,
     classifier_version: int,
     *,
+    quota: int,
     baseline_id: str | None = None,
     baseline_generation: int | None = None,
 ):
@@ -79,6 +81,8 @@ def create_run(
     )
     if count >= MAX_ACTIVE_RUNS:
         raise ValueError("inventory_run_limit")
+    if not reserve_rows(session, 2, quota):
+        raise ValueError("quota_exceeded")
     run = FolderInventoryRun(
         id=token_hex(32),
         actor_id=actor_id,
@@ -169,6 +173,7 @@ def delete_expired_batch(session, *, limit=100):
         )
     )
     if not work_ids:
+        release_rows(session, 1)
         session.delete(run)
         return 1
     observations = list(
@@ -179,12 +184,14 @@ def delete_expired_batch(session, *, limit=100):
         )
     )
     if observations:
+        release_rows(session, len(observations))
         session.execute(
             delete(FolderInventoryObservation).where(
                 FolderInventoryObservation.id.in_(observations)
             )
         )
         return len(observations)
+    release_rows(session, len(work_ids))
     session.execute(
         delete(FolderInventoryWork).where(FolderInventoryWork.id.in_(work_ids))
     )

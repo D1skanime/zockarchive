@@ -21,6 +21,24 @@ def timestamps():
 
 
 def upgrade():
+    quota = op.create_table(
+        "folder_inventory_quota",
+        sa.Column("id", sa.Integer(), primary_key=True),
+        sa.Column("used_rows", sa.BigInteger(), nullable=False),
+        *timestamps(),
+    )
+    op.bulk_insert(
+        quota,
+        [
+            {
+                "id": 1,
+                "used_rows": 0,
+                "created_at": sa.func.now(),
+                "updated_at": sa.func.now(),
+            }
+        ],
+        multiinsert=False,
+    )
     op.create_table(
         "folder_inventory_runs",
         sa.Column("id", sa.String(64), primary_key=True),
@@ -94,3 +112,4 @@ def downgrade():
     op.drop_table("folder_inventory_observations")
     op.drop_table("folder_inventory_work")
     op.drop_table("folder_inventory_runs")
+    op.drop_table("folder_inventory_quota")

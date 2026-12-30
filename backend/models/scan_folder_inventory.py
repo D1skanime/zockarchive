@@ -17,6 +17,15 @@ from sqlalchemy.orm import Mapped, mapped_column
 from models.base import BaseModel
 
 
+class FolderInventoryQuota(BaseModel):
+    """One locked counter bounds inventory rows across all actors and mappings."""
+
+    __tablename__ = "folder_inventory_quota"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    used_rows: Mapped[int] = mapped_column(BigInteger)
+
+
 class FolderInventoryRun(BaseModel):
     __tablename__ = "folder_inventory_runs"
     __table_args__ = (

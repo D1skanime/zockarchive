@@ -61,6 +61,7 @@ def begin_folder_inventory(
         actor_id,
         scope,
         CLASSIFIER_VERSION,
+        quota=_state_quota(),
         baseline_id=baseline_id,
         baseline_generation=baseline_generation,
     )
