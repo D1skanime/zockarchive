@@ -22,7 +22,7 @@ MAX_CANDIDATES = 256
 
 
 def _inside(path: str, parent: str) -> bool:
-    return path == parent or path.startswith(parent + "/")
+    return not parent or path == parent or path.startswith(parent + "/")
 
 
 def _relative(path: str, root: str) -> str | None:
@@ -130,7 +130,14 @@ def inspect_folder_conflicts(
                 if (relative := _relative(full_path, root)) is not None
             ]
             if len(bindings) != 1:
-                raise ValueError("inventory_historical_mapping_ambiguous")
+                # An orphan from a different, removed mapping cannot overlap
+                # this mapping. An ancestor or descendant remains ambiguous:
+                # it could own this candidate or an entire collection.
+                if _inside(full_path, mapping.relative_path) or _inside(
+                    mapping.relative_path, full_path
+                ):
+                    raise ValueError("inventory_historical_mapping_ambiguous")
+                continue
             if bindings[0][0] == mapping_id:
                 relative = bindings[0][1]
                 mapped[row.id] = relative
