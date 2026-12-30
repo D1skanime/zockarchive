@@ -1,18 +1,17 @@
 """Private Linux directory-cookie traversal for reserved recovery receipts."""
 
-import ctypes
 import errno
 import fcntl
 import json
 import os
 import re
 import stat
-import sys
 
 from exceptions.storage_exceptions import (
     MissingStorageTargetError,
     StorageResolutionError,
 )
+from handler.filesystem.directory_cookie import directory_entry
 from handler.filesystem.scan_media_publication import RESERVED, ensure_directory
 from handler.filesystem.storage_access import (
     OwnedCreate,
@@ -55,51 +54,6 @@ def open_directory(storage, path):
         raise ValueError("scan_media_recovery_scope")
     StoragePolicy.authorize(StorageOperation.LIST, storage)
     return _open_target(storage, path, directory=True)
-
-
-class _Dirent(ctypes.Structure):
-    _fields_ = [
-        ("inode", ctypes.c_uint64),
-        ("offset", ctypes.c_int64),
-        ("length", ctypes.c_ushort),
-        ("kind", ctypes.c_ubyte),
-        ("name", ctypes.c_char * 256),
-    ]
-
-
-def _entry(descriptor, cookie):
-    # fdopendir/readdir/seekdir are provided by both supported Linux C libraries.
-    if sys.platform != "linux" or ctypes.sizeof(ctypes.c_long) != 8:
-        raise OSError("scan_media_recovery_platform")
-    libc = ctypes.CDLL(None, use_errno=True)
-    libc.fdopendir.argtypes = (ctypes.c_int,)
-    libc.fdopendir.restype = ctypes.c_void_p
-    libc.seekdir.argtypes = (ctypes.c_void_p, ctypes.c_long)
-    libc.readdir.argtypes = (ctypes.c_void_p,)
-    libc.readdir.restype = ctypes.POINTER(_Dirent)
-    libc.telldir.argtypes = (ctypes.c_void_p,)
-    libc.telldir.restype = ctypes.c_long
-    libc.closedir.argtypes = (ctypes.c_void_p,)
-    duplicate = os.dup(descriptor)
-    stream = libc.fdopendir(duplicate)
-    if not stream:
-        os.close(duplicate)
-        raise OSError(ctypes.get_errno(), "scan_media_recovery_listing")
-    try:
-        libc.seekdir(stream, cookie)
-        ctypes.set_errno(0)
-        entry = libc.readdir(stream)
-        if not entry:
-            code = ctypes.get_errno()
-            if code:
-                raise OSError(code, "scan_media_recovery_listing")
-            return None
-        following = libc.telldir(stream)
-        if following < 0 or following == cookie:
-            raise OSError("scan_media_recovery_cookie")
-        return following, os.fsdecode(bytes(entry.contents.name))
-    finally:
-        libc.closedir(stream)
 
 
 class RecoveryWalk:
@@ -237,7 +191,7 @@ class RecoveryWalk:
                 info = os.fstat(descriptor)
                 if (frame["device"], frame["inode"]) != (info.st_dev, info.st_ino):
                     frame.update(device=info.st_dev, inode=info.st_ino, cookie=0)
-                entry = _entry(descriptor, frame["cookie"])
+                entry = directory_entry(descriptor, frame["cookie"])
                 if entry is None:
                     self.stack.pop()
                     return "exit", path

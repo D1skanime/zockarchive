@@ -38,6 +38,10 @@ extensions and already classified child observations; callers retain authority
 and must validate inventory freshness. Descriptor references are bounded and
 opened through the mapping read capability. Incomplete, unsafe, mixed, or
 conflicting evidence stays uncertain. Folder names do not determine region.
+The scan capability also provides advisory Linux directory-cookie pages, bounded
+to 256 entries and fenced by a directory signature. A changed or unreadable
+listing invalidates the page. This signature does not establish descendant
+freshness or authorize inventory reuse; callers must validate subtree evidence.
 
 ## Pattern Overview
 

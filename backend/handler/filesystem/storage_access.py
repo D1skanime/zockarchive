@@ -227,6 +227,14 @@ class BoundedScan:
     reason: str = ""
 
 
+@dataclass(frozen=True, slots=True)
+class ScanPage:
+    entries: tuple[ScannedEntry, ...]
+    next_cookie: int | None
+    signature: tuple[int, ...]
+    reason: str = ""
+
+
 def directory_signature(metadata: os.stat_result) -> tuple[int, ...]:
     return (
         metadata.st_dev,
@@ -241,6 +249,55 @@ def directory_signature(metadata: os.stat_result) -> tuple[int, ...]:
 class ScanCapability(_DescriptorCapability):
     def scan(self) -> tuple[str, ...]:
         return tuple(sorted(os.listdir(self._require_descriptor())))
+
+    def scan_page(
+        self,
+        cookie: int = 0,
+        *,
+        signature: tuple[int, ...] | None = None,
+        max_entries: int = 256,
+    ) -> ScanPage:
+        """Read one advisory page; a changed directory invalidates its cursor.
+
+        The signature fences directory mutations, not changes to descendants.
+        Callers must revalidate every relevant subtree before granting reuse.
+        """
+        from handler.filesystem.directory_cookie import directory_entry
+
+        if type(cookie) is not int or cookie < 0 or cookie >= 2**63:
+            raise ValueError("invalid_directory_cookie")
+        if type(max_entries) is not int or not 1 <= max_entries <= 256:
+            raise ValueError("invalid_directory_page_size")
+        if cookie and signature is None:
+            raise ValueError("directory_signature_required")
+        descriptor = self._require_descriptor()
+        entries: list[ScannedEntry] = []
+        try:
+            before = directory_signature(os.fstat(descriptor))
+            if signature is not None and signature != before:
+                return ScanPage((), None, before, "unstable_directory")
+            next_cookie: int | None = cookie
+            for _ in range(max_entries):
+                assert next_cookie is not None
+                item = directory_entry(descriptor, next_cookie)
+                if item is None:
+                    next_cookie = None
+                    break
+                next_cookie, name = item
+                if name in {".", ".."}:
+                    continue
+                metadata = os.stat(name, dir_fd=descriptor, follow_symlinks=False)
+                if not (
+                    stat_module.S_ISDIR(metadata.st_mode)
+                    or stat_module.S_ISREG(metadata.st_mode)
+                ):
+                    return ScanPage((), None, before, "unsupported_entry")
+                entries.append(ScannedEntry(name, metadata))
+            if before != directory_signature(os.fstat(descriptor)):
+                return ScanPage((), None, before, "unstable_directory")
+            return ScanPage(tuple(entries), next_cookie, before)
+        except OSError:
+            return ScanPage((), None, (), "unreadable")
 
     def scan_bounded(self, max_entries: int, *, check=lambda: None) -> BoundedScan:
         """Bound retained entries before allocation; never open entry bodies."""
