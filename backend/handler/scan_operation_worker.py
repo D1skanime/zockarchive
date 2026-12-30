@@ -453,8 +453,16 @@ async def run_scan_operation(operation_id):
                     "completed-with-warnings" if has_warnings else "completed",
                     final_stats,
                 )
-    except ScanWriteRejected:
-        result = None
+    except ScanWriteRejected as error:
+        if str(error) in {
+            "inventory_refresh_required",
+            "inventory_conflict_unresolved",
+        }:
+            from handler.scan_operation_checkpoint import SourceEvidenceRejected
+
+            failure = SourceEvidenceRejected(str(error))
+        else:
+            result = None
     except Exception as error:
         failure = error
     finally:

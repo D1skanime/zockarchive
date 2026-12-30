@@ -172,7 +172,18 @@ def inspect_folder_conflicts(
                 break
             last_file = files[-1].id
             for row in files:
-                full_path = _full(row.file_path, row.file_name)
+                source = mapped.get(row.rom_id)
+                if (
+                    row.file_path == "."
+                    and source is not None
+                    and row.file_name == PurePosixPath(source).name
+                ):
+                    # Flat files scanned through a narrowed handler use its root.
+                    full_path = "/".join(
+                        part for part in (mapping.relative_path, source) if part
+                    )
+                else:
+                    full_path = _full(row.file_path, row.file_name)
                 if row.rom_id in unrelated:
                     relative = _relative(full_path, mapping.relative_path)
                     if relative is not None:
