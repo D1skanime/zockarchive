@@ -1670,8 +1670,9 @@ The `scan_folder_publication` helpers can validate a complete, actor-bound run
 for an exact scope, resolve a candidate through bounded inventory pages and
 recheck that candidate's
 ancestors and observed subtree under the same actor, mapping and generation. It
-rejects changed decisions or evidence and limits one check to 128 directories and
-32 listing pages. The recheck does not independently establish candidate
+rejects changed decisions or evidence and reads directories and listings in
+bounded pages; checking a very large game can still take a long transaction.
+The recheck does not independently establish candidate
 membership or eliminate source changes after the check. Mapped-scan candidate
 transactions use both membership and revalidation checks. Verified independent
 descriptor groups retain their source members and are checked for overlapping

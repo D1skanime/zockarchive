@@ -20,8 +20,7 @@ from handler.scan_folder_inventory_store import decision_watermark, lock_run
 from handler.storage.read_context import MappingReadContext
 from models.scan_folder_inventory import FolderInventoryObservation, FolderInventoryWork
 
-MAX_DIRECTORIES = 128
-MAX_PAGES = 32
+DIRECTORY_PAGE_SIZE = 128
 
 
 def _within(path: str, parent: str) -> bool:
@@ -141,36 +140,26 @@ def revalidate_folder_publication(
     ancestors = ["", *[str(p) for p in PurePosixPath(path).parents if str(p) != "."]]
     ancestors.append(path)
     escaped = path.replace("!", "!!").replace("%", "!%").replace("_", "!_")
-    rows = list(
-        session.scalars(
-            select(FolderInventoryWork)
-            .where(
-                FolderInventoryWork.run_id == run.id,
-                or_(
-                    FolderInventoryWork.path_digest.in_(
-                        [digest_path(p) for p in ancestors]
-                    ),
-                    FolderInventoryWork.relative_path.like(escaped + "/%", escape="!"),
-                ),
-            )
-            .order_by(FolderInventoryWork.id)
-            .limit(MAX_DIRECTORIES + 1)
-        )
-    )
-    if len(rows) > MAX_DIRECTORIES:
-        raise ValueError("inventory_publication_budget_exceeded")
-    selected = []
-    for row in rows:
-        if _within(path, row.relative_path) or _within(row.relative_path, path):
-            selected.append(row)
     parent = str(PurePosixPath(path).parent)
     if parent == ".":
         parent = ""
-    directory_game = any(
-        row.relative_path == path and row.classification == "single_game"
-        for row in selected
+    directory_work = session.scalar(
+        select(FolderInventoryWork).where(
+            FolderInventoryWork.run_id == run.id,
+            FolderInventoryWork.path_digest == digest_path(path),
+            FolderInventoryWork.relative_path == path,
+        )
     )
-    parent_work = next((row for row in selected if row.relative_path == parent), None)
+    directory_game = bool(
+        directory_work and directory_work.classification == "single_game"
+    )
+    parent_work = session.scalar(
+        select(FolderInventoryWork).where(
+            FolderInventoryWork.run_id == run.id,
+            FolderInventoryWork.path_digest == digest_path(parent),
+            FolderInventoryWork.relative_path == parent,
+        )
+    )
     file_game = bool(
         parent_work
         and parent_work.classification == "collection"
@@ -186,28 +175,53 @@ def revalidate_folder_publication(
     if not directory_game and not file_game:
         raise ValueError("inventory_candidate_unobserved")
 
-    budget = MAX_PAGES
-    for row in selected:
-        if row.status != "validated":
-            raise ValueError("inventory_refresh_required")
-        probe = SimpleNamespace(
-            id=row.id,
-            run_id=run.id,
-            relative_path=row.relative_path,
-            status="pending",
-            state="revalidate",
-            cursor=0,
-            signature=None,
+    last = 0
+    while True:
+        rows = list(
+            session.scalars(
+                select(FolderInventoryWork)
+                .where(
+                    FolderInventoryWork.run_id == run.id,
+                    FolderInventoryWork.id > last,
+                    or_(
+                        FolderInventoryWork.path_digest.in_(
+                            [digest_path(p) for p in ancestors]
+                        ),
+                        FolderInventoryWork.relative_path.like(
+                            escaped + "/%", escape="!"
+                        ),
+                    ),
+                )
+                .order_by(FolderInventoryWork.id)
+                .limit(DIRECTORY_PAGE_SIZE)
+            )
         )
-        scratch_run = SimpleNamespace(id=run.id, status="complete", complete=True)
-        while True:
-            if budget <= 0:
-                raise ValueError("inventory_publication_budget_exceeded")
-            budget -= 1
-            result = revalidate_page(session, context, scratch_run, probe)
-            if result == "validated_local":
-                break
-            if result != "pending":
+        if not rows:
+            break
+        last = rows[-1].id
+        for row in rows:
+            if not (
+                _within(path, row.relative_path) or _within(row.relative_path, path)
+            ):
+                continue
+            if row.status != "validated":
                 raise ValueError("inventory_refresh_required")
+            probe = SimpleNamespace(
+                id=row.id,
+                run_id=run.id,
+                relative_path=row.relative_path,
+                status="pending",
+                state="revalidate",
+                cursor=0,
+                signature=None,
+            )
+            scratch_run = SimpleNamespace(id=run.id, status="complete", complete=True)
+            while True:
+                previous_cursor = probe.cursor
+                result = revalidate_page(session, context, scratch_run, probe)
+                if result == "validated_local":
+                    break
+                if result != "pending" or probe.cursor <= previous_cursor:
+                    raise ValueError("inventory_refresh_required")
     context.boundary()
     return True
