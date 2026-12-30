@@ -90,7 +90,11 @@ def resolve_parent(session, run, work):
     ):
         work.state = "collection"
         work.status = "classified"
-        state["reason"] = "verified_child_structure"
+        state["reason"] = (
+            "local_confirmed_collection"
+            if state.get("local_choice_collection")
+            else "verified_child_structure"
+        )
     else:
         work.state = "uncertain"
         work.status = "pending_review"

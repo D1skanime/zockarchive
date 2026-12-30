@@ -14,6 +14,10 @@ from sqlalchemy import select
 from decorators.database import begin_session
 from handler.metadata.ss_main_file_candidates import FOLDER_CARTRIDGE_EXTENSIONS
 from handler.scan_folder_inventory_children import ready_parent, resolve_parent
+from handler.scan_folder_inventory_choices import (
+    apply_existing_choice,
+    prepare_choice_revalidation,
+)
 from handler.scan_folder_inventory_classify import classify_page
 from handler.scan_folder_inventory_descriptors import descriptor_step
 from handler.scan_folder_inventory_expand import expand_page
@@ -21,6 +25,7 @@ from handler.scan_folder_inventory_fingerprint import fingerprint_page
 from handler.scan_folder_inventory_listing import observe_page
 from handler.scan_folder_inventory_pc import begin_pc_probe, count_evidence_page
 from handler.scan_folder_inventory_ps3 import prepare_ps3
+from handler.scan_folder_inventory_revalidate import revalidate_page
 from handler.scan_folder_inventory_store import checkpoint, create_run, lock_run
 from handler.scan_folder_inventory_validation import start_validation, validate_one_page
 from handler.storage.read_context import MappingReadContext
@@ -119,6 +124,7 @@ def continue_folder_inventory(
                         "descriptor",
                         "evidence_count",
                         "fingerprint",
+                        "revalidate",
                     )
                 ),
             )
@@ -199,6 +205,8 @@ def continue_folder_inventory(
                 ):
                     work.state = "descriptor"
                     work.status = "pending"
+                elif outcome == "uncertain" and not state["directories"]:
+                    prepare_choice_revalidation(work)
             outcome = "pending"
         elif work.state == "descriptor":
             if MAX_OBSERVED_PER_CALL - observed < 128:
@@ -210,6 +218,13 @@ def continue_folder_inventory(
             outcome = count_evidence_page(session, run, work)
         elif work.state == "fingerprint":
             outcome = fingerprint_page(session, run, work)
+        elif work.state == "revalidate":
+            page_size = min(256, MAX_OBSERVED_PER_CALL - observed)
+            outcome = revalidate_page(session, context, run, work, page_size=page_size)
+            observed += page_size
+            if outcome == "validated_local":
+                apply_existing_choice(session, run, work)
+                outcome = "pending"
         else:
             outcome, added = expand_page(
                 session,

@@ -105,7 +105,9 @@ def classify_page(
     work.status = (
         "classified" if reason[0] in {"collection", "single_game"} else "pending_review"
     )
-    if reason[0] == "single_game":
+    if reason[0] == "single_game" or (
+        reason[0] == "uncertain" and not state["directories"]
+    ):
         work.subtree_digest = leaf_digest(work.observed_digest)
     state["reason"] = reason[1]
     work.signature = json.dumps(state, separators=(",", ":"))

@@ -101,6 +101,9 @@ def get_folder_candidate_page(
                     PurePosixPath(row.relative_path).suffix.lower().removeprefix(".")
                 )
                 if suffix not in extensions:
+                    if work.reason == "local_confirmed_collection":
+                        cursor = (work.id, row.id)
+                        continue
                     raise ValueError("inventory_candidate_inconsistent")
                 candidates.append(FolderCandidate(row.relative_path, "flat"))
                 cursor = (work.id, row.id)

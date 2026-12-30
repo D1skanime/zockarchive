@@ -78,6 +78,7 @@ class FolderInventoryWork(BaseModel):
     subtree_digest: Mapped[str | None] = mapped_column(String(64))
     classification: Mapped[str | None] = mapped_column(String(32))
     reason: Mapped[str | None] = mapped_column(String(80))
+    decision_context: Mapped[str | None] = mapped_column(Text)
     installer_count: Mapped[int | None] = mapped_column(BigInteger)
     payload_count: Mapped[int | None] = mapped_column(BigInteger)
 
