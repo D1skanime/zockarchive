@@ -5,6 +5,7 @@ import json
 from sqlalchemy import case, func, select
 from sqlalchemy.orm import aliased
 
+from handler.scan_folder_inventory_descriptors import verify_group
 from models.scan_folder_inventory import FolderInventoryWork
 
 
@@ -65,6 +66,11 @@ def resolve_parent(session, run, work):
         work.state = "single_game"
         work.status = "classified"
         state["reason"] = "ps3_game_marker"
+    elif state.get("force_descriptor"):
+        reason = verify_group(session, run, work, state, installers + payload)
+        work.state = "uncertain" if reason else "single_game"
+        work.status = "pending_review" if reason else "classified"
+        state["reason"] = reason or "verified_descriptor_group"
     elif state.get("force_pc"):
         if (
             state.get("installer_count") == 1

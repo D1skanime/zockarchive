@@ -186,7 +186,6 @@ def continue_folder_inventory(
                 elif (
                     outcome == "specialized"
                     and state["descriptors"]
-                    and not state["directories"]
                     and platform_slug not in {"ps3", "pc", "win", "windows"}
                     and (run.scope or work.relative_path)
                 ):

@@ -1,7 +1,7 @@
 """Incrementally verify a single local descriptor-owned game group.
 
-Nested descriptor references require a separate subtree inventory and remain
-pending review. No descriptor content is stored in the inventory database.
+Nested references require evidence for their entire containing subtree.
+No descriptor content is stored in the inventory database.
 """
 
 import json
@@ -12,7 +12,7 @@ from sqlalchemy import select
 from exceptions.storage_exceptions import StorageResolutionError
 from handler.scan_collection_policy import digest_path
 from handler.scan_folder_classification import MAX_REFERENCES, _descriptor_group
-from models.scan_folder_inventory import FolderInventoryObservation
+from models.scan_folder_inventory import FolderInventoryObservation, FolderInventoryWork
 
 _DESCRIPTORS = frozenset({".m3u", ".cue", ".gdi"})
 
@@ -44,9 +44,6 @@ def descriptor_step(session, context, run, work):
             group = _descriptor_group(context, row.relative_path)
         except (OSError, ValueError, UnicodeError, StorageResolutionError):
             return _review(work, state, "invalid_or_unreadable_descriptor")
-        parent = PurePosixPath(work.relative_path)
-        if any(PurePosixPath(path).parent != parent for path in group):
-            return _review(work, state, "nested_descriptor_reference")
         union = set(state.get("descriptor_union", ())) | group
         if len(union) > MAX_REFERENCES:
             return _review(work, state, "descriptor_reference_limit")
@@ -63,23 +60,47 @@ def descriptor_step(session, context, run, work):
     union = set(state.get("descriptor_union", ()))
     if not union or union != set(state.get("descriptor_largest", ())):
         return _review(work, state, "independent_or_overlapping_descriptor_groups")
-    if len(union) != state["count"]:
-        return _review(work, state, "mixed_descriptor_group")
-    for path in union:
-        row = session.scalar(
-            select(FolderInventoryObservation).where(
-                FolderInventoryObservation.work_id == work.id,
-                FolderInventoryObservation.path_digest == digest_path(path),
-            )
-        )
-        if row is None or row.relative_path != path or row.kind != "file":
-            return _review(work, state, "descriptor_member_not_observed")
+    if state["directories"]:
+        state["force_descriptor"] = True
+        work.state = "expand"
+        work.signature = json.dumps(state, separators=(",", ":"))
+        return "pending"
+    reason = verify_group(session, run, work, state, 0)
+    if reason:
+        return _review(work, state, reason)
     work.state = work.classification = "single_game"
     work.status = "classified"
     work.reason = "verified_descriptor_group"
     state["reason"] = work.reason
     work.signature = json.dumps(state, separators=(",", ":"))
     return "classified"
+
+
+def verify_group(session, run, work, state, descendant_files):
+    union = set(state.get("descriptor_union", ()))
+    if len(union) != state["count"] - state["directories"] + descendant_files:
+        return "mixed_descriptor_group"
+    for path in union:
+        parent = PurePosixPath(path).parent.as_posix()
+        if parent == ".":
+            parent = ""
+        owner = session.scalar(
+            select(FolderInventoryWork).where(
+                FolderInventoryWork.run_id == run.id,
+                FolderInventoryWork.path_digest == digest_path(parent),
+            )
+        )
+        if owner is None or owner.relative_path != parent:
+            return "descriptor_member_not_observed"
+        row = session.scalar(
+            select(FolderInventoryObservation).where(
+                FolderInventoryObservation.work_id == owner.id,
+                FolderInventoryObservation.path_digest == digest_path(path),
+            )
+        )
+        if row is None or row.relative_path != path or row.kind != "file":
+            return "descriptor_member_not_observed"
+    return None
 
 
 def _review(work, state, reason):
