@@ -194,6 +194,12 @@ def continue_folder_inventory(
                 )
                 if ps3_result == "game":
                     pass
+                elif (
+                    not root
+                    and (outcome == "inspect_children" or ps3_result == "absent")
+                    and prepare_specialized_choice(session, run, work)
+                ):
+                    pass
                 elif outcome == "collection" or root or safe_probe or ps3_container:
                     state["force_collection"] = root or outcome == "collection"
                     work.signature = json.dumps(state, separators=(",", ":"))
