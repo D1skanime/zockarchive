@@ -1,0 +1,33 @@
+---
+task: 261230-ud7
+status: incomplete
+---
+# Single-file scan conflict diagnosis
+
+The scan client previously presented every HTTP 409 for a request with an
+inventory reference as stale inventory. It now shows that message only for the
+backend detail `inventory_refresh_required`. Other conflicts retain the generic
+failure path and do not invalidate the displayed inventory.
+
+The inventory endpoint turns a file selection into its parent directory plus
+the exact file. The operation request preserves the exact file path and the
+operation admission derives the same parent and validates candidate membership.
+The reported Dev access log confirms two 409 responses but does not contain
+their response details. Their actual cause therefore remains unproven.
+
+An isolated FastAPI probe used the real SQLite inventory and candidate tables,
+the real inventory engine, request schema and admission logic, with a mocked
+read-only mapping and real files at the two reported relative paths. Each
+preview showed exactly one flat candidate and HTTP admission returned 202 for
+both unchanged scopes. The probe used a small replacement route and did not
+persist an operation or dispatch a worker. It also confirmed 409 conflict codes
+`scan_already_active` and `request_payload_conflict` remain distinct. No real
+NAS, providers or scans were used. Probe: `$TMPDIR/uat409_real_probe.py`.
+
+ESLint for the changed composable passed. A frontend typecheck exhausted the
+default Node heap; the coordinating agent owns the final build checks. No new
+tests were added or run before UAT. Documentation describes no new API or
+workflow; the UI now respects the existing server error detail.
+
+The original 409 requires its response detail or an exact Dev reproduction;
+this quick task does not claim the reported scan-start issue is fixed.

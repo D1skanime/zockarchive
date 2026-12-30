@@ -8,6 +8,7 @@ import {
   type Ref,
 } from "vue";
 import { useScanOperationStatus } from "@/v2/composables/useScanOperationStatus";
+import { scanOperationResponseDetail } from "@/v2/data/adapters/scanOperationHttp";
 import scanOperations from "@/v2/data/adapters/scanOperations";
 import type {
   OperationDiagnostic,
@@ -276,7 +277,8 @@ export function useLibraryOperation() {
         return failed(
           normalized.folderInventorySnapshots &&
             axios.isAxiosError(error) &&
-            error.response?.status === 409
+            error.response?.status === 409 &&
+            scanOperationResponseDetail(error) === "inventory_refresh_required"
             ? "inventory-stale"
             : axios.isAxiosError(error) &&
                 [401, 403].includes(error.response?.status ?? 0)
