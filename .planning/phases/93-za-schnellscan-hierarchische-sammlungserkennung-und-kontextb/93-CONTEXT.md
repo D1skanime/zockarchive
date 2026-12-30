@@ -6,7 +6,7 @@
 <domain>
 ## Phase Boundary
 
-Implement the first approved follow-up: mapping-bound hierarchical folder detection, shared inventory and quick scan, review of ambiguous folders, and reuse of confirmed decisions for the same unchanged folder. Include safe reversible correction of incorrectly indexed collection entries as originally requested. Context-based learning, transfer, Intelligence Center learning features and their comparative evaluation are a separate follow-up after acceptance of this phase. Do not alter Phase 92.
+Implement the first approved follow-up: mapping-bound hierarchical folder detection, shared inventory and quick scan, review of ambiguous folders, and reuse of confirmed decisions for the same unchanged folder. Protect already incorrectly consolidated entries from destructive automatic splitting or replacement. Reversible legacy correction, with preview, preservation and crash recovery, is a separate follow-up after this phase; context-based learning and its evaluation follow afterward. Do not alter Phase 92.
 </domain>
 
 <decisions>
@@ -16,7 +16,7 @@ Implement the first approved follow-up: mapping-bound hierarchical folder detect
 - Support direct ROMs and arbitrary nested collection and organizational folders. Preserve true multidisc and multifile groups, valid playlists/descriptors, PS3 folders and PC installers with payload. Classification is collection, single game, or uncertain with a reason; neither names nor file counts alone decide.
 - Use safe bounded traversal, resumable partial inventories and stable mapping-relative identities. Never interpret an incomplete inventory as missing games. Preview, counts, selection and scan share classification and identity; unchanged decisions and subtrees should be reused and structural changes reconsidered.
 - Present uncertain structures through existing protected review/mapping flow with collection, single game and later choices, reason and effect. Confirmations and revocations are idempotent and scoped to the binding and structure; no bulk identity confirmations. Regions are separate, folder names alone do not establish region.
-- Provide preview and rollback for correction of incorrectly indexed collection entries, preserving metadata and user data; never automatically split manually maintained entries. Same filenames in distinct folders must remain distinct.
+- Protect existing incorrectly consolidated entries and their metadata, user data and media from automatic splitting or destructive changes. Do not implement legacy correction or rollback in this phase. Same filenames in distinct folders must remain distinct.
 - No live external provider calls; no library full scan, NAS mutation, release, merge or push. Dev acceptance is owned by the human: real GB root, limited sample including arbitrary/nested folder names, and separate real multidisc game. User explicitly authorized read-only NAS for that acceptance. No new tests before live acceptance; existing directly affected checks may run at wave boundaries. No full suites.
 - Each visible new or changed component has a story in the same plan; page stories use the actual v2 view under Im Einsatz and cover desktop, tablet and mobile. Order waves as primitives, composites, pages when applicable. Count stories after every wave and document them in WAVE checks. Each plan has a fresh gsd-executor; no background agents.
 - Document the domain contracts, architecture, UAT steps, resource budgets and remaining limitations. No claims without evidence. At most eight executable plans; if not feasible, stop and propose another split.
@@ -44,5 +44,5 @@ Game Boy root with free or nested regional/neutral folder names and direct ROMs 
 <deferred>
 ## Deferred Ideas
 
-Context-derived learning transfer, evidence provenance and Intelligence Center learning presentation are a separate follow-up based on accepted hierarchical detection. Trained model candidate and integrated validation follow afterward.
+First follow-up: reversible correction of existing incorrectly consolidated entries with preview, preservation and recovery. Second follow-up: context-derived learning transfer, evidence provenance and Intelligence Center presentation. Trained model candidate and integrated validation follow afterward.
 </deferred>

@@ -9,6 +9,8 @@ created: 2026-12-30
 
 # Phase 93: UI Design Contract
 
+**Scope update:** Legacy correction and rollback are deferred to a separate follow-up. References to correction and rollback below are historical and must not be implemented in this phase. Surface protected existing entries as unresolved conflicts.
+
 ## Design system
 
 | Property | Contract |

@@ -2132,10 +2132,16 @@ Plans:
 
 ### Phase 93: ZA Schnellscan: hierarchische Sammlungserkennung und kontextbasiertes Lernen
 
-**Goal:** Safely recognize hierarchical collection folders in the existing quick scan, review ambiguous structures, reuse confirmed decisions and support reversible correction without changing source archives. Contextual learning follows after acceptance.
+**Goal:** Safely recognize hierarchical collection folders in the existing quick scan, review ambiguous structures and reuse confirmed decisions while protecting existing entries and source archives. Reversible correction and contextual learning follow in separate tasks after acceptance.
 **Requirements**: Job 261230-4d35, approved first-scope split
 **Depends on:** Phase 92
-**Plans:** blocked pending scope decision
+**Plans:** 7 plans in 6 waves
 
 Plans:
-- [ ] Await approved split and resolve inventory freshness contract.
+- [ ] `93-01-PLAN.md` - Conservative structural classification.
+- [ ] `93-02-PLAN.md` - Mapping-bound structure decisions.
+- [ ] `93-03-PLAN.md` - Bounded resumable inventory.
+- [ ] `93-04-PLAN.md` - Shared preview and scan identities with legacy protection.
+- [ ] `93-05-PLAN.md` - Protected review API.
+- [ ] `93-06-PLAN.md` - Structural review component and stories.
+- [ ] `93-07-PLAN.md` - Scan integration, page story and documentation.
