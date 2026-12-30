@@ -72,6 +72,7 @@ def apply_existing_choice(session, run, work):
     elif (
         choice == "collection"
         and (state["primary"] > 0 or state["directories"] > 0)
+        and state.get("platform_slug") not in {"ps3", "pc", "win", "windows"}
         and not any(state[key] for key in ("descriptors", "disc", "non_independent"))
     ):
         state["force_collection"] = True
@@ -85,3 +86,26 @@ def apply_existing_choice(session, run, work):
         work.state = work.classification = "uncertain"
         work.status = "pending_review"
     return choice
+
+
+def prepare_specialized_choice(session, run, work):
+    """Recheck a previously reviewed directory before repeating specialized work."""
+    state = json.loads(work.signature)
+    if not state["directories"]:
+        return False
+    evidence = InventoryEvidence(
+        digest=leaf_digest(work.observed_digest),
+        entry_count=state["count"],
+        complete=True,
+        classifier_version=run.classifier_version,
+    )
+    hint = get_directory_choice_hint(
+        run.mapping_id,
+        run.mapping_revision,
+        work.relative_path,
+        evidence,
+        session=session,
+    )
+    return bool(
+        hint and hint.choice == "single_game" and prepare_choice_revalidation(work)
+    )

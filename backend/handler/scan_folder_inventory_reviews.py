@@ -87,7 +87,8 @@ def confirm_folder_inventory_review(
     if choice == "single_game" and not (run.scope or work.relative_path):
         raise ValueError("platform_root_cannot_be_game")
     if choice == "collection" and (
-        not (state["primary"] or state["directories"])
+        state.get("platform_slug") in {"ps3", "pc", "win", "windows"}
+        or not (state["primary"] or state["directories"])
         or any(state[key] for key in ("descriptors", "disc", "non_independent"))
     ):
         raise ValueError("folder_grouping_conflict")

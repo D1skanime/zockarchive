@@ -6,7 +6,7 @@ from sqlalchemy import case, func, select
 from sqlalchemy.orm import aliased
 
 from handler.scan_folder_inventory_descriptors import verify_group
-from handler.scan_folder_inventory_fingerprint import start_fingerprint
+from handler.scan_folder_inventory_fingerprint import leaf_digest, start_fingerprint
 from models.scan_folder_inventory import FolderInventoryWork
 
 
@@ -114,6 +114,10 @@ def resolve_parent(session, run, work):
         work.state = "uncertain"
         work.status = "pending_review"
         state["reason"] = "insufficient_child_structure"
+    if work.status == "pending_review" and work.observed_digest:
+        review = dict(state)
+        review["listing_digest"] = leaf_digest(work.observed_digest)
+        work.decision_context = json.dumps(review, separators=(",", ":"))
     work.signature = json.dumps(state, separators=(",", ":"))
     work.classification = work.state
     work.reason = state["reason"]

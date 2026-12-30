@@ -17,11 +17,12 @@ from handler.scan_folder_inventory_children import ready_parent, resolve_parent
 from handler.scan_folder_inventory_choices import (
     apply_existing_choice,
     prepare_choice_revalidation,
+    prepare_specialized_choice,
 )
 from handler.scan_folder_inventory_classify import classify_page
 from handler.scan_folder_inventory_descriptors import descriptor_step
 from handler.scan_folder_inventory_expand import expand_page
-from handler.scan_folder_inventory_fingerprint import fingerprint_page
+from handler.scan_folder_inventory_fingerprint import fingerprint_page, leaf_digest
 from handler.scan_folder_inventory_listing import observe_page
 from handler.scan_folder_inventory_pc import begin_pc_probe, count_evidence_page
 from handler.scan_folder_inventory_ps3 import prepare_ps3
@@ -201,6 +202,12 @@ def continue_folder_inventory(
                 elif (
                     outcome == "specialized"
                     and platform_slug in {"pc", "win", "windows"}
+                    and prepare_specialized_choice(session, run, work)
+                ):
+                    pass
+                elif (
+                    outcome == "specialized"
+                    and platform_slug in {"pc", "win", "windows"}
                     and not state["descriptors"]
                     and (run.scope or work.relative_path)
                 ):
@@ -220,6 +227,10 @@ def continue_folder_inventory(
             if MAX_OBSERVED_PER_CALL - observed < 128:
                 break
             descriptor_step(session, context, run, work)
+            if work.status == "pending_review":
+                if not work.subtree_digest:
+                    work.subtree_digest = leaf_digest(work.observed_digest)
+                prepare_choice_revalidation(work)
             observed += 128
             outcome = "pending"
         elif work.state == "evidence_count":
