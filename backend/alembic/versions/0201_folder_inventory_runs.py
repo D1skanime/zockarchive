@@ -1,0 +1,94 @@
+"""Add durable, mapping-bound folder inventory checkpoints.
+
+Revision ID: 0201_folder_inventory_runs
+Revises: 0200_scan_folder_decisions
+"""
+
+import sqlalchemy as sa
+from alembic import op
+
+revision = "0201_folder_inventory_runs"
+down_revision = "0200_scan_folder_decisions"
+branch_labels = None
+depends_on = None
+
+
+def timestamps():
+    return [
+        sa.Column("created_at", sa.TIMESTAMP(timezone=True), nullable=False),
+        sa.Column("updated_at", sa.TIMESTAMP(timezone=True), nullable=False),
+    ]
+
+
+def upgrade():
+    op.create_table(
+        "folder_inventory_runs",
+        sa.Column("id", sa.String(64), primary_key=True),
+        sa.Column("actor_id", sa.Integer(), nullable=False),
+        sa.Column("mapping_id", sa.Integer(), nullable=False),
+        sa.Column("mapping_revision", sa.Integer(), nullable=False),
+        sa.Column("binding_digest", sa.String(64), nullable=False),
+        sa.Column("scope", sa.String(700), nullable=False),
+        sa.Column("classifier_version", sa.Integer(), nullable=False),
+        sa.Column("status", sa.String(32), nullable=False),
+        sa.Column("generation", sa.Integer(), nullable=False),
+        sa.Column("entry_count", sa.BigInteger(), nullable=False),
+        sa.Column("item_count", sa.BigInteger(), nullable=False),
+        sa.Column("complete", sa.Boolean(), nullable=False),
+        sa.Column("expires_at", sa.TIMESTAMP(timezone=True), nullable=False),
+        *timestamps(),
+    )
+    op.create_index(
+        "ix_folder_inventory_runs_expires_at", "folder_inventory_runs", ["expires_at"]
+    )
+    op.create_index(
+        "ix_folder_inventory_actor_mapping",
+        "folder_inventory_runs",
+        ["actor_id", "mapping_id", "expires_at"],
+    )
+    op.create_table(
+        "folder_inventory_work",
+        sa.Column("id", sa.Integer(), primary_key=True, autoincrement=True),
+        sa.Column("run_id", sa.String(64), nullable=False),
+        sa.Column("relative_path", sa.String(700), nullable=False),
+        sa.Column("path_digest", sa.String(64), nullable=False),
+        sa.Column("parent_digest", sa.String(64)),
+        sa.Column("state", sa.String(32), nullable=False),
+        sa.Column("status", sa.String(32), nullable=False),
+        sa.Column("cursor", sa.BigInteger(), nullable=False),
+        sa.Column("signature", sa.Text()),
+        sa.Column("observed_digest", sa.String(64)),
+        *timestamps(),
+        sa.UniqueConstraint(
+            "run_id", "path_digest", name="uq_folder_inventory_run_path"
+        ),
+    )
+    op.create_index(
+        "ix_folder_inventory_work_queue",
+        "folder_inventory_work",
+        ["run_id", "status", "id"],
+    )
+    op.create_table(
+        "folder_inventory_observations",
+        sa.Column("id", sa.Integer(), primary_key=True, autoincrement=True),
+        sa.Column("work_id", sa.Integer(), nullable=False),
+        sa.Column("relative_path", sa.String(700), nullable=False),
+        sa.Column("path_digest", sa.String(64), nullable=False),
+        sa.Column("kind", sa.String(16), nullable=False),
+        sa.Column("evidence", sa.Text(), nullable=False),
+        *timestamps(),
+        sa.UniqueConstraint(
+            "work_id", "path_digest", name="uq_folder_inventory_observation"
+        ),
+    )
+    op.create_index(
+        "ix_folder_inventory_observation_page",
+        "folder_inventory_observations",
+        ["work_id", "id"],
+    )
+
+
+def downgrade():
+    op.drop_table("folder_inventory_observations")
+    op.drop_table("folder_inventory_work")
+    op.drop_table("folder_inventory_runs")

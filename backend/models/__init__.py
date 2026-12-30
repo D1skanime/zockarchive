@@ -78,6 +78,11 @@ from .metadata_learning import (
 from .pc_automation import PcAutomationQueue
 from .scan_collection import ScanCollectionFolder
 from .scan_folder_decision import ScanFolderDecision, ScanFolderDecisionEvent
+from .scan_folder_inventory import (
+    FolderInventoryObservation,
+    FolderInventoryRun,
+    FolderInventoryWork,
+)
 from .scan_inventory import ScanInventoryBaseline, ScanMetadataRetry
 from .scan_operation import ScanExecutionSlot, ScanOperation, ScanOperationItem
 from .setup_folder_exclusion import SetupFolderExclusion
@@ -146,6 +151,9 @@ __all__ = [
     "ScanCollectionFolder",
     "ScanFolderDecision",
     "ScanFolderDecisionEvent",
+    "FolderInventoryRun",
+    "FolderInventoryWork",
+    "FolderInventoryObservation",
     "ScanExecutionSlot",
     "ScanInventoryBaseline",
     "ScanMetadataRetry",

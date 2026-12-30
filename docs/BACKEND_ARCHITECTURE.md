@@ -42,6 +42,10 @@ The scan capability also provides advisory Linux directory-cookie pages, bounded
 to 256 entries and fenced by a directory signature. A changed or unreadable
 listing invalidates the page. This signature does not establish descendant
 freshness or authorize inventory reuse; callers must validate subtree evidence.
+The private inventory checkpoint store binds opaque runs to an actor, mapping,
+revision, scope and classifier version. Indexed work and observation rows support
+bounded persistence and expiry cleanup. This storage alone does not inventory a
+tree, prove freshness, or authorize missing-item reconciliation.
 
 ## Pattern Overview
 
