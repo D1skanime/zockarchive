@@ -17,3 +17,16 @@ No unrelated existing page or shared primitive was redesigned. The scan form ret
 ## Limits and follow-ups
 
 Candidate preview retains up to 100 previous-page cursors, while forward paging remains available. Folder choices are local and do not confirm identity or region. Qualified cartridge extensions include GB/GBC/GBA and additional supported cartridge platforms; ambiguous formats remain conservative. Existing inventories may revisit the full selected scope; no large-scale latency, concurrency or provider claim is made. The later reversible correction follow-up must include preview, preservation and restart recovery, followed by contextual learning. A separately authorized large-scale comparison should measure bounded NAS listings, memory, DB queries, provider and hash work and UI latency against a frozen baseline, without using these small samples as scale evidence.
+
+## Wave 6 retry after failed Dev UAT
+
+Dev stand `286c1f9fbaa743ad126fe5c291485d0a1cfee1d3` did not pass. On mapping 2 revision 1 the operator successfully previewed exactly one candidate for each of these file scopes:
+
+- `DE - Version/Darkwing Duck (Germany)-d1sk/Darkwing Duck (Germany).gb`
+- `Japan - Version/3-pun Yosou - Umaban Club (Japan)-d1sk/3-pun Yosou - Umaban Club (Japan).gb`
+
+Both corresponding scan-operation POSTs returned 409. The retained access logs do not contain response details, so their precise historical cause is unknown. The unchanged, realistic isolated SQLite/HTTP reproduction admitted both requests with 202; it does not prove the Dev failure is fixed. Repeat precisely these file-scope preview and selected quick-scan actions, not the general scan button, with providers disabled or frozen. If a conflict recurs, record the displayed distinct conflict message and safe server `detail`, without credentials or headers.
+
+The 2544 listing count can stay constant while validation progresses. The UI now separately displays validated directories. The original run no longer exists, so its actual progress versus a stall could not be established. Repeat only the bounded progress observation and report whether validation advances.
+
+A real bounded multidisc scope already exists: Sega Saturn mapping 12, revision 1, relative path `Panzer.Dragoon.Saga.EUR.SATURN-d1sk`. It contains four CUE/BIN disc pairs with associated BWT files. Inventory only that folder, inspect the `possible_multidisc` reason and explicitly confirm one game, then verify one candidate retaining the four discs. Do not rename, copy or write NAS contents. The separate loose Dreamcast discs may remain uncertain; do not force them together.

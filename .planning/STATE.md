@@ -3777,3 +3777,7 @@ Storybook and large-scale runs remain subject to their separate post-UAT rules.
 ### Phase 93 wave acceptance handoff
 
 Phase 93 implementation plans 01–07 are recorded on job branch `ki/za-261230-4d35`. Wave 6 awaits the human's bounded Dev UAT; no browser or NAS acceptance has been claimed. See `93-UAT-HANDOFF.md` and the six wave check reports. Reversible legacy correction with preview, preservation and restart recovery is a separate follow-up after Phase 93; contextual learning follows that correction. The central regression and final acceptance remain pending.
+
+### Phase 93 Wave 6 retry
+
+The human's Wave 6 Dev UAT on `286c1f9fbaa743ad126fe5c291485d0a1cfee1d3` failed. Progress display, explicit multidisc review and conflict reporting were corrected in Quick tasks; the original file-scope POST 409 cause remains unproven despite realistic isolated HTTP/SQLite probes. The retry must use the exact two previously previewed scopes and the bounded Saturn scope in `93-UAT-HANDOFF.md`. No regression, merge or release has been approved.
