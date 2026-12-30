@@ -1,0 +1,96 @@
+"""Persist one bounded directory page without granting completeness or reuse."""
+
+import json
+import stat
+from pathlib import PurePosixPath
+
+from sqlalchemy import select
+
+from handler.filesystem.storage_policy import StorageOperation
+from handler.scan_collection_policy import digest_path
+from models.scan_folder_inventory import FolderInventoryObservation
+
+PAGE_SIZE = 256
+
+
+def observe_page(session, context, run, work, *, quota: int):
+    """Checkpoint a page in the caller's transaction; stale pages fail closed.
+
+    The caller must serialize the run, enforce its per-invocation budgets and
+    validate the mapping before and after observation. This is only a listing
+    primitive, not subtree freshness or a scan-ready inventory.
+    """
+    if work.run_id != run.id or work.status != "pending" or work.state != "listing":
+        raise ValueError("invalid_inventory_work")
+    if type(quota) is not int or quota < 1:
+        raise ValueError("invalid_inventory_quota")
+    signature = tuple(json.loads(work.signature)) if work.signature else None
+    with context.open(StorageOperation.SCAN, work.relative_path) as directory:
+        page = directory.scan_page(
+            work.cursor, signature=signature, max_entries=PAGE_SIZE
+        )
+    if page.reason:
+        work.status = "refresh_required"
+        run.status = "refresh_required"
+        run.complete = False
+        return page.reason
+    if run.entry_count + len(page.entries) > quota:
+        run.status = "quota_exceeded"
+        run.complete = False
+        return "quota_exceeded"
+    paths = []
+    for entry in page.entries:
+        path = (PurePosixPath(work.relative_path) / entry.name).as_posix()
+        if len(path) > 700:
+            work.status = "refresh_required"
+            run.status = "refresh_required"
+            run.complete = False
+            return "path_too_long"
+        paths.append((entry, path, digest_path(path)))
+    hashes = [item[2] for item in paths]
+    prior = (
+        session.scalar(
+            select(FolderInventoryObservation.id)
+            .where(
+                FolderInventoryObservation.work_id == work.id,
+                FolderInventoryObservation.path_digest.in_(hashes),
+            )
+            .limit(1)
+        )
+        if hashes
+        else None
+    )
+    if prior is not None:
+        raise ValueError("inventory_listing_duplicate")
+    for entry, path, path_hash in paths:
+        metadata = entry.metadata
+        session.add(
+            FolderInventoryObservation(
+                work_id=work.id,
+                relative_path=path,
+                path_digest=path_hash,
+                kind="directory" if stat.S_ISDIR(metadata.st_mode) else "file",
+                evidence=json.dumps(
+                    [
+                        metadata.st_dev,
+                        metadata.st_ino,
+                        metadata.st_mode,
+                        metadata.st_size,
+                        metadata.st_mtime_ns,
+                        metadata.st_ctime_ns,
+                    ],
+                    separators=(",", ":"),
+                ),
+            )
+        )
+    run.entry_count += len(page.entries)
+    work.signature = json.dumps(page.signature, separators=(",", ":"))
+    if page.next_cookie is None:
+        work.state = "classify"
+        work.cursor = 0
+    else:
+        work.cursor = page.next_cookie
+    run.status = "pending"
+    run.complete = False
+    session.flush()
+    return "pending"
