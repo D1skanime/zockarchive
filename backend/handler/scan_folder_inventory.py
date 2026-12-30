@@ -15,6 +15,7 @@ from decorators.database import begin_session
 from handler.metadata.ss_main_file_candidates import FOLDER_CARTRIDGE_EXTENSIONS
 from handler.scan_folder_inventory_children import ready_parent, resolve_parent
 from handler.scan_folder_inventory_classify import classify_page
+from handler.scan_folder_inventory_descriptors import descriptor_step
 from handler.scan_folder_inventory_expand import expand_page
 from handler.scan_folder_inventory_listing import observe_page
 from handler.scan_folder_inventory_store import checkpoint, create_run, lock_run
@@ -107,7 +108,9 @@ def continue_folder_inventory(
             .where(
                 FolderInventoryWork.run_id == run.id,
                 FolderInventoryWork.status == "pending",
-                FolderInventoryWork.state.in_(("listing", "classify", "expand")),
+                FolderInventoryWork.state.in_(
+                    ("listing", "classify", "expand", "descriptor")
+                ),
             )
             .order_by(FolderInventoryWork.id)
             .limit(1)
@@ -156,6 +159,21 @@ def continue_folder_inventory(
                     work.signature = json.dumps(state, separators=(",", ":"))
                     work.state = "expand"
                     work.status = "pending"
+                elif (
+                    outcome == "specialized"
+                    and state["descriptors"]
+                    and not state["directories"]
+                    and platform_slug not in {"ps3", "pc", "win", "windows"}
+                    and (run.scope or work.relative_path)
+                ):
+                    work.state = "descriptor"
+                    work.status = "pending"
+            outcome = "pending"
+        elif work.state == "descriptor":
+            if MAX_OBSERVED_PER_CALL - observed < 128:
+                break
+            descriptor_step(session, context, run, work)
+            observed += 128
             outcome = "pending"
         else:
             outcome, added = expand_page(
