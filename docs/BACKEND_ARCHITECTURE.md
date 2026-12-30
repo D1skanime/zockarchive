@@ -1641,8 +1641,10 @@ file; absent a recursive change journal this can require a full sequence of smal
 listings. Expired persisted state is removed in bounded batches. Scanner wiring
 and the user-facing review flow are provided by subsequent phase plans.
 
-The `scan_folder_publication` helper can recheck a previously admitted candidate's
+The `scan_folder_publication` helpers can resolve an exact candidate from at most
+16 inventory pages and recheck that candidate's
 ancestors and observed subtree under the same actor, mapping and generation. It
 rejects changed decisions or evidence and limits one check to 128 directories and
-32 listing pages. It does not establish candidate membership or eliminate source
-changes after the check. It is not yet connected to the scanner write path.
+32 listing pages. The recheck does not independently establish candidate
+membership or eliminate source changes after the check. These helpers are not
+yet connected to the scanner write path.
