@@ -43,10 +43,27 @@ class InventoryContinuation:
 
 
 @begin_session
-def begin_folder_inventory(mapping_id, revision, actor_id, scope, *, session=None):
+def begin_folder_inventory(
+    mapping_id,
+    revision,
+    actor_id,
+    scope,
+    *,
+    baseline_id=None,
+    baseline_generation=None,
+    session=None,
+):
     context = MappingReadContext(mapping_id, revision)
     mapping = context.validate()
-    run = create_run(session, mapping, actor_id, scope, CLASSIFIER_VERSION)
+    run = create_run(
+        session,
+        mapping,
+        actor_id,
+        scope,
+        CLASSIFIER_VERSION,
+        baseline_id=baseline_id,
+        baseline_generation=baseline_generation,
+    )
     context.boundary()
     return InventoryContinuation(run.id, run.generation, run.status, False, 0)
 

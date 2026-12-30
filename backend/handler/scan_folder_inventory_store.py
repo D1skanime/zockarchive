@@ -23,7 +23,16 @@ INACTIVITY = timedelta(hours=24)
 MAX_ACTIVE_RUNS = 4
 
 
-def create_run(session, mapping, actor_id: int, scope: str, classifier_version: int):
+def create_run(
+    session,
+    mapping,
+    actor_id: int,
+    scope: str,
+    classifier_version: int,
+    *,
+    baseline_id: str | None = None,
+    baseline_generation: int | None = None,
+):
     """Create an opaque run while serializing the per-mapping admission limit."""
     scope = normalize_relative_path(scope, allow_root=True)
     if len(scope) > 700 or type(actor_id) is not int or actor_id < 1:
@@ -40,6 +49,24 @@ def create_run(session, mapping, actor_id: int, scope: str, classifier_version: 
         raise ValueError("inventory_mapping_changed")
     if mapping_binding(locked) != mapping_binding(mapping):
         raise ValueError("inventory_mapping_changed")
+    baseline = None
+    if baseline_id is not None or baseline_generation is not None:
+        if baseline_id is None or baseline_generation is None:
+            raise ValueError("invalid_inventory_baseline")
+        baseline = lock_run(
+            session,
+            baseline_id,
+            baseline_generation,
+            actor_id,
+            locked,
+            classifier_version,
+        )
+        if (
+            baseline.scope != scope
+            or not baseline.complete
+            or baseline.status != "complete"
+        ):
+            raise ValueError("invalid_inventory_baseline")
     now = utc_now()
     count = session.scalar(
         select(func.count())
@@ -60,6 +87,8 @@ def create_run(session, mapping, actor_id: int, scope: str, classifier_version: 
         binding_digest=mapping_binding(mapping),
         scope=scope,
         classifier_version=classifier_version,
+        baseline_run_id=baseline.id if baseline is not None else None,
+        baseline_generation=baseline.generation if baseline is not None else None,
         status="pending",
         generation=1,
         entry_count=0,
