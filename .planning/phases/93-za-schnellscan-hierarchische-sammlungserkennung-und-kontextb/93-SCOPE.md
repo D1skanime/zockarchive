@@ -10,3 +10,7 @@ Proposed split for an owner decision:
 2. Contextual learning: shared context contract, independent evidence and revocation, resolver integration, Intelligence Center, and controlled comparative evaluation, building on the first task.
 
 Both follow-up tasks need their own bounded planning and acceptance criteria. Phase 92 remains unchanged.
+
+## Revised scope review, 2026-12-30
+
+The approved first scope was planned and independently checked. Eight drafts are not executable: reversible correction needs persistent operation state, complete catalog read and mutation coverage, and crash recovery for asynchronously created children. The inventory freshness mechanism also needs a safe, bounded contract. Drafts are retained with `-DRAFT.md` names and must not be executed. Proposed next split: hierarchy and review; reversible legacy correction; contextual learning.

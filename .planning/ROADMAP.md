@@ -2132,10 +2132,10 @@ Plans:
 
 ### Phase 93: ZA Schnellscan: hierarchische Sammlungserkennung und kontextbasiertes Lernen
 
-**Goal:** [To be planned]
-**Requirements**: TBD
+**Goal:** Safely recognize hierarchical collection folders in the existing quick scan, review ambiguous structures, reuse confirmed decisions and support reversible correction without changing source archives. Contextual learning follows after acceptance.
+**Requirements**: Job 261230-4d35, approved first-scope split
 **Depends on:** Phase 92
-**Plans:** 0 plans
+**Plans:** blocked pending scope decision
 
 Plans:
-- [ ] TBD (run /gsd-plan-phase 93 to break down)
+- [ ] Await approved split and resolve inventory freshness contract.
