@@ -2,10 +2,10 @@
 gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
-status: ready_for_uat
-stopped_at: Phase 91 technical implementation complete; human Dev UAT pending
-last_updated: "2026-12-28T23:13:33Z"
-last_activity: 2026-12-28 - Phase 91 implementation and technical checks completed; Dev UAT pending
+status: in_progress
+stopped_at: Phase 92 Plans 06–08 and Fable-review acceptance in progress
+last_updated: "2026-12-30"
+last_activity: 2026-12-30 - Phase 92 review remediation and recipient observations continue
 progress:
   total_phases: 90
   completed_phases: 79
@@ -17,6 +17,44 @@ progress:
 # Project State
 
 ## Accumulated Context
+
+### Quick task 261229-wnf (2026-12-29)
+
+Local draft evidence export now requires separately confirmed public context and
+an approved field revision in addition to rights confirmation. Both migration
+directions were observed on disposable MariaDB and PostgreSQL. Work overlaps
+Phase 92 and remains uncommitted. This is not publisher authorization.
+
+### Quick task 261229-vof (2026-12-29)
+
+Global local-dependency counts require an administrator and `roms.read` in the
+current credential; other authorized editors receive unknown. The quick-task
+summary records scoped lint and typecheck. Its files remain part of the ongoing
+uncommitted Phase 92 work.
+
+### Phase 92 Community Management scope assessment (2026-12-29)
+
+Phase 92 was assigned to job 261229-3c52. The owner directed that the four
+proposed areas remain sequential work packages in this single job, with no scope
+reduction. Initial inventory and eight draft plans across the four work packages
+exist. Plan 01 was inspected and implemented; the remaining draft plans have not
+passed review. Initial work across the first two plans includes protected catalog
+search and detail endpoints, resumable title and coverage projections, revisioned
+draft changes and editorial list/review endpoints. Small isolated SQLite, MariaDB
+and PostgreSQL observations and targeted lint/typecheck/build were performed.
+The bounded conflict overview combines recorded evidence conflicts, reviewed
+identity candidates and description disputes; a factual potential-risk category
+does not claim measured harm, and other reach remains unknown.
+Plans 02 and 03 have summaries. Individual provider-ID decisions now use a generation- and group-revision-bound check; publication must still revalidate them.
+Large-scale performance evidence remains separately gated; conflict
+consequences, batch jobs, publication contracts and phase verification remain
+outstanding. Catalog, contribution and conflict selection, preview and task execution have
+summaries; conflict consequences and evidence administration have partial
+summaries, with factual risk ordering and evidence categories now implemented but
+still being checked. Plan 08 has a bounded delta import, signed base binding and
+paged imported-package history. Revision-bound editorial package preparation,
+publisher approval, recipient verification and phase verification remain open.
+These plan summaries are not phase verification.
 
 ### Phase 91 Intelligence Center review queue (2026-12-28)
 
@@ -3664,3 +3702,55 @@ Dev stack successfully: Alembic reached 0173, the server/worker/Vite became
 ready, and the existing HTTP endpoint returned 200. No tests, browser
 automation, external provider, NAS, reset, merge, push, release, or human
 Live-UAT occurred; Root Live-UAT remains pending.
+
+## Quick Task 261230-1az (2026-12-30)
+
+Fixed the Phase E formatting and type-annotation findings. Trunk passed on 183 changed project files. Changes remain in the active, uncommitted Phase E worktree.
+
+## Quick Task 261230-1d9 (2026-12-30)
+
+Extracted the Community selection filter normalization to keep the component within the project size target. Scoped Trunk, frontend typecheck and build passed. Changes remain in the active Phase E worktree.
+
+## Quick Task 261230-1nd (2026-12-30)
+
+Restored Intelligence review surfaces to the card glass baseline with a modest theme-token tint. Trunk, typecheck and build passed; the local Dev frontend serves the updated styles. Human visual UAT remains pending.
+
+## Quick Task 261230-229 (2026-12-30)
+
+Preserved known semantic withdrawals across namespaces, rollback and later
+snapshots. A small independent-source observation passed on MariaDB and
+PostgreSQL; scoped Trunk passed. Phase 92 remains in progress.
+
+## Quick Task 261230-2eo (2026-12-30)
+
+Publication treats an indexed withdrawal with an unknown semantic key as
+unknown, not absent. Small observations on MariaDB and PostgreSQL and scoped
+Trunk passed. Phase 92 remains in progress.
+
+## Phase 92 continuation (2026-12-30)
+
+Each server-side selection is limited to 500,000 stored members, with a
+localized limit message. Small substituted-threshold observations on MariaDB
+and PostgreSQL, scoped Trunk, frontend typecheck and build passed. The
+seven-day expiry and resumable bounded cleanup now preserve jobs and packages,
+including in a small concurrent-confirmation observation on both databases.
+The per-actor quota and protected recovery were added and checked with small
+concurrent and credential-isolation observations. Indexed withdrawal lookup and
+bounded backfill now have small cross-database and separate-recipient evidence.
+The small technical checks and separate recipient observation are documented.
+The central Dev adapter could not open its lock in the sandbox; the Dev catalog
+is empty, so the protected persistent database and UAT fixture require a human
+decision before the final handoff. See `92-VERIFICATION.md` and `92-UAT-HANDOFF.md`.
+
+## Quick Task 261230-1ns (2026-12-30)
+
+Recorded the Fable F1–F8 disposition and added review contracts to the existing
+Phase 92 plans. Stale job and undo handling gained explicit per-item outcomes;
+isolated observations and remaining limitations are recorded in the review.
+Phase 92 remains in progress.
+
+## Quick Task 261230-29n (2026-12-30)
+
+Coverage batches serialize with generation switches using the generation row
+lock. A small sequential switch observation passed on MariaDB and PostgreSQL;
+scoped Trunk passed. Phase 92 remains in progress.

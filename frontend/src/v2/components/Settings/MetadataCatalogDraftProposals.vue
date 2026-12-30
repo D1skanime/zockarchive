@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ZABtn, ZASwitch } from "@v2/lib";
 import { computed, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import { configApi } from "@/services/api/config";
 import { useSnackbar } from "@/v2/composables/useSnackbar";
 
@@ -9,6 +10,9 @@ interface CatalogDraftField {
   locale: string;
   value: string;
   rights_confirmed: boolean;
+  public_context_confirmed: boolean;
+  review_status: string;
+  revision: number;
 }
 
 interface CatalogDraft {
@@ -25,11 +29,13 @@ interface CatalogProposalField {
   provenance: Record<string, string>;
 }
 
-const props = defineProps<{ draftId: number }>();
+const props = defineProps<{ draftId: number; fields: CatalogDraftField[] }>();
 const emit = defineEmits<{ saved: [draft: CatalogDraft] }>();
 const snackbar = useSnackbar();
+const { t } = useI18n();
 const proposals = ref<CatalogProposalField[]>([]);
 const approved = ref<Record<string, boolean>>({});
+const publicContext = ref<Record<string, boolean>>({});
 const loading = ref(false);
 const saving = ref<string | null>(null);
 
@@ -46,6 +52,7 @@ function proposalLabel(proposal: CatalogProposalField) {
 async function load() {
   loading.value = true;
   approved.value = {};
+  publicContext.value = {};
   try {
     proposals.value = (
       await configApi.get<{ fields: CatalogProposalField[] }>(
@@ -72,6 +79,15 @@ async function saveProposal(proposal: CatalogProposalField) {
         value: proposal.value,
         provenance: proposal.provenance,
         rights_confirmed: true,
+        public_context_confirmed:
+          proposal.field === "learning_evidence" &&
+          !!publicContext.value[proposal.field],
+        expected_revision:
+          props.fields.find(
+            (field) =>
+              field.field === proposal.field &&
+              field.locale === proposal.locale,
+          )?.revision ?? 0,
       },
     );
     emit("saved", data);
@@ -115,6 +131,14 @@ watch(() => props.draftId, load, { immediate: true });
         v-model="approved[proposal.field]"
         :label="`I approve this ${proposalLabel(proposal)} field for local export`"
       />
+      <ZASwitch
+        v-if="proposal.field === 'learning_evidence'"
+        v-model="publicContext[proposal.field]"
+        :label="t('community.public-evidence-context-confirmation')"
+      />
+      <p v-if="proposal.field === 'learning_evidence'">
+        {{ t("community.public-evidence-context-note") }}
+      </p>
       <ZABtn
         size="small"
         :disabled="!approved[proposal.field]"

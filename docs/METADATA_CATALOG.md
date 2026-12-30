@@ -69,7 +69,55 @@ of applying a provider's coarser language mapping.
 Delta packages are a declared package mode. An omitted identity is not a
 deletion; a withdrawal has to be a tombstone for the same stable identity.
 Neither a tombstone nor a rollback silently repoints a local link at another
-identity.
+identity. Newly exported deltas carry the SHA-256 digest of the exact base
+manifest inside the signed manifest and increment its release sequence by one.
+Import rejects a mismatched active base or sequence, and activation rechecks the
+base under the generation lock; a retry of an already imported, verified package
+is idempotent. Existing legacy delta manifests without a base digest remain
+importable under their historical contract and do not acquire this assurance.
+Base materialization reads catalog children in bounded pages rather than scanning
+all community evidence once per entry. This does not by itself make an editorial
+package preview or a publication approval.
+
+The Community package history pages imported generations by descending internal
+generation ID and can filter by namespace, release-name prefix and package type.
+It reports the stored target and, for bound deltas, base manifest digests. An
+official signature was verified at import; local packages have no known verified
+publisher signature. The signer identity is not persisted by the existing import
+contract and is displayed as unknown. From the generation-event migration onward,
+explicit activation and rollback record the actor and previous generation in the
+same transaction; events from earlier installations cannot be reconstructed.
+A contribution selection can prepare an asynchronous, paginated comparison of
+approved fields against its recorded base. Provider identifiers require an
+individual decision against the current conflict groups. Learning evidence also
+requires a public-context confirmation and review of the exact revision. A new
+identity needs an approved title and kind. Conflicts, unsupported or uncertain
+cases are excluded or reported as unknown. The preview does not sign a package.
+
+The configured owner administrator can confirm the exact selection revision and
+preview attempt, choose a delta or snapshot, and run a bounded background job to
+prepare an unsigned manifest and shards. Publication history and change details
+are owner-scoped and paginated. The active generation, projection and editorial
+revisions are rechecked before completion and artifact download; expired
+included evidence also makes artifacts unavailable. Delta publication requires
+an official base. A snapshot from a local base containing evidence is refused
+until that evidence has a suitable public review contract. Evidence withdrawals
+use a separate individually reviewed delta, retaining independent observations.
+A cross-namespace withdrawal index that is missing or incomplete makes affected
+evidence unknown instead of silently republishing it. None of these operations
+activates a package or grants signing authority.
+
+A learning-evidence draft field is excluded from local export unless an editor
+has separately confirmed that its original context is public and distributable,
+and the exact field revision has been approved. Rights confirmation alone does
+not establish either condition. Saving a changed field creates a new revision
+and returns it to review; existing fields default to no public-context consent.
+The confirmation and review are local editorial records, not a training label.
+The separate publisher workflow must still bind the final checked revisions.
+Publisher authority is distinct from ordinary editorial write access: it requires
+an enabled curation installation, an explicitly configured owner, the matching
+enabled administrator and a credential with the necessary write scope. A status
+flag reports this authority only; it does not imply that a package is prepared.
 
 ## Portable community-learning evidence
 
@@ -110,10 +158,22 @@ rejected.
 Evidence is projected only in the imported generation and is visible to scan
 code through a read-only, namespace/platform/provider-qualified snapshot. The
 snapshot returns the active generation and a projection version; callers must
-invalidate cached suggestions when either changes. Activation and rollback
-advance the version. A valid withdrawal in a later generation of the same
-namespace remains in the effective projection after selecting an older
-generation, so rollback cannot revive it. Tombstones, retractions, conflicts,
+also include the global catalog projection revision in their cache token, because
+withdrawal indexes and other namespaces can change independently. Activation and rollback
+advance the version. A valid withdrawal from any previously active generation
+remains effective across namespaces, later snapshots and rollback, including
+upstream-identical copies. A different independent revision remains eligible.
+An offline installation cannot know about a withdrawal it has not received.
+A scheduled worker prepares missing indexes for previously active generations
+with recorded withdrawals, advancing at most 100 evidence rows per run. It
+persists its cursor and leaves a failed build for explicit retry through the
+existing evidence-index control; it does not silently treat an unavailable
+index as evidence that no withdrawal exists. Until all applicable indexes are
+ready, Community learning suggestions are paused and the evidence view reports
+the unavailable state. Personal learning remains separate. Once ready, semantic
+withdrawals are looked up against bounded candidate pages; finishing an index
+advances the global projection revision so cached suggestions are rechecked.
+Tombstones, retractions, conflicts,
 and a failed staged generation never write or delete local links or personal
 learning events.
 Personal confirmations remain the higher-priority authority only when the same
@@ -356,7 +416,8 @@ Root's browser sequence is:
 6. Import `update` only after `snapshot` is active. Inspect and activate it,
    then use the explicit rollback action to return to `snapshot`. The updated
    original text changes only after activation; a local override still wins.
-7. Import `tombstone` only after `snapshot` is active. Its explicit delta
+7. For newly generated bound fixtures, activate `update` again before importing
+   `tombstone`; that delta names `update` as its exact base. The explicit delta
    withdraws Phantom Liberty without treating an omitted delta identity as a
    deletion. Roll back to the verified snapshot before the next scenario.
 8. Before the ambiguity case, explicitly remove or reject the existing local

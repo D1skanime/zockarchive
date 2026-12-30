@@ -11,15 +11,14 @@ from handler.metadata_catalog.community_evidence_projection import (
     CatalogCommunityExactReference,
     get_active_community_exact_reference,
 )
-from handler.metadata_catalog.community_retractions import (
-    get_active_community_retraction_independence_keys,
-)
+from handler.metadata_catalog.editorial_namespace_revision import GLOBAL_PROJECTION_KEY
 from handler.metadata_catalog.provider_namespaces import SEARCH_PROVIDER_NAMESPACES
 from handler.metadata_catalog.rom_resolution import (
     CatalogCommunityEvidenceSuggestion,
     get_active_community_evidence_snapshot,
 )
 from models.metadata_catalog import CatalogGeneration, CatalogRelease
+from models.metadata_catalog_revision import CatalogEditorialNamespaceRevision
 
 from .candidates import LearningCandidate
 
@@ -109,9 +108,10 @@ class LearningEvidenceMerger:
         evidence: list[MergedEvidence] = []
         versions: list[tuple[int | None, int, str | None]] = []
         with sync_session() as session:
-            retracted_independence_keys = (
-                get_active_community_retraction_independence_keys(session)
-            )
+            if session.get_bind().dialect.name != "sqlite":
+                session.connection(
+                    execution_options={"isolation_level": "REPEATABLE READ"}
+                )
             namespaces = tuple(
                 session.scalars(select(CatalogRelease.namespace).distinct()).all()
             )
@@ -122,7 +122,6 @@ class LearningEvidenceMerger:
                         namespace=namespace,
                         platform_key=platform_key,
                         provider_namespace=provider,
-                        retracted_independence_keys=retracted_independence_keys,
                     )
                     versions.append(
                         (
@@ -139,6 +138,16 @@ class LearningEvidenceMerger:
             )
             if lifecycle_version is not None:
                 versions.append((None, lifecycle_version, None))
+            index_version = session.get(
+                CatalogEditorialNamespaceRevision, GLOBAL_PROJECTION_KEY
+            )
+            versions.append(
+                (
+                    None,
+                    index_version.revision if index_version else 0,
+                    "withdrawal-index",
+                )
+            )
         evidence = [
             item
             for item in evidence
@@ -162,9 +171,10 @@ class LearningEvidenceMerger:
         reasons: list[str] = []
         tokens: list[tuple[int | None, int, str | None]] = []
         with sync_session() as session:
-            retracted_independence_keys = (
-                get_active_community_retraction_independence_keys(session)
-            )
+            if session.get_bind().dialect.name != "sqlite":
+                session.connection(
+                    execution_options={"isolation_level": "REPEATABLE READ"}
+                )
             namespaces = tuple(
                 session.scalars(select(CatalogRelease.namespace).distinct()).all()
             )
@@ -174,7 +184,6 @@ class LearningEvidenceMerger:
                     namespace=namespace,
                     platform_key=platform_key,
                     source_context=source_context,
-                    retracted_independence_keys=retracted_independence_keys,
                 )
                 tokens.append(projection.cache_token)
                 reasons.append(projection.reason)
@@ -184,6 +193,16 @@ class LearningEvidenceMerger:
             )
             if lifecycle_version is not None:
                 tokens.append((None, lifecycle_version, None))
+            index_version = session.get(
+                CatalogEditorialNamespaceRevision, GLOBAL_PROJECTION_KEY
+            )
+            tokens.append(
+                (
+                    None,
+                    index_version.revision if index_version else 0,
+                    "withdrawal-index",
+                )
+            )
         unique_references = {
             (
                 item.catalog_id,
@@ -196,7 +215,11 @@ class LearningEvidenceMerger:
             sorted(set(tokens), key=LearningEvidenceMerger._community_version_sort_key)
         )
         reason = LearningEvidenceMerger._exact_reason(reasons)
-        if reason in {"unsupported_provider", "ambiguous_community_reference"}:
+        if reason in {
+            "unsupported_provider",
+            "ambiguous_community_reference",
+            "withdrawal_index_unavailable",
+        }:
             return (), reason, ordered_tokens
         ordered_references = tuple(
             unique_references[key] for key in sorted(unique_references)
@@ -217,6 +240,7 @@ class LearningEvidenceMerger:
     def _exact_reason(reasons: list[str]) -> str:
         """Prefer actionable fail-open reasons without exposing catalog payloads."""
         for reason in (
+            "withdrawal_index_unavailable",
             "unsupported_provider",
             "ambiguous_community_reference",
             "missing_source_context",

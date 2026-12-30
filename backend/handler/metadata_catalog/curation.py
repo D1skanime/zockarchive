@@ -36,6 +36,15 @@ def is_portable_draft_field(field: CatalogCurationField) -> bool:
     return field.field in _ENTRY_FIELD_NAMES
 
 
+def is_exportable_draft_field(field: CatalogCurationField) -> bool:
+    """A portable local field needs rights; evidence also needs review and public context."""
+    if not field.rights_confirmed or not is_portable_draft_field(field):
+        return False
+    return field.field != "learning_evidence" or (
+        field.review_status == "approved" and field.public_context_confirmed
+    )
+
+
 def _parse_json_field(
     field: CatalogCurationField, model: type[CatalogIdentifierInput]
 ) -> list[CatalogIdentifierInput]:
@@ -72,11 +81,7 @@ def draft_to_export_entry(
     draft: CatalogCurationDraft, fields: list[CatalogCurationField]
 ) -> CatalogEntryInput:
     """Project only reviewed draft fields into the catalog's positive DTO."""
-    fields = [
-        field
-        for field in fields
-        if field.rights_confirmed and is_portable_draft_field(field)
-    ]
+    fields = [field for field in fields if is_exportable_draft_field(field)]
     if not fields:
         raise CatalogRightsError("at least one reviewed field is required for export")
     texts: dict[str, list[CatalogTextInput]] = {}

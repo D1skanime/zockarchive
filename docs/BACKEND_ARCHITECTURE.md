@@ -95,6 +95,168 @@ path-free generation and asynchronous package-job status plus explicit
 activation/rollback. Its curation-status route lets the client hide local
 curation actions unless the deployment enables them, while draft previews
 return each private field's provenance and publication-rights decision.
+New drafts reuse an accepted local catalog link in the same namespace, enabling
+comparison against that identity's active values. An identity already selected
+for another draft is rejected rather than merging unrelated local contexts.
+Existing drafts retain their original identities. A missing active value is
+reported as an unavailable comparison, not as a conflict.
+Draft field edits advance a per-field revision and retain an actor-attributed
+event with the preceding value and rights state. Updates require the expected
+revision and return a conflict when it is missing or stale. Creating a new field
+accepts revision zero or an omitted revision for older clients. Editing a reviewed
+field returns its editorial state to draft, except that an explicit conflict
+remains blocked until an individual resolution is recorded.
+Decision history is paginated by revision and exposes actor and action metadata,
+not stored earlier private values. Pre-migration review history is unknown. Event
+records retain the catalog identity and field snapshot when a draft field is
+deleted. The identity-history endpoint remains available after deletion, while
+the per-field history endpoint requires a surviving field.
+The editorial contribution list reads existing private draft fields through one
+bounded, cursor-paginated projection. Its filters are bound to the cursor, and its
+title and platform are derived from the associated draft and local target. ID
+ordering and creation-time ordering use the field ID as a tie-breaker and are
+bound to the cursor. The protected contribution routes live in
+`endpoints/metadata_catalog_contributions.py`, while catalog search and coverage
+remain in `endpoints/metadata_catalog_editorial.py`. The
+list reports the stored review status rather than inferring a review from rights.
+Provider filtering uses explicit provider provenance and structured identifier
+or evidence fields; it does not infer a provider from free text. New edits update
+the derived labels transactionally. A resumable namespace build indexes historical
+fields, and provider filtering remains unavailable until that build completes.
+The protected single-field comparison returns the active generation and, for
+title, kind, platform, aliases and descriptions, the current and proposed value.
+Other field kinds have no raw comparison, and path-like provenance is excluded.
+Individual review actions require the expected field revision and record the
+actor and prior state. Approval of learning evidence validates its portable
+schema without creating a training label. A proposed provider identifier requires a separate individual check of exactly
+one portable ID against the ready active-generation identity index. The editor
+sees bounded, paged existing group members and must record a reason. Approval
+rechecks the generation, field revision and both group revisions under lock;
+the decision and its checked references are retained in the review history.
+It does not alter the active catalog or learning projection. A later publisher
+must recheck the decision against the then-current base before including the ID.
+The initial conflict list exposes only recorded conflicted Community evidence
+from the active namespace and reports its unmeasured risk as unknown. It does
+not claim to enumerate identity or provider-ID conflicts. A separate resumable
+generation projection identifies provider IDs shared by different catalog
+identities and identities with multiple provider IDs in the same provider and
+platform. These are candidates, since legitimate context can explain them.
+Members are paginated and each assessment is actor-attributed and revision-bound;
+confirming or dismissing a candidate does not change catalog data or train a model.
+An editor may also mark a description as conflicted only when an active catalog
+value for the same identity and locale exists and differs. The action and its
+resolution require a reason and the expected field revision. Its comparison
+generation remains visible after a generation change; resolving it does not
+modify the catalog. The protected conflict overview merges bounded evidence,
+identity and description pages by observation time with a source and identity
+tie-breaker. The candidate timestamp
+is the time the second distinct member was detected, not the historical time the
+source conflict arose. Unknown risk remains unknown, and the complete overview
+waits for the identity projection instead of silently omitting candidates.
+An optional stable review-priority order ranks conflict types, not measured
+harm. The qualitative potential category uses only confirmed identity conflict or a recorded description conflict against the active base; all other reach is unknown. The category does not assert that harm occurred.
+Description and evidence conflicts link to their existing individual review
+surfaces, where the recorded locale and value comparison remain available.
+A protected conflict-facts read resolves one current conflict to its recorded
+generation and source revision. It reports downstream reach as unknown and does
+not expose raw evidence context. For one recorded catalog identity it also
+checks whether an accepted local association exists through a composite index
+only for administrators with full local visibility; for other authorized editors
+it returns unknown rather than disclosing hidden local data;
+this is a possible dependency, not proof that the conflict affects that local
+item. For an identity group, a low-priority actor-bounded job scans distinct
+members in pages of 100 and counts matching accepted local links in a consistent
+snapshot. This global analysis is available only to administrators. It rechecks
+generation and group revision before returning a result,
+includes the snapshot time and treats these links as possible impacts only. It
+counts stored catalog evidence linked to group identities and reports whether a
+linked local game has a scan review case; that association does not prove the
+scan used the evidence. The analysis requires the current credential's ROM read
+scope;
+recipient reach remains unknown. A separate read-only withdrawal preview binds
+an active evidence key to its generation and revision, reports
+unknown projection and recipient reach, and makes no immediate change. It does
+not yet authorize a withdrawal or change any catalog or learning projection.
+Community editorial selections bind one actor and credential, namespace, active
+catalog generation, normalized filters and source revisions. Catalog entries,
+contribution fields and conflict records have separate server-side membership
+projections. Filter-wide membership and previews run in bounded pages; page-level
+inclusion and exclusion requests are capped. A single durable selection can
+contain at most 500,000 materialized members, including excluded members; a
+larger filtered or explicit selection is rejected with an actionable limit state.
+An unexecuted selection reset marks it expired rather than cascading up to the
+entire limit in the request. A scheduled worker also expires unused ready,
+failed or stale selections after seven days, and deletes at most 500 members
+per transaction. It locks the selection and rechecks for jobs and publications;
+those histories and active builders are retained. Cleanup resumes in later
+transactions and may therefore take time for large selections. Each actor may
+have at most five unlinked live selections and five awaiting cleanup; discarding
+one live selection usually frees a slot immediately without unbounded backlog.
+A protected bounded recovery list exposes only namespace,
+target, state and count, never stored filters. Client credentials can recover
+only their own selections; the owner's interactive session can recover all of
+that owner's unlinked selections. Removing one requires explicit confirmation.
+The preview rechecks membership and
+revisions in a consistent database snapshot, exposes only bounded identity samples,
+and never modifies catalog fields or creates training labels. Confirmation binds a
+durable job to the exact preview attempt and selection revision. The worker repeats
+snapshot validation, then locks source dependencies and checks permissions and
+revisions in batches of at most 100. It records individual outcomes and creates
+review reservations or translation tasks without changing catalog data. Repeated
+confirmation returns the same job, and retries resume from committed cursors.
+Undo withdraws only unchanged tasks created by that job; later edits are reported
+as conflicts. Each undo batch checks the active generation under lock; after a
+switch its remaining tasks are recorded as generation-changed without mutation.
+When a running job becomes stale, bounded resumable batches record explicit skipped
+outcomes for the unprocessed selection. Job history, bounded results and events remain available after the
+operator leaves the selection, and a selection with job history cannot be deleted.
+The repeatable-read preview can hold a long snapshot for a large selection; large
+scale and concurrent-worker behaviour still require separate measurements.
+
+The private draft export requires rights confirmation. For learning evidence it
+also requires a separately confirmed public original context and an approved field
+revision. It is not an official release. The protected publisher workflow binds
+its unsigned artifact to checked revisions and current authority; signing remains
+an external owner operation.
+Community evidence administration has a separate resumable generation index.
+It stores safe source, language and region labels and semantic independence keys,
+not original titles or private contexts. Indexed category flags describe only
+stored provider references, aliases and region/edition context; unsupported or
+malformed category facts remain unknown. Indexed counts deduplicate recorded
+active source observations per catalog identity, platform and normalized provider;
+unknown
+provenance makes the count unknown, and the count does not claim current training
+effect. Stable cursor pages bind their filters, generation, projection and
+validity observation time. Historical generation views are read-only. Individual
+editorial decisions require current generation, evidence and decision revisions;
+they create a separate audit event without changing imported evidence or training.
+Key-matched local withdrawal history is paginated and identifies semantically
+validated declarations; it does not claim cross-namespace or recipient coverage.
+The protected editorial catalog search binds each page to the active generation
+of the requested namespace. Its bounded cursor carries the filters and rejects
+subsequent requests if the generation or filters changed. Provider identifiers
+and exact stored description locales are filtered with existence queries, so they
+do not duplicate catalog entries. The platform filter distinguishes a missing
+platform, an empty platform key and no platform restriction. An optional editorial
+status matches at least one associated draft field; it does not imply review of the
+entire identity. It currently sorts by the stable entry ID in
+either direction. Page-local identifier and description counts
+are loaded in two grouped queries; detail paths page provider references and
+localized text separately against the active generation. Coverage is prepared separately in bounded,
+resumable low-priority batches per immutable generation and platform. Only a
+completed snapshot is returned as current; its locale numerators count nonempty
+stored descriptions without UI fallback, while its platform denominator counts
+active entries. A generation switch schedules the corresponding snapshot on an
+enabled editorial installation; an operator can retry an interrupted build.
+Nonempty title searches require a completed generation-scoped title index. A
+low-priority worker stores NFKC-casefolded titles and binary one-, two- and
+three-character keys in bounded resumable batches. Title and exact provider-ID
+matches are queried separately with page limits, then merged by entry ID. During
+index preparation the search returns a conflict rather than scanning the entire
+generation. The protected title-index status and preparation endpoints expose
+progress and permit retry; a generation switch schedules both projections.
+Both workers pause when their generation ceases to be active and retain their
+transactional cursor for retry after a rollback.
 The dedicated rollback path accepts a retired generation only after its stored
 entry count still matches its immutable projection, then atomically retires the
 current generation in that namespace without touching local links.

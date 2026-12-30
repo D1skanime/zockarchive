@@ -96,6 +96,12 @@ const groups = computed<Group[]>(() => {
           visible: scopes.value.includes("roms.read"),
         },
         {
+          icon: "mdi-account-group-outline",
+          label: t("community.title"),
+          to: { name: ROUTES.COMMUNITY_MANAGEMENT },
+          visible: scopes.value.includes("users.read"),
+        },
+        {
           icon: "mdi-table-cog",
           label: t("common.library-management"),
           to: { name: ROUTES.LIBRARY_MANAGEMENT, query: { tab: "direct" } },

@@ -100,6 +100,8 @@ class CatalogManifest(BaseModel):
     release_id: str = Field(min_length=1, max_length=120)
     release_sequence: int = Field(ge=0)
     mode: str = Field(pattern=r"^(snapshot|delta)$")
+    base_manifest_digest: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
+    source_manifest_digest: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
     min_app_version: str = Field(min_length=1, max_length=40)
     max_app_version: str = Field(min_length=1, max_length=40)
     shards: list[ShardManifest] = Field(min_length=1, max_length=1000)

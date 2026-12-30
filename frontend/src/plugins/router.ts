@@ -231,6 +231,15 @@ const routes = [
           },
           intelligenceRoute,
           {
+            path: "community-management",
+            name: ROUTES.COMMUNITY_MANAGEMENT,
+            meta: {
+              title: i18n.global.t("community.title"),
+              bare: true,
+            },
+            component: v2For(ROUTES.COMMUNITY_MANAGEMENT),
+          },
+          {
             path: "upload",
             name: ROUTES.UPLOAD,
             meta: {

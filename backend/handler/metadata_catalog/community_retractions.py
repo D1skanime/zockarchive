@@ -115,12 +115,14 @@ def get_effective_community_retraction_independence_keys(
 ) -> set[str]:
     """Keep valid later withdrawals effective when an older release is selected.
 
-    A rollback selects an immutable older projection, but it must not undo a
-    withdrawal recorded by a later generation in that namespace.  Active
-    withdrawals from other namespaces retain their existing cross-package
-    behaviour; retired rows are deliberately considered only for generations
-    created after the selected local projection.
+    A rollback in any namespace must not revive an upstream-identical copy.
+    Retired tombstones remain effective across later generation switches;
+    a new independent revision has a different semantic key.
     """
+    from handler.metadata_catalog.retraction_generation import (
+        effective_withdrawal_generation,
+    )
+
     keys = get_active_community_retraction_independence_keys(session)
     rows = session.execute(
         select(
@@ -139,11 +141,8 @@ def get_effective_community_retraction_independence_keys(
         )
         .join(CatalogRelease, CatalogGeneration.release_id == CatalogRelease.id)
         .where(
-            CatalogRelease.namespace == namespace,
-            CatalogGeneration.id > generation_id,
-            CatalogGeneration.state.in_(
-                (CatalogGenerationState.ACTIVE, CatalogGenerationState.RETIRED)
-            ),
+            effective_withdrawal_generation(),
+            CatalogGeneration.state == CatalogGenerationState.RETIRED,
             CatalogCommunityEvidence.state == CatalogCommunityEvidenceState.TOMBSTONED,
             CatalogCommunityEvidence.retracted_evidence_key.is_not(None),
         )

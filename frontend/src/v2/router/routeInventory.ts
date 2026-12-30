@@ -32,6 +32,10 @@ export const routeInventory = {
   stream: { kind: "view", component: "Player/Stream.vue" },
   scan: { kind: "view", component: "Scan.vue" },
   intelligence: { kind: "view", component: "Intelligence.vue" },
+  "community-management": {
+    kind: "view",
+    component: "CommunityManagement.vue",
+  },
   upload: { kind: "view", component: "Upload.vue" },
   activity: { kind: "view", component: "Activity.vue" },
   downloads: { kind: "view", component: "Downloads.vue" },

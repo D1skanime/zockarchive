@@ -56,7 +56,11 @@ def community_exact_targets(
 ) -> tuple[tuple[ProviderQualifiedTarget, ...], str | None]:
     """Keep one provider-qualified Community target per proven identity."""
     if not references:
-        if reason in {"unsupported_provider", "ambiguous_community_reference"}:
+        if reason in {
+            "unsupported_provider",
+            "ambiguous_community_reference",
+            "withdrawal_index_unavailable",
+        }:
             return (), reason
         return (), None
     targets_by_provider: dict[str, set[str]] = {}

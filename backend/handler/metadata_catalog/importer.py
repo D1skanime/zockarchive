@@ -8,6 +8,7 @@ from collections.abc import Iterable, Mapping
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
+from handler.metadata_catalog.import_projection import project_entries
 from handler.metadata_catalog.package import (
     BATCH_SIZE,
     CatalogEntryInput,
@@ -70,19 +71,81 @@ def stage_package(
             raise CatalogImportConflict(
                 "local package cannot replace an official catalog namespace"
             )
+    digest = hashlib.sha256(manifest_raw).hexdigest()
+    # Validate bytes and trust first, then allow an already imported immutable release
+    # to be retried even when that release has since become the active generation.
+    existing_release = session.scalar(
+        select(CatalogRelease).where(
+            CatalogRelease.namespace == manifest.dataset_namespace,
+            CatalogRelease.release_id == manifest.release_id,
+        )
+    )
+    if existing_release:
+        if (
+            existing_release.manifest_digest != digest
+            or existing_release.trust_level != trust_level
+        ):
+            raise CatalogImportConflict(
+                "release identifier has different bytes or trust"
+            )
+        existing_generation = session.scalar(
+            select(CatalogGeneration).where(
+                CatalogGeneration.release_id == existing_release.id,
+                CatalogGeneration.manifest_digest == digest,
+            )
+        )
+        if existing_generation:
+            return existing_generation
+    entries_to_stage: Iterable[CatalogEntryInput] = entries
     if manifest.mode == "delta":
-        entries = list(_materialize_delta(session, manifest.dataset_namespace, entries))
+        if manifest.source_manifest_digest is not None:
+            raise CatalogImportConflict("delta cannot declare a snapshot source")
+        base = session.execute(
+            select(CatalogGeneration, CatalogRelease)
+            .join(CatalogRelease, CatalogGeneration.release_id == CatalogRelease.id)
+            .where(
+                CatalogRelease.namespace == manifest.dataset_namespace,
+                CatalogGeneration.state == CatalogGenerationState.ACTIVE,
+            )
+            .with_for_update()
+        ).one_or_none()
+        if base is None:
+            raise CatalogImportConflict("a delta requires an active base generation")
+        base_generation, base_release = base
+        if (
+            trust_level is CatalogTrustLevel.OFFICIAL
+            and base_release.trust_level is not CatalogTrustLevel.OFFICIAL
+        ):
+            raise CatalogImportConflict("official delta requires an official base")
+        # Historical unbound manifests remain importable; newly exported deltas
+        # carry the signed digest and must match the exact active predecessor.
+        if manifest.base_manifest_digest is not None:
+            if manifest.base_manifest_digest != base_generation.manifest_digest:
+                raise CatalogImportConflict(
+                    "delta base manifest does not match active generation"
+                )
+            if manifest.release_sequence != base_release.release_sequence + 1:
+                raise CatalogImportConflict(
+                    "delta release sequence does not follow its base"
+                )
+        entries_to_stage = _materialize_delta(
+            session, manifest.dataset_namespace, entries
+        )
+    elif manifest.base_manifest_digest is not None:
+        raise CatalogImportConflict("snapshot cannot declare a delta base")
     return stage_generation(
         session,
         namespace=manifest.dataset_namespace,
         release_name=manifest.release_id,
         schema_version=manifest.schema_version,
         release_sequence=manifest.release_sequence,
-        manifest_digest=hashlib.sha256(manifest_raw).hexdigest(),
+        manifest_digest=digest,
         source_label=source_label,
         trust_level=trust_level,
         is_delta=manifest.mode == "delta",
-        entries=entries,
+        base_manifest_digest=manifest.base_manifest_digest
+        or manifest.source_manifest_digest,
+        entries=entries_to_stage,
     )
 
 
@@ -103,99 +166,37 @@ def _materialize_delta(
     if active_generation is None:
         raise CatalogImportConflict("a delta requires an active base generation")
     updates = {entry.catalog_id: entry for entry in delta_entries}
-    base_entries = session.scalars(
-        select(CatalogEntry)
-        .where(CatalogEntry.generation_id == active_generation.id)
-        .order_by(CatalogEntry.id)
-    )
-    for entry in base_entries:
-        yield updates.pop(entry.catalog_id, entry_input_from_database(session, entry))
+    last_id = 0
+    while True:
+        base_entries = list(
+            session.scalars(
+                select(CatalogEntry)
+                .where(
+                    CatalogEntry.generation_id == active_generation.id,
+                    CatalogEntry.id > last_id,
+                )
+                .order_by(CatalogEntry.id)
+                .limit(BATCH_SIZE)
+            )
+        )
+        if not base_entries:
+            break
+        unchanged = [entry for entry in base_entries if entry.catalog_id not in updates]
+        projected = project_entries(session, unchanged)
+        for entry in base_entries:
+            if entry.catalog_id in updates:
+                yield updates.pop(entry.catalog_id)
+            else:
+                yield projected[entry.id]
+        last_id = base_entries[-1].id
     yield from updates.values()
 
 
 def entry_input_from_database(
     session: Session, entry: CatalogEntry
 ) -> CatalogEntryInput:
-    texts: dict[str, list[dict[str, object]]] = {}
-    for text in session.scalars(
-        select(CatalogLocalizedText).where(CatalogLocalizedText.entry_id == entry.id)
-    ):
-        texts.setdefault(text.field, []).append(
-            {
-                "locale": text.locale,
-                "value": text.value,
-                "provenance": text.provenance,
-            }
-        )
-    evidence_rows = session.execute(
-        select(CatalogCommunityEvidence, CatalogCommunityIdentityLink)
-        .join(
-            CatalogCommunityIdentityLink,
-            CatalogCommunityEvidence.identity_link_id
-            == CatalogCommunityIdentityLink.id,
-        )
-        .where(CatalogCommunityEvidence.generation_id == entry.generation_id)
-    )
-    learning_evidence = []
-    for evidence, identity_link in evidence_rows:
-        if identity_link.catalog_id != entry.catalog_id:
-            continue
-        learning_evidence.append(
-            {
-                "identity": {
-                    "namespace": identity_link.identity_namespace,
-                    "value": identity_link.identity_value,
-                    "platform_key": identity_link.platform_key,
-                },
-                "provider": {
-                    "namespace": evidence.provider_namespace,
-                    "value": evidence.provider_id,
-                },
-                "original_context": evidence.original_context,
-                "aliases": evidence.aliases,
-                "provenance": evidence.provenance,
-                "revision": evidence.revision,
-                "valid_from": evidence.valid_from,
-                "valid_until": evidence.valid_until,
-                "state": evidence.state.value,
-                "retracted_evidence_key": evidence.retracted_evidence_key,
-                "conflict_reason": evidence.conflict_reason,
-            }
-        )
-    return CatalogEntryInput(
-        catalog_id=entry.catalog_id,
-        revision=entry.revision,
-        kind=entry.kind,
-        title=entry.title,
-        platform_key=entry.platform_key,
-        aliases=entry.aliases,
-        identifiers=[
-            {
-                "namespace": identifier.namespace,
-                "value": identifier.value,
-                "platform_key": identifier.platform_key,
-                "context": identifier.context,
-            }
-            for identifier in session.scalars(
-                select(CatalogIdentifier).where(CatalogIdentifier.entry_id == entry.id)
-            )
-        ],
-        texts=texts,
-        relationships=[
-            {
-                "catalog_id": relationship.target_catalog_id,
-                "relation": relationship.relation,
-            }
-            for relationship in session.scalars(
-                select(CatalogRelationship).where(
-                    CatalogRelationship.entry_id == entry.id
-                )
-            )
-        ],
-        fields=entry.fields,
-        learning_evidence=learning_evidence,
-        tombstone=entry.state is CatalogEntryState.TOMBSTONED,
-    )
+    """Reconstruct a single entry using the same bounded projection path."""
+    return project_entries(session, [entry])[entry.id]
 
 
 def stage_generation(
@@ -210,6 +211,7 @@ def stage_generation(
     trust_level: CatalogTrustLevel,
     is_delta: bool,
     entries: Iterable[CatalogEntryInput],
+    base_manifest_digest: str | None = None,
 ) -> CatalogGeneration:
     """Write a fully inactive generation, preserving an active predecessor."""
     release = session.scalar(
@@ -246,13 +248,14 @@ def stage_generation(
     generation = CatalogGeneration(
         release_id=release.id,
         manifest_digest=manifest_digest,
+        base_manifest_digest=base_manifest_digest,
         state=CatalogGenerationState.STAGED,
     )
     session.add(generation)
     session.flush()
     count = 0
     for entry_input in entries:
-        _stage_entry(session, generation.id, entry_input)
+        _stage_entry(session, generation.id, entry_input, namespace)
         count += 1
         if count % BATCH_SIZE == 0:
             session.flush()
@@ -262,7 +265,7 @@ def stage_generation(
 
 
 def _stage_entry(
-    session: Session, generation_id: int, value: CatalogEntryInput
+    session: Session, generation_id: int, value: CatalogEntryInput, namespace: str
 ) -> None:
     entry = CatalogEntry(
         generation_id=generation_id,
@@ -302,21 +305,16 @@ def _stage_entry(
                 relation=relationship["relation"],
             )
         )
+    links: dict[tuple[str, str, str, str, str], CatalogCommunityIdentityLink] = {}
     for evidence in value.learning_evidence:
-        identity_link = session.scalar(
-            select(CatalogCommunityIdentityLink).where(
-                CatalogCommunityIdentityLink.generation_id == generation_id,
-                CatalogCommunityIdentityLink.catalog_id == value.catalog_id,
-                CatalogCommunityIdentityLink.identity_namespace
-                == evidence.identity.namespace,
-                CatalogCommunityIdentityLink.identity_value == evidence.identity.value,
-                CatalogCommunityIdentityLink.platform_key
-                == evidence.identity.platform_key,
-                CatalogCommunityIdentityLink.provider_namespace
-                == evidence.provider.namespace,
-                CatalogCommunityIdentityLink.provider_id == evidence.provider.value,
-            )
+        key = (
+            evidence.identity.namespace,
+            evidence.identity.value,
+            evidence.identity.platform_key,
+            evidence.provider.namespace,
+            evidence.provider.value,
         )
+        identity_link = links.get(key)
         if identity_link is None:
             identity_link = CatalogCommunityIdentityLink(
                 generation_id=generation_id,
@@ -330,13 +328,12 @@ def _stage_entry(
             )
             session.add(identity_link)
             session.flush()
+            links[key] = identity_link
         session.add(
             CatalogCommunityEvidence(
                 generation_id=generation_id,
                 identity_link_id=identity_link.id,
-                evidence_key=stable_evidence_key(
-                    _generation_namespace(session, generation_id), evidence
-                ),
+                evidence_key=stable_evidence_key(namespace, evidence),
                 platform_key=evidence.identity.platform_key,
                 provider_namespace=evidence.provider.namespace,
                 provider_id=evidence.provider.value,
@@ -353,18 +350,6 @@ def _stage_entry(
         )
 
 
-def _generation_namespace(session: Session, generation_id: int) -> str:
-    """Resolve the release namespace once staging has assigned a generation ID."""
-    namespace = session.scalar(
-        select(CatalogRelease.namespace)
-        .join(CatalogGeneration, CatalogGeneration.release_id == CatalogRelease.id)
-        .where(CatalogGeneration.id == generation_id)
-    )
-    if namespace is None:
-        raise CatalogImportConflict("generation has no catalog namespace")
-    return namespace
-
-
 def activate_generation(session: Session, generation_id: int) -> CatalogGeneration:
     """Select only a verified generation after retiring the prior active state."""
     generation = session.get(CatalogGeneration, generation_id)
@@ -378,6 +363,27 @@ def activate_generation(session: Session, generation_id: int) -> CatalogGenerati
     namespace_release_ids = select(CatalogRelease.id).where(
         CatalogRelease.namespace == release.namespace
     )
+    # Serialize activation with a delta importer holding the active base lock.
+    active = list(
+        session.scalars(
+            select(CatalogGeneration)
+            .where(
+                CatalogGeneration.state == CatalogGenerationState.ACTIVE,
+                CatalogGeneration.release_id.in_(namespace_release_ids),
+            )
+            .with_for_update()
+        )
+    )
+    if (
+        release.is_delta
+        and generation.base_manifest_digest
+        and generation.state != CatalogGenerationState.ACTIVE
+    ):
+        if (
+            len(active) != 1
+            or active[0].manifest_digest != generation.base_manifest_digest
+        ):
+            raise ValueError("delta base manifest no longer active")
     session.execute(
         update(CatalogGeneration)
         .where(
@@ -391,6 +397,11 @@ def activate_generation(session: Session, generation_id: int) -> CatalogGenerati
         .join(CatalogRelease, CatalogGeneration.release_id == CatalogRelease.id)
         .where(CatalogRelease.namespace == release.namespace)
     )
+    from handler.metadata_catalog.editorial_namespace_revision import (
+        bump_global_projection_revision,
+    )
+
+    bump_global_projection_revision(session)
     generation.community_projection_version = (current_version or 0) + 1
     generation.state = CatalogGenerationState.ACTIVE
     return generation

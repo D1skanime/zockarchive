@@ -21,6 +21,53 @@ from .metadata_catalog import (
     CatalogLocalLink,
     CatalogRelease,
 )
+from .metadata_catalog_coverage import CatalogCoverageBuild, CatalogCoveragePlatform
+from .metadata_catalog_editorial import (
+    CatalogContributionConflict,
+    CatalogCurationEvent,
+)
+from .metadata_catalog_editorial_job import (
+    CatalogEditorialJob,
+    CatalogEditorialJobEvent,
+    CatalogEditorialJobResult,
+    CatalogEditorialTask,
+)
+from .metadata_catalog_evidence_editorial import (
+    CatalogEvidenceGroup,
+    CatalogEvidenceIndependentSource,
+    CatalogEvidenceIndex,
+    CatalogEvidenceIndexBuild,
+    CatalogEvidenceReview,
+    CatalogEvidenceReviewEvent,
+)
+from .metadata_catalog_history import CatalogGenerationEvent
+from .metadata_catalog_identifier_review import CatalogIdentifierContributionDecision
+from .metadata_catalog_identity_conflicts import (
+    CatalogIdentityConflictBuild,
+    CatalogIdentityConflictDecision,
+    CatalogIdentityConflictGroup,
+    CatalogIdentityConflictMember,
+)
+from .metadata_catalog_provider_projection import (
+    CatalogContributionProvider,
+    CatalogContributionProviderBuild,
+)
+from .metadata_catalog_publication import (
+    CatalogPublication,
+    CatalogPublicationChange,
+    CatalogPublicationShard,
+)
+from .metadata_catalog_revision import CatalogEditorialNamespaceRevision
+from .metadata_catalog_search_index import (
+    CatalogSearchTitle,
+    CatalogTitleGram,
+    CatalogTitleIndexBuild,
+)
+from .metadata_catalog_selection import (
+    CatalogEditorialConflictSelectionItem,
+    CatalogEditorialSelection,
+    CatalogEditorialSelectionItem,
+)
 from .metadata_learning import (
     MetadataLearningCandidate,
     MetadataLearningCandidateToken,
@@ -48,6 +95,38 @@ def __getattr__(name: str):
 
 
 __all__ = [
+    "CatalogPublicationChange",
+    "CatalogPublication",
+    "CatalogPublicationShard",
+    "CatalogEditorialNamespaceRevision",
+    "CatalogIdentifierContributionDecision",
+    "CatalogGenerationEvent",
+    "CatalogIdentityConflictBuild",
+    "CatalogIdentityConflictDecision",
+    "CatalogIdentityConflictGroup",
+    "CatalogIdentityConflictMember",
+    "CatalogContributionProvider",
+    "CatalogContributionProviderBuild",
+    "CatalogEditorialSelection",
+    "CatalogEditorialConflictSelectionItem",
+    "CatalogEditorialSelectionItem",
+    "CatalogSearchTitle",
+    "CatalogTitleGram",
+    "CatalogTitleIndexBuild",
+    "CatalogCurationEvent",
+    "CatalogEditorialJob",
+    "CatalogEditorialJobEvent",
+    "CatalogEditorialJobResult",
+    "CatalogEvidenceGroup",
+    "CatalogEvidenceIndependentSource",
+    "CatalogEvidenceIndex",
+    "CatalogEvidenceIndexBuild",
+    "CatalogEvidenceReview",
+    "CatalogEvidenceReviewEvent",
+    "CatalogEditorialTask",
+    "CatalogContributionConflict",
+    "CatalogCoverageBuild",
+    "CatalogCoveragePlatform",
     "IntelligenceReviewCase",
     "IntelligenceReviewCaseEvidence",
     "IntelligenceReviewGeneration",

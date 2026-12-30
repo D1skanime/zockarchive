@@ -8,9 +8,11 @@ from sqlalchemy.orm import Session
 
 from decorators.database import begin_session
 from handler.metadata.learning.features import community_original_context
+from handler.metadata_catalog.contribution_provider_projection import (
+    replace_contribution_providers,
+)
 from handler.metadata_catalog.curation import (
     draft_to_export_entry,
-    is_portable_draft_field,
 )
 from handler.metadata_catalog.exporter import CatalogExport, export_catalog
 from handler.metadata_catalog.importer import entry_input_from_database
@@ -30,8 +32,11 @@ from models.metadata_catalog import (
     CatalogEntry,
     CatalogGeneration,
     CatalogGenerationState,
+    CatalogLinkState,
+    CatalogLocalLink,
     CatalogRelease,
 )
+from models.metadata_catalog_editorial import CatalogCurationEvent
 from models.metadata_learning import MetadataLearningEvent, MetadataLearningLink
 from models.platform import Platform
 from models.rom import Rom, RomComponent
@@ -92,9 +97,33 @@ class MetadataCatalogCuration:
         )
         if draft is not None:
             return draft
+        link_target = (
+            CatalogLocalLink.rom_id == rom_id
+            if rom_id is not None
+            else CatalogLocalLink.component_id == component_id
+        )
+        link = session.scalar(
+            select(CatalogLocalLink).where(
+                CatalogLocalLink.namespace == namespace,
+                CatalogLocalLink.state == CatalogLinkState.ACCEPTED,
+                link_target,
+            )
+        )
+        catalog_id = link.catalog_id if link is not None else str(uuid.uuid4())
+        if (
+            link is not None
+            and session.scalar(
+                select(CatalogCurationDraft.id).where(
+                    CatalogCurationDraft.namespace == namespace,
+                    CatalogCurationDraft.catalog_id == catalog_id,
+                )
+            )
+            is not None
+        ):
+            raise ValueError("catalog_identity_already_has_draft")
         draft = CatalogCurationDraft(
             namespace=namespace,
-            catalog_id=str(uuid.uuid4()),
+            catalog_id=catalog_id,
             rom_id=rom_id,
             component_id=component_id,
             status="draft",
@@ -114,10 +143,19 @@ class MetadataCatalogCuration:
         value: str,
         provenance: dict[str, str],
         rights_confirmed: bool,
+        public_context_confirmed: bool = False,
+        expected_revision: int | None = None,
+        actor_id: int | None = None,
         session: Session = None,
     ) -> CatalogCurationDraft:  # type: ignore
         """Store provenance separately so a text edit cannot erase rights evidence."""
-        draft = session.get(CatalogCurationDraft, draft_id)
+        if public_context_confirmed and field != "learning_evidence":
+            raise ValueError("public_context_confirmation_only_for_evidence")
+        draft = session.scalar(
+            select(CatalogCurationDraft)
+            .where(CatalogCurationDraft.id == draft_id)
+            .with_for_update()
+        )
         if draft is None:
             raise LookupError("catalog draft not found")
         field_filter = [
@@ -126,7 +164,25 @@ class MetadataCatalogCuration:
         ]
         if field != "title":
             field_filter.append(CatalogCurationField.locale == locale)
-        existing = session.scalar(select(CatalogCurationField).where(*field_filter))
+        existing = session.scalar(
+            select(CatalogCurationField).where(*field_filter).with_for_update()
+        )
+        current_revision = existing.revision if existing else 0
+        if (expected_revision is None and existing is not None) or (
+            expected_revision is not None and expected_revision != current_revision
+        ):
+            raise ValueError("catalog_revision_changed")
+        previous = {
+            "previous_value": existing.value if existing else None,
+            "previous_provenance": existing.provenance if existing else None,
+            "previous_rights_confirmed": (
+                existing.rights_confirmed if existing else None
+            ),
+            "previous_review_status": existing.review_status if existing else None,
+            "previous_public_context_confirmed": (
+                existing.public_context_confirmed if existing else None
+            ),
+        }
         if existing is None:
             existing = CatalogCurationField(
                 draft_id=draft_id,
@@ -135,6 +191,7 @@ class MetadataCatalogCuration:
                 value=value,
                 provenance=provenance,
                 rights_confirmed=rights_confirmed,
+                public_context_confirmed=public_context_confirmed,
             )
             session.add(existing)
         else:
@@ -143,6 +200,30 @@ class MetadataCatalogCuration:
             existing.value = value
             existing.provenance = provenance
             existing.rights_confirmed = rights_confirmed
+            existing.public_context_confirmed = public_context_confirmed
+            existing.revision += 1
+            if existing.review_status != "conflicted":
+                existing.review_status = "draft"
+        session.flush()
+        from handler.metadata_catalog.editorial_namespace_revision import (
+            bump_namespace_revision,
+        )
+
+        bump_namespace_revision(session, draft.namespace)
+        replace_contribution_providers(session, existing)
+        session.add(
+            CatalogCurationEvent(
+                field_id=existing.id,
+                namespace=draft.namespace,
+                catalog_id=draft.catalog_id,
+                field_name=existing.field,
+                locale=existing.locale,
+                actor_id=actor_id,
+                revision=existing.revision,
+                action="created" if current_revision == 0 else "updated",
+                **previous,
+            )
+        )
         session.flush()
         return draft
 
@@ -161,7 +242,9 @@ class MetadataCatalogCuration:
                 CatalogCurationField.rights_confirmed.is_(True),
             )
         )
-        return sum(is_portable_draft_field(field) for field in reviewed_fields)
+        from handler.metadata_catalog.curation import is_exportable_draft_field
+
+        return sum(is_exportable_draft_field(field) for field in reviewed_fields)
 
     @begin_session
     def list_draft_fields(
@@ -371,6 +454,7 @@ class MetadataCatalogCuration:
             entries=[withdrawal_entry],
             schema_version="2",
             mode="delta",
+            base_manifest_digest=generation.manifest_digest,
         )
 
     @begin_session

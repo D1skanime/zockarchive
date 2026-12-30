@@ -28,6 +28,37 @@ publication rights. Local export presents one explicit download control for the
 V1 manifest and one for every referenced shard, avoiding browser-blocked
 automatic multi-downloads while retaining a reimportable package.
 
+The Community Management route in the settings navigation is available to
+users with the catalog read scope and checks the deployment curation gate before
+loading data. Its current catalog, coverage, contribution and conflict views
+use protected server pages and generated contracts. The URL retains the selected
+namespace and catalog filters; a coverage cell opens the corresponding missing
+language and platform filter. Unavailable background projections can be queued
+by a user with write scope. Individual contribution and identity-candidate
+decisions use confirmation and expected revisions. Compact and split list/detail
+arrangements share one responsive result component. Operators can create a
+server-owned filter or explicit selection, change bounded page membership and
+inspect a revision-bound preview without transferring the complete set. A confirmed
+preview opens the bounded job progress, individual results and guarded undo; the
+overview retains the operator's job history. Each conflict can load its recorded
+identity facts and an optional local association without treating that association
+as a proven impact. Group analysis runs asynchronously without returning member
+lists; recipient reach is explicitly unknown. The evidence view separates local
+and official catalog generations, shows safe provenance, declared status,
+validity and recorded-source counts, and keeps editorial review and local
+withdrawal history distinct from training effects. The package tab pages imported version history and recorded switches, and labels
+missing historical publisher and switch data unknown. Individual provider-ID
+review shows bounded existing group members, requires a reason and binds the
+check to the current generation and group revisions. The configured owner can
+inspect the selection's revision-bound package comparison, confirm an unsigned
+delta or snapshot preparation, follow its background job and download manifest
+and shards individually. The withdrawal view offers a separate reviewed delta
+for an eligible evidence record. External signing and recipient import remain
+separate operator actions.
+The existing catalog-generation withdrawal panel can also request a read-only
+preview for active evidence when curation is enabled; it distinguishes the
+current no-change state from later package activation and does not infer reach.
+
 FilesTab keeps a single-file ROM actionable through its file row without repeating the same file summary above it. For multi-file ROMs, its existing summary remains the aggregate view and folder tabs retain physical relative paths. Its browser and selection composables keep URL-backed folder/component filtering separate from selected-file downloads and clipboard feedback. A root-only list has no duplicate root navigation; when root navigation is useful it is labeled `Hauptordner` in German rather than `.`.
 
 ---
