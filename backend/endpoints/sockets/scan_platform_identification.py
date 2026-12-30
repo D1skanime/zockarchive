@@ -322,6 +322,7 @@ async def _identify_platform(
                     and scan_type == ScanType.QUICK
                     and not metadata_only
                     and not requested_rom_ids
+                    and platform.slug != "win"
                     and fs_rom.get("inventory_unchanged")
                     and not rom.missing_from_fs
                 ):
