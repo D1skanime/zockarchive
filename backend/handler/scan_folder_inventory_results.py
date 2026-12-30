@@ -11,7 +11,7 @@ from pathlib import PurePosixPath
 from sqlalchemy import select
 
 from decorators.database import begin_session
-from handler.metadata.ss_main_file_candidates import FOLDER_CARTRIDGE_EXTENSIONS
+from handler.scan_folder_cartridges import INDEPENDENT_CARTRIDGES
 from handler.scan_folder_decisions import get_folder_decision
 from handler.scan_folder_directory_choices import get_directory_choice_hint
 from handler.scan_folder_inventory import CLASSIFIER_VERSION
@@ -90,7 +90,7 @@ def get_folder_candidate_page(
             or baseline.scope != run.scope
         ):
             raise ValueError("inventory_baseline_unavailable")
-    extensions = FOLDER_CARTRIDGE_EXTENSIONS.get(mapping.platform.slug, frozenset())
+    extensions = INDEPENDENT_CARTRIDGES.get(mapping.platform.slug, frozenset())
     candidates: list[FolderCandidate] = []
     cursor = (work_cursor, observation_cursor)
     for _ in range(1000):

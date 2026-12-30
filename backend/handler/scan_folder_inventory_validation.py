@@ -123,6 +123,7 @@ def validate_one_page(session, context, run):
                     state["listing_digest"],
                     pending_choice.subtree_digest,
                     pending_choice.subtree_entries,
+                    classifier_version=run.classifier_version,
                     session=session,
                 )
             except ValueError:

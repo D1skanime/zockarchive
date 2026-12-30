@@ -83,11 +83,15 @@ def activate_directory_choice(
     tree_digest,
     tree_entries,
     *,
+    classifier_version=1,
     session=None
 ):
     """Activate only a still-identical pending choice after subtree validation."""
     evidence = InventoryEvidence(
-        digest=tree_digest, entry_count=tree_entries, complete=True
+        digest=tree_digest,
+        entry_count=tree_entries,
+        complete=True,
+        classifier_version=classifier_version,
     )
     _validate_evidence(evidence)
     mapping = _mapping(session, mapping_id, revision, lock=True)

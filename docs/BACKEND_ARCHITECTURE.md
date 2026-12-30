@@ -1619,7 +1619,10 @@ classification, child traversal and freshness coverage advance in bounded pages;
 quota exhaustion, unreadable evidence and unresolved structure remain incomplete.
 The implementation uses the storage read context and never modifies archive files.
 
-Independent cartridge files may form collection candidates. Descriptor groups,
+Platform-qualified independent cartridge files may form collection candidates.
+The inventory recognises the existing GB, GBC, GBA, NES, SNES, N64, NDS, 3DS,
+Genesis, Master System and Game Gear cartridge extensions; archive, disc and
+installer formats are not inferred to be independent cartridge files. Descriptor groups,
 PS3 game markers and PC installer payloads are treated conservatively as grouped
 games; multiple complete, disjoint descriptor groups in one directory produce
 separate advisory `grouped` candidates carrying the descriptor path and their

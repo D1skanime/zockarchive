@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from sqlalchemy import select
 
 from decorators.database import begin_session
-from handler.metadata.ss_main_file_candidates import FOLDER_CARTRIDGE_EXTENSIONS
+from handler.scan_folder_cartridges import INDEPENDENT_CARTRIDGES
 from handler.scan_folder_inventory_children import ready_parent, resolve_parent
 from handler.scan_folder_inventory_choices import (
     apply_existing_choice,
@@ -38,7 +38,7 @@ from handler.storage.read_context import MappingReadContext
 from models.scan_folder_inventory import FolderInventoryWork
 from models.storage import PlatformStorageMapping
 
-CLASSIFIER_VERSION = 1
+CLASSIFIER_VERSION = 2
 MAX_OBSERVED_PER_CALL = 2048
 MAX_WORK_PER_CALL = 1000
 DEFAULT_STATE_QUOTA = 100_000
@@ -120,7 +120,7 @@ def continue_folder_inventory(
     quota = _state_quota()
     status = "pending"
     platform_slug = mapping.platform.slug
-    extensions = FOLDER_CARTRIDGE_EXTENSIONS.get(platform_slug, frozenset())
+    extensions = INDEPENDENT_CARTRIDGES.get(platform_slug, frozenset())
     for _ in range(MAX_WORK_PER_CALL):
         if run.status == "revalidating":
             outcome = validate_one_page(session, context, run)
