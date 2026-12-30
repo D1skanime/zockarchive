@@ -1618,6 +1618,9 @@ Its persisted run and per-directory work items carry the mapping binding,
 revision, classifier version and an expiring continuation generation. Listing,
 classification, child traversal and freshness coverage advance in bounded pages;
 quota exhaustion, unreadable evidence and unresolved structure remain incomplete.
+The review response distinguishes the number of listed entries from freshness
+coverage: during revalidation it reports validated or deferred directories and
+the fixed directory total. A listing count alone does not measure that work.
 The implementation uses the storage read context and never modifies archive files.
 
 Platform-qualified independent cartridge files may form collection candidates.
@@ -1632,6 +1635,10 @@ PS3 game markers and PC installer payloads are treated conservatively as grouped
 games; multiple complete, disjoint descriptor groups in one directory produce
 separate advisory `grouped` candidates carrying the descriptor path and their
 explicit source filenames. Overlaps and unobserved members stay unresolved.
+When disjoint descriptor groups share a file-only folder with additional files,
+the inventory asks for a local decision instead of guessing whether they are one
+game. An explicit single-game choice retains the entire folder as one candidate;
+the decision is reused only while its observed evidence remains unchanged.
 A scanner consumer must explicitly support grouped identities before publishing
 these candidates. The preview applies the same file and group-member selection
 as the scanner. Directory-only PC and PS3 containers can be confirmed as

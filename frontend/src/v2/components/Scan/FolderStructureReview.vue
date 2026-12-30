@@ -76,6 +76,14 @@ function confirm() {
         <p v-if="!inventory.complete">
           {{ t("scan.folder-review-partial", { n: inventory.entry_count }) }}
         </p>
+        <p v-if="inventory.status === 'revalidating'" role="status">
+          {{
+            t("scan.folder-review-validation", {
+              done: inventory.validated_directories,
+              total: inventory.validation_directories,
+            })
+          }}
+        </p>
         <p
           v-if="inventory.pending_reason === 'deferred_subtrees_excluded'"
           role="status"

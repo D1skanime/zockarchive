@@ -242,6 +242,10 @@ The scan-operation endpoint is authoritative for the compact operation snapshot.
 
 `FolderStructureReview` presents mapping-bound inventory cases and local structure choices; it does not resolve game identities or regions. `useScanFolderReview` owns the inventory capability, paging and idempotent decision request. Pending validation continues with the same request key, while a stale response requires a fresh inventory. The backend enforces authorization and source boundaries; cancellation discards the client snapshot and requires reloading it.
 
+The partial inventory count is the number of listed entries, not a completion
+percentage. During freshness validation the review also shows the number of
+validated or explicitly deferred directories against the fixed total.
+
 On the Scan page, selecting one mapped platform exposes `ScanFolderPanel` to scan-capable users. Its relative path is rooted at the selected mapping; an empty path selects the platform root. Inventory displays provisional counts and one candidate page at a time. A selected quick scan carries that exact inventory run and generation with the selected scope. A stale admission keeps the path and requires explicit inventory refresh. The older PC collection-promotion dialog remains a separate path and is not a legacy correction workflow. Candidate navigation retains at most 100 previous page cursors in memory. Identity and region remain separate from structural decisions, and protected catalog conflicts are reported by the operation instead of offering automatic correction.
 
 Choosing “Later” excludes the case subtree from the current inventory only.

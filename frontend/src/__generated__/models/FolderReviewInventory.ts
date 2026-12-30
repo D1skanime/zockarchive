@@ -4,19 +4,21 @@
 /* eslint-disable */
 import type { FolderReviewCase } from './FolderReviewCase';
 export type FolderReviewInventory = {
-    candidate_continuation: (any[] | null);
-    candidates: Array<Record<string, any>>;
-    cases: Array<FolderReviewCase>;
-    complete: boolean;
-    entry_count: number;
-    expires_at: string;
+    run_id: string;
     generation: number;
+    expires_at: string;
     mapping_id: number;
     mapping_revision: number;
-    next_case: (number | null);
-    pending_reason: string;
-    run_id: string;
     scope: string;
     selected_file: (string | null);
     status: string;
+    complete: boolean;
+    entry_count: number;
+    validated_directories?: (number | null);
+    validation_directories?: (number | null);
+    cases: Array<FolderReviewCase>;
+    next_case: (number | null);
+    candidates: Array<Record<string, any>>;
+    candidate_continuation: (any[] | null);
+    pending_reason: string;
 };

@@ -38,6 +38,8 @@ class FolderReviewInventory(StrictContract):
     status: str
     complete: bool
     entry_count: int
+    validated_directories: int | None = None
+    validation_directories: int | None = None
     cases: list[FolderReviewCase]
     next_case: int | None
     candidates: list[dict]

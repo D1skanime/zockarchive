@@ -149,6 +149,18 @@ def get_review_inventory(
         observation_cursor=candidate_cursor[1],
         session=session,
     )
+    validated_directories = None
+    validation_directories = None
+    if run.status == "revalidating":
+        validated_directories = session.scalar(
+            select(func.count())
+            .select_from(FolderInventoryWork)
+            .where(
+                FolderInventoryWork.run_id == run.id,
+                FolderInventoryWork.status.in_(("validated", "deferred")),
+            )
+        )
+        validation_directories = run.item_count
     context.boundary()
     return {
         "run_id": run.id,
@@ -161,6 +173,8 @@ def get_review_inventory(
         "status": run.status,
         "complete": run.complete,
         "entry_count": run.entry_count,
+        "validated_directories": validated_directories,
+        "validation_directories": validation_directories,
         "cases": cases,
         "next_case": rows[PAGE_SIZE - 1].id if len(rows) > PAGE_SIZE else None,
         "candidates": [
