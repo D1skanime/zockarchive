@@ -15,7 +15,9 @@ from models.scan_folder_inventory import FolderInventoryObservation
 PAGE_SIZE = 256
 
 
-def observe_page(session, context, run, work, *, quota: int):
+def observe_page(
+    session, context, run, work, *, quota: int, page_size: int = PAGE_SIZE
+):
     """Checkpoint a page in the caller's transaction; stale pages fail closed.
 
     The caller must serialize the run, enforce its per-invocation budgets and
@@ -26,17 +28,19 @@ def observe_page(session, context, run, work, *, quota: int):
         raise ValueError("invalid_inventory_work")
     if type(quota) is not int or quota < 1:
         raise ValueError("invalid_inventory_quota")
+    if type(page_size) is not int or not 1 <= page_size <= PAGE_SIZE:
+        raise ValueError("invalid_inventory_page_size")
     signature = tuple(json.loads(work.signature)) if work.signature else None
     with context.open(StorageOperation.SCAN, work.relative_path) as directory:
         page = directory.scan_page(
-            work.cursor, signature=signature, max_entries=PAGE_SIZE
+            work.cursor, signature=signature, max_entries=page_size
         )
     if page.reason:
         work.status = "refresh_required"
         run.status = "refresh_required"
         run.complete = False
         return page.reason
-    if run.entry_count + len(page.entries) > quota:
+    if run.entry_count + run.item_count + len(page.entries) > quota:
         run.status = "quota_exceeded"
         run.complete = False
         return "quota_exceeded"
