@@ -70,21 +70,31 @@ async def _identify_platform(
         raise ScanStoppedException()
 
     platform = db_platform_handler.get_platform_by_fs_slug(platform_slug)
-    if platform and scan_type == ScanType.NEW_PLATFORMS:
+    from handler.scan_folder_execution import current_folder_revisit
+
+    if (
+        platform
+        and scan_type == ScanType.NEW_PLATFORMS
+        and not current_folder_revisit()
+    ):
         return scan_stats
 
-    scanned_platform = await scan_platform(platform_slug, fs_platforms)
-    if platform:
-        scanned_platform.id = platform.id
+    if current_folder_revisit():
+        if platform is None:
+            from handler.scan_operation_checkpoint import SourceEvidenceRejected
 
-    await scan_stats.increment(
-        socket_manager=socket_manager,
-        scanned_platforms=1,
-        new_platforms=1 if not platform else 0,
-        identified_platforms=1 if scanned_platform.is_identified else 0,
-    )
-
-    platform = db_platform_handler.add_platform(scanned_platform)
+            raise SourceEvidenceRejected("inventory_refresh_required")
+    else:
+        scanned_platform = await scan_platform(platform_slug, fs_platforms)
+        if platform:
+            scanned_platform.id = platform.id
+        await scan_stats.increment(
+            socket_manager=socket_manager,
+            scanned_platforms=1,
+            new_platforms=1 if not platform else 0,
+            identified_platforms=1 if scanned_platform.is_identified else 0,
+        )
+        platform = db_platform_handler.add_platform(scanned_platform)
     requested_rom_ids = set(roms_ids)
     from handler.scan_folder_execution import current_folder_snapshot
 

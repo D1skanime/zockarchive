@@ -83,6 +83,8 @@ def validate_recovery_checkpoint(execution, *, generation_validator=None):
     checkpoint = execution["checkpoint"]
     if _can_resume_folder_preparation(execution):
         return checkpoint
+    if _can_resume_folder_batches(execution):
+        return checkpoint
     # Individual committed file hashes cannot prove unchanged unfinished scope.
     # Automatic continuation requires an authoritative immutable source generation.
     if checkpoint.get("schema") != 1 or not checkpoint.get("source_generation"):
@@ -92,16 +94,73 @@ def validate_recovery_checkpoint(execution, *, generation_validator=None):
     return checkpoint
 
 
+def _can_resume_folder_batches(execution):
+    """Allow fenced batches only while their recorded inventory remains valid.
+
+    Each publication still revalidates its candidate and overlap inside its
+    transaction; the completed inventory alone is not a filesystem snapshot.
+    """
+    checkpoint = execution.get("checkpoint", {})
+    references = checkpoint.get("folder_inventories")
+    cursors = checkpoint.get("folder_batch_cursors")
+    if (
+        checkpoint.get("folder_scan_started") is not True
+        or not isinstance(references, dict)
+        or not references
+        or not isinstance(cursors, dict)
+    ):
+        return False
+    from handler.scan_folder_publication import validate_folder_snapshot
+    from handler.scan_operation_recovery import decode_command
+
+    commands = execution.get("command", {}).get("commands", [])
+    if not commands:
+        return False
+    by_mapping = {str(item["mapping_id"]): item for item in commands}
+    if set(references) - set(by_mapping) or set(cursors) - set(references):
+        return False
+    for mapping_id, reference in references.items():
+        if not isinstance(reference, dict) or set(reference) != {
+            "run_id",
+            "generation",
+        }:
+            return False
+        cursor = cursors.get(mapping_id, [0, 0])
+        if cursor is not None and (
+            not isinstance(cursor, list)
+            or len(cursor) != 2
+            or any(type(v) is not int or v < 0 for v in cursor)
+        ):
+            return False
+        command = decode_command(by_mapping[mapping_id])
+        scope = dict(command.options).get("relative_path", "")
+        if scope:
+            context = MappingReadContext(command.mapping_id, command.expected_revision)
+            with context.open(StorageOperation.STAT, scope) as source:
+                if stat.S_ISREG(source.stat().st_mode):
+                    scope = str(PurePosixPath(scope).parent)
+                    if scope == ".":
+                        scope = ""
+        try:
+            validate_folder_snapshot(
+                command.mapping_id,
+                command.expected_revision,
+                execution["actor_id"],
+                reference["run_id"],
+                reference["generation"],
+                scope,
+            )
+        except ValueError:
+            raise SourceEvidenceRejected("inventory_refresh_required") from None
+    return True
+
+
 def _can_resume_folder_preparation(execution):
     """Resume a recorded pre-scan listing only before any game publication."""
     checkpoint = execution.get("checkpoint", {})
     references = checkpoint.get("folder_inventories")
-    request = execution.get("command", {}).get("request", {})
-    if (
-        checkpoint.get("folder_scan_started") is not False
-        or not isinstance(references, dict)
-        or not references
-        or request.get("folder_inventory_snapshots")
+    if checkpoint.get("folder_scan_started") is not False or not isinstance(
+        references, dict
     ):
         return False
     from sqlalchemy import select
@@ -350,6 +409,11 @@ def record_checked_game(rom, *, outcome, cause_code=None, metadata_identified=No
         checkpoint={
             "rom_id": rom.id,
             "game_result": True,
+            **(
+                {"newly_added": rom._folder_scan_newly_added}
+                if isinstance(getattr(rom, "_folder_scan_newly_added", None), bool)
+                else {}
+            ),
             **(
                 {"review_facts": rom._intelligence_review_facts}
                 if isinstance(getattr(rom, "_intelligence_review_facts", None), dict)

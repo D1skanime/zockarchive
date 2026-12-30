@@ -35,18 +35,18 @@ def scope_media_roms(mapping, selected, entries, roms):
             and not relative.startswith(selected + "/")
         ):
             continue
-        if (rom.fs_path, rom.fs_name) not in by_identity:
-            raise SourceEvidenceRejected("inventory_conflict_unresolved")
-        scoped.append(rom)
+        if (rom.fs_path, rom.fs_name) in by_identity:
+            scoped.append(rom)
     return scoped, by_identity
 
 
-def snapshot_entries(snapshot):
-    """Return safe candidates; reject unsupported groups or excessive scopes."""
+def snapshot_entries(snapshot, *, cursor=None):
+    """Return candidates, or one bounded page and its cursor when requested."""
     context = MappingReadContext(snapshot.mapping_id, snapshot.revision)
     mapping = context.validate()
     candidates: list[FolderCandidate] = []
-    cursor = (0, 0)
+    paged = cursor is not None
+    cursor = tuple(cursor) if paged else (0, 0)
     while True:
         page = get_folder_candidate_page(
             snapshot.mapping_id,
@@ -72,10 +72,14 @@ def snapshot_entries(snapshot):
             for candidate in candidates
         ):
             raise SourceEvidenceRejected("inventory_group_unsupported")
+        if page.continuation is not None and page.continuation <= cursor:
+            raise SourceEvidenceRejected("inventory_refresh_required")
+        if paged and (candidates or page.continuation is None):
+            break
         if page.continuation is None:
             break
         cursor = page.continuation
-    if snapshot.selected_file and not candidates:
+    if snapshot.selected_file and not candidates and page.continuation is None:
         raise SourceEvidenceRejected("inventory_candidate_unobserved")
     entries = []
     ordered = sorted(candidate.relative_path for candidate in candidates)
@@ -132,4 +136,16 @@ def snapshot_entries(snapshot):
                 entry["source_directory_identity"] = identity
             entries.append(entry)
     context.boundary()
-    return entries
+    next_cursor = None if snapshot.selected_file and entries else page.continuation
+    return (entries, next_cursor) if paged else entries
+
+
+def snapshot_entry_for_path(snapshot, path):
+    """Find an admitted path without retaining prior pages in memory."""
+    cursor = (0, 0)
+    while cursor is not None:
+        entries, cursor = snapshot_entries(snapshot, cursor=cursor)
+        for entry in entries:
+            if entry["scan_relative_path"] == path:
+                return entry
+    raise SourceEvidenceRejected("inventory_candidate_unobserved")

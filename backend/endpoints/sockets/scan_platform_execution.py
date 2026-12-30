@@ -301,6 +301,14 @@ async def scan_platforms(
     requested_rom_ids = set(roms_ids)
     total_roms = 0
     if requested_rom_ids:
+        from handler.scan_folder_execution import current_folder_entries
+
+        page_entries = current_folder_entries()
+        page_identities = (
+            {(entry["logical_fs_path"], entry["fs_name"]) for entry in page_entries}
+            if page_entries is not None
+            else None
+        )
         # A targeted metadata operation reports the same bounded ROM set that
         # its scan loop can inspect and persist, not the platform inventory.
         for platform_slug in platforms_to_scan:
@@ -309,6 +317,10 @@ async def scan_platforms(
                 continue
             total_roms += sum(
                 rom.id in requested_rom_ids
+                and (
+                    page_identities is None
+                    or (rom.fs_path, rom.fs_name) in page_identities
+                )
                 for rom in db_rom_handler.get_roms_scalar(platform_ids=[platform.id])
             )
     else:

@@ -181,12 +181,18 @@ async def _identify_rom(
             )
             files_built = True
 
-            missing_match = db_rom_handler.get_matching_missing_rom(
-                platform_id=platform.id,
-                logical_path=f"{roms_path}/{fs_rom['fs_name']}",
-                crc_hash=parsed_rom_files.crc_hash,
-                md5_hash=parsed_rom_files.md5_hash,
-                sha1_hash=parsed_rom_files.sha1_hash,
+            from handler.scan_folder_execution import current_folder_snapshot
+
+            missing_match = (
+                db_rom_handler.get_matching_missing_rom(
+                    platform_id=platform.id,
+                    logical_path=f"{roms_path}/{fs_rom['fs_name']}",
+                    crc_hash=parsed_rom_files.crc_hash,
+                    md5_hash=parsed_rom_files.md5_hash,
+                    sha1_hash=parsed_rom_files.sha1_hash,
+                )
+                if current_folder_snapshot() is None
+                else None
             )
             if missing_match is not None:
                 # Move the existing entry onto the new file, clearing its missing state.
@@ -291,6 +297,7 @@ async def _identify_rom(
     # add_rom returns a separately loaded ORM instance; transient scan facts
     # must accompany that instance into the canonical completion checkpoint.
     transfer_scan_decision_attribution(scanned_rom, _added_rom)
+    _added_rom._folder_scan_newly_added = newly_added
     bind_identification_completion(_added_rom)
 
     if not mapping_nested_unproven:

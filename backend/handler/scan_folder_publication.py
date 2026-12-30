@@ -22,7 +22,6 @@ from models.scan_folder_inventory import FolderInventoryObservation, FolderInven
 
 MAX_DIRECTORIES = 128
 MAX_PAGES = 32
-MAX_CANDIDATE_PAGES = 16
 
 
 def _within(path: str, parent: str) -> bool:
@@ -50,7 +49,7 @@ def admitted_folder_candidate(
     """Resolve one exact candidate from the private, completed run."""
     path = normalize_relative_path(relative_path)
     cursor = (0, 0)
-    for _ in range(MAX_CANDIDATE_PAGES):
+    while True:
         page = get_folder_candidate_page(
             mapping_id,
             revision,
@@ -68,8 +67,9 @@ def admitted_folder_candidate(
                 return candidate
         if page.continuation is None:
             raise ValueError("inventory_candidate_unobserved")
+        if page.continuation <= cursor:
+            raise ValueError("invalid_inventory_cursor")
         cursor = page.continuation
-    raise ValueError("inventory_publication_budget_exceeded")
 
 
 @begin_session

@@ -30,6 +30,8 @@ class IdentificationCompletion:
         # transient facts. Restore only the facts of this exact scan identity.
         if self.rom is not None and self.rom.id is not None and self.rom.id == rom.id:
             transfer_scan_decision_attribution(self.rom, rom)
+            if hasattr(self.rom, "_folder_scan_newly_added"):
+                rom._folder_scan_newly_added = self.rom._folder_scan_newly_added
         record_completed_game(rom)
         self.completed = True
 

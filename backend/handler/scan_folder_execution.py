@@ -39,15 +39,18 @@ _CURRENT: ContextVar[FolderScanSnapshot | None] = ContextVar(
 _ENTRIES: ContextVar[list[dict] | None] = ContextVar(
     "scan_folder_entries", default=None
 )
+_REVISIT: ContextVar[bool] = ContextVar("scan_folder_revisit", default=False)
 
 
 @contextmanager
-def bind_folder_snapshot(snapshot, entries):
+def bind_folder_snapshot(snapshot, entries, *, revisit=False):
     token = _CURRENT.set(snapshot)
     entries_token = _ENTRIES.set(entries)
+    revisit_token = _REVISIT.set(revisit)
     try:
         yield
     finally:
+        _REVISIT.reset(revisit_token)
         _ENTRIES.reset(entries_token)
         _CURRENT.reset(token)
 
@@ -58,6 +61,10 @@ def current_folder_snapshot():
 
 def current_folder_entries():
     return _ENTRIES.get()
+
+
+def current_folder_revisit():
+    return _REVISIT.get()
 
 
 @begin_session
@@ -248,5 +255,36 @@ def mark_folder_scan_started(repository, context):
     checkpoint = repository.execution(context.operation_id)["checkpoint"]
     if not checkpoint.get("folder_scan_started", False):
         repository.worker_update(
-            context, checkpoint=checkpoint | {"folder_scan_started": True}
+            context,
+            checkpoint=checkpoint
+            | {
+                "folder_scan_started": True,
+                "folder_batch_cursors": checkpoint.get("folder_batch_cursors", {}),
+                "folder_batch_stats": checkpoint.get("folder_batch_stats", {}),
+            },
         )
+
+
+def folder_batch_cursor(repository, context, mapping_id):
+    checkpoint = repository.execution(context.operation_id)["checkpoint"]
+    value = checkpoint.get("folder_batch_cursors", {}).get(str(mapping_id), [0, 0])
+    if value is None:
+        return None
+    if (
+        not isinstance(value, list)
+        or len(value) != 2
+        or any(type(v) is not int or v < 0 for v in value)
+    ):
+        raise SourceEvidenceRejected("inventory_refresh_required")
+    return tuple(value)
+
+
+def save_folder_batch_cursor(repository, context, mapping_id, cursor, stats):
+    checkpoint = repository.execution(context.operation_id)["checkpoint"]
+    cursors = dict(checkpoint.get("folder_batch_cursors", {}))
+    cursors[str(mapping_id)] = list(cursor) if cursor is not None else None
+    repository.worker_update(
+        context,
+        checkpoint=checkpoint
+        | {"folder_batch_cursors": cursors, "folder_batch_stats": stats},
+    )

@@ -1662,7 +1662,7 @@ platform scanning; supplied snapshots are checked against actor, mapping,
 revision and selected directory scope. The review flow is provided separately.
 
 The `scan_folder_publication` helpers can validate a complete, actor-bound run
-for an exact scope, resolve a candidate from at most 16 inventory pages and
+for an exact scope, resolve a candidate through bounded inventory pages and
 recheck that candidate's
 ancestors and observed subtree under the same actor, mapping and generation. It
 rejects changed decisions or evidence and limits one check to 128 directories and
@@ -1670,8 +1670,9 @@ rejects changed decisions or evidence and limits one check to 128 directories an
 membership or eliminate source changes after the check. Mapped-scan candidate
 transactions use both membership and revalidation checks. Verified independent
 descriptor groups retain their source members and are checked for overlapping
-catalog ownership; their descriptors are read again at publication. Selections
-over 2048 candidates are blocked before scan writes.
+catalog ownership; their descriptors are read again at publication. Mapped scans
+process at most 256 candidates at a time and record their next cursor after the
+batch; the legacy unpaged adapter remains limited to 2048 candidates.
 Explicit one-file scans create an inventory of the containing directory and
 restrict the operation to that file; a supplied preview token for that case is
 rejected until a file-specific capability is available. Previous completed
@@ -1680,6 +1681,9 @@ Existing collection-promotion commands are blocked, including previously
 accepted ones, until the separate reversible correction workflow can preserve
 and restore the parent safely. Mapped scans do not implicitly rebind missing
 legacy ROMs or reconcile firmware while a folder snapshot is active. Media-only
-and retry operations use the same per-game folder authority. A persisted
-pre-scan listing may resume only before any game work has started; after that,
-the existing stronger source-evidence requirement remains in force.
+and retry operations use the same per-game folder authority. Recovery checks
+the recorded mapping and inventory generation, resumes at the last completed
+page and rechecks completed games before skipping them. A crash before a game's
+result checkpoint can repeat that game's work. A previously queued automatic
+metadata retry is not reconstructed from completed pages, and media detail
+counters from an interrupted page are not reconstructed.
