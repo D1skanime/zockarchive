@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+from contextlib import nullcontext
 from itertools import batched
 
 import socketio  # type: ignore
@@ -85,6 +86,9 @@ async def _identify_platform(
 
     platform = db_platform_handler.add_platform(scanned_platform)
     requested_rom_ids = set(roms_ids)
+    from handler.scan_folder_execution import current_folder_snapshot
+
+    folder_snapshot = current_folder_snapshot()
 
     from handler.scan_operation_worker import persist_active_platform
 
@@ -98,7 +102,7 @@ async def _identify_platform(
     # ROM-targeted operation must leave that unrelated inventory untouched.
     fs_firmware = []
     new_firmware = 0
-    if not requested_rom_ids:
+    if not requested_rom_ids and folder_snapshot is None:
         try:
             fs_firmware = await fs_firmware_handler.get_firmware(platform.fs_slug)
         except FirmwareNotFoundException:
@@ -143,11 +147,16 @@ async def _identify_platform(
         new_firmware=new_firmware,
     )
 
-    try:
-        fs_roms = await get_fs_rom_handler().get_roms(platform)
-    except RomsNotFoundException as e:
-        log.error(e)
-        return scan_stats
+    if folder_snapshot is not None:
+        from handler.scan_folder_execution import current_folder_entries
+
+        fs_roms = current_folder_entries() or []
+    else:
+        try:
+            fs_roms = await get_fs_rom_handler().get_roms(platform)
+        except RomsNotFoundException as e:
+            log.error(e)
+            return scan_stats
 
     from handler.scan_collection_discovery import (
         filesystem_identity,
@@ -195,7 +204,7 @@ async def _identify_platform(
         if checkpoint_command is not None
         else None
     )
-    if selected_scope and len(fs_roms) == 1:
+    if folder_snapshot is None and selected_scope and len(fs_roms) == 1:
         # A directly selected mapping child is already rooted at that child, so
         # get_roms() cannot infer the full mapping-relative path from its name.
         # Preserve it for legacy-identity recovery and the quick-inventory fence.
@@ -212,7 +221,14 @@ async def _identify_platform(
         )
 
         async with scan_semaphore:
-            with bind_windows_quick(quick_contexts.get(id(fs_rom))):
+            from handler.scan_folder_write_guard import bind_folder_write_guard
+
+            folder_guard = (
+                bind_folder_write_guard(folder_snapshot, fs_rom)
+                if folder_snapshot is not None
+                else nullcontext()
+            )
+            with bind_windows_quick(quick_contexts.get(id(fs_rom))), folder_guard:
                 try:
                     await identify_collection_game(
                         fs_rom,
@@ -286,6 +302,70 @@ async def _identify_platform(
                 else roms_by_fs_name.get(fs_rom["fs_name"])
             )
             legacy_rom = roms_by_fs_name.get(fs_rom["fs_name"])
+            if folder_snapshot is not None:
+                if requested_rom_ids and (
+                    rom is None or rom.id not in requested_rom_ids
+                ):
+                    continue
+                if (
+                    rom is not None
+                    and scan_type == ScanType.QUICK
+                    and fs_rom.get("inventory_unchanged")
+                    and not rom.missing_from_fs
+                ):
+                    from handler.scan_folder_write_guard import bind_folder_write_guard
+                    from handler.scan_operation_checkpoint import record_checked_game
+
+                    with bind_folder_write_guard(folder_snapshot, fs_rom):
+                        record_checked_game(rom, outcome="skipped")
+                    await scan_stats.increment(
+                        socket_manager=socket_manager, scanned_roms=1
+                    )
+                else:
+                    from handler.scan_folder_write_guard import bind_folder_write_guard
+                    from handler.scan_operation_checkpoint import record_checked_game
+
+                    with bind_folder_write_guard(folder_snapshot, fs_rom):
+                        quick = await inspect_discovered_game(
+                            platform,
+                            fs_rom,
+                            rom,
+                            scan_type=scan_type.value,
+                            rom_ids=roms_ids,
+                            metadata_only=metadata_only,
+                        )
+                        if quick is not None:
+                            quick_contexts[id(fs_rom)] = quick
+                            if rom is not None:
+                                await emit_inventory_status(
+                                    socket_manager, quick, rom, existing_game=True
+                                )
+                            if rom is not None and quick.decision in {
+                                QuickScanDecision.INCOMPLETE,
+                                QuickScanDecision.REUSE,
+                                QuickScanDecision.METADATA_ONLY,
+                            }:
+                                if rom.missing_from_fs:
+                                    db_rom_handler.bulk_mark_present(
+                                        platform.id, [rom.id]
+                                    )
+                                record_checked_game(
+                                    rom,
+                                    outcome=(
+                                        "warning"
+                                        if quick.decision
+                                        == QuickScanDecision.INCOMPLETE
+                                        else "skipped"
+                                    ),
+                                )
+                                await scan_stats.increment(
+                                    socket_manager=socket_manager, scanned_roms=1
+                                )
+                                continue
+                            if quick.decision == QuickScanDecision.INCOMPLETE:
+                                quick_contexts.pop(id(fs_rom), None)
+                    roms_to_scan.append((fs_rom, rom))
+                continue
             # A ROM-targeted operation must not inspect, mark present, or
             # checkpoint unrelated filesystem entries. Keep a possible legacy
             # mapping candidate so a selected ROM can still be rebound below.
@@ -426,7 +506,9 @@ async def _identify_platform(
 
     missing_roms = (
         db_rom_handler.mark_missing_roms(platform.id, fs_rom_names, **missing_options)
-        if not requested_rom_ids and filesystem_scope_path is None
+        if folder_snapshot is None
+        and not requested_rom_ids
+        and filesystem_scope_path is None
         else []
     )
     if len(missing_roms) > 0:
@@ -436,7 +518,7 @@ async def _identify_platform(
 
     missing_firmware = (
         db_firmware_handler.mark_missing_firmware(platform.id, fs_firmware)
-        if not requested_rom_ids
+        if not requested_rom_ids and folder_snapshot is None
         else []
     )
     if len(missing_firmware) > 0:

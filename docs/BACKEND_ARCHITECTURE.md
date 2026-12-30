@@ -1647,17 +1647,19 @@ paths with existing ROM sources and file memberships. A uniquely matching ROM
 can be rescanned; ancestor, descendant and mixed-ownership overlaps remain
 conflicts. Ambiguous historical mappings fail closed. Catalog rows and files
 are read in bounded pages; the complete walk currently runs within one call,
-so large catalogs can still require substantial time. This helper is not yet
-connected to scan writes or missing reconciliation and does not itself
-authorize either operation.
+so large catalogs can still require substantial time. Mapped-scan admission and
+the per-game transaction guard use the helper. The mapped path does not perform
+missing-game reconciliation.
 
 A completed inventory records advisory candidate evidence, not an atomic NAS
 snapshot or permission to reconcile missing games. A consumer must perform its
 publication fence and authorization checks before scan writes. Even an unchanged
 baseline needs bounded freshness coverage of every observed directory and relevant
 file; absent a recursive change journal this can require a full sequence of small
-listings. Expired persisted state is removed in bounded batches. Scanner wiring
-and the user-facing review flow are provided by subsequent phase plans.
+listings. Expired persisted state is removed in bounded batches. A mapped-scan
+worker stores its inventory continuation in the operation checkpoint before
+platform scanning; supplied snapshots are checked against actor, mapping,
+revision and selected directory scope. The review flow is provided separately.
 
 The `scan_folder_publication` helpers can validate a complete, actor-bound run
 for an exact scope, resolve a candidate from at most 16 inventory pages and
@@ -1665,5 +1667,17 @@ recheck that candidate's
 ancestors and observed subtree under the same actor, mapping and generation. It
 rejects changed decisions or evidence and limits one check to 128 directories and
 32 listing pages. The recheck does not independently establish candidate
-membership or eliminate source changes after the check. These helpers are not
-yet connected to the scanner write path.
+membership or eliminate source changes after the check. Mapped-scan candidate
+transactions use both membership and revalidation checks. Unsupported descriptor
+groups and selections over 2048 candidates are blocked before scan writes.
+Explicit one-file scans create an inventory of the containing directory and
+restrict the operation to that file; a supplied preview token for that case is
+rejected until a file-specific capability is available. Previous completed
+whole-scope scans may supply a baseline for unchanged candidate reuse.
+Existing collection-promotion commands are blocked, including previously
+accepted ones, until the separate reversible correction workflow can preserve
+and restore the parent safely. Mapped scans do not implicitly rebind missing
+legacy ROMs or reconcile firmware while a folder snapshot is active. Media-only
+and retry operations use the same per-game folder authority. A persisted
+pre-scan listing may resume only before any game work has started; after that,
+the existing stronger source-evidence requirement remains in force.

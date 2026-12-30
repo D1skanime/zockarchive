@@ -99,15 +99,22 @@ def _before_commit(session):
     context = session.info.get(_SESSION_KEY)
     if context is not None:
         _check(session, context)
+        from handler.scan_folder_write_guard import check_folder_write
+
+        check_folder_write(session)
 
 
 def _before_flush(session, flush_context, instances):
     _before_commit(session)
+    from handler.scan_folder_write_guard import remember_pending_roms
+
+    remember_pending_roms(session)
 
 
 def _transaction_ended(session, transaction):
     if transaction.parent is None:
         session.info.pop(_SESSION_KEY, None)
+        session.info.pop("folder_scan_pending_roms", None)
 
 
 def _enlist(session, context):
@@ -116,8 +123,11 @@ def _enlist(session, context):
         raise ScanWriteRejected("scan_transaction_context_conflict")
     session.info[_SESSION_KEY] = context
     if not session.info.get(_LISTENER_KEY):
+        from handler.scan_folder_write_guard import remember_inserted_roms
+
         event.listen(session, "before_commit", _before_commit)
         event.listen(session, "before_flush", _before_flush)
+        event.listen(session, "after_flush_postexec", remember_inserted_roms)
         event.listen(session, "after_transaction_end", _transaction_ended)
         session.info[_LISTENER_KEY] = True
 

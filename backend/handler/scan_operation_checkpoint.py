@@ -81,6 +81,8 @@ def validate_file_evidence(command, evidence):
 
 def validate_recovery_checkpoint(execution, *, generation_validator=None):
     checkpoint = execution["checkpoint"]
+    if _can_resume_folder_preparation(execution):
+        return checkpoint
     # Individual committed file hashes cannot prove unchanged unfinished scope.
     # Automatic continuation requires an authoritative immutable source generation.
     if checkpoint.get("schema") != 1 or not checkpoint.get("source_generation"):
@@ -88,6 +90,41 @@ def validate_recovery_checkpoint(execution, *, generation_validator=None):
     if generation_validator is None or not generation_validator(execution):
         raise SourceEvidenceRejected()
     return checkpoint
+
+
+def _can_resume_folder_preparation(execution):
+    """Resume a recorded pre-scan listing only before any game publication."""
+    checkpoint = execution.get("checkpoint", {})
+    references = checkpoint.get("folder_inventories")
+    request = execution.get("command", {}).get("request", {})
+    if (
+        checkpoint.get("folder_scan_started") is not False
+        or not isinstance(references, dict)
+        or not references
+        or request.get("folder_inventory_snapshots")
+    ):
+        return False
+    from sqlalchemy import select
+
+    from handler.database.base_handler import sync_session
+    from models.scan_operation import ScanOperationItem
+
+    with sync_session() as session:
+        if (
+            session.scalar(
+                select(ScanOperationItem.id)
+                .where(ScanOperationItem.operation_id == execution["id"])
+                .limit(1)
+            )
+            is not None
+        ):
+            return False
+    commands = execution.get("command", {}).get("commands", [])
+    if not commands:
+        return False
+    for data in commands:
+        MappingReadContext(data["mapping_id"], data["expected_revision"]).validate()
+    return True
 
 
 def game_file_evidence(command, rom, files):

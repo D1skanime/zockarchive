@@ -45,8 +45,13 @@ def _call(function, *args, **kwargs):
         raise HTTPException(409, str(error)) from None
     except StorageResolutionError as error:
         raise HTTPException(409, error.code) from None
-    except ValueError:
-        raise HTTPException(409, "invalid_scan_command") from None
+    except ValueError as error:
+        detail = (
+            "inventory_refresh_required"
+            if str(error).startswith("inventory_")
+            else "invalid_scan_command"
+        )
+        raise HTTPException(409, detail) from None
 
 
 def _project(snapshot):
@@ -68,7 +73,7 @@ def submit(request: Request, body: ScanOperationRequest):
     if existing is not None:
         accepted = existing
     else:
-        command = _call(normalize_scan_request, body)
+        command = _call(normalize_scan_request, body, actor_id=request.user.id)
         accepted = _call(
             operations.accept, request.user.id, body.request_key, command, digest
         )

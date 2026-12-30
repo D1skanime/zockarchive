@@ -103,6 +103,11 @@ class CollectionPromotionRequest(StrictContract):
             raise ValueError("invalid_collection_path") from None
 
 
+class FolderInventorySnapshot(StrictContract):
+    run_id: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
+    generation: PositiveId
+
+
 class ScanOperationRequest(StrictContract):
     request_key: RequestKey
     collection_promotion: CollectionPromotionRequest | None = None
@@ -111,6 +116,9 @@ class ScanOperationRequest(StrictContract):
         Field(default_factory=list, max_length=256)
     )
     filesystem_scope_paths: dict[str, str] = Field(default_factory=dict, max_length=256)
+    folder_inventory_snapshots: dict[str, FolderInventorySnapshot] = Field(
+        default_factory=dict, max_length=256
+    )
     type: Literal[
         "new_platforms", "quick", "update", "unmatched", "complete", "hashes"
     ] = "quick"
@@ -133,6 +141,19 @@ class ScanOperationRequest(StrictContract):
             return {key: normalize_relative_path(value) for key, value in paths.items()}
         except StorageResolutionError:
             raise ValueError("invalid_relative_scope") from None
+
+    @field_validator("folder_inventory_snapshots")
+    @classmethod
+    def safe_snapshot_mapping_ids(cls, snapshots):
+        if any(
+            not key.isascii()
+            or not key.isdigit()
+            or str(int(key)) != key
+            or int(key) < 1
+            for key in snapshots
+        ):
+            raise ValueError("invalid_snapshot_mapping")
+        return snapshots
 
     @model_validator(mode="after")
     def compatible_policies(self):

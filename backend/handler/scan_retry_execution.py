@@ -178,7 +178,7 @@ class RetryCoordinator:
             and InventoryAssessment.compare(current, baseline).state == "unchanged"
         )
 
-    async def run(self, dispatch):
+    async def run(self, dispatch, *, folder_guard_for_work=None):
         from handler.scan_inventory_status import emit_retry_status
 
         self.selection = select_retries(self.candidates)
@@ -247,9 +247,15 @@ class RetryCoordinator:
 
         for item in descriptions:
             work = self.work[item.identity.game_key]
-            if await self.revalidate(work, purpose="description"):
-                await dispatch_description(self, work, item.identity)
-                await emit_retry_status(self, game=item.identity.game_key)
+            from contextlib import nullcontext
+
+            folder_guard = (
+                folder_guard_for_work(work) if folder_guard_for_work else nullcontext()
+            )
+            with folder_guard:
+                if await self.revalidate(work, purpose="description"):
+                    await dispatch_description(self, work, item.identity)
+                    await emit_retry_status(self, game=item.identity.game_key)
 
     def observe(self, provider, rom, observation, cause):
         if (

@@ -13,6 +13,12 @@ def prepare_mapping_inventory(
     platform, entries, filesystem_scope_path, handler, rom_handler=None
 ):
     """Build one mapping-aware inventory without adding discovery authority."""
+    from handler.scan_folder_execution import current_folder_entries
+
+    folder_entries = current_folder_entries()
+    if folder_entries is not None:
+        # Missing reconciliation needs an independently fenced whole-scope proof.
+        return folder_entries, True, [entry["fs_name"] for entry in folder_entries], {}
     entries, _ = collection_inventory(
         platform, entries, filesystem_scope_path, handler=handler
     )

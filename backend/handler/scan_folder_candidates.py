@@ -1,0 +1,122 @@
+"""Translate a complete folder snapshot into mapping-relative scan entries."""
+
+from pathlib import PurePosixPath
+
+from handler.filesystem.roms_handler import FSRomsHandler
+from handler.scan_folder_conflicts import inspect_folder_conflicts
+from handler.scan_folder_inventory_results import (
+    FolderCandidate,
+    get_folder_candidate_page,
+)
+from handler.scan_operation_checkpoint import SourceEvidenceRejected
+from handler.storage.read_context import MappingReadContext
+
+MAX_SCAN_CANDIDATES = 2048
+
+
+def scope_media_roms(mapping, selected, entries, roms):
+    """Keep media work inside admitted source identities and the selected scope."""
+    by_identity = {
+        (entry["logical_fs_path"], entry["fs_name"]): entry for entry in entries
+    }
+    scoped = []
+    for rom in roms:
+        try:
+            relative = (
+                (PurePosixPath(rom.fs_path) / rom.fs_name)
+                .relative_to(PurePosixPath(mapping.relative_path))
+                .as_posix()
+            )
+        except ValueError:
+            continue
+        if (
+            selected
+            and relative != selected
+            and not relative.startswith(selected + "/")
+        ):
+            continue
+        if (rom.fs_path, rom.fs_name) not in by_identity:
+            raise SourceEvidenceRejected("inventory_conflict_unresolved")
+        scoped.append(rom)
+    return scoped, by_identity
+
+
+def snapshot_entries(snapshot):
+    """Return safe candidates; reject unsupported groups or excessive scopes."""
+    context = MappingReadContext(snapshot.mapping_id, snapshot.revision)
+    mapping = context.validate()
+    candidates: list[FolderCandidate] = []
+    cursor = (0, 0)
+    while True:
+        page = get_folder_candidate_page(
+            snapshot.mapping_id,
+            snapshot.revision,
+            snapshot.actor_id,
+            snapshot.run_id,
+            snapshot.generation,
+            work_cursor=cursor[0],
+            observation_cursor=cursor[1],
+        )
+        if not page.complete or page.scope != snapshot.scope:
+            raise SourceEvidenceRejected("inventory_refresh_required")
+        candidates.extend(
+            candidate
+            for candidate in page.candidates
+            if snapshot.selected_file is None
+            or candidate.relative_path == snapshot.selected_file
+        )
+        if len(candidates) > MAX_SCAN_CANDIDATES:
+            raise SourceEvidenceRejected("inventory_selection_too_large")
+        if any(candidate.kind not in {"flat", "nested"} for candidate in candidates):
+            raise SourceEvidenceRejected("inventory_group_unsupported")
+        if page.continuation is None:
+            break
+        cursor = page.continuation
+    if snapshot.selected_file and not candidates:
+        raise SourceEvidenceRejected("inventory_candidate_unobserved")
+    entries = []
+    ordered = sorted(candidate.relative_path for candidate in candidates)
+    if any(b.startswith(a + "/") for a, b in zip(ordered, ordered[1:], strict=False)):
+        raise SourceEvidenceRejected("inventory_conflict_unresolved")
+    for offset in range(0, len(candidates), 256):
+        group = candidates[offset : offset + 256]
+        try:
+            statuses = inspect_folder_conflicts(
+                snapshot.mapping_id,
+                snapshot.revision,
+                [candidate.relative_path for candidate in group],
+            )
+        except ValueError:
+            raise SourceEvidenceRejected("inventory_conflict_unresolved") from None
+        if any(item.state == "conflict" for item in statuses):
+            raise SourceEvidenceRejected("inventory_conflict_unresolved")
+        for candidate, status in zip(group, statuses, strict=True):
+            path = PurePosixPath(candidate.relative_path)
+            parent = str(path.parent)
+            if parent == ".":
+                parent = ""
+            entry = {
+                "fs_name": path.name,
+                "flat": candidate.kind == "flat",
+                "nested": candidate.kind == "nested",
+                "scan_relative_path": candidate.relative_path,
+                "logical_fs_path": "/".join(
+                    part for part in (mapping.relative_path, parent) if part
+                ),
+                "files": [],
+                "crc_hash": "",
+                "md5_hash": "",
+                "sha1_hash": "",
+                "ra_hash": "",
+                "inventory_existing_rom_id": status.rom_id,
+                "inventory_unchanged": snapshot.reuse_allowed and candidate.unchanged,
+            }
+            if candidate.kind == "nested":
+                handler = FSRomsHandler.for_mapping(mapping, candidate.relative_path)
+                identity = handler.source_directory_identity(path.name)
+                if identity is None:
+                    raise SourceEvidenceRejected("inventory_refresh_required")
+                entry["source_directory_identity"] = identity
+            entries.append(entry)
+    context.boundary()
+    return entries

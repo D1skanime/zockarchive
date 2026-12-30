@@ -17,7 +17,9 @@ async def execute_mapped_scan(command: MappedScanCommand, scan_batch: Any) -> An
     require_scan_write_context()
     context = MappingReadContext(command.mapping_id, command.expected_revision)
     with context.open(StorageOperation.SCAN, first_use_operation="scan") as capability:
-        entries = capability.scan()
+        from handler.scan_folder_execution import current_folder_snapshot
+
+        entries = [] if current_folder_snapshot() is not None else capability.scan()
         context.boundary()
         mapping = context.validate()
         mapped_handler = fs_rom_handler.for_mapping(mapping)

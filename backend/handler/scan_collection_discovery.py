@@ -157,6 +157,11 @@ async def identify_collection_game(fs_rom, identify, **kwargs):
 
 async def count_scan_inventory(platform, filesystem_scope_path=None):
     from handler.filesystem import get_fs_rom_handler
+    from handler.scan_folder_execution import current_folder_entries
+
+    entries = current_folder_entries()
+    if entries is not None:
+        return len(entries)
 
     handler = get_fs_rom_handler()
     if current_checkpoint_command() is None:

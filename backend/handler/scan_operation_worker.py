@@ -211,7 +211,12 @@ async def run_scan_operation(operation_id):
             )
             heartbeat.start()
             async with initialize_context():
+                if current["command"].get("collection_promotion") is not None:
+                    from handler.scan_operation_checkpoint import SourceEvidenceRejected
+
+                    raise SourceEvidenceRejected("collection_correction_unavailable")
                 combined = ScanStats()
+                folder_batches = {}
                 retry_ids = [
                     int(value)
                     for value in current["checkpoint"]
@@ -265,33 +270,80 @@ async def run_scan_operation(operation_id):
                         total_known=batch_index == len(batches) - 1,
                         retry=bool(retry_ids),
                     ), bind_checkpoint_command(command):
-                        stats = await execute_mapping_scan(
-                            command,
-                            metadata_sources=(
-                                [retry_item["provider"]]
-                                if retry_item
-                                else policy.get("apis", [])
-                            ),
-                            roms_ids=(
-                                [retry_item["checkpoint"]["rom_id"]]
-                                if retry_item
-                                else policy.get("roms_ids", [])
-                            ),
-                            metadata_only=bool(retry_item)
-                            or policy.get("metadata_only", False),
-                            media_only=policy.get("media_only", False),
-                            launchbox_remote_enabled=policy.get(
-                                "launchbox_remote_enabled", True
-                            ),
-                            playmatch_enabled=policy.get("playmatch_enabled", True),
-                            metadata_locale=policy["metadata_locale"],
+                        from handler.scan_folder_candidates import snapshot_entries
+                        from handler.scan_folder_execution import (
+                            bind_folder_snapshot,
+                            mark_folder_scan_started,
+                            prepare_folder_snapshot,
                         )
+
+                        snapshot = prepare_folder_snapshot(
+                            command, current["actor_id"], policy, repository, context
+                        )
+                        entries = snapshot_entries(snapshot)
+                        folder_batches[command.mapping_id] = (snapshot, entries)
+                        mark_folder_scan_started(repository, context)
+                        folder_scope = bind_folder_snapshot(snapshot, entries)
+                        with folder_scope:
+                            stats = await execute_mapping_scan(
+                                command,
+                                metadata_sources=(
+                                    [retry_item["provider"]]
+                                    if retry_item
+                                    else policy.get("apis", [])
+                                ),
+                                roms_ids=(
+                                    [retry_item["checkpoint"]["rom_id"]]
+                                    if retry_item
+                                    else policy.get("roms_ids", [])
+                                ),
+                                metadata_only=bool(retry_item)
+                                or policy.get("metadata_only", False),
+                                media_only=policy.get("media_only", False),
+                                launchbox_remote_enabled=policy.get(
+                                    "launchbox_remote_enabled", True
+                                ),
+                                playmatch_enabled=policy.get("playmatch_enabled", True),
+                                metadata_locale=policy["metadata_locale"],
+                            )
                     for field, value in stats.to_dict().items():
                         setattr(combined, field, getattr(combined, field) + value)
                 check_worker_boundary()
                 if not retry_ids:
+                    from handler.scan_folder_execution import bind_folder_snapshot
+                    from handler.scan_folder_write_guard import bind_folder_write_guard
+                    from handler.scan_operation_checkpoint import SourceEvidenceRejected
+
+                    async def guarded_retry_dispatch(command, **kwargs):
+                        batch = folder_batches.get(command.mapping_id)
+                        if batch is None:
+                            raise SourceEvidenceRejected("inventory_refresh_required")
+                        with bind_folder_snapshot(*batch):
+                            return await execute_mapping_scan(command, **kwargs)
+
+                    def retry_guard(work):
+                        binding = work.quick.binding
+                        batch = folder_batches.get(binding.mapping_id)
+                        if batch is None:
+                            raise SourceEvidenceRejected("inventory_refresh_required")
+                        snapshot, entries = batch
+                        entry = next(
+                            (
+                                item
+                                for item in entries
+                                if item["scan_relative_path"]
+                                == binding.game_relative_path
+                            ),
+                            None,
+                        )
+                        if entry is None:
+                            raise SourceEvidenceRejected("inventory_refresh_required")
+                        return bind_folder_write_guard(snapshot, entry)
+
                     with bind_scan_stats_base(combined.to_dict(), retry=True):
-                        await retry_coordinator.run(execute_mapping_scan)
+                        await retry_coordinator.run(
+                            guarded_retry_dispatch, folder_guard_for_work=retry_guard
+                        )
                 check_worker_boundary()
                 counts = repository.result_counts(operation_id)
                 final_stats = combined.to_dict()
