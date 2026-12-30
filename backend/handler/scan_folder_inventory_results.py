@@ -57,7 +57,19 @@ def get_folder_candidate_page(
     mapping = context.validate()
     run = lock_run(session, run_id, generation, actor_id, mapping, CLASSIFIER_VERSION)
     if run.status != "complete" or not run.complete:
-        raise ValueError("inventory_coverage_required")
+        review = session.scalar(
+            select(FolderInventoryWork.reason)
+            .where(
+                FolderInventoryWork.run_id == run.id,
+                FolderInventoryWork.status == "pending_review",
+            )
+            .order_by(FolderInventoryWork.id)
+            .limit(1)
+        )
+        context.boundary()
+        return FolderCandidatePage(
+            mapping_id, run.scope, (), None, False, review or run.status
+        )
     baseline = None
     if run.baseline_run_id is not None:
         baseline = lock_run(
