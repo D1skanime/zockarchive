@@ -25,6 +25,9 @@ export const compositionInventory = {
       "ZATextField",
     ],
   },
+  "components/Scan/ScanFolderPicker.stories.ts": {
+    primitives: ["ZABtn"],
+  },
   "components/Scan/ScanFolderPanel.stories.ts": {
     primitives: ["ZABtn", "ZATextField"],
   },

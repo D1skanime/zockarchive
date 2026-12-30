@@ -962,3 +962,5 @@ contracts. Case details distinguish active local evidence, unavailable evidence,
 compacted diagnostic history and daily scan-evaluation counts. The list/detail
 layout collapses on narrow screens. Scan history, quality and model management
 remain later-stage navigation placeholders; no illustrative metrics are live.
+
+The library scan folder panel browses the selected platform mapping in bounded pages. The selected relative scope binds the inventory preview and scan; changing platform or scope clears the preview. A failed folder listing blocks inventory until it is retried. The storage browser remains read-only.

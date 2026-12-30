@@ -44,6 +44,8 @@ export function useScanStoryApi(
   api.defaults.adapter = async (config) => {
     const url = config.url || "";
     let data: unknown = [];
+    if (mode === "error" && url.includes("/browse"))
+      throw new Error("Synthetic listing error");
     if (url.includes("/setup/folders/assignments"))
       data = {
         folders: platforms.map((platform) => ({
@@ -51,6 +53,13 @@ export function useScanStoryApi(
           mapping_id: platform.id,
           platform_slug: platform.slug,
         })),
+      };
+    else if (url.includes("/storage/roots/") && url.includes("/browse"))
+      data = {
+        entries: config.params?.parent
+          ? []
+          : [{ name: "Example", relative_path: "Example", navigable: true }],
+        next_cursor: null,
       };
     else if (url.includes("/storage/roots"))
       data = [

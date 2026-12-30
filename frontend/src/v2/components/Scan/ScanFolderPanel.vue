@@ -4,6 +4,7 @@ import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import type { ScannablePlatformSchema } from "@/__generated__/models/ScannablePlatformSchema";
 import FolderStructureReview from "@/v2/components/Scan/FolderStructureReview.vue";
+import ScanFolderPicker from "@/v2/components/Scan/ScanFolderPicker.vue";
 import { useScanFolderReview } from "@/v2/composables/useScanFolderReview";
 import storageApi from "@/v2/data/adapters/legacy/services/api/storage";
 import type { SubfolderScanRequest } from "@/v2/data/contracts";
@@ -16,7 +17,10 @@ const props = defineProps<{
 const emit = defineEmits<{ scan: [selection: SubfolderScanRequest] }>();
 const { t } = useI18n();
 const scope = ref("");
-const mapping = ref<{ id: number; version: number } | null>(null);
+const mapping = ref<
+  Awaited<ReturnType<typeof storageApi.getMapping>>["data"] | null
+>(null);
+const pickerReady = ref(false);
 const mappingError = ref(false);
 let epoch = 0;
 watch(
@@ -24,6 +28,7 @@ watch(
   async (id) => {
     const current = ++epoch;
     mapping.value = null;
+    pickerReady.value = false;
     mappingError.value = false;
     scope.value = "";
     if (!id || id < 1) return;
@@ -38,7 +43,7 @@ watch(
   { immediate: true },
 );
 const binding = computed(() =>
-  mapping.value
+  mapping.value && pickerReady.value
     ? {
         mappingId: mapping.value.id,
         revision: mapping.value.version,
@@ -76,6 +81,7 @@ function scan() {
   if (
     !props.platform ||
     !mapping.value ||
+    !pickerReady.value ||
     !inventory.value?.complete ||
     stale.value ||
     !!error.value
@@ -102,6 +108,20 @@ function scan() {
       {{ t("scan.folder-panel-mapping-error") }}
     </p>
     <template v-if="mapping">
+      <ScanFolderPicker
+        :root-id="mapping.storage_root_id"
+        :mapping-path="mapping.relative_path"
+        :disabled="loading || !!pending"
+        @select="scope = $event"
+        @ready="pickerReady = $event"
+      />
+      <p>
+        {{
+          t("scan.folder-picker-selected", {
+            path: scope || t("scan.folder-picker-root"),
+          })
+        }}
+      </p>
       <ZATextField
         v-model="scope"
         :label="t('scan.folder-panel-scope')"
@@ -110,6 +130,7 @@ function scan() {
       <p>{{ t("scan.folder-panel-scope-help") }}</p>
       <p v-if="stale" role="alert">{{ t("scan.folder-review-stale") }}</p>
       <FolderStructureReview
+        v-if="pickerReady"
         :inventory="inventory"
         :cases="cases"
         :platform="platform?.display_name || ''"
@@ -149,6 +170,7 @@ function scan() {
       <ZABtn
         :disabled="
           disabled ||
+          !pickerReady ||
           loading ||
           !!pending ||
           !inventory?.complete ||
