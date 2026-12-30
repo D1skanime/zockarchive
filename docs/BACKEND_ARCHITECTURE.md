@@ -1627,6 +1627,10 @@ Classifier version changes invalidate old inventory runs and baselines. Local
 decisions remain stored but their evidence is not reusable across versions;
 operators must refresh the inventory and confirm affected folders again.
 The implementation uses the storage read context and never modifies archive files.
+Inventory checks performed inside a scan transaction pass that transaction to
+the storage read context, including first-use marks. This retains the attempt
+fence on the same database connection while mapping revision, root health and
+inventory authority are rechecked, avoiding a nested lock on the execution slot.
 
 Platform-qualified independent cartridge files may form collection candidates.
 The inventory recognises the existing GB, GBC, GBA, NES, SNES, N64, NDS, 3DS,

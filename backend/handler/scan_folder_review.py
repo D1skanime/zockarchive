@@ -111,7 +111,7 @@ def get_review_inventory(
     *,
     session=None,
 ):
-    context = MappingReadContext(mapping_id, revision)
+    context = MappingReadContext(mapping_id, revision, session=session)
     mapping = context.validate()
     run = lock_run(session, run_id, generation, actor_id, mapping, CLASSIFIER_VERSION)
     if (
@@ -346,7 +346,7 @@ def decide_folder(actor_id, body, decision_id=None, *, session=None):
             raise ValueError("request_key_conflict")
         if previous.outcome != "pending":
             return {"decision_id": previous.decision_id, "outcome": previous.outcome}
-    context = MappingReadContext(body.mapping_id, body.revision)
+    context = MappingReadContext(body.mapping_id, body.revision, session=session)
     run = lock_run(
         session, body.run_id, body.generation, actor_id, mapping, CLASSIFIER_VERSION
     )

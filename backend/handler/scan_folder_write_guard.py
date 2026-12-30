@@ -76,7 +76,9 @@ def check_folder_write(session):
                 }
                 if (
                     _descriptor_group(
-                        MappingReadContext(snapshot.mapping_id, snapshot.revision),
+                        MappingReadContext(
+                            snapshot.mapping_id, snapshot.revision, session=session
+                        ),
                         guard.path,
                     )
                     != members

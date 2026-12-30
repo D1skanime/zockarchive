@@ -77,7 +77,7 @@ def begin_folder_inventory(
     baseline_generation=None,
     session=None,
 ):
-    context = MappingReadContext(mapping_id, revision)
+    context = MappingReadContext(mapping_id, revision, session=session)
     mapping = context.validate()
     run = create_run(
         session,
@@ -98,7 +98,7 @@ def continue_folder_inventory(
     mapping_id, revision, actor_id, run_id, generation, *, session=None
 ):
     """Advance bounded pages and checkpoint them in the caller's transaction."""
-    context = MappingReadContext(mapping_id, revision)
+    context = MappingReadContext(mapping_id, revision, session=session)
     mapping = context.validate()
     locked = session.scalar(
         select(PlatformStorageMapping)

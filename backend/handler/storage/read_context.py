@@ -2,7 +2,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import PurePath
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
+
+if TYPE_CHECKING:
+    from sqlalchemy.orm import Session
 
 from exceptions.storage_exceptions import (
     InactiveStorageRootError,
@@ -40,7 +43,9 @@ from handler.filesystem.storage_resolver import (
 
 
 class MappingRepository(Protocol):
-    def get_mapping(self, mapping_id: int): ...
+    def get_mapping(
+        self, mapping_id: int, *, lock: bool = False, session: Session | None = None
+    ): ...
 
 
 _FIRST_USE_OPERATIONS = {
@@ -57,6 +62,7 @@ class MappingReadContext:
     mapping_id: int
     expected_revision: int
     repository: MappingRepository | None = None
+    session: Session | None = None
 
     def __post_init__(self) -> None:
         if type(self.mapping_id) is not int or self.mapping_id <= 0:
@@ -73,7 +79,12 @@ class MappingReadContext:
 
     def validate(self):
         try:
-            mapping = self._repository().get_mapping(self.mapping_id)
+            if self.session is None:
+                mapping = self._repository().get_mapping(self.mapping_id)
+            else:
+                mapping = self._repository().get_mapping(
+                    self.mapping_id, lock=True, session=self.session
+                )
         except (
             MissingPlatformStorageMappingError,
             StaleStorageMappingVersionError,
@@ -105,6 +116,7 @@ class MappingReadContext:
             self.mapping_id,
             expected_revision=self.expected_revision,
             operation=operation,
+            session=self.session,
         )
 
     def boundary(self) -> None:

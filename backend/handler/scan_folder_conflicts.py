@@ -80,7 +80,7 @@ def inspect_folder_conflicts(
         for b in paths[index + 1 :]
     ):
         raise ValueError("inventory_candidate_limit")
-    context = MappingReadContext(mapping_id, revision)
+    context = MappingReadContext(mapping_id, revision, session=session)
     mapping = context.validate()
     roots = list(
         session.execute(

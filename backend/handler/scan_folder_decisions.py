@@ -35,7 +35,7 @@ def _validate_evidence(evidence):
 
 
 def _mapping(session, mapping_id, revision, *, lock):
-    validated = MappingReadContext(mapping_id, revision).validate()
+    validated = MappingReadContext(mapping_id, revision, session=session).validate()
     query = select(PlatformStorageMapping).where(
         PlatformStorageMapping.id == mapping_id
     )

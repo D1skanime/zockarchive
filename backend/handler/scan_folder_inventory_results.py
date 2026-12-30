@@ -54,7 +54,7 @@ def get_folder_candidate_page(
     """Return at most 256 advisory paths, bounded by 1000 visited work rows."""
     if any(type(v) is not int or v < 0 for v in (work_cursor, observation_cursor)):
         raise ValueError("invalid_inventory_cursor")
-    context = MappingReadContext(mapping_id, revision)
+    context = MappingReadContext(mapping_id, revision, session=session)
     mapping = context.validate()
     run = lock_run(session, run_id, generation, actor_id, mapping, CLASSIFIER_VERSION)
     if decision_watermark(session, mapping_id) != run.decision_watermark:

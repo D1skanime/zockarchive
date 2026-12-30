@@ -117,7 +117,7 @@ def revalidate_folder_publication(
     presence in the observations does not classify a file as a game.
     """
     path = normalize_relative_path(relative_path)
-    context = MappingReadContext(mapping_id, revision)
+    context = MappingReadContext(mapping_id, revision, session=session)
     mapping = context.validate()
     run = lock_run(session, run_id, generation, actor_id, mapping, CLASSIFIER_VERSION)
     if (

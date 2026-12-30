@@ -31,7 +31,7 @@ def list_folder_inventory_reviews(
 ):
     if type(after) is not int or after < 0:
         raise ValueError("invalid_inventory_cursor")
-    context = MappingReadContext(mapping_id, revision)
+    context = MappingReadContext(mapping_id, revision, session=session)
     mapping = context.validate()
     run = lock_run(session, run_id, generation, actor_id, mapping, CLASSIFIER_VERSION)
     rows = session.scalars(
@@ -65,7 +65,7 @@ def confirm_folder_inventory_review(
     """Bind a local choice to observed evidence; a new run rechecks it."""
     if choice not in {"collection", "single_game", "revoked"}:
         raise ValueError("invalid_folder_decision")
-    context = MappingReadContext(mapping_id, revision)
+    context = MappingReadContext(mapping_id, revision, session=session)
     mapping = context.validate()
     locked = session.scalar(
         select(PlatformStorageMapping)
