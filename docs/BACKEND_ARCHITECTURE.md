@@ -1645,9 +1645,11 @@ those rows. A digest collision fails closed at the uniqueness constraint.
 The `scan_folder_conflicts` helper compares full mapping-relative candidate
 paths with existing ROM sources and file memberships. A uniquely matching ROM
 can be rescanned; ancestor, descendant and mixed-ownership overlaps remain
-conflicts. Ambiguous historical mappings and inventories above its bounded
-catalog limits fail closed. This helper is not yet connected to scan writes or
-missing reconciliation and does not itself authorize either operation.
+conflicts. Ambiguous historical mappings fail closed. Catalog rows and files
+are read in bounded pages; the complete walk currently runs within one call,
+so large catalogs can still require substantial time. This helper is not yet
+connected to scan writes or missing reconciliation and does not itself
+authorize either operation.
 
 A completed inventory records advisory candidate evidence, not an atomic NAS
 snapshot or permission to reconcile missing games. A consumer must perform its

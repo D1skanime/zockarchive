@@ -1,7 +1,7 @@
 """Conservative overlap admission for mapped inventory candidates.
 
 Historical source records must resolve to exactly one active mapping before
-they can authorize a scan. Ambiguous or over-budget catalogs fail closed.
+they can authorize a scan. Ambiguous catalog records fail closed.
 """
 
 from dataclasses import dataclass
@@ -16,8 +16,8 @@ from handler.storage.read_context import MappingReadContext
 from models.rom import Rom, RomFile
 from models.storage import PlatformStorageMapping
 
-MAX_ROMS = 4096
-MAX_FILES = 16384
+ROM_PAGE_SIZE = 256
+FILE_PAGE_SIZE = 512
 MAX_CANDIDATES = 256
 
 
@@ -75,49 +75,75 @@ def inspect_folder_conflicts(mapping_id, revision, candidates, *, session=None):
     )
     if len(roots) > 256:
         raise ValueError("inventory_mapping_limit")
-    rows = list(
-        session.execute(
-            select(Rom.id, Rom.fs_path, Rom.fs_name)
-            .where(Rom.platform_id == mapping.platform_id)
-            .order_by(Rom.id)
-            .limit(MAX_ROMS + 1)
-        )
-    )
-    if len(rows) > MAX_ROMS:
-        raise ValueError("inventory_conflict_budget_exceeded")
-    mapped = {}
-    for row in rows:
-        full_path = _full(row.fs_path, row.fs_name)
-        bindings = [
-            (identity, relative)
-            for identity, root in roots
-            if (relative := _relative(full_path, root)) is not None
-        ]
-        if len(bindings) != 1:
-            raise ValueError("inventory_historical_mapping_ambiguous")
-        if bindings[0][0] == mapping_id:
-            mapped[row.id] = [bindings[0][1]]
-    if mapped:
-        files = list(
+    owners: dict[str, set[int]] = {path: set() for path in paths}
+    exact: dict[str, int] = {}
+    invalid_exact: set[str] = set()
+
+    def record(path, rom_id):
+        for candidate in paths:
+            if _inside(candidate, path) or _inside(path, candidate):
+                # Two distinct owners suffice to establish an irreducible conflict.
+                if len(owners[candidate]) < 2:
+                    owners[candidate].add(rom_id)
+
+    last_rom = 0
+    while True:
+        rows = list(
             session.execute(
-                select(RomFile.rom_id, RomFile.file_path, RomFile.file_name)
-                .where(RomFile.rom_id.in_(mapped))
-                .order_by(RomFile.id)
-                .limit(MAX_FILES + 1)
+                select(Rom.id, Rom.fs_path, Rom.fs_name)
+                .where(Rom.platform_id == mapping.platform_id, Rom.id > last_rom)
+                .order_by(Rom.id)
+                .limit(ROM_PAGE_SIZE)
             )
         )
-        if len(files) > MAX_FILES:
-            raise ValueError("inventory_conflict_budget_exceeded")
-        for row in files:
-            full_path = _full(row.file_path, row.file_name)
+        if not rows:
+            break
+        last_rom = rows[-1].id
+        mapped = {}
+        for row in rows:
+            full_path = _full(row.fs_path, row.fs_name)
             bindings = [
                 (identity, relative)
                 for identity, root in roots
                 if (relative := _relative(full_path, root)) is not None
             ]
-            if len(bindings) != 1 or bindings[0][0] != mapping_id:
+            if len(bindings) != 1:
                 raise ValueError("inventory_historical_mapping_ambiguous")
-            mapped[row.rom_id].append(bindings[0][1])
+            if bindings[0][0] == mapping_id:
+                relative = bindings[0][1]
+                mapped[row.id] = relative
+                record(relative, row.id)
+                if relative in owners:
+                    exact[relative] = row.id
+        last_file = 0
+        while mapped:
+            files = list(
+                session.execute(
+                    select(
+                        RomFile.id, RomFile.rom_id, RomFile.file_path, RomFile.file_name
+                    )
+                    .where(RomFile.rom_id.in_(mapped), RomFile.id > last_file)
+                    .order_by(RomFile.id)
+                    .limit(FILE_PAGE_SIZE)
+                )
+            )
+            if not files:
+                break
+            last_file = files[-1].id
+            for row in files:
+                full_path = _full(row.file_path, row.file_name)
+                bindings = [
+                    (identity, relative)
+                    for identity, root in roots
+                    if (relative := _relative(full_path, root)) is not None
+                ]
+                if len(bindings) != 1 or bindings[0][0] != mapping_id:
+                    raise ValueError("inventory_historical_mapping_ambiguous")
+                relative = bindings[0][1]
+                record(relative, row.rom_id)
+                source = mapped[row.rom_id]
+                if source in owners and not _inside(relative, source):
+                    invalid_exact.add(source)
     results = []
     for candidate in paths:
         if any(
@@ -127,22 +153,13 @@ def inspect_folder_conflicts(mapping_id, revision, candidates, *, session=None):
         ):
             results.append(SourceConflict(candidate, "conflict"))
             continue
-        overlapping = {
-            rom_id
-            for rom_id, known in mapped.items()
-            if any(
-                _inside(candidate, item) or _inside(item, candidate) for item in known
-            )
-        }
+        overlapping = owners[candidate]
         if not overlapping:
             results.append(SourceConflict(candidate, "new"))
             continue
         if len(overlapping) == 1:
             rom_id = next(iter(overlapping))
-            source, *members = mapped[rom_id]
-            if source == candidate and all(
-                _inside(member, source) for member in members
-            ):
+            if exact.get(candidate) == rom_id and candidate not in invalid_exact:
                 results.append(SourceConflict(candidate, "exact", rom_id))
                 continue
         results.append(SourceConflict(candidate, "conflict"))
