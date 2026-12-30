@@ -45,6 +45,7 @@ def expand_page(session, run, work, *, quota, page_size):
                     "evidence_only"
                     if state.get("evidence_only")
                     or state.get("force_game")
+                    or state.get("force_local_game")
                     or state.get("force_pc")
                     or state.get("force_descriptor")
                     else None

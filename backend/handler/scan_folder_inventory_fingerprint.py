@@ -57,5 +57,17 @@ def fingerprint_page(session, run, work):
         work.subtree_digest = state["fingerprint_digest"]
         work.state = work.classification
         work.status = state["fingerprint_status"]
+        choice = state.get("directory_choice")
+        if (
+            choice
+            and not choice["pending_tree"]
+            and (
+                work.subtree_digest != choice["expected_digest"]
+                or work.subtree_entries != choice["expected_entries"]
+            )
+        ):
+            work.state = work.classification = "uncertain"
+            work.status = "pending_review"
+            work.reason = "confirmed_subtree_changed"
     work.signature = json.dumps(state, separators=(",", ":"))
     return "pending"

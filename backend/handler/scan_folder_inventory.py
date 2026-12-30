@@ -30,6 +30,7 @@ from handler.scan_folder_inventory_store import checkpoint, create_run, lock_run
 from handler.scan_folder_inventory_validation import start_validation, validate_one_page
 from handler.storage.read_context import MappingReadContext
 from models.scan_folder_inventory import FolderInventoryWork
+from models.storage import PlatformStorageMapping
 
 CLASSIFIER_VERSION = 1
 MAX_OBSERVED_PER_CALL = 2048
@@ -91,6 +92,13 @@ def continue_folder_inventory(
     """Advance bounded pages and checkpoint them in the caller's transaction."""
     context = MappingReadContext(mapping_id, revision)
     mapping = context.validate()
+    locked = session.scalar(
+        select(PlatformStorageMapping)
+        .where(PlatformStorageMapping.id == mapping_id)
+        .with_for_update()
+    )
+    if locked is None or not locked.active or locked.version != revision:
+        raise ValueError("inventory_mapping_changed")
     run = lock_run(session, run_id, generation, actor_id, mapping, CLASSIFIER_VERSION)
     if run.status not in {"pending", "revalidating"} or run.complete:
         raise ValueError("inventory_run_not_resumable")
@@ -105,7 +113,7 @@ def continue_folder_inventory(
             outcome = validate_one_page(session, context, run)
             observed += 256
             if (
-                outcome not in {"pending", "validated_local"}
+                outcome not in {"pending", "validated_local", "pending_finalization"}
                 or observed >= MAX_OBSERVED_PER_CALL
             ):
                 status = outcome
@@ -205,7 +213,7 @@ def continue_folder_inventory(
                 ):
                     work.state = "descriptor"
                     work.status = "pending"
-                elif outcome == "uncertain" and not state["directories"]:
+                elif work.status == "pending_review":
                     prepare_choice_revalidation(work)
             outcome = "pending"
         elif work.state == "descriptor":

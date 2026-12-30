@@ -83,6 +83,9 @@ def upgrade():
         sa.Column("classification", sa.String(32)),
         sa.Column("reason", sa.String(80)),
         sa.Column("decision_context", sa.Text()),
+        sa.Column(
+            "choice_pending", sa.Boolean(), nullable=False, server_default=sa.false()
+        ),
         sa.Column("installer_count", sa.BigInteger()),
         sa.Column("payload_count", sa.BigInteger()),
         *timestamps(),
@@ -99,6 +102,11 @@ def upgrade():
         "ix_folder_inventory_work_parent",
         "folder_inventory_work",
         ["run_id", "parent_digest", "status"],
+    )
+    op.create_index(
+        "ix_folder_inventory_work_choice_pending",
+        "folder_inventory_work",
+        ["run_id", "choice_pending", "id"],
     )
     op.create_index(
         "ix_folder_inventory_work_fingerprint",

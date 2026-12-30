@@ -74,6 +74,10 @@ def resolve_parent(session, run, work):
         work.state = "evidence_only"
         work.status = "classified"
         state["reason"] = "game_subtree_evidence"
+    elif state.get("force_local_game"):
+        work.state = "single_game"
+        work.status = "classified"
+        state["reason"] = "local_confirmed_single_game"
     elif state.get("force_game"):
         work.state = "single_game"
         work.status = "classified"

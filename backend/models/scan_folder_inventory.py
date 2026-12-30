@@ -58,6 +58,9 @@ class FolderInventoryWork(BaseModel):
         Index("ix_folder_inventory_work_queue", "run_id", "status", "id"),
         Index("ix_folder_inventory_work_parent", "run_id", "parent_digest", "status"),
         Index(
+            "ix_folder_inventory_work_choice_pending", "run_id", "choice_pending", "id"
+        ),
+        Index(
             "ix_folder_inventory_work_fingerprint",
             "run_id",
             "parent_digest",
@@ -80,6 +83,7 @@ class FolderInventoryWork(BaseModel):
     classification: Mapped[str | None] = mapped_column(String(32))
     reason: Mapped[str | None] = mapped_column(String(80))
     decision_context: Mapped[str | None] = mapped_column(Text)
+    choice_pending: Mapped[bool] = mapped_column(Boolean, default=False)
     installer_count: Mapped[int | None] = mapped_column(BigInteger)
     payload_count: Mapped[int | None] = mapped_column(BigInteger)
 

@@ -7,6 +7,7 @@ from sqlalchemy import select
 
 from decorators.database import begin_session
 from handler.scan_folder_decisions import save_folder_decision
+from handler.scan_folder_directory_choices import save_directory_choice
 from handler.scan_folder_inventory import CLASSIFIER_VERSION
 from handler.scan_folder_inventory_store import lock_run
 from handler.scan_inventory_contracts import InventoryEvidence
@@ -80,23 +81,29 @@ def confirm_folder_inventory_review(
             FolderInventoryWork.status == "pending_review",
         )
     )
-    if work is None or not work.decision_context or not work.subtree_digest:
+    if work is None or not work.decision_context:
         raise ValueError("folder_evidence_incomplete")
     state = json.loads(work.decision_context)
     if choice == "single_game" and not (run.scope or work.relative_path):
         raise ValueError("platform_root_cannot_be_game")
     if choice == "collection" and (
-        not state["primary"]
+        not (state["primary"] or state["directories"])
         or any(state[key] for key in ("descriptors", "disc", "non_independent"))
     ):
         raise ValueError("folder_grouping_conflict")
     evidence = InventoryEvidence(
-        digest=work.subtree_digest,
+        digest=state.get("listing_digest") or work.subtree_digest,
         entry_count=state["count"],
         complete=True,
         classifier_version=run.classifier_version,
     )
-    result = save_folder_decision(
+    save = save_directory_choice if state["directories"] else save_folder_decision
+    extra = (
+        {"reconfirm": work.reason == "confirmed_subtree_changed"}
+        if state["directories"]
+        else {}
+    )
+    result = save(
         mapping_id,
         revision,
         work.relative_path,
@@ -104,6 +111,7 @@ def confirm_folder_inventory_review(
         choice,
         actor_id,
         session=session,
+        **extra,
     )
     context.boundary()
     return result is not None

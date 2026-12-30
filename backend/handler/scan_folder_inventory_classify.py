@@ -51,6 +51,7 @@ def classify_page(
         if work.signature
         else {
             "contract": contract,
+            "platform_slug": platform_slug,
             "primary": 0,
             "other": 0,
             "directories": 0,
