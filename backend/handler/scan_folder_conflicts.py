@@ -52,7 +52,9 @@ class SourceConflict:
 
 
 @begin_session
-def inspect_folder_conflicts(mapping_id, revision, candidates, *, session=None):
+def inspect_folder_conflicts(
+    mapping_id, revision, candidates, *, groups=None, session=None
+):
     """Compare a candidate page against all provably mapped catalog paths.
 
     The caller must re-run this inside its write fence before publication and
@@ -60,6 +62,23 @@ def inspect_folder_conflicts(mapping_id, revision, candidates, *, session=None):
     """
     paths = tuple(normalize_relative_path(path) for path in candidates)
     if len(paths) > MAX_CANDIDATES or len(set(paths)) != len(paths):
+        raise ValueError("inventory_candidate_limit")
+    groups = groups or {}
+    if set(groups) - set(paths):
+        raise ValueError("inventory_candidate_limit")
+    members = {
+        path: frozenset(
+            normalize_relative_path(item) for item in groups.get(path, (path,))
+        )
+        for path in paths
+    }
+    if any(path not in members[path] for path in paths):
+        raise ValueError("inventory_candidate_limit")
+    if any(
+        members[a] & members[b]
+        for index, a in enumerate(paths)
+        for b in paths[index + 1 :]
+    ):
         raise ValueError("inventory_candidate_limit")
     context = MappingReadContext(mapping_id, revision)
     mapping = context.validate()
@@ -81,7 +100,10 @@ def inspect_folder_conflicts(mapping_id, revision, candidates, *, session=None):
 
     def record(path, rom_id):
         for candidate in paths:
-            if _inside(candidate, path) or _inside(path, candidate):
+            if any(
+                _inside(member, path) or _inside(path, member)
+                for member in members[candidate]
+            ):
                 # Two distinct owners suffice to establish an irreducible conflict.
                 if len(owners[candidate]) < 2:
                     owners[candidate].add(rom_id)
@@ -142,7 +164,9 @@ def inspect_folder_conflicts(mapping_id, revision, candidates, *, session=None):
                 relative = bindings[0][1]
                 record(relative, row.rom_id)
                 source = mapped[row.rom_id]
-                if source in owners and not _inside(relative, source):
+                if source in owners and not any(
+                    _inside(relative, member) for member in members[source]
+                ):
                     invalid_exact.add(source)
     results = []
     for candidate in paths:

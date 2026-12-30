@@ -67,7 +67,10 @@ def snapshot_entries(snapshot):
         )
         if len(candidates) > MAX_SCAN_CANDIDATES:
             raise SourceEvidenceRejected("inventory_selection_too_large")
-        if any(candidate.kind not in {"flat", "nested"} for candidate in candidates):
+        if any(
+            candidate.kind not in {"flat", "nested", "grouped"}
+            for candidate in candidates
+        ):
             raise SourceEvidenceRejected("inventory_group_unsupported")
         if page.continuation is None:
             break
@@ -85,6 +88,14 @@ def snapshot_entries(snapshot):
                 snapshot.mapping_id,
                 snapshot.revision,
                 [candidate.relative_path for candidate in group],
+                groups={
+                    candidate.relative_path: [
+                        str(PurePosixPath(candidate.relative_path).parent / name)
+                        for name in candidate.grouped_source_files
+                    ]
+                    for candidate in group
+                    if candidate.kind == "grouped"
+                },
             )
         except ValueError:
             raise SourceEvidenceRejected("inventory_conflict_unresolved") from None
@@ -97,7 +108,7 @@ def snapshot_entries(snapshot):
                 parent = ""
             entry = {
                 "fs_name": path.name,
-                "flat": candidate.kind == "flat",
+                "flat": candidate.kind in {"flat", "grouped"},
                 "nested": candidate.kind == "nested",
                 "scan_relative_path": candidate.relative_path,
                 "logical_fs_path": "/".join(
@@ -111,6 +122,8 @@ def snapshot_entries(snapshot):
                 "inventory_existing_rom_id": status.rom_id,
                 "inventory_unchanged": snapshot.reuse_allowed and candidate.unchanged,
             }
+            if candidate.kind == "grouped":
+                entry["grouped_source_files"] = list(candidate.grouped_source_files)
             if candidate.kind == "nested":
                 handler = FSRomsHandler.for_mapping(mapping, candidate.relative_path)
                 identity = handler.source_directory_identity(path.name)

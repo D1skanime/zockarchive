@@ -1668,8 +1668,10 @@ ancestors and observed subtree under the same actor, mapping and generation. It
 rejects changed decisions or evidence and limits one check to 128 directories and
 32 listing pages. The recheck does not independently establish candidate
 membership or eliminate source changes after the check. Mapped-scan candidate
-transactions use both membership and revalidation checks. Unsupported descriptor
-groups and selections over 2048 candidates are blocked before scan writes.
+transactions use both membership and revalidation checks. Verified independent
+descriptor groups retain their source members and are checked for overlapping
+catalog ownership; their descriptors are read again at publication. Selections
+over 2048 candidates are blocked before scan writes.
 Explicit one-file scans create an inventory of the containing directory and
 restrict the operation to that file; a supplied preview token for that case is
 rejected until a file-specific capability is available. Previous completed

@@ -3,6 +3,7 @@
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
+from pathlib import PurePosixPath
 from typing import TYPE_CHECKING
 
 from handler.database.scan_write_fence import ScanWriteRejected
@@ -62,10 +63,32 @@ def check_folder_write(session):
     )
     try:
         with session.no_autoflush:
-            admitted_folder_candidate(*args, session=session)
+            candidate = admitted_folder_candidate(*args, session=session)
             revalidate_folder_publication(*args, session=session)
+            groups = None
+            if candidate.kind == "grouped":
+                from handler.scan_folder_classification import _descriptor_group
+                from handler.storage.read_context import MappingReadContext
+
+                members = {
+                    str(PurePosixPath(guard.path).parent / name)
+                    for name in candidate.grouped_source_files
+                }
+                if (
+                    _descriptor_group(
+                        MappingReadContext(snapshot.mapping_id, snapshot.revision),
+                        guard.path,
+                    )
+                    != members
+                ):
+                    raise ValueError("inventory_refresh_required")
+                groups = {guard.path: members}
             result = inspect_folder_conflicts(
-                snapshot.mapping_id, snapshot.revision, [guard.path], session=session
+                snapshot.mapping_id,
+                snapshot.revision,
+                [guard.path],
+                groups=groups,
+                session=session,
             )[0]
     except (ValueError, OSError):
         raise ScanWriteRejected("inventory_refresh_required") from None
