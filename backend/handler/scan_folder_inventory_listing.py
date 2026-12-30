@@ -107,6 +107,7 @@ def observe_page(
     if page.next_cookie is None:
         work.state = "classify"
         work.cursor = 0
+        work.signature = None
     else:
         work.cursor = page.next_cookie
     run.status = "pending"
