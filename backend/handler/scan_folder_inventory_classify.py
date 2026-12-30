@@ -98,6 +98,7 @@ def classify_page(
         work.signature = json.dumps(state, separators=(",", ":"))
         return "pending"
     work.observed_digest = state["digest"] or hashlib.sha256(b"").hexdigest()
+    work.subtree_entries = state["count"]
     reason = _outcome(state, platform_slug)
     work.state = reason[0]
     work.classification = reason[0]

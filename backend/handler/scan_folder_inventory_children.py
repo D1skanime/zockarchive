@@ -43,18 +43,29 @@ def resolve_parent(session, run, work):
             func.sum(case((FolderInventoryWork.state == "collection", 1), else_=0)),
             func.sum(FolderInventoryWork.installer_count),
             func.sum(FolderInventoryWork.payload_count),
+            func.sum(FolderInventoryWork.subtree_entries),
+            func.sum(case((FolderInventoryWork.subtree_digest.is_(None), 1), else_=0)),
         ).where(
             FolderInventoryWork.run_id == run.id,
             FolderInventoryWork.parent_digest == work.path_digest,
         )
     ).one()
-    total, unresolved, child_collections, installers, payload = (
-        int(value or 0) for value in counts
-    )
+    (
+        total,
+        unresolved,
+        child_collections,
+        installers,
+        payload,
+        child_entries,
+        missing_digest,
+    ) = (int(value or 0) for value in counts)
     state = json.loads(work.signature)
+    work.subtree_entries = (
+        state.get("evidence_count", state.get("count", 0)) + child_entries
+    )
     if state.get("evidence_only") or state.get("force_pc"):
-        work.installer_count = int(work.installer_count or 0) + installers
-        work.payload_count = int(work.payload_count or 0) + payload
+        work.installer_count = state.get("installer_count", 0) + installers
+        work.payload_count = state.get("payload_count", 0) + payload
     if unresolved:
         work.state = "uncertain"
         work.status = "pending_review"
@@ -104,3 +115,5 @@ def resolve_parent(session, run, work):
     work.reason = state["reason"]
     if work.status == "classified":
         start_fingerprint(work, state)
+    elif work.status == "pending_review" and not missing_digest:
+        start_fingerprint(work, state, final_status="pending_review")

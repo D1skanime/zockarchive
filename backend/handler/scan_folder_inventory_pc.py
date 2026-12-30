@@ -37,6 +37,7 @@ def count_evidence_page(session, run, work):
         )
     )
     for row in rows:
+        state["evidence_count"] = state.get("evidence_count", 0) + 1
         state["evidence_digest"] = hashlib.sha256(
             (
                 state.get("evidence_digest", "")
@@ -52,6 +53,7 @@ def count_evidence_page(session, run, work):
                 state["payload_count"] = state.get("payload_count", 0) + 1
         state["evidence_last"] = row.path_digest
     if len(rows) < 256:
+        work.subtree_entries = state.get("evidence_count", 0)
         work.observed_digest = (
             state.get("evidence_digest") or hashlib.sha256(b"").hexdigest()
         )

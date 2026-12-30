@@ -14,9 +14,10 @@ def leaf_digest(local_digest):
     return hashlib.sha256(local_digest.encode()).hexdigest()
 
 
-def start_fingerprint(work, state):
+def start_fingerprint(work, state, *, final_status="classified"):
     state["fingerprint_digest"] = leaf_digest(work.observed_digest)
     state["fingerprint_last"] = ""
+    state["fingerprint_status"] = final_status
     work.state = "fingerprint"
     work.status = "pending"
     work.signature = json.dumps(state, separators=(",", ":"))
@@ -39,7 +40,10 @@ def fingerprint_page(session, run, work):
         )
     )
     for child in rows:
-        if child.status != "classified" or not child.subtree_digest:
+        if (
+            child.status not in {"classified", "pending_review"}
+            or not child.subtree_digest
+        ):
             raise ValueError("inventory_child_fingerprint_unavailable")
         state["fingerprint_digest"] = hashlib.sha256(
             (
@@ -52,6 +56,6 @@ def fingerprint_page(session, run, work):
             raise ValueError("inventory_classification_missing")
         work.subtree_digest = state["fingerprint_digest"]
         work.state = work.classification
-        work.status = "classified"
+        work.status = state["fingerprint_status"]
     work.signature = json.dumps(state, separators=(",", ":"))
     return "pending"

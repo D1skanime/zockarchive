@@ -76,6 +76,7 @@ class FolderInventoryWork(BaseModel):
     signature: Mapped[str | None] = mapped_column(Text)
     observed_digest: Mapped[str | None] = mapped_column(String(64))
     subtree_digest: Mapped[str | None] = mapped_column(String(64))
+    subtree_entries: Mapped[int | None] = mapped_column(BigInteger)
     classification: Mapped[str | None] = mapped_column(String(32))
     reason: Mapped[str | None] = mapped_column(String(80))
     decision_context: Mapped[str | None] = mapped_column(Text)

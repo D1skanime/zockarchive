@@ -79,6 +79,7 @@ def upgrade():
         sa.Column("signature", sa.Text()),
         sa.Column("observed_digest", sa.String(64)),
         sa.Column("subtree_digest", sa.String(64)),
+        sa.Column("subtree_entries", sa.BigInteger()),
         sa.Column("classification", sa.String(32)),
         sa.Column("reason", sa.String(80)),
         sa.Column("decision_context", sa.Text()),
