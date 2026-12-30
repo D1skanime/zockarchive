@@ -40,7 +40,9 @@ separate Empfängerinstallation selbst bereit.
   benötigt Root eine isolierte Datenbasis; der normale Dev-Katalog ist leer.
 - Auswahl und Ausschlüsse, Vorschau, Bestätigung, Fortschritt, Einzelergebnisse
   und geeignete Rücknahme prüfen; Identitäts- und Anbieter-Konflikte einzeln
-  bearbeiten.
+  bearbeiten. Für einen isolierten Identitäts- oder Anbieter-Konflikt die
+  Begründung eingeben, das Aktivieren der Entscheidungsbuttons und deren
+  Bestätigungsablauf prüfen; ohne Begründung müssen die Buttons gesperrt sein.
 - Direkte und mögliche Konfliktfolgen und unbekannte Reichweite unterscheiden;
   lokale Korrekturen und unabhängige Belege beim Widerruf erhalten.
 - Herkunft, Kategorie, Gültigkeit, Prüfstand und Widerrufshistorie eines Belegs
