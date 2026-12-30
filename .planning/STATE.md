@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
 status: in_progress
-stopped_at: Phase 92 Plans 06–08 and Fable-review acceptance in progress
+stopped_at: Phase 92 technically complete; Root Dev deployment and human UAT pending
 last_updated: "2026-12-30"
-last_activity: 2026-12-30 - Phase 92 review remediation and recipient observations continue
+last_activity: 2026-12-30 - Phase 92 technical verification and isolated recipient handoff complete
 progress:
   total_phases: 90
   completed_phases: 79
@@ -3738,9 +3738,10 @@ The per-actor quota and protected recovery were added and checked with small
 concurrent and credential-isolation observations. Indexed withdrawal lookup and
 bounded backfill now have small cross-database and separate-recipient evidence.
 The small technical checks and separate recipient observation are documented.
-The central Dev adapter could not open its lock in the sandbox; the Dev catalog
-is empty, so the protected persistent database and UAT fixture require a human
-decision before the final handoff. See `92-VERIFICATION.md` and `92-UAT-HANDOFF.md`.
+The central Dev adapter could not open its lock in the sandbox and the Dev catalog
+is empty. The subsequent human decision directs Root to provision an isolated
+recipient without importing fixtures into the protected Dev database. See
+`92-VERIFICATION.md` and `92-UAT-HANDOFF.md`.
 
 ## Quick Task 261230-1ns (2026-12-30)
 
@@ -3754,3 +3755,13 @@ Phase 92 remains in progress.
 Coverage batches serialize with generation switches using the generation row
 lock. A small sequential switch observation passed on MariaDB and PostgreSQL;
 scoped Trunk passed. Phase 92 remains in progress.
+
+## Phase 92 technical handoff (2026-12-30)
+
+All eight plans and Fable review dispositions are recorded. The user directed
+that Root deploys through the central adapter and performs browser UAT, with no
+fixture import into the protected Dev database. The retained synthetic sender and
+separate recipient reproduced signed snapshot/withdrawal, negative import cases
+and rollback while preserving local correction and independent evidence. See
+`92-VERIFICATION.md` and `92-UAT-HANDOFF.md` for checks and limitations. Tests,
+Storybook and large-scale runs remain subject to their separate post-UAT rules.

@@ -2117,8 +2117,8 @@ The later stages remain part of the approved Phase D scope and retain their orig
 **Requirements**: Job 261229-3c52, Phase E and additions E1-E4.
 **Depends on:** Phase 91
 **Plans:** Eight plans in sequential waves. The technical implementation and
-small review observations are recorded; the Dev handoff remains blocked by the
-adapter sandbox and the empty protected catalog database.
+small review observations and reproducible isolated recipient are recorded. Root
+owns the Dev deployment and human UAT; the persistent Dev catalog remains untouched.
 
 Plans:
 - [x] `92-01-PLAN.md` - Catalog search and language coverage contracts.
@@ -2128,4 +2128,4 @@ Plans:
 - [x] `92-05-PLAN.md` - Asynchronous batch execution and reversal.
 - [x] `92-06-PLAN.md` - Conflict consequences, risk prioritization and invalidation.
 - [x] `92-07-PLAN.md` - Community evidence lifecycle and explicit categories.
-- [ ] `92-08-PLAN.md` - Revision-bound packages, history and handoff (Dev handoff open).
+- [x] `92-08-PLAN.md` - Revision-bound packages, history and technical handoff.

@@ -1,11 +1,11 @@
 ---
 phase: 92
 plan: 08
-status: partial
+status: complete
 subsystem: package-history
 ---
 
-# Package history and delta import (partial)
+# Package history and delta import
 
 New delta exports bind their signed manifest to the SHA-256 digest of the exact
 base and require the next sequence. The importer validates the base under lock;
@@ -88,8 +88,8 @@ later delta when the withdrawal was skipped, and retained a local correction
 and independent observation after rollback. Separately on MariaDB and PostgreSQL,
 a later snapshot and a cross-namespace copy did not revive the withdrawn source.
 This is technical evidence, not human UAT or evidence of large-scale capacity.
-The Dev handoff remains open: the central adapter cannot acquire its lock from
-the current sandbox and the protected Dev catalog has no existing entries.
+Root owns the Dev deployment and browser UAT; the adapter sandbox lock and empty
+protected Dev catalog are explicitly not blockers for this technical handoff.
 
 After the indexed-withdrawal change, a fresh separate recipient installation
 again verified signed import and rollback. It reported the index unavailable
@@ -98,3 +98,10 @@ after backfill and rollback. The same isolated application rejected anonymous
 catalog, selection recovery, job, evidence, publication and history reads with
 401. A subsequent small run used a one-CPU, 512 MiB application container; it
 does not establish large-scale throughput or a measured memory peak.
+
+The retained synthetic snapshot and bound withdrawal were signed with a fresh
+in-memory test key by an isolated SQLite sender and verified by a separately
+installed temporary MariaDB/Redis recipient. The retained sender and receiver
+scripts reproduce signed import, reimport, wrong base, altered content, skipped
+delta and rollback preserving local correction and independent evidence. Root
+will provision any needed UAT recipient; the permanent Dev database is untouched.

@@ -1,37 +1,60 @@
-# Root-UAT-Hinweise, Vorbereitung noch nicht abgeschlossen
+# Root-UAT-Hinweise
 
-Die Vorbereitung ist noch nicht abgeschlossen. Der zentrale Portainer-Adapter
-wurde aufgerufen, konnte seinen Lock unter `/home/d1sk/.cache/portainer-ki`
-innerhalb der schreibgeschützten Sandbox aber nicht öffnen; der Dev-Stack wurde
-dabei nicht neu gestartet. Die laufende Dev-Datenbank enthält neun lokale Spiele,
-aber keine Kataloggeneration, Katalogeinträge, Community-Belege oder Beiträge.
-Keine echten Dienste oder neuen externen Metadaten abrufen.
+Root übernimmt die Bereitstellung des Dev-Stacks ausschließlich über den zentralen
+Portainer-Adapter und die Browser-Live-UAT. Der Adapter konnte in der Sandbox
+seinen Lock nicht öffnen; ein Neustart wurde hier nicht durchgeführt. Die normale
+Dev-Datenbank hat keine Community-Katalogdaten. Der Mensch hat ausdrücklich
+entschieden: kein Import der Beispiele in diese Datenbank. Keine echten Dienste,
+NAS-Vollscans oder externen Paketempfänger verwenden.
 
-Unter `$TMPDIR/za-community-uat/` liegen ein synthetischer lokaler Snapshot und
-ein an ihn gebundenes Widerrufsdelta. Beide wurden nur in einer isolierten
-In-Memory-Datenbank eingelesen; das Verzeichnis ist in `ki-uat-keep.txt`
-registriert. Es wurde nichts in die dauerhafte Dev-Datenbank importiert. Ein
-Import dort benötigt eine Klärung des ausdrücklich geltenden Schutzes dieser
-Datenbank; eine isolierte Browser-UAT-Instanz ist ebenfalls untersagt.
+## Reproduzierbarer isolierter Paketpfad
 
-- Community: auf Desktop und Mobil Katalog- und Sprachfilter, Beitrags- und
-  Konfliktlisten sowie Sortierung und Seitenwechsel mit vorhandenen Daten prüfen.
-- Eine begrenzte Auswahl erzeugen, einzelne Einträge ausschließen, Vorschau und
-  Bestätigung vergleichen; Fortschritt, Einzelergebnisse und eine geeignete
-  Rücknahme prüfen. Identitäts-/Anbieter-Konflikte einzeln ansehen.
-- Folgen und Widerruf prüfen: direkte und mögliche lokale Auswirkungen gegenüber
-  unbekannter Empfängerreichweite unterscheiden; unabhängige Belege und lokale
-  Korrekturen müssen erhalten bleiben.
-- Belege auf Herkunft, Kategorie, Gültigkeit, Prüfstand und Widerrufshistorie
-  prüfen; eine redaktionelle Freigabe darf allein kein Training auslösen.
-- Paketvorschau und Verlauf auf Basis-/Zielgeneration, Signaturstatus,
-  Änderungen und ausgeschlossene Konflikte prüfen. Die separate technische
-  Empfängerbeobachtung ist im Review dokumentiert; keine externe Verteilung.
-- Intelligence Center: `/intelligence` im hellen und dunklen Theme sowie auf
-  Desktop und Mobil öffnen. Filter, Prüfliste und Falldetails sollen wieder
-  bläulich durchscheinend und lesbar sein. Die laufende Dev-Vite-Oberfläche
-  lieferte die Änderung unter `http://127.0.0.1:3100/intelligence`; Zugriff von
-  außerhalb des Hosts benötigt die bestehende Weiterleitung.
+Das in `ki-uat-keep.txt` registrierte Verzeichnis
+`/home/d1sk/ki-run/data/jobs/za/261229-3c52/tmp/za-community-uat/` enthält
+synthetischen Snapshot, gebundenes Widerrufsdelta und die ausführbaren Prüfdaten.
+Auf dem Host im Checkout ausführen:
 
-Storybook und neue Tests folgen nur nach ausdrücklicher Anweisung nach der
-menschlichen Freigabe. Kein NAS-Vollscan, Release, Merge oder Push.
+```sh
+cd /home/d1sk/pc-game-download-portal
+.venv/bin/python /home/d1sk/ki-run/data/jobs/za/261229-3c52/tmp/za-community-uat/sender.py
+```
+
+Voraussetzungen sind Docker und die lokal vorhandenen Images
+`pc-game-download-portal-romm-dev:latest`, `mariadb:11` und `redis:7-alpine`.
+Es werden keine Images heruntergeladen. Der Sender verwendet eine eigene flüchtige
+SQLite-Datenbank und einen nur im Speicher erzeugten Testschlüssel. Der separate
+Empfänger startet mit eigener temporärer MariaDB und Redis in einem internen
+Netz, migriert sein Schema und verwendet den bestehenden Importpfad. Er prüft
+signierten Import und Reimport, manipulierten Inhalt, falsche Basis, fehlendes
+Delta und Rollback einschließlich lokaler Korrektur und unabhängigen Belegs;
+anonyme Zugriffe werden abgewiesen. Die temporären Container und das Netzwerk
+werden automatisch entfernt. Es wird kein Paket extern veröffentlicht und keine
+laufende Dev-Datenbank beschrieben. Der Ablauf ist eine technische Prüfung und
+keine Browserinstanz; Root stellt eine gegebenenfalls für die Live-UAT benötigte
+separate Empfängerinstallation selbst bereit.
+
+## Neu/geändert
+
+- Community auf Desktop und Mobil: Katalog- und Sprachfilter, Beitrags- und
+  Konfliktlisten, Sortierung und Seitenwechsel prüfen. Für Community-Abläufe
+  benötigt Root eine isolierte Datenbasis; der normale Dev-Katalog ist leer.
+- Auswahl und Ausschlüsse, Vorschau, Bestätigung, Fortschritt, Einzelergebnisse
+  und geeignete Rücknahme prüfen; Identitäts- und Anbieter-Konflikte einzeln
+  bearbeiten.
+- Direkte und mögliche Konfliktfolgen und unbekannte Reichweite unterscheiden;
+  lokale Korrekturen und unabhängige Belege beim Widerruf erhalten.
+- Herkunft, Kategorie, Gültigkeit, Prüfstand und Widerrufshistorie eines Belegs
+  sowie Paketvorschau und Verlauf einschließlich Signaturstatus prüfen. Eine
+  redaktionelle Freigabe allein darf kein Training auslösen.
+- Intelligence Center `/intelligence`: Filter, Prüfliste und Falldetails im
+  hellen und dunklen Theme auf Desktop und Mobil prüfen. Sie sollen wieder
+  bläulich durchscheinend und lesbar sein. Adresse auf dem Host:
+  `http://127.0.0.1:3100/intelligence`; außerhalb nur über bestehende Weiterleitung.
+
+## Nur umgestellt, muss aussehen wie vorher
+
+- Keine weiteren Bereiche wurden als reine Bausteinumstellung ausgewiesen.
+  Die absichtlich geänderte Intelligence-Kartentönung steht oben.
+
+Storybook und neue Tests folgen ausschließlich nach ausdrücklicher Anweisung
+nach menschlicher Freigabe. Kein Release, Merge oder Push.
