@@ -12,11 +12,13 @@ from endpoints.responses.metadata_catalog import (
     CatalogLinkDecision,
     CatalogPackageImport,
 )
+from handler.auth.constants import Scope
 from models.metadata_catalog import (
     CatalogGenerationState,
     CatalogLinkState,
     CatalogTrustLevel,
 )
+from models.user import Role
 
 
 def _generation() -> SimpleNamespace:
@@ -30,11 +32,17 @@ def _generation() -> SimpleNamespace:
 
 
 def _request() -> Request:
-    return cast(Request, object())
+    return cast(Request, SimpleNamespace(user=SimpleNamespace(id=7)))
 
 
 def _curation_request(username: str) -> Request:
-    return cast(Request, SimpleNamespace(user=SimpleNamespace(username=username)))
+    return cast(
+        Request,
+        SimpleNamespace(
+            user=SimpleNamespace(id=7, username=username, role=Role.ADMIN),
+            auth=SimpleNamespace(scopes=[Scope.USERS_READ, Scope.USERS_WRITE]),
+        ),
+    )
 
 
 def test_activate_and_rollback_keep_operator_trust_visible(monkeypatch) -> None:
@@ -50,6 +58,10 @@ def test_activate_and_rollback_keep_operator_trust_visible(monkeypatch) -> None:
     monkeypatch.setattr(handler, "activate", activate)
     monkeypatch.setattr(handler, "rollback", rollback)
     monkeypatch.setattr(handler, "get_release", Mock(return_value=release))
+    schedule = Mock()
+    monkeypatch.setattr(
+        metadata_catalog, "_schedule_editorial_indexes_after_switch", schedule
+    )
 
     activated = metadata_catalog.activate_catalog_generation.__wrapped__(
         _request(), generation.id
@@ -68,8 +80,13 @@ def test_activate_and_rollback_keep_operator_trust_visible(monkeypatch) -> None:
         "source_label": "Local operator package",
     }
     assert rolled_back == activated
-    activate.assert_called_once_with(14)
-    rollback.assert_called_once_with(14)
+    activate.assert_called_once_with(14, actor_id=7)
+    rollback.assert_called_once_with(14, actor_id=7)
+    assert schedule.call_count == 2
+    assert [call.args[1] for call in schedule.call_args_list] == [
+        "za.fixture",
+        "za.fixture",
+    ]
 
 
 @pytest.mark.parametrize("operation", ["activate", "rollback"])
@@ -171,8 +188,10 @@ def test_curation_owner_boundary_preserves_owner_access_and_rejects_other_admin(
         "enabled": True,
         "can_curate": True,
         "owner_restricted": True,
+        "can_publish": True,
     }
     assert other_status.model_dump()["can_curate"] is False
+    assert other_status.model_dump()["can_publish"] is False
 
     with pytest.raises(HTTPException, match="curation is restricted") as error:
         metadata_catalog.create_catalog_draft.__wrapped__(

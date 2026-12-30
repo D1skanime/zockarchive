@@ -15,6 +15,8 @@ def _manifest() -> SimpleNamespace:
         schema_version="2",
         release_sequence=7,
         mode="snapshot",
+        base_manifest_digest=None,
+        source_manifest_digest=None,
     )
 
 
@@ -37,8 +39,10 @@ def test_official_import_verifies_exact_manifest_before_package_validation(
     stage_generation = Mock(return_value=generation)
     monkeypatch.setattr(importer, "stage_generation", stage_generation)
 
+    session = Mock()
+    session.scalar.return_value = None
     result = importer.stage_package(
-        Mock(),
+        session,
         manifest_raw=manifest_raw,
         shard_files={"entries-00001.jsonl": b"{}\n"},
         source_label="Publisher package",
@@ -47,6 +51,7 @@ def test_official_import_verifies_exact_manifest_before_package_validation(
         trusted_public_key_b64="configured-public-key",
     )
 
+    session.scalar.assert_called_once()
     assert result is generation
     assert events == [
         (
