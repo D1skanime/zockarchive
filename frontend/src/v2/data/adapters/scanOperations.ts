@@ -14,7 +14,6 @@ import {
   toScanOperationRequest,
 } from "../operations";
 import {
-  scanOperationResponseDetail,
   scanOperationStatusCode,
   scanOperationUncertain,
 } from "./scanOperationHttp";
@@ -298,13 +297,6 @@ async function submitRequest(context: Session, payload: ScanOperationRequest) {
   try {
     return await post(context, payload);
   } catch (error) {
-    if (
-      scanOperationStatusCode(error) === 409 &&
-      scanOperationResponseDetail(error) === "scan_already_active"
-    ) {
-      const current = await active();
-      if (current) return current;
-    }
     if (!scanOperationUncertain(error)) throw error;
     try {
       return await lookup(context, payload.request_key);

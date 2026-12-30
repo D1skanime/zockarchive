@@ -30,3 +30,8 @@ export const LongMany: Story = {
   },
 };
 export const Error: Story = { args: { scanError: "inventory-stale" } };
+export const ScanAlreadyActive: Story = { args: { scanError: "scan-active" } };
+export const RequestConflict: Story = {
+  args: { scanError: "request-conflict" },
+};
+export const InvalidCommand: Story = { args: { scanError: "invalid-command" } };

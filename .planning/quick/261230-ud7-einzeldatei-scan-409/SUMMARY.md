@@ -35,3 +35,17 @@ The original 409 requires its response detail or an exact Dev reproduction;
 this quick task does not claim the reported scan-start issue is fixed. On the
 next bounded Dev check retain the precise response `detail`, request key and
 whether an operation is active. Do not copy cookies, headers or credentials.
+
+## Follow-up: distinguish conflicts in the interface
+
+The folder panel now distinguishes an active scan, a request key reused with
+different options, an invalid scan command and an inventory needing refresh.
+Only these explicitly mapped codes are shown; unknown response details use the
+generic failure path. The scan adapter no longer silently substitutes another
+active operation after the server rejects a new request. The inventory message
+does not claim source files necessarily changed. Folder panel stories cover the
+additional visible conflict states. All locale keys are present and sorted;
+the previously missing deferred-subtree text was translated in 16 locales.
+The focused ESLint run had no errors (the component retains pre-existing style
+warnings), and the frontend typecheck passed with a 4 GiB Node heap. No browser
+or new tests were run. The original Dev response detail remains unknown.

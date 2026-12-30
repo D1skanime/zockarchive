@@ -50,6 +50,14 @@ const review = useScanFolderReview(binding);
 const { inventory, cases, loading, error, pending } = review;
 const { candidatePage, candidateNext, candidateHistory } = review;
 const stale = ref(false);
+const conflictMessage = computed(() => {
+  const keys: Record<string, string> = {
+    "scan-active": "scan.folder-panel-conflict-active",
+    "request-conflict": "scan.folder-panel-conflict-request",
+    "invalid-command": "scan.folder-panel-conflict-command",
+  };
+  return keys[props.scanError ?? ""];
+});
 watch(
   () => props.scanError,
   (value) => {
@@ -84,6 +92,9 @@ function scan() {
 
 <template>
   <div>
+    <p v-if="conflictMessage" role="alert">
+      {{ t(conflictMessage) }}
+    </p>
     <p v-if="mappingError" role="alert">
       {{ t("scan.folder-panel-mapping-error") }}
     </p>

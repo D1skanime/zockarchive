@@ -274,12 +274,22 @@ export function useLibraryOperation() {
           (!error.response || error.response.status >= 500)
         )
           return reconcile();
+        const detail = scanOperationResponseDetail(error);
+        const conflicts = new Map([
+          ["inventory_refresh_required", "inventory-stale"],
+          ["scan_already_active", "scan-active"],
+          ["request_payload_conflict", "request-conflict"],
+          ["invalid_scan_command", "invalid-command"],
+        ]);
+        const conflict =
+          axios.isAxiosError(error) &&
+          error.response?.status === 409 &&
+          typeof detail === "string"
+            ? conflicts.get(detail)
+            : undefined;
         return failed(
-          normalized.folderInventorySnapshots &&
-            axios.isAxiosError(error) &&
-            error.response?.status === 409 &&
-            scanOperationResponseDetail(error) === "inventory_refresh_required"
-            ? "inventory-stale"
+          conflict
+            ? conflict
             : axios.isAxiosError(error) &&
                 [401, 403].includes(error.response?.status ?? 0)
               ? "permission-denied"
