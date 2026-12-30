@@ -29,3 +29,13 @@ direkt auf; Authentifizierung, HTTP-Idempotenz, langlebige Recovery-Transaktione
 und menschliche Bedienung sind dadurch nicht nachgewiesen. Letztere gehört zur
 Dev-UAT. Die Restmenge wird nur dann freigegeben, wenn ihre Vorfahren fachlich
 weiterhin eindeutig als Sammlungen klassifiziert werden können.
+
+## Review-Nachbesserung
+
+Ein nachgewiesenes PS3-Spielkind macht seinen neutralen Zwischenordner auch
+bei einem zurückgestellten Geschwister durchlaufbar. Gruppierungsregeln für
+Spielmarker, Installer und Deskriptoren behalten Vorrang. Bereits validierte
+Fälle erhalten im Review keine verfügbare „Später“-Aktion; Widerruf bleibt
+verfügbar. Eine isolierte SQLite-Probe mit tatsächlichem PS3-Marker und
+unklarem Geschwister bestätigt, dass das Spiel nach der Fortsetzung erreichbar
+bleibt. HTTP und Browser sind weiterhin nicht geprüft.

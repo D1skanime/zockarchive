@@ -126,7 +126,7 @@ function confirm() {
             <ZABtn
               v-for="choice in ['collection', 'single_game', 'later'] as const"
               :key="choice"
-              :disabled="loading"
+              :disabled="loading || (choice === 'later' && !item.defer_allowed)"
               @click="selected = { item, choice }"
               >{{
                 t(`scan.folder-review-choice-${choice.replaceAll("_", "-")}`)

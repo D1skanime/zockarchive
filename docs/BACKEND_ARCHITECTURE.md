@@ -1650,6 +1650,10 @@ continuation; independently classified siblings can still be validated and
 scanned. A completed capability with deferred work covers only its admitted
 scope and never authorizes missing-game reconciliation. A fresh inventory
 revisits the deferred structure; deferral is not a reusable classification.
+An independently verified PS3 game marker makes a neutral parent traversable
+when another child is deferred; PC installer and descriptor grouping rules
+still take precedence. Already validated choices cannot be deferred through
+the review panel, but remain revocable there.
 
 The `scan-folder-review` API requires `tasks.run`. Each inventory capability is
 bound to its actor, active mapping revision, scope, classifier and generation.

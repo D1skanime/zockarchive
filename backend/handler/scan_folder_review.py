@@ -82,6 +82,7 @@ def _case(session, mapping, run, work):
         "fingerprint": evidence.digest,
         "entries": work.subtree_entries or state["count"],
         "has_directories": bool(state["directories"]),
+        "defer_allowed": work.status == "pending_review",
         "decision_id": (
             decision.id if decision and decision.decision != "revoked" else None
         ),

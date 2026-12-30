@@ -7,6 +7,7 @@ export type FolderReviewCase = {
     affected_cases_truncated: boolean;
     decision?: (string | null);
     decision_id?: (number | null);
+    defer_allowed: boolean;
     entries: number;
     fingerprint: string;
     has_directories: boolean;

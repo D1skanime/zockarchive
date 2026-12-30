@@ -18,6 +18,7 @@ class FolderReviewCase(StrictContract):
     fingerprint: Fingerprint
     entries: int
     has_directories: bool
+    defer_allowed: bool
     decision_id: int | None = None
     decision: str | None = None
     affected_cases: list[int]

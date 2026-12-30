@@ -26,6 +26,7 @@ const sample: FolderReviewInventory = {
       fingerprint: "b".repeat(64),
       entries: 12,
       has_directories: false,
+      defer_allowed: true,
       affected_cases: [2, 3],
       affected_cases_truncated: false,
     },
@@ -75,5 +76,17 @@ export const Deferred: Story = {
       cases: [],
     },
     cases: [],
+  },
+};
+export const Confirmed: Story = {
+  args: {
+    cases: [
+      {
+        ...sample.cases[0],
+        defer_allowed: false,
+        decision: "collection",
+        decision_id: 1,
+      },
+    ],
   },
 };

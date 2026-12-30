@@ -46,6 +46,9 @@ def resolve_parent(session, run, work):
                 )
             ),
             func.sum(case((FolderInventoryWork.state == "collection", 1), else_=0)),
+            func.sum(
+                case((FolderInventoryWork.reason == "ps3_game_marker", 1), else_=0)
+            ),
             func.sum(FolderInventoryWork.installer_count),
             func.sum(FolderInventoryWork.payload_count),
             func.sum(FolderInventoryWork.subtree_entries),
@@ -60,12 +63,22 @@ def resolve_parent(session, run, work):
         total,
         unresolved,
         child_collections,
+        verified_ps3_games,
         installers,
         payload,
         child_entries,
         missing_digest,
     ) = (int(value or 0) for value in counts)
     state = json.loads(work.signature)
+    deferred_children = session.scalar(
+        select(func.count())
+        .select_from(FolderInventoryWork)
+        .where(
+            FolderInventoryWork.run_id == run.id,
+            FolderInventoryWork.parent_digest == work.path_digest,
+            FolderInventoryWork.status == "deferred",
+        )
+    )
     work.subtree_entries = (
         state.get("evidence_count", state.get("count", 0)) + child_entries
     )
@@ -107,7 +120,9 @@ def resolve_parent(session, run, work):
             work.status = "pending_review"
             state["reason"] = "pc_structure_requires_review"
     elif state.get("force_collection") or (
-        state["primary"] + total >= 2 or (total == 1 and child_collections == 1)
+        state["primary"] + total >= 2
+        or (total == 1 and child_collections == 1)
+        or (verified_ps3_games and deferred_children)
     ):
         work.state = "collection"
         work.status = "classified"
