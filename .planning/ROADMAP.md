@@ -2144,4 +2144,4 @@ Plans:
 - [x] `93-04-PLAN.md` - Shared preview and scan identities with legacy protection.
 - [x] `93-05-PLAN.md` - Protected review API.
 - [x] `93-06-PLAN.md` - Structural review component and stories.
-- [ ] `93-07-PLAN.md` - Scan integration, page story and documentation.
+- [x] `93-07-PLAN.md` - Scan integration, page story and documentation.

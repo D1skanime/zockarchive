@@ -29,7 +29,7 @@ The actual Scan view, scan content and folder panel have stories with synthetic,
 
 ## Limitations and deviations
 
-- Page stories use synthetic API fixtures, but no browser execution verifies their visual or interactive state. The long/many ScanViewContent story currently shares the normal fixture; the folder panel fixture does supply multiple candidate pages.
+- Page stories use synthetic API fixtures, but no browser execution verifies their visual or interactive state. The long/many ScanViewContent story was corrected in Quick 261230-rc8 to use 32 long synthetic platform names; the folder panel fixture supplies multiple candidate pages.
 - Candidate selection is typed as a mapping-relative path rather than clicked from the preview. The client retains at most 100 backward cursors; forward pagination has no such page limit.
 - English fallback copy is used outside German and English locales. Existing incomplete or changed inventory and protected entry behavior require real Dev confirmation. Large-scale performance and reversible legacy correction are separate follow-ups.
 - The two planned tasks were committed together because implementation, stories and domain documentation form one coherent integration. The orchestrator owns the Wave 6 story count, wave report and shared state updates.

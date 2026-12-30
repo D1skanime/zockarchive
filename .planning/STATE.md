@@ -3773,3 +3773,7 @@ separate recipient reproduced signed snapshot/withdrawal, negative import cases
 and rollback while preserving local correction and independent evidence. See
 `92-VERIFICATION.md` and `92-UAT-HANDOFF.md` for checks and limitations. Tests,
 Storybook and large-scale runs remain subject to their separate post-UAT rules.
+
+### Phase 93 wave acceptance handoff
+
+Phase 93 implementation plans 01–07 are recorded on job branch `ki/za-261230-4d35`. Wave 6 awaits the human's bounded Dev UAT; no browser or NAS acceptance has been claimed. See `93-UAT-HANDOFF.md` and the six wave check reports. Reversible legacy correction with preview, preservation and restart recovery is a separate follow-up after Phase 93; contextual learning follows that correction. The central regression and final acceptance remain pending.
