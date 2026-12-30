@@ -111,8 +111,8 @@ def _is_completed_baseline(actor_id, run_id, reference, *, session=None):
     )
 
 
-def prepare_folder_snapshot(command, actor_id, policy, repository, write_context):
-    """Checkpoint bounded inventory continuations before scan side effects."""
+def inventory_scope_for_command(command):
+    """Bind a selected file to its containing inventory and its exact path."""
     scope = dict(command.options).get("relative_path", "")
     selected_file = None
     if scope:
@@ -125,9 +125,13 @@ def prepare_folder_snapshot(command, actor_id, policy, repository, write_context
             scope = str(PurePosixPath(scope).parent)
             if scope == ".":
                 scope = ""
+    return scope, selected_file
+
+
+def prepare_folder_snapshot(command, actor_id, policy, repository, write_context):
+    """Checkpoint bounded inventory continuations before scan side effects."""
+    scope, selected_file = inventory_scope_for_command(command)
     supplied = policy.get("folder_inventory_snapshots", {}).get(str(command.mapping_id))
-    if selected_file and supplied:
-        raise SourceEvidenceRejected("inventory_refresh_required")
     execution = repository.execution(write_context.operation_id)
     checkpoint = execution["checkpoint"]
     stored = checkpoint.get("folder_inventories", {}).get(str(command.mapping_id))
@@ -221,6 +225,17 @@ def prepare_folder_snapshot(command, actor_id, policy, repository, write_context
             reference["generation"],
             scope,
         )
+        if selected_file:
+            from handler.scan_folder_publication import admitted_folder_candidate
+
+            admitted_folder_candidate(
+                command.mapping_id,
+                command.expected_revision,
+                actor_id,
+                reference["run_id"],
+                reference["generation"],
+                selected_file,
+            )
     except ValueError:
         raise SourceEvidenceRejected("inventory_refresh_required") from None
     _save_reference(repository, write_context, command.mapping_id, reference)

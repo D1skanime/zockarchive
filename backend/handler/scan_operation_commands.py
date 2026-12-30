@@ -78,19 +78,33 @@ def normalize_scan_request(
             raise ValueError("invalid_inventory_snapshot")
         if set(snapshots) - {str(command.mapping_id) for command in commands}:
             raise ValueError("invalid_inventory_snapshot")
-        from handler.scan_folder_publication import validate_folder_snapshot
+        from handler.scan_folder_execution import inventory_scope_for_command
+        from handler.scan_folder_publication import (
+            admitted_folder_candidate,
+            validate_folder_snapshot,
+        )
 
         for command in commands:
             snapshot = snapshots.get(str(command.mapping_id))
             if snapshot is not None:
+                scope, selected_file = inventory_scope_for_command(command)
                 validate_folder_snapshot(
                     command.mapping_id,
                     command.expected_revision,
                     actor_id,
                     snapshot.run_id,
                     snapshot.generation,
-                    dict(command.options).get("relative_path", ""),
+                    scope,
                 )
+                if selected_file:
+                    admitted_folder_candidate(
+                        command.mapping_id,
+                        command.expected_revision,
+                        actor_id,
+                        snapshot.run_id,
+                        snapshot.generation,
+                        selected_file,
+                    )
     mapped_platforms = set()
     for command in commands:
         context = MappingReadContext(command.mapping_id, command.expected_revision)

@@ -1676,9 +1676,9 @@ descriptor groups retain their source members and are checked for overlapping
 catalog ownership; their descriptors are read again at publication. Mapped scans
 process at most 256 candidates at a time and record their next cursor after the
 batch; the legacy unpaged adapter remains limited to 2048 candidates.
-Explicit one-file scans create an inventory of the containing directory and
-restrict the operation to that file; a supplied preview token for that case is
-rejected until a file-specific capability is available. Previous completed
+Explicit one-file scans use an inventory of the containing directory and
+restrict the operation to the exact admitted file; a supplied preview token is
+validated against that directory and exact candidate. Previous completed
 whole-scope scans may supply a baseline for unchanged candidate reuse.
 Existing collection-promotion commands are blocked, including previously
 accepted ones, until the separate reversible correction workflow can preserve
