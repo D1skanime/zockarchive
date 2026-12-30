@@ -2138,8 +2138,8 @@ Plans:
 **Plans:** 7 plans in 6 waves
 
 Plans:
-- [ ] `93-01-PLAN.md` - Conservative structural classification.
-- [ ] `93-02-PLAN.md` - Mapping-bound structure decisions.
+- [x] `93-01-PLAN.md` - Conservative structural classification.
+- [x] `93-02-PLAN.md` - Mapping-bound structure decisions.
 - [ ] `93-03-PLAN.md` - Bounded resumable inventory.
 - [ ] `93-04-PLAN.md` - Shared preview and scan identities with legacy protection.
 - [ ] `93-05-PLAN.md` - Protected review API.
