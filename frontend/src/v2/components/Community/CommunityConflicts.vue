@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ZAAlert, ZABtn, ZACheckbox } from "@v2/lib";
+import { ZAAlert, ZABtn, ZACheckbox, ZATextField } from "@v2/lib";
 import { storeToRefs } from "pinia";
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
