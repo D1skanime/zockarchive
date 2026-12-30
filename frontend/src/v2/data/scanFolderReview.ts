@@ -12,6 +12,8 @@ export type InventoryQuery = {
   generation?: number;
   advance?: boolean;
   case_cursor?: number;
+  work_cursor?: number;
+  observation_cursor?: number;
 };
 
 export async function getFolderInventory(

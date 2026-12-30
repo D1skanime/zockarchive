@@ -225,7 +225,8 @@ export interface ExecutionPolicy {
 export interface SubfolderScanRequest {
   platformFsSlug: string;
   relativePath: string;
-  collectionPromotion: CollectionPromotionRequest;
+  collectionPromotion?: CollectionPromotionRequest;
+  folderInventory?: { mappingId: number; runId: string; generation: number };
 }
 
 export interface OperationRequest {
@@ -249,6 +250,10 @@ export interface OperationRequest {
   metadataOnly?: boolean;
   mediaOnly?: boolean;
   collectionPromotion?: CollectionPromotionRequest;
+  folderInventorySnapshots?: Record<
+    string,
+    { run_id: string; generation: number }
+  >;
   provenance?: Provenance;
 }
 

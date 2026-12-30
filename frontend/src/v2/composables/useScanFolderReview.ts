@@ -27,6 +27,10 @@ export function useScanFolderReview(
   const loading = ref(false);
   const error = ref<"failed" | "stale" | null>(null);
   const pending = ref<Pending | null>(null);
+  const candidatePage = ref<FolderReviewInventory["candidates"]>([]);
+  const candidateNext = ref<number[] | null>(null);
+  const candidateHistory = ref<number[][]>([]);
+  const candidateCursor = ref<number[]>([0, 0]);
   let controller: AbortController | undefined;
   let epoch = 0;
 
@@ -36,10 +40,14 @@ export function useScanFolderReview(
     inventory.value = null;
     cases.value = [];
     pending.value = null;
+    candidatePage.value = [];
+    candidateNext.value = null;
+    candidateHistory.value = [];
+    candidateCursor.value = [0, 0];
     loading.value = false;
     error.value = null;
   }
-  watch(() => JSON.stringify(toValue(binding)), reset);
+  watch(() => JSON.stringify(toValue(binding)), reset, { flush: "sync" });
 
   async function fetchInventory(mode: "fresh" | "advance" | "page") {
     const current = toValue(binding);
@@ -68,8 +76,63 @@ export function useScanFolderReview(
       );
       if (started !== epoch) return;
       inventory.value = result;
+      if (mode !== "page") {
+        candidatePage.value = result.candidates;
+        candidateNext.value = result.candidate_continuation;
+        candidateHistory.value = [];
+        candidateCursor.value = [0, 0];
+      }
       cases.value =
         mode === "page" ? [...cases.value, ...result.cases] : result.cases;
+    } catch (err) {
+      if (started === epoch && !axios.isCancel(err))
+        error.value =
+          axios.isAxiosError(err) && err.response?.status === 409
+            ? "stale"
+            : "failed";
+    } finally {
+      if (started === epoch) loading.value = false;
+    }
+  }
+
+  async function candidatePageAt(cursor: number[], backwards: boolean) {
+    const current = toValue(binding),
+      snapshot = inventory.value;
+    if (!current || !snapshot || loading.value || pending.value) return;
+    const started = epoch;
+    controller = new AbortController();
+    loading.value = true;
+    error.value = null;
+    try {
+      const result = await getFolderInventory(
+        {
+          mapping_id: current.mappingId,
+          revision: current.revision,
+          scope: current.scope,
+          run_id: snapshot.run_id,
+          generation: snapshot.generation,
+          work_cursor: cursor[0],
+          observation_cursor: cursor[1],
+        },
+        controller.signal,
+      );
+      if (started !== epoch) return;
+      if (!result.complete) {
+        inventory.value = result;
+        candidatePage.value = [];
+        candidateNext.value = null;
+        error.value = "stale";
+        return;
+      }
+      if (backwards) candidateHistory.value.pop();
+      else
+        candidateHistory.value = [
+          ...candidateHistory.value.slice(-99),
+          candidateCursor.value,
+        ];
+      candidateCursor.value = cursor;
+      candidatePage.value = result.candidates;
+      candidateNext.value = result.candidate_continuation;
     } catch (err) {
       if (started === epoch && !axios.isCancel(err))
         error.value =
@@ -163,6 +226,17 @@ export function useScanFolderReview(
     loading,
     error,
     pending,
+    candidatePage,
+    candidateNext,
+    candidateHistory,
+    nextCandidates: () =>
+      candidateNext.value && candidatePageAt(candidateNext.value, false),
+    previousCandidates: () =>
+      candidateHistory.value.length &&
+      candidatePageAt(
+        candidateHistory.value[candidateHistory.value.length - 1],
+        true,
+      ),
     load: () => fetchInventory("fresh"),
     advance: () => fetchInventory("advance"),
     nextPage: () => fetchInventory("page"),

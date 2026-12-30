@@ -4,6 +4,7 @@ import { provide, proxyRefs } from "vue";
 import { ROUTES } from "@/plugins/router";
 import OperationStatusPanel from "@/v2/components/Scan/OperationStatusPanel.vue";
 import ScanCardFooter from "@/v2/components/Scan/ScanCardFooter.vue";
+import ScanFolderPanel from "@/v2/components/Scan/ScanFolderPanel.vue";
 import ScanHashMatcher from "@/v2/components/Scan/ScanHashMatcher.vue";
 import ScanInfoDialog from "@/v2/components/Scan/ScanInfoDialog.vue";
 import ScanLiveProgress from "@/v2/components/Scan/ScanLiveProgress.vue";
@@ -39,6 +40,7 @@ const {
   platformsToScan,
   reconciling,
   scan,
+  scanSubfolder,
   scanOptions,
   scanType,
   scanning,
@@ -154,6 +156,17 @@ const {
                 mark-unscanned
                 :unscanned-label="t('scan.folder-not-scanned')"
                 show-all-option
+              />
+              <ScanFolderPanel
+                v-if="platformsToScan.length === 1 && canManageScan"
+                :platform="
+                  sortedPlatforms.find(
+                    (p) => p.selection_key === platformsToScan[0],
+                  )
+                "
+                :scan-error="actionError"
+                :disabled="scanning || !canStartScan"
+                @scan="scanSubfolder"
               />
             </section>
             <section class="r-v2-scan-card__section">

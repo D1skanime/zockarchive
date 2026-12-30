@@ -274,10 +274,14 @@ export function useLibraryOperation() {
         )
           return reconcile();
         return failed(
-          axios.isAxiosError(error) &&
-            [401, 403].includes(error.response?.status ?? 0)
-            ? "permission-denied"
-            : "start-failed",
+          normalized.folderInventorySnapshots &&
+            axios.isAxiosError(error) &&
+            error.response?.status === 409
+            ? "inventory-stale"
+            : axios.isAxiosError(error) &&
+                [401, 403].includes(error.response?.status ?? 0)
+              ? "permission-denied"
+              : "start-failed",
         );
       }
     };
