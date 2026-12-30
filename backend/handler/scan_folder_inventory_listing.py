@@ -32,10 +32,16 @@ def observe_page(
     if type(page_size) is not int or not 1 <= page_size <= PAGE_SIZE:
         raise ValueError("invalid_inventory_page_size")
     signature = tuple(json.loads(work.signature)) if work.signature else None
-    with context.open(StorageOperation.SCAN, work.relative_path) as directory:
-        page = directory.scan_page(
-            work.cursor, signature=signature, max_entries=page_size
-        )
+    try:
+        with context.open(StorageOperation.SCAN, work.relative_path) as directory:
+            page = directory.scan_page(
+                work.cursor, signature=signature, max_entries=page_size
+            )
+    except (OSError, StorageResolutionError):
+        work.status = "refresh_required"
+        run.status = "refresh_required"
+        run.complete = False
+        return "unreadable_directory"
     if page.reason:
         work.status = "refresh_required"
         run.status = "refresh_required"
@@ -86,7 +92,10 @@ def observe_page(
         else None
     )
     if prior is not None:
-        raise ValueError("inventory_listing_duplicate")
+        work.status = "refresh_required"
+        run.status = "refresh_required"
+        run.complete = False
+        return "duplicate_listing_entry"
     if not reserve_rows(session, len(paths), quota):
         run.status = "quota_exceeded"
         run.complete = False
