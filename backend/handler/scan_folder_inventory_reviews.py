@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from sqlalchemy import select
 
 from decorators.database import begin_session
+from handler.scan_folder_collection_policy import collection_conflicts
 from handler.scan_folder_decisions import save_folder_decision
 from handler.scan_folder_directory_choices import save_directory_choice
 from handler.scan_folder_inventory import CLASSIFIER_VERSION
@@ -92,9 +93,7 @@ def confirm_folder_inventory_review(
     if choice == "single_game" and not (run.scope or work.relative_path):
         raise ValueError("platform_root_cannot_be_game")
     if choice == "collection" and (
-        state.get("platform_slug") in {"ps3", "pc", "win", "windows"}
-        or not (state["primary"] or state["directories"])
-        or any(state[key] for key in ("descriptors", "disc", "non_independent"))
+        not (state["primary"] or state["directories"]) or collection_conflicts(state)
     ):
         raise ValueError("folder_grouping_conflict")
     evidence = InventoryEvidence(

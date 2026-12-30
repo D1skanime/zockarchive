@@ -3,6 +3,7 @@
 from pathlib import PurePosixPath
 
 from handler.filesystem.roms_handler import FSRomsHandler
+from handler.scan_folder_candidate_selection import candidate_matches_selection
 from handler.scan_folder_conflicts import inspect_folder_conflicts
 from handler.scan_folder_inventory_results import (
     FolderCandidate,
@@ -62,8 +63,7 @@ def snapshot_entries(snapshot, *, cursor=None):
         candidates.extend(
             candidate
             for candidate in page.candidates
-            if snapshot.selected_file is None
-            or candidate.relative_path == snapshot.selected_file
+            if candidate_matches_selection(candidate, snapshot.selected_file)
         )
         if len(candidates) > MAX_SCAN_CANDIDATES:
             raise SourceEvidenceRejected("inventory_selection_too_large")

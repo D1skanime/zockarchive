@@ -139,7 +139,7 @@ def _outcome(state, platform_slug):
         return "inspect_children", "child_structure_required"
     if state["other"] or state["disc"]:
         return "uncertain", "mixed_or_multidisc_evidence"
-    if state["primary"] >= 2 and state["non_independent"] == 0:
+    if state["primary"] >= 1 and state["non_independent"] == 0:
         return "collection", "independent_platform_files"
     if state["primary"] == 1:
         return "single_game", "one_primary_file"

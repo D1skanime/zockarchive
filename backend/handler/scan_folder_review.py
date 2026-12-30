@@ -8,6 +8,8 @@ from types import SimpleNamespace
 from sqlalchemy import delete, func, or_, select
 
 from decorators.database import begin_session
+from handler.scan_folder_candidate_selection import candidate_matches_selection
+from handler.scan_folder_collection_policy import collection_conflicts
 from handler.scan_folder_decisions import _find, _mapping, save_folder_decision
 from handler.scan_folder_directory_choices import save_directory_choice
 from handler.scan_folder_inventory import CLASSIFIER_VERSION
@@ -164,6 +166,7 @@ def get_review_inventory(
                 "grouped_source_files": c.grouped_source_files,
             }
             for c in page.candidates
+            if candidate_matches_selection(c, selected_file)
         ],
         "candidate_continuation": page.continuation,
         "pending_reason": page.pending_reason,
@@ -316,10 +319,7 @@ def decide_folder(actor_id, body, decision_id=None, *, session=None):
     current = _find(session, mapping, work.relative_path)
     if decision_id is not None and (current is None or current.id != decision_id):
         raise ValueError("folder_decision_unavailable")
-    if action == "collection" and (
-        state.get("platform_slug") in {"pc", "win", "windows", "ps3"}
-        or any(state.get(k) for k in ("descriptors", "disc", "non_independent"))
-    ):
+    if action == "collection" and collection_conflicts(state):
         raise ValueError("folder_collection_conflicts_with_grouping")
     if (
         action == "single_game"

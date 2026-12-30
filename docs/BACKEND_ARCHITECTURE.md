@@ -1624,6 +1624,8 @@ Platform-qualified independent cartridge files may form collection candidates.
 The inventory recognises the existing GB, GBC, GBA, NES, SNES, N64, NDS, 3DS,
 Genesis, Master System and Game Gear cartridge extensions. ZIP and 7z sources on
 those platforms remain indivisible scanner files; archive members are not split.
+A container holding a single independent cartridge yields the file identity,
+while grouped game evidence keeps its existing group boundary.
 An explicitly qualified installer or disc image is accepted at the platform root
 only when it is the sole observed entry. Descriptor groups,
 PS3 game markers and PC installer payloads are treated conservatively as grouped
@@ -1631,7 +1633,10 @@ games; multiple complete, disjoint descriptor groups in one directory produce
 separate advisory `grouped` candidates carrying the descriptor path and their
 explicit source filenames. Overlaps and unobserved members stay unresolved.
 A scanner consumer must explicitly support grouped identities before publishing
-these candidates. Other ambiguous cases require a local choice. A choice for a directory with
+these candidates. The preview applies the same file and group-member selection
+as the scanner. Directory-only PC and PS3 containers can be confirmed as
+collections; direct unclassified game or installer evidence remains guarded.
+Other ambiguous cases require a local choice. A choice for a directory with
 children starts as provisional and becomes reusable only after its complete
 observed subtree has passed bounded validation. A changed subtree, changed mapping
 or revoked choice cannot be used as the same confirmed decision. A new decision

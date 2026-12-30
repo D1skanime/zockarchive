@@ -13,6 +13,7 @@ from sqlalchemy import or_, select
 from decorators.database import begin_session
 from handler.filesystem.storage_resolver import normalize_relative_path
 from handler.scan_collection_policy import digest_path
+from handler.scan_folder_candidate_selection import candidate_matches_selection
 from handler.scan_folder_inventory import CLASSIFIER_VERSION
 from handler.scan_folder_inventory_results import get_folder_candidate_page
 from handler.scan_folder_inventory_revalidate import revalidate_page
@@ -93,15 +94,7 @@ def admitted_folder_selection(
         if not page.complete:
             raise ValueError("inventory_refresh_required")
         for candidate in page.candidates:
-            members = (
-                {
-                    str(PurePosixPath(candidate.relative_path).parent / name)
-                    for name in candidate.grouped_source_files
-                }
-                if candidate.kind == "grouped"
-                else set()
-            )
-            if candidate.relative_path == path or path in members:
+            if candidate_matches_selection(candidate, path):
                 if selected is not None:
                     raise ValueError("inventory_conflict_unresolved")
                 selected = candidate

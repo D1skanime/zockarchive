@@ -38,7 +38,7 @@ from handler.storage.read_context import MappingReadContext
 from models.scan_folder_inventory import FolderInventoryWork
 from models.storage import PlatformStorageMapping
 
-CLASSIFIER_VERSION = 3
+CLASSIFIER_VERSION = 4
 MAX_OBSERVED_PER_CALL = 2048
 MAX_WORK_PER_CALL = 1000
 DEFAULT_STATE_QUOTA = 100_000

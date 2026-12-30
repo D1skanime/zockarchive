@@ -2,6 +2,7 @@
 
 import json
 
+from handler.scan_folder_collection_policy import collection_conflicts
 from handler.scan_folder_decisions import get_folder_decision
 from handler.scan_folder_directory_choices import get_directory_choice_hint
 from handler.scan_folder_inventory_fingerprint import leaf_digest
@@ -76,8 +77,7 @@ def apply_existing_choice(session, run, work):
     elif (
         choice == "collection"
         and (state["primary"] > 0 or state["directories"] > 0)
-        and state.get("platform_slug") not in {"ps3", "pc", "win", "windows"}
-        and not any(state[key] for key in ("descriptors", "disc", "non_independent"))
+        and not collection_conflicts(state)
     ):
         state["force_collection"] = True
         state["local_choice_collection"] = True
@@ -111,5 +111,8 @@ def prepare_specialized_choice(session, run, work):
         session=session,
     )
     return bool(
-        hint and hint.choice == "single_game" and prepare_choice_revalidation(work)
+        hint
+        and hint.choice in {"single_game", "collection"}
+        and (hint.choice != "collection" or not collection_conflicts(state))
+        and prepare_choice_revalidation(work)
     )
