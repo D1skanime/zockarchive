@@ -38,3 +38,11 @@ The operator confirmed that both previously documented GB file previews still sh
 The Saturn preview for the selected `Panzer.Dragoon.Saga.EUR.SATURN-d1sk` scope passed: 12 files, one game after explicit confirmation, decision reused after inventory refresh and the question returned after revocation. The test decision was revoked; no Saturn scan was performed. Preserve this successful evidence without rerunning it. Classifier version 5 invalidates earlier evidence for future reuse; saved decisions remain stored and may need renewed confirmation on a fresh inventory.
 
 For the next Dev recheck, repeat only the two open GB file-scope previews and their respective **selected quick scan** actions. Confirm actual scan start and individual recognition. Do not use the general scan button or run a full library scan. The source NAS remains read-only. Do not repeat the passed Saturn preview workflow.
+
+## Wave 6 Dev recheck on e412396a6
+
+The human verified the unchanged Darkwing Duck file-scope preview contained one candidate and scan admission returned HTTP 202. Its worker then failed after a MariaDB lock wait on the scan execution slot; no games were processed. The second GB scan was not started. The active slot was subsequently free. Existing Saturn preview, reuse and revocation evidence remains valid.
+
+Quick `261230-v4m` corrected nested mapping reads to reuse the owning fenced session. In isolated MariaDB 11.3.2 the real operation worker, repository claim, inventory snapshot, candidate lookup and publication guard completed for one candidate; a completed attempt was then rejected by the fence. Filesystem and downstream scan/provider work were fixture doubles. No real NAS scan or metadata recognition was proven by that probe.
+
+Repeat only the two open GB file-scope flows, Darkwing Duck and 3-pun Yosou: refresh their inventories, start each through selected quick scan, and check worker completion and individual recognition. NAS remains read-only; do not start a library full scan. Do not repeat the already passed Saturn preview.

@@ -3785,3 +3785,7 @@ The human's Wave 6 Dev UAT on `286c1f9fbaa743ad126fe5c291485d0a1cfee1d3` failed.
 ### Phase 93 Wave 6 second retry
 
 The human confirmed the Saturn preview, decision reuse and revocation on `5829e4ebc`; no Saturn scan was run. Both GB file-scope scan submissions returned `missing_storage_content`, traced to directory-only RESOLVE. Resumed Quick `261230-ud7` corrected admission and isolated HTTP/capability checks passed. Classifier version 5 invalidates prior evidence for future reuse. Only the two GB file-scope scans remain for the next bounded Dev check; regression, merge and release remain unapproved.
+
+### Phase 93 Wave 6 MariaDB retry
+
+On Dev `e412396a6`, Darkwing Duck file admission passed with HTTP 202, but the worker failed on a self-lock of the scan execution slot before processing a game. Quick `261230-v4m` (`da26dfac3`) reuses the owning fenced session; an isolated MariaDB worker and publication-guard probe passed. The second GB scan was not attempted. The already passed Saturn preview, decision reuse and revocation remain valid. Only the two GB selected file scans remain for human Dev recheck; regression, merge and release remain unapproved.
