@@ -1640,3 +1640,9 @@ baseline needs bounded freshness coverage of every observed directory and releva
 file; absent a recursive change journal this can require a full sequence of small
 listings. Expired persisted state is removed in bounded batches. Scanner wiring
 and the user-facing review flow are provided by subsequent phase plans.
+
+The `scan_folder_publication` helper can recheck a previously admitted candidate's
+ancestors and observed subtree under the same actor, mapping and generation. It
+rejects changed decisions or evidence and limits one check to 128 directories and
+32 listing pages. It does not establish candidate membership or eliminate source
+changes after the check. It is not yet connected to the scanner write path.
