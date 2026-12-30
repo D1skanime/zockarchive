@@ -1,4 +1,4 @@
-"""Incrementally verify a single local descriptor-owned game group.
+"""Incrementally verify local descriptor-owned game groups.
 
 Nested references require evidence for their entire containing subtree.
 No descriptor content is stored in the inventory database.
@@ -73,7 +73,7 @@ def descriptor_step(session, context, run, work):
         if not any(set(g["members"]) < set(other["members"]) for other in groups)
     ]
     if len(maximal) > 1:
-        members = set()
+        members: set[str] = set()
         for group in maximal:
             current = set(group["members"])
             if members & current:
