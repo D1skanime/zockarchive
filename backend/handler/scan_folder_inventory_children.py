@@ -39,13 +39,20 @@ def resolve_parent(session, run, work):
             func.count(),
             func.sum(case((FolderInventoryWork.status != "classified", 1), else_=0)),
             func.sum(case((FolderInventoryWork.state == "collection", 1), else_=0)),
+            func.sum(FolderInventoryWork.installer_count),
+            func.sum(FolderInventoryWork.payload_count),
         ).where(
             FolderInventoryWork.run_id == run.id,
             FolderInventoryWork.parent_digest == work.path_digest,
         )
     ).one()
-    total, unresolved, child_collections = (int(value or 0) for value in counts)
+    total, unresolved, child_collections, installers, payload = (
+        int(value or 0) for value in counts
+    )
     state = json.loads(work.signature)
+    if state.get("evidence_only") or state.get("force_pc"):
+        work.installer_count = int(work.installer_count or 0) + installers
+        work.payload_count = int(work.payload_count or 0) + payload
     if unresolved:
         work.state = "uncertain"
         work.status = "pending_review"
@@ -58,6 +65,19 @@ def resolve_parent(session, run, work):
         work.state = "single_game"
         work.status = "classified"
         state["reason"] = "ps3_game_marker"
+    elif state.get("force_pc"):
+        if (
+            state.get("installer_count") == 1
+            and work.installer_count == 1
+            and (work.payload_count or 0) > 0
+        ):
+            work.state = "single_game"
+            work.status = "classified"
+            state["reason"] = "pc_installer_payload"
+        else:
+            work.state = "uncertain"
+            work.status = "pending_review"
+            state["reason"] = "pc_structure_requires_review"
     elif state.get("force_collection") or (
         state["primary"] + total >= 2 or (total == 1 and child_collections == 1)
     ):

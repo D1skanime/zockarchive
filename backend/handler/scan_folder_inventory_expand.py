@@ -43,7 +43,9 @@ def expand_page(session, run, work, *, quota, page_size):
                 cursor=0,
                 classification=(
                     "evidence_only"
-                    if state.get("evidence_only") or state.get("force_game")
+                    if state.get("evidence_only")
+                    or state.get("force_game")
+                    or state.get("force_pc")
                     else None
                 ),
             )

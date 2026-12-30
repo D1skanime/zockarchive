@@ -80,6 +80,8 @@ def upgrade():
         sa.Column("observed_digest", sa.String(64)),
         sa.Column("classification", sa.String(32)),
         sa.Column("reason", sa.String(80)),
+        sa.Column("installer_count", sa.BigInteger()),
+        sa.Column("payload_count", sa.BigInteger()),
         *timestamps(),
         sa.UniqueConstraint(
             "run_id", "path_digest", name="uq_folder_inventory_run_path"

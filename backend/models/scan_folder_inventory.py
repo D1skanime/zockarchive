@@ -71,6 +71,8 @@ class FolderInventoryWork(BaseModel):
     observed_digest: Mapped[str | None] = mapped_column(String(64))
     classification: Mapped[str | None] = mapped_column(String(32))
     reason: Mapped[str | None] = mapped_column(String(80))
+    installer_count: Mapped[int | None] = mapped_column(BigInteger)
+    payload_count: Mapped[int | None] = mapped_column(BigInteger)
 
 
 class FolderInventoryObservation(BaseModel):

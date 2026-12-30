@@ -18,6 +18,7 @@ from handler.scan_folder_inventory_classify import classify_page
 from handler.scan_folder_inventory_descriptors import descriptor_step
 from handler.scan_folder_inventory_expand import expand_page
 from handler.scan_folder_inventory_listing import observe_page
+from handler.scan_folder_inventory_pc import begin_pc_probe, count_evidence_page
 from handler.scan_folder_inventory_ps3 import prepare_ps3
 from handler.scan_folder_inventory_store import checkpoint, create_run, lock_run
 from handler.scan_folder_inventory_validation import start_validation, validate_one_page
@@ -110,7 +111,7 @@ def continue_folder_inventory(
                 FolderInventoryWork.run_id == run.id,
                 FolderInventoryWork.status == "pending",
                 FolderInventoryWork.state.in_(
-                    ("listing", "classify", "expand", "descriptor")
+                    ("listing", "classify", "expand", "descriptor", "evidence_count")
                 ),
             )
             .order_by(FolderInventoryWork.id)
@@ -177,6 +178,13 @@ def continue_folder_inventory(
                     work.status = "pending"
                 elif (
                     outcome == "specialized"
+                    and platform_slug in {"pc", "win", "windows"}
+                    and not state["descriptors"]
+                    and (run.scope or work.relative_path)
+                ):
+                    begin_pc_probe(work)
+                elif (
+                    outcome == "specialized"
                     and state["descriptors"]
                     and not state["directories"]
                     and platform_slug not in {"ps3", "pc", "win", "windows"}
@@ -191,6 +199,8 @@ def continue_folder_inventory(
             descriptor_step(session, context, run, work)
             observed += 128
             outcome = "pending"
+        elif work.state == "evidence_count":
+            outcome = count_evidence_page(session, run, work)
         else:
             outcome, added = expand_page(
                 session,
