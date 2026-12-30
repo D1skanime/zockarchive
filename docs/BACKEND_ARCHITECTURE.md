@@ -800,7 +800,13 @@ subfolder choice reclaims a same-named missing catalog child from an older
 mapping before inventory reuse. It rebuilds that child's files at the active
 mapping path and reaches the normal completion fence, which retires the chosen
 parent before a later quick scan can rediscover and metadata-match it as a
-separate game. The same recovery also applies to an ordinary missing Windows
+separate game. Local folder structure decisions are scoped to the storage
+mapping and exact relative path. A complete structural fingerprint and classifier
+version must still match before a decision is reused; changes require review.
+Operator confirmations and revocations have local audit events and do not create
+identity confirmations or community learning evidence. The caller enforces scan
+permissions and supplies a fresh complete inventory. The same recovery also
+applies to an ordinary missing Windows
 game after an explicit direct-mapping rename, but only when an inactive mapping
 on the same storage root yields the exact same mapping-relative game suffix.
 It reuses the existing catalog row and rebuilds its PC files, including local
