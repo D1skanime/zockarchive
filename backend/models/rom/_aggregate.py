@@ -52,6 +52,7 @@ from models.rom._aggregate_properties import RomPropertiesMixin
 from models.rom._file import RomFile
 from models.rom._shared import INCARNATION_TOKEN_LENGTH, NAME_SORT_KEY_MAX_LENGTH
 from utils.database import CustomJSON
+from utils.rom_source_key import rom_source_key
 
 if TYPE_CHECKING:
     from models.assets import Save, Screenshot, State
@@ -92,8 +93,10 @@ class Rom(RomPropertiesMixin, BaseModel):
 
     __table_args__ = (
         Index("uq_roms_incarnation_token", "incarnation_token", unique=True),
-        # Enforce unique fs name per platform to avoid duplicates
-        Index("idx_roms_platform_id_fs_name", "platform_id", "fs_name", unique=True),
+        Index("idx_roms_platform_id_fs_name", "platform_id", "fs_name"),
+        Index(
+            "uq_roms_platform_source_key", "platform_id", "fs_source_key", unique=True
+        ),
         # Covers the sibling_roms view self-join and the group_by_meta_id dedup
         # window. Both read only these columns, so the index has to carry every
         # one of them: a single missing column (flashpoint_id or fs_name_no_ext,
@@ -137,6 +140,7 @@ class Rom(RomPropertiesMixin, BaseModel):
     )
 
     fs_name: Mapped[str] = mapped_column(String(length=FILE_NAME_MAX_LENGTH))
+    fs_source_key: Mapped[str] = mapped_column(String(64), nullable=False)
     incarnation_token: Mapped[str] = mapped_column(
         String(length=INCARNATION_TOKEN_LENGTH), nullable=False
     )
@@ -336,6 +340,10 @@ def _reject_incarnation_token_update(_mapper, _connection, target) -> None:
         raise ValueError("incarnation token is immutable")
 
 
+def _assign_rom_source_key(_mapper, _connection, target) -> None:
+    target.fs_source_key = rom_source_key(target.fs_path, target.fs_name)
+
+
 def _contains_incarnation_token(values: Mapping[object, object]) -> bool:
     return any(
         getattr(column, "key", column) == "incarnation_token" for column in values
@@ -391,10 +399,34 @@ def _reject_bulk_incarnation_token_update(
         raise ValueError("incarnation token is immutable")
 
 
+def _require_bulk_source_key(_connection, statement, multiparams, params, _options):
+    table = getattr(statement, "table", None)
+    if (
+        not getattr(statement, "is_update", False)
+        or getattr(table, "key", None) != "roms"
+    ):
+        return
+    values = getattr(statement, "_values", None)
+    statement_keys = (
+        {getattr(column, "key", column) for column in values}
+        if isinstance(values, Mapping)
+        else set()
+    )
+    mappings = list(_iter_parameter_mappings((multiparams, params))) or [{}]
+    for mapping in mappings:
+        keys = statement_keys | {getattr(column, "key", column) for column in mapping}
+        source_changed = bool({"fs_path", "fs_name"} & keys)
+        if source_changed != ("fs_source_key" in keys):
+            raise ValueError("rom_source_key_must_match_identity")
+
+
 for _catalog_model in (Rom, RomFile):
     event.listen(_catalog_model, "before_insert", _assign_fresh_incarnation_token)
     event.listen(_catalog_model, "before_update", _reject_incarnation_token_update)
+event.listen(Rom, "before_insert", _assign_rom_source_key)
+event.listen(Rom, "before_update", _assign_rom_source_key)
 event.listen(Engine, "before_execute", _reject_bulk_incarnation_token_update)
+event.listen(Engine, "before_execute", _require_bulk_source_key)
 
 
 # Correlated scalar subqueries against rom_files, deferred and opt-in via `undefer`

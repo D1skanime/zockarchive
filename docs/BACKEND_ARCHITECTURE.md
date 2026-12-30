@@ -1633,6 +1633,15 @@ event invalidates the mapping-bound inventory conservatively, including pages
 whose previously traversed parent is no longer in the current page. Folder paths and
 local choices are not community evidence.
 
+ROM source identity uses the platform and a SHA-256 digest of the complete
+logical `fs_path` and `fs_name` pair. The database enforces this identity while
+allowing equal filenames in different folders. Normal ORM writes derive the
+digest from the pair, and supported bulk identity updates include it in the
+same statement. Name-only lookup omits ambiguous matches rather than choosing
+one for legacy recovery. Downgrading the schema is refused while a platform
+contains duplicate filenames because the earlier constraint cannot represent
+those rows. A digest collision fails closed at the uniqueness constraint.
+
 A completed inventory records advisory candidate evidence, not an atomic NAS
 snapshot or permission to reconcile missing games. A consumer must perform its
 publication fence and authorization checks before scan writes. Even an unchanged
@@ -1641,8 +1650,9 @@ file; absent a recursive change journal this can require a full sequence of smal
 listings. Expired persisted state is removed in bounded batches. Scanner wiring
 and the user-facing review flow are provided by subsequent phase plans.
 
-The `scan_folder_publication` helpers can resolve an exact candidate from at most
-16 inventory pages and recheck that candidate's
+The `scan_folder_publication` helpers can validate a complete, actor-bound run
+for an exact scope, resolve a candidate from at most 16 inventory pages and
+recheck that candidate's
 ancestors and observed subtree under the same actor, mapping and generation. It
 rejects changed decisions or evidence and limits one check to 128 directories and
 32 listing pages. The recheck does not independently establish candidate

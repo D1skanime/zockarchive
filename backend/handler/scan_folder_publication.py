@@ -30,6 +30,20 @@ def _within(path: str, parent: str) -> bool:
 
 
 @begin_session
+def validate_folder_snapshot(
+    mapping_id, revision, actor_id, run_id, generation, scope, *, session=None
+):
+    """Check the bound snapshot before accepting a scan operation."""
+    normalized_scope = normalize_relative_path(scope, allow_root=True)
+    page = get_folder_candidate_page(
+        mapping_id, revision, actor_id, run_id, generation, session=session
+    )
+    if not page.complete or page.scope != normalized_scope:
+        raise ValueError("inventory_refresh_required")
+    return page
+
+
+@begin_session
 def admitted_folder_candidate(
     mapping_id, revision, actor_id, run_id, generation, relative_path, *, session=None
 ):
