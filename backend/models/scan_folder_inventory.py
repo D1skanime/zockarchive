@@ -41,6 +41,7 @@ class FolderInventoryRun(BaseModel):
     binding_digest: Mapped[str] = mapped_column(String(64))
     scope: Mapped[str] = mapped_column(String(700))
     classifier_version: Mapped[int] = mapped_column(Integer)
+    decision_watermark: Mapped[int] = mapped_column(BigInteger, default=0)
     baseline_run_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     baseline_generation: Mapped[int | None] = mapped_column(Integer, nullable=True)
     status: Mapped[str] = mapped_column(String(32))

@@ -27,7 +27,12 @@ from handler.scan_folder_inventory_listing import observe_page
 from handler.scan_folder_inventory_pc import begin_pc_probe, count_evidence_page
 from handler.scan_folder_inventory_ps3 import prepare_ps3
 from handler.scan_folder_inventory_revalidate import revalidate_page
-from handler.scan_folder_inventory_store import checkpoint, create_run, lock_run
+from handler.scan_folder_inventory_store import (
+    checkpoint,
+    create_run,
+    decision_watermark,
+    lock_run,
+)
 from handler.scan_folder_inventory_validation import start_validation, validate_one_page
 from handler.storage.read_context import MappingReadContext
 from models.scan_folder_inventory import FolderInventoryWork
@@ -101,6 +106,13 @@ def continue_folder_inventory(
     if locked is None or not locked.active or locked.version != revision:
         raise ValueError("inventory_mapping_changed")
     run = lock_run(session, run_id, generation, actor_id, mapping, CLASSIFIER_VERSION)
+    if decision_watermark(session, mapping_id) != run.decision_watermark:
+        run.status = "refresh_required"
+        run.complete = False
+        checkpoint(run)
+        session.flush()
+        context.boundary()
+        return InventoryContinuation(run.id, run.generation, run.status, False, 0)
     if run.status not in {"pending", "revalidating"} or run.complete:
         raise ValueError("inventory_run_not_resumable")
     observed = 0

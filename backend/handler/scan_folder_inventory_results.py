@@ -15,7 +15,7 @@ from handler.metadata.ss_main_file_candidates import FOLDER_CARTRIDGE_EXTENSIONS
 from handler.scan_folder_decisions import get_folder_decision
 from handler.scan_folder_directory_choices import get_directory_choice_hint
 from handler.scan_folder_inventory import CLASSIFIER_VERSION
-from handler.scan_folder_inventory_store import lock_run
+from handler.scan_folder_inventory_store import decision_watermark, lock_run
 from handler.scan_inventory_contracts import InventoryEvidence
 from handler.storage.read_context import MappingReadContext
 from models.scan_folder_inventory import FolderInventoryObservation, FolderInventoryWork
@@ -57,6 +57,9 @@ def get_folder_candidate_page(
     context = MappingReadContext(mapping_id, revision)
     mapping = context.validate()
     run = lock_run(session, run_id, generation, actor_id, mapping, CLASSIFIER_VERSION)
+    if decision_watermark(session, mapping_id) != run.decision_watermark:
+        run.status = "refresh_required"
+        run.complete = False
     if run.status != "complete" or not run.complete:
         review = session.scalar(
             select(FolderInventoryWork.reason)

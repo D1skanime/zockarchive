@@ -13,6 +13,7 @@ from handler.filesystem.storage_resolver import normalize_relative_path
 from handler.scan_collection_policy import digest_path, mapping_binding
 from handler.scan_folder_inventory_quota import release_rows, reserve_rows
 from models.base import utc_now
+from models.scan_folder_decision import ScanFolderDecision, ScanFolderDecisionEvent
 from models.scan_folder_inventory import (
     FolderInventoryObservation,
     FolderInventoryRun,
@@ -64,7 +65,8 @@ def create_run(
             classifier_version,
         )
         if (
-            baseline.scope != scope
+            decision_watermark(session, mapping.id) != baseline.decision_watermark
+            or baseline.scope != scope
             or not baseline.complete
             or baseline.status != "complete"
         ):
@@ -92,6 +94,7 @@ def create_run(
         binding_digest=mapping_binding(mapping),
         scope=scope,
         classifier_version=classifier_version,
+        decision_watermark=decision_watermark(session, mapping.id),
         baseline_run_id=baseline.id if baseline is not None else None,
         baseline_generation=baseline.generation if baseline is not None else None,
         status="pending",
@@ -197,3 +200,16 @@ def delete_expired_batch(session, *, limit=100):
         delete(FolderInventoryWork).where(FolderInventoryWork.id.in_(work_ids))
     )
     return len(work_ids)
+
+
+def decision_watermark(session, mapping_id):
+    """Change on any local operator decision for this mapping."""
+    value = session.scalar(
+        select(func.max(ScanFolderDecisionEvent.id))
+        .join(
+            ScanFolderDecision,
+            ScanFolderDecision.id == ScanFolderDecisionEvent.decision_id,
+        )
+        .where(ScanFolderDecision.mapping_id == mapping_id)
+    )
+    return value or 0

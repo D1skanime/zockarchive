@@ -1628,7 +1628,9 @@ A scanner consumer must explicitly support grouped identities before publishing
 these candidates. Other ambiguous cases require a local choice. A choice for a directory with
 children starts as provisional and becomes reusable only after its complete
 observed subtree has passed bounded validation. A changed subtree, changed mapping
-or revoked choice cannot be used as the same confirmed decision. Folder paths and
+or revoked choice cannot be used as the same confirmed decision. A new decision
+event invalidates the mapping-bound inventory conservatively, including pages
+whose previously traversed parent is no longer in the current page. Folder paths and
 local choices are not community evidence.
 
 A completed inventory records advisory candidate evidence, not an atomic NAS

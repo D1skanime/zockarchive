@@ -48,6 +48,9 @@ def upgrade():
         sa.Column("binding_digest", sa.String(64), nullable=False),
         sa.Column("scope", sa.String(700), nullable=False),
         sa.Column("classifier_version", sa.Integer(), nullable=False),
+        sa.Column(
+            "decision_watermark", sa.BigInteger(), nullable=False, server_default="0"
+        ),
         sa.Column("baseline_run_id", sa.String(64)),
         sa.Column("baseline_generation", sa.Integer()),
         sa.Column("status", sa.String(32), nullable=False),
