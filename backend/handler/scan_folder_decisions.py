@@ -87,6 +87,7 @@ def get_folder_decision(mapping_id, revision, path, evidence, *, session=None):
     if (
         row is None
         or row.decision == "revoked"
+        or row.pending_tree
         or (
             row.classifier_version != evidence.classifier_version
             or row.structure_digest != evidence.digest
@@ -134,6 +135,9 @@ def save_folder_decision(
     row.classifier_version = evidence.classifier_version
     row.structure_digest = evidence.digest
     row.entry_count = evidence.entry_count
+    row.listing_digest = None
+    row.listing_count = None
+    row.pending_tree = False
     session.flush()
     session.add(
         ScanFolderDecisionEvent(

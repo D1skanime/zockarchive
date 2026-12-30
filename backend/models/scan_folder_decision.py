@@ -1,6 +1,6 @@
 """Local structural decisions and their immutable operator history."""
 
-from sqlalchemy import Integer, String, UniqueConstraint
+from sqlalchemy import BigInteger, Boolean, Integer, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from models.base import BaseModel
@@ -30,6 +30,9 @@ class ScanFolderDecision(BaseModel):
     decision: Mapped[str] = mapped_column(String(20))
     actor_id: Mapped[int] = mapped_column(Integer)
     provenance: Mapped[str] = mapped_column(String(32))
+    listing_digest: Mapped[str | None] = mapped_column(String(64))
+    listing_count: Mapped[int | None] = mapped_column(BigInteger)
+    pending_tree: Mapped[bool] = mapped_column(Boolean, default=False)
 
 
 class ScanFolderDecisionEvent(BaseModel):
