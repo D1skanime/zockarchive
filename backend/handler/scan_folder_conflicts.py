@@ -122,6 +122,7 @@ def inspect_folder_conflicts(
             break
         last_rom = rows[-1].id
         mapped = {}
+        unrelated = set()
         for row in rows:
             full_path = _full(row.fs_path, row.fs_name)
             bindings = [
@@ -137,6 +138,7 @@ def inspect_folder_conflicts(
                     mapping.relative_path, full_path
                 ):
                     raise ValueError("inventory_historical_mapping_ambiguous")
+                unrelated.add(row.id)
                 continue
             if bindings[0][0] == mapping_id:
                 relative = bindings[0][1]
@@ -144,14 +146,19 @@ def inspect_folder_conflicts(
                 record(relative, row.id)
                 if relative in owners:
                     exact[relative] = row.id
+            else:
+                unrelated.add(row.id)
         last_file = 0
-        while mapped:
+        while mapped or unrelated:
             files = list(
                 session.execute(
                     select(
                         RomFile.id, RomFile.rom_id, RomFile.file_path, RomFile.file_name
                     )
-                    .where(RomFile.rom_id.in_(mapped), RomFile.id > last_file)
+                    .where(
+                        RomFile.rom_id.in_(set(mapped) | unrelated),
+                        RomFile.id > last_file,
+                    )
                     .order_by(RomFile.id)
                     .limit(FILE_PAGE_SIZE)
                 )
@@ -161,6 +168,12 @@ def inspect_folder_conflicts(
             last_file = files[-1].id
             for row in files:
                 full_path = _full(row.file_path, row.file_name)
+                if row.rom_id in unrelated:
+                    if _inside(full_path, mapping.relative_path) or _inside(
+                        mapping.relative_path, full_path
+                    ):
+                        raise ValueError("inventory_historical_mapping_ambiguous")
+                    continue
                 bindings = [
                     (identity, relative)
                     for identity, root in roots
