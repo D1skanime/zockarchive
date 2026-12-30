@@ -383,7 +383,9 @@ async function retract(id: number) {
 <style scoped>
 .review-detail {
   color: var(--r-color-fg);
-  background: var(--r-color-panel);
+  background:
+    linear-gradient(var(--r-color-glass-tint), var(--r-color-glass-tint)),
+    var(--r-color-bg-elevated);
   overflow-wrap: anywhere;
 }
 </style>
