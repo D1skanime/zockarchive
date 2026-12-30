@@ -18,6 +18,7 @@ export const ROUTES = {
   STREAM: "stream",
   SCAN: "scan",
   INTELLIGENCE: "intelligence",
+  COMMUNITY_MANAGEMENT: "community-management",
   UPLOAD: "upload",
   ACTIVITY: "activity",
   USER_PROFILE: "user-profile",

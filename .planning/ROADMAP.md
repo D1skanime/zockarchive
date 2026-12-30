@@ -2110,3 +2110,22 @@ Plans:
 The later stages remain part of the approved Phase D scope and retain their original acceptance criteria. They are not implemented or accepted by Phase 91.
 
 **Later Training & Modelle: Erlerntes Wissen.** Provide a read-only view of each fact's scope, lifecycle status and independent evidence, keeping local knowledge distinct from reviewed Community knowledge. A confirmed complete filename is not an independently confirmed title alias; recurring additions remain hypotheses until validated across independent identities and counterexamples. This view depends on the later model-management and evidence contracts and is not part of Phase 91.
+
+### Phase 92: ZA Community Management
+
+**Goal:** Deliver the approved Community Management workflows on existing catalog, trust, and learning contracts, with bounded server-side operations and traceable revisions.
+**Requirements**: Job 261229-3c52, Phase E and additions E1-E4.
+**Depends on:** Phase 91
+**Plans:** Eight plans in sequential waves. The technical implementation and
+small review observations and reproducible isolated recipient are recorded. Root
+owns the Dev deployment and human UAT; the persistent Dev catalog remains untouched.
+
+Plans:
+- [x] `92-01-PLAN.md` - Catalog search and language coverage contracts.
+- [x] `92-02-PLAN.md` - Editorial queue and conflict contracts.
+- [x] `92-03-PLAN.md` - Community catalog and editorial lists.
+- [x] `92-04-PLAN.md` - Durable editorial selection and preview.
+- [x] `92-05-PLAN.md` - Asynchronous batch execution and reversal.
+- [x] `92-06-PLAN.md` - Conflict consequences, risk prioritization and invalidation.
+- [x] `92-07-PLAN.md` - Community evidence lifecycle and explicit categories.
+- [x] `92-08-PLAN.md` - Revision-bound packages, history and technical handoff.

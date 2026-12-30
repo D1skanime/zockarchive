@@ -2,6 +2,7 @@
 import { ZABtn } from "@v2/lib";
 import { ref } from "vue";
 import { configApi } from "@/services/api/config";
+import CommunityWithdrawalPreview from "@/v2/components/Community/CommunityWithdrawalPreview.vue";
 import MetadataCatalogPackageDownloads from "@/v2/components/Settings/MetadataCatalogPackageDownloads.vue";
 import { useSnackbar } from "@/v2/composables/useSnackbar";
 
@@ -20,7 +21,12 @@ interface CatalogExport {
   shards: Record<string, string>;
 }
 
-const props = defineProps<{ generationId: number; active: boolean }>();
+const props = defineProps<{
+  generationId: number;
+  namespace: string;
+  canCurate: boolean;
+  active: boolean;
+}>();
 const snackbar = useSnackbar();
 const evidence = ref<CommunityEvidence[]>([]);
 const loading = ref(false);
@@ -84,6 +90,12 @@ async function exportWithdrawal(item: CommunityEvidence) {
         {{ item.original_title }} · {{ item.provider_namespace }}:
         {{ item.provider_id }} · {{ item.state }}
       </span>
+      <CommunityWithdrawalPreview
+        v-if="canCurate && active && item.state === 'active'"
+        :namespace="namespace"
+        :generation-id="generationId"
+        :evidence-key="item.evidence_key"
+      />
       <ZABtn
         v-if="active && !item.withdrawn"
         size="small"

@@ -8,4 +8,7 @@ export type CatalogDraftFieldResponse = {
     value: string;
     provenance: Record<string, string>;
     rights_confirmed: boolean;
+    public_context_confirmed: boolean;
+    revision: number;
+    review_status: string;
 };

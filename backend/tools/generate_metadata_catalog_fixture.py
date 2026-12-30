@@ -9,6 +9,7 @@ application startup or a normal installation.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import sys
 from pathlib import Path
 from typing import Any
@@ -133,15 +134,26 @@ def _entries_for_variant(variant: str) -> tuple[list[CatalogEntryInput], str, in
     raise ValueError(f"unknown fixture variant: {variant}")
 
 
-def _write_package(destination: Path, variant: str) -> None:
+def _fixture_package(variant: str):
     entries, mode, sequence = _entries_for_variant(variant)
-    package = export_catalog(
+    predecessor = {"update": "snapshot", "tombstone": "update"}.get(variant)
+    base_digest = (
+        hashlib.sha256(_fixture_package(predecessor).manifest).hexdigest()
+        if predecessor
+        else None
+    )
+    return export_catalog(
         namespace="za.fixture",
         release_id=f"uat-cyberpunk-{variant}-1",
         release_sequence=sequence,
         entries=entries,
         mode=mode,
+        base_manifest_digest=base_digest,
     )
+
+
+def _write_package(destination: Path, variant: str) -> None:
+    package = _fixture_package(variant)
     destination.mkdir(parents=True, exist_ok=True)
     (destination / "manifest.json").write_bytes(package.manifest)
     for name, content in package.shards.items():

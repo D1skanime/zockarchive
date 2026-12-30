@@ -3,6 +3,7 @@
 from fastapi import HTTPException, Request
 from rq.exceptions import NoSuchJobError
 from rq.job import Job
+from sqlalchemy.exc import IntegrityError
 
 from config import (
     METADATA_CATALOG_CURATION_ENABLED,
@@ -28,6 +29,7 @@ from handler.database import db_metadata_catalog_handler
 from handler.metadata_catalog.import_jobs import create_import_job
 from handler.redis_handler import low_prio_queue
 from models.metadata_catalog import CatalogLinkState
+from models.user import Role
 from tasks.manual.import_metadata_catalog import import_metadata_catalog_task
 from utils.router import APIRouter
 
@@ -111,11 +113,17 @@ def activate_catalog_generation(
 ) -> CatalogGenerationResponse:
     """Atomically activate a complete verified generation."""
     try:
-        return _generation_response(db_metadata_catalog_handler.activate(generation_id))
+        response = _generation_response(
+            db_metadata_catalog_handler.activate(
+                generation_id, actor_id=request.user.id
+            )
+        )
     except LookupError as error:
         raise HTTPException(status_code=404, detail=str(error)) from error
     except ValueError as error:
         raise HTTPException(status_code=409, detail=str(error)) from error
+    _schedule_editorial_indexes_after_switch(request, response.namespace)
+    return response
 
 
 @protected_route(
@@ -126,11 +134,17 @@ def rollback_catalog_generation(
 ) -> CatalogGenerationResponse:
     """Explicitly select a verified prior generation without touching local links."""
     try:
-        return _generation_response(db_metadata_catalog_handler.rollback(generation_id))
+        response = _generation_response(
+            db_metadata_catalog_handler.rollback(
+                generation_id, actor_id=request.user.id
+            )
+        )
     except LookupError as error:
         raise HTTPException(status_code=404, detail=str(error)) from error
     except ValueError as error:
         raise HTTPException(status_code=409, detail=str(error)) from error
+    _schedule_editorial_indexes_after_switch(request, response.namespace)
+    return response
 
 
 def _can_curate(request: Request) -> bool:
@@ -155,6 +169,13 @@ def get_curation_status(request: Request) -> CatalogCurationStatusResponse:
         enabled=METADATA_CATALOG_CURATION_ENABLED,
         can_curate=_can_curate(request),
         owner_restricted=bool(METADATA_CATALOG_CURATION_OWNER_USERNAME),
+        can_publish=(
+            _can_curate(request)
+            and bool(METADATA_CATALOG_CURATION_OWNER_USERNAME)
+            and request.user.role == Role.ADMIN
+            and request.user.username == METADATA_CATALOG_CURATION_OWNER_USERNAME
+            and Scope.USERS_WRITE in request.auth.scopes
+        ),
     )
 
 
@@ -174,6 +195,9 @@ def _draft_response(draft) -> CatalogDraftPreviewResponse:
                 value=field.value,
                 provenance=field.provenance,
                 rights_confirmed=field.rights_confirmed,
+                public_context_confirmed=field.public_context_confirmed,
+                revision=field.revision,
+                review_status=field.review_status,
             )
             for field in fields
         ],
@@ -205,12 +229,18 @@ def write_catalog_draft_field(
     try:
         return _draft_response(
             db_metadata_catalog_handler.write_draft_field(
-                draft_id, **payload.model_dump()
+                draft_id, actor_id=request.user.id, **payload.model_dump()
             )
         )
     except LookupError as error:
         raise HTTPException(status_code=404, detail=str(error)) from error
+    except IntegrityError:
+        raise HTTPException(
+            status_code=409, detail="catalog_revision_changed"
+        ) from None
     except ValueError as error:
+        if str(error) == "catalog_revision_changed":
+            raise HTTPException(status_code=409, detail=str(error)) from error
         raise HTTPException(status_code=422, detail=str(error)) from error
 
 
@@ -300,3 +330,37 @@ def export_catalog_community_withdrawal(
             name: content.decode("utf-8") for name, content in package.shards.items()
         },
     )
+
+
+def _schedule_editorial_indexes_after_switch(request: Request, namespace: str) -> None:
+    """A queue outage must not undo an already committed generation switch."""
+    if not _can_curate(request):
+        return
+    try:
+        from endpoints.metadata_catalog_editorial import _schedule_coverage
+
+        _schedule_coverage(namespace)
+    except Exception:
+        from logger.logger import log
+
+        log.warning(
+            "Catalog coverage scheduling failed; it can be retried from curation"
+        )
+    try:
+        from endpoints.metadata_catalog_editorial import _schedule_title_index
+
+        _schedule_title_index(namespace)
+    except Exception:
+        from logger.logger import log
+
+        log.warning("Catalog title indexing failed; it can be retried from curation")
+    try:
+        from endpoints.metadata_catalog_identity_conflicts import (
+            _schedule_identity_conflicts,
+        )
+
+        _schedule_identity_conflicts(namespace)
+    except Exception:
+        from logger.logger import log
+
+        log.warning("Catalog identity indexing failed; it can be retried from curation")

@@ -11,7 +11,24 @@ from handler.database.metadata_catalog_component_links import (
 from handler.database.metadata_catalog_component_projection import (
     MetadataCatalogComponentProjection,
 )
+from handler.database.metadata_catalog_conflict_overview import (
+    MetadataCatalogConflictOverview,
+)
+from handler.database.metadata_catalog_conflicts import MetadataCatalogConflicts
+from handler.database.metadata_catalog_contribution_detail import (
+    MetadataCatalogContributionDetail,
+)
+from handler.database.metadata_catalog_coverage import MetadataCatalogCoverage
 from handler.database.metadata_catalog_curation import MetadataCatalogCuration
+from handler.database.metadata_catalog_editorial import MetadataCatalogEditorial
+from handler.database.metadata_catalog_identity_conflicts import (
+    MetadataCatalogIdentityConflicts,
+)
+from handler.database.metadata_catalog_provider_projection import (
+    MetadataCatalogProviderProjection,
+)
+from handler.database.metadata_catalog_search import MetadataCatalogSearch
+from handler.database.metadata_catalog_title_index import MetadataCatalogTitleIndex
 from handler.metadata_catalog.importer import stage_package as stage_catalog_package
 from handler.metadata_catalog.rom_resolution import (
     CatalogRomLinkStatus,
@@ -44,7 +61,18 @@ ROM_IDENTIFIER_COLUMNS = {
 
 
 class DBMetadataCatalogHandler(
-    MetadataCatalogCuration, MetadataCatalogComponentProjection, DBBaseHandler
+    MetadataCatalogConflicts,
+    MetadataCatalogConflictOverview,
+    MetadataCatalogContributionDetail,
+    MetadataCatalogCoverage,
+    MetadataCatalogCuration,
+    MetadataCatalogEditorial,
+    MetadataCatalogIdentityConflicts,
+    MetadataCatalogProviderProjection,
+    MetadataCatalogComponentProjection,
+    MetadataCatalogSearch,
+    MetadataCatalogTitleIndex,
+    DBBaseHandler,
 ):
     """Expose only generation state, never package paths or raw catalog bytes."""
 
@@ -66,7 +94,7 @@ class DBMetadataCatalogHandler(
         return release
 
     @begin_session
-    def activate(self, generation_id: int, *, session: Session = None) -> CatalogGeneration:  # type: ignore
+    def activate(self, generation_id: int, *, actor_id: int | None = None, session: Session = None) -> CatalogGeneration:  # type: ignore
         generation = session.scalar(
             select(CatalogGeneration)
             .where(CatalogGeneration.id == generation_id)
@@ -79,10 +107,12 @@ class DBMetadataCatalogHandler(
             CatalogGenerationState.ACTIVE,
         }:
             raise ValueError("catalog generation is not verified")
-        return self._select_active_generation(session, generation)
+        return self._select_active_generation(
+            session, generation, check_base=True, actor_id=actor_id, action="activate"
+        )
 
     @begin_session
-    def rollback(self, generation_id: int, *, session: Session = None) -> CatalogGeneration:  # type: ignore
+    def rollback(self, generation_id: int, *, actor_id: int | None = None, session: Session = None) -> CatalogGeneration:  # type: ignore
         """Rollback is explicit and may select only a previously verified release."""
         generation = session.scalar(
             select(CatalogGeneration)
@@ -100,11 +130,18 @@ class DBMetadataCatalogHandler(
         )
         if entry_count != generation.entry_count:
             raise ValueError("retired catalog generation is incomplete")
-        return self._select_active_generation(session, generation)
+        return self._select_active_generation(
+            session, generation, actor_id=actor_id, action="rollback"
+        )
 
     @staticmethod
     def _select_active_generation(
-        session: Session, generation: CatalogGeneration
+        session: Session,
+        generation: CatalogGeneration,
+        *,
+        check_base: bool = False,
+        actor_id: int | None = None,
+        action: str | None = None,
     ) -> CatalogGeneration:
         """Switch only between complete local projections in one namespace."""
         release = session.get(CatalogRelease, generation.release_id)
@@ -123,6 +160,39 @@ class DBMetadataCatalogHandler(
         namespace_release_ids = select(CatalogRelease.id).where(
             CatalogRelease.namespace == release.namespace
         )
+        # Serialize with bound imports and re-check the base at activation time.
+        active = list(
+            session.scalars(
+                select(CatalogGeneration)
+                .where(
+                    CatalogGeneration.state == CatalogGenerationState.ACTIVE,
+                    CatalogGeneration.release_id.in_(namespace_release_ids),
+                )
+                .with_for_update()
+            )
+        )
+        if (
+            check_base
+            and release.is_delta
+            and generation.base_manifest_digest
+            and generation.state != CatalogGenerationState.ACTIVE
+        ):
+            if (
+                len(active) != 1
+                or active[0].manifest_digest != generation.base_manifest_digest
+            ):
+                raise ValueError("delta base manifest no longer active")
+        if action is not None and (len(active) != 1 or active[0].id != generation.id):
+            from models.metadata_catalog_history import CatalogGenerationEvent
+
+            session.add(
+                CatalogGenerationEvent(
+                    generation_id=generation.id,
+                    previous_generation_id=active[0].id if len(active) == 1 else None,
+                    actor_id=actor_id,
+                    action=action,
+                )
+            )
         session.execute(
             update(CatalogGeneration)
             .where(
@@ -136,6 +206,11 @@ class DBMetadataCatalogHandler(
             .join(CatalogRelease, CatalogGeneration.release_id == CatalogRelease.id)
             .where(CatalogRelease.namespace == release.namespace)
         )
+        from handler.metadata_catalog.editorial_namespace_revision import (
+            bump_global_projection_revision,
+        )
+
+        bump_global_projection_revision(session)
         generation.community_projection_version = (current_version or 0) + 1
         generation.state = CatalogGenerationState.ACTIVE
         session.flush()

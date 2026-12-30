@@ -20,6 +20,9 @@ interface CatalogDraftField {
   locale: string;
   value: string;
   rights_confirmed: boolean;
+  public_context_confirmed: boolean;
+  review_status: string;
+  revision: number;
 }
 interface CatalogDraft {
   id: number;
@@ -70,7 +73,12 @@ const portableDraftFields = new Set([
 ]);
 
 function isExportableDraftField(field: CatalogDraftField) {
-  return field.rights_confirmed && portableDraftFields.has(field.field);
+  return (
+    field.rights_confirmed &&
+    portableDraftFields.has(field.field) &&
+    (field.field !== "learning_evidence" ||
+      (field.public_context_confirmed && field.review_status === "approved"))
+  );
 }
 
 function errorText(error: unknown) {
@@ -204,6 +212,9 @@ async function saveDraftField() {
           value: draftTitle.value.trim(),
           provenance: { source: draftProvenance.value.trim() },
           rights_confirmed: rightsConfirmed.value,
+          expected_revision:
+            draft.value.fields.find((field) => field.field === "title")
+              ?.revision ?? 0,
         },
       )
     ).data;
@@ -231,6 +242,11 @@ async function saveDraftDescription(locale: string, value: string) {
           value,
           provenance: { source: draftProvenance.value.trim() },
           rights_confirmed: rightsConfirmed.value,
+          expected_revision:
+            draft.value.fields.find(
+              (field) =>
+                field.field === "description" && field.locale === locale,
+            )?.revision ?? 0,
         },
       )
     ).data;
@@ -376,6 +392,7 @@ onBeforeUnmount(() => window.clearTimeout(pollTimer));
           />
           <MetadataCatalogDraftProposals
             :draft-id="draft.id"
+            :fields="draft.fields"
             @saved="updateDraft"
           />
           <p v-if="draft.fields.length" class="ma-0 text-medium-emphasis">
@@ -414,7 +431,10 @@ onBeforeUnmount(() => window.clearTimeout(pollTimer));
       <p v-else class="ma-0 text-medium-emphasis">
         Local catalog curation is disabled for this installation.
       </p>
-      <MetadataCatalogGenerationList :refresh-key="generationRefreshKey" />
+      <MetadataCatalogGenerationList
+        :refresh-key="generationRefreshKey"
+        :can-curate="curationEnabled && canCurate"
+      />
     </div>
   </SettingsSection>
 </template>

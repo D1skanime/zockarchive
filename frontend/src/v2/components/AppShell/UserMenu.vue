@@ -215,6 +215,13 @@ async function onLogout() {
         @click="open = false"
       />
       <ZAMenuItem
+        v-if="scopes.includes('users.read')"
+        :to="{ name: ROUTES.COMMUNITY_MANAGEMENT }"
+        icon="mdi-account-group-outline"
+        :label="t('community.title')"
+        @click="open = false"
+      />
+      <ZAMenuItem
         v-if="canSeeLibraryMgmt"
         :to="{ name: ROUTES.LIBRARY_MANAGEMENT, query: { tab: 'direct' } }"
         icon="mdi-table-cog"

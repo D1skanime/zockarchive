@@ -8,7 +8,10 @@ import i18n from "@/locales";
 import romApi from "@/services/api/rom";
 import storeRoms from "@/stores/roms";
 import { PROJECT_NAME } from "@/v2/config/project";
-import { intelligenceRoute } from "@/v2/router/intelligenceRoute";
+import {
+  communityManagementRoute,
+  intelligenceRoute,
+} from "@/v2/router/intelligenceRoute";
 import { v2For, v2Layouts } from "@/v2/router/routes";
 import { ROUTES, parseSafeRouteId } from "./routerIdentity";
 import { installNavigationGuards } from "./routerNavigation";
@@ -230,6 +233,7 @@ const routes = [
             component: v2For(ROUTES.SCAN),
           },
           intelligenceRoute,
+          communityManagementRoute,
           {
             path: "upload",
             name: ROUTES.UPLOAD,

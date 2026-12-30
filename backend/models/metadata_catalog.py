@@ -99,6 +99,7 @@ class CatalogGeneration(BaseModel):
         ForeignKey("metadata_catalog_releases.id", ondelete="CASCADE"), nullable=False
     )
     manifest_digest: Mapped[str] = mapped_column(String(128), nullable=False)
+    base_manifest_digest: Mapped[str | None] = mapped_column(String(64), nullable=True)
     state: Mapped[CatalogGenerationState] = mapped_column(
         SAEnum(CatalogGenerationState, native_enum=False), nullable=False
     )
@@ -117,6 +118,7 @@ class CatalogEntry(BaseModel):
     __table_args__ = (
         Index("uq_metadata_catalog_entry", "generation_id", "catalog_id", unique=True),
         Index("idx_metadata_catalog_entry_platform", "generation_id", "platform_key"),
+        Index("idx_catalog_entry_page", "generation_id", "state", "id"),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
@@ -156,6 +158,9 @@ class CatalogIdentifier(BaseModel):
             "context",
             unique=True,
         ),
+        Index("idx_catalog_identifier_page", "entry_id", "id"),
+        Index("idx_catalog_identifier_provider_entry", "namespace", "entry_id"),
+        Index("idx_catalog_identifier_value_entry", "value", "entry_id"),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
@@ -174,6 +179,7 @@ class CatalogLocalizedText(BaseModel):
     __tablename__ = "metadata_catalog_localized_texts"
     __table_args__ = (
         Index("uq_metadata_catalog_text", "entry_id", "field", "locale", unique=True),
+        Index("idx_catalog_text_page", "entry_id", "id"),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
@@ -265,6 +271,35 @@ class CatalogCommunityEvidence(BaseModel):
             "provider_namespace",
             "state",
         ),
+        Index(
+            "idx_catalog_evidence_page_platform",
+            "generation_id",
+            "platform_key",
+            "state",
+            "id",
+        ),
+        Index(
+            "idx_catalog_evidence_page_provider",
+            "generation_id",
+            "platform_key",
+            "provider_namespace",
+            "state",
+            "id",
+        ),
+        Index(
+            "idx_catalog_evidence_conflict_date",
+            "generation_id",
+            "state",
+            "created_at",
+            "id",
+        ),
+        Index(
+            "idx_catalog_evidence_retraction_history",
+            "retracted_evidence_key",
+            "generation_id",
+            "id",
+        ),
+        Index("idx_catalog_evidence_identity_page", "identity_link_id", "id"),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
@@ -306,6 +341,7 @@ class CatalogLocalLink(BaseModel):
         ),
         Index("uq_metadata_catalog_rom_link", "rom_id", unique=True),
         Index("uq_metadata_catalog_component_link", "component_id", unique=True),
+        Index("idx_catalog_local_link_identity", "namespace", "catalog_id", "state"),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
@@ -363,6 +399,9 @@ class CatalogCurationField(BaseModel):
             "locale",
             unique=True,
         ),
+        Index("idx_catalog_curation_review", "review_status", "field", "locale", "id"),
+        Index("idx_catalog_curation_draft_field_id", "draft_id", "id"),
+        Index("idx_catalog_curation_date", "created_at", "id"),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
@@ -376,4 +415,11 @@ class CatalogCurationField(BaseModel):
     provenance: Mapped[dict] = mapped_column(CustomJSON(), nullable=False, default=dict)
     rights_confirmed: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False
+    )
+    public_context_confirmed: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False
+    )
+    revision: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    review_status: Mapped[str] = mapped_column(
+        String(24), nullable=False, default="draft"
     )

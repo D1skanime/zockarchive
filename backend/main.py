@@ -52,6 +52,37 @@ from endpoints.intelligence_review_selection import (
 )
 from endpoints.logs import router as logs_router
 from endpoints.metadata_catalog import router as metadata_catalog_router
+from endpoints.metadata_catalog_conflict_overview import (
+    router as metadata_catalog_conflict_overview_router,
+)
+from endpoints.metadata_catalog_consequence_analysis import (
+    router as metadata_catalog_consequence_analysis_router,
+)
+from endpoints.metadata_catalog_consequences import (
+    router as metadata_catalog_consequences_router,
+)
+from endpoints.metadata_catalog_contributions import (
+    router as metadata_catalog_contributions_router,
+)
+from endpoints.metadata_catalog_editorial import (
+    router as metadata_catalog_editorial_router,
+)
+from endpoints.metadata_catalog_editorial_jobs import (
+    router as metadata_catalog_editorial_jobs_router,
+)
+from endpoints.metadata_catalog_evidence_editorial import (
+    router as metadata_catalog_evidence_editorial_router,
+)
+from endpoints.metadata_catalog_history import router as metadata_catalog_history_router
+from endpoints.metadata_catalog_identity_conflicts import (
+    router as metadata_catalog_identity_conflicts_router,
+)
+from endpoints.metadata_catalog_publication import (
+    router as metadata_catalog_publication_router,
+)
+from endpoints.metadata_catalog_selection import (
+    router as metadata_catalog_selection_router,
+)
 from endpoints.metadata_learning import router as metadata_learning_router
 from endpoints.music import router as music_router
 from endpoints.music_playlists import router as music_playlists_router
@@ -235,6 +266,17 @@ app.include_router(metadata_learning_router, prefix="/api")
 app.include_router(intelligence_review_router, prefix="/api")
 app.include_router(intelligence_review_selection_router, prefix="/api")
 app.include_router(metadata_catalog_router, prefix="/api")
+app.include_router(metadata_catalog_history_router, prefix="/api")
+app.include_router(metadata_catalog_publication_router, prefix="/api")
+app.include_router(metadata_catalog_editorial_router, prefix="/api")
+app.include_router(metadata_catalog_contributions_router, prefix="/api")
+app.include_router(metadata_catalog_selection_router, prefix="/api")
+app.include_router(metadata_catalog_editorial_jobs_router, prefix="/api")
+app.include_router(metadata_catalog_identity_conflicts_router, prefix="/api")
+app.include_router(metadata_catalog_conflict_overview_router, prefix="/api")
+app.include_router(metadata_catalog_consequences_router, prefix="/api")
+app.include_router(metadata_catalog_consequence_analysis_router, prefix="/api")
+app.include_router(metadata_catalog_evidence_editorial_router, prefix="/api")
 app.include_router(stats_router, prefix="/api")
 app.include_router(logs_router, prefix="/api")
 app.include_router(screenshots_router, prefix="/api")

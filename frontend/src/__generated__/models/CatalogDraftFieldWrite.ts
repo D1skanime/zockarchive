@@ -8,4 +8,6 @@ export type CatalogDraftFieldWrite = {
     value: string;
     provenance?: Record<string, string>;
     rights_confirmed?: boolean;
+    public_context_confirmed?: boolean;
+    expected_revision?: (number | null);
 };

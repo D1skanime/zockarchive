@@ -394,7 +394,9 @@ const statuses = [
   color: var(--r-color-fg);
 }
 .review-surface {
-  background: var(--r-color-panel);
+  background:
+    linear-gradient(var(--r-color-glass-tint), var(--r-color-glass-tint)),
+    var(--r-color-bg-elevated);
 }
 .review-game {
   min-width: min(100%, 180px);

@@ -7,7 +7,7 @@ import { configApi } from "@/services/api/config";
 import MetadataCatalogCommunityWithdrawals from "@/v2/components/Settings/MetadataCatalogCommunityWithdrawals.vue";
 import { useSnackbar } from "@/v2/composables/useSnackbar";
 
-const props = defineProps<{ refreshKey: number }>();
+const props = defineProps<{ refreshKey: number; canCurate: boolean }>();
 const { t } = useI18n();
 const snackbar = useSnackbar();
 const generations = ref<CatalogGenerationResponse[]>([]);
@@ -94,6 +94,8 @@ watch(() => props.refreshKey, load, { immediate: true });
       </ZABtn>
       <MetadataCatalogCommunityWithdrawals
         :generation-id="generation.id"
+        :namespace="generation.namespace"
+        :can-curate="canCurate"
         :active="generation.state === 'active'"
       />
     </div>

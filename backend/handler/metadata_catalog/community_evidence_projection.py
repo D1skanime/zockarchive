@@ -10,25 +10,24 @@ from hashlib import sha256
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from handler.metadata_catalog.community_retractions import (
-    community_evidence_independence_key_for,
-    get_effective_community_retraction_independence_keys,
-    get_valid_generation_retraction_keys,
-    is_retracted_community_evidence,
-)
+from handler.metadata_catalog.editorial_namespace_revision import GLOBAL_PROJECTION_KEY
 from handler.metadata_catalog.package import parse_utc_timestamp
 from handler.metadata_catalog.provider_namespaces import (
     catalog_provider_namespaces_for_search,
     normalize_catalog_provider_namespace,
 )
+from handler.metadata_catalog.publication_base_evidence_guard import (
+    withdrawal_index_complete,
+)
+from handler.metadata_catalog.retraction_candidate_lookup import unretracted_candidates
 from models.metadata_catalog import (
     CatalogCommunityEvidence,
     CatalogCommunityEvidenceState,
-    CatalogCommunityIdentityLink,
     CatalogGeneration,
     CatalogGenerationState,
     CatalogRelease,
 )
+from models.metadata_catalog_revision import CatalogEditorialNamespaceRevision
 
 
 @dataclass(frozen=True)
@@ -56,6 +55,7 @@ class CatalogCommunityEvidenceSnapshot:
     community_projection_version: int
     validity_boundary: str | None
     suggestions: tuple[CatalogCommunityEvidenceSuggestion, ...]
+    retraction_index_unavailable: bool = False
 
 
 @dataclass(frozen=True)
@@ -88,15 +88,27 @@ class CatalogCommunityExactReferenceProjection:
     generation_id: int | None
     community_projection_version: int
     validity_boundary: str | None
+    retraction_index_unavailable: bool = False
 
     @property
     def cache_token(self) -> tuple[int | None, int, str | None]:
-        """Invalidate consumers whenever catalog lifecycle state changes."""
+        """Return the generation-local token; callers also need the global revision."""
         return (
             self.generation_id,
             self.community_projection_version,
             self.validity_boundary,
         )
+
+
+def _withdrawal_revision(session: Session) -> int:
+    return (
+        session.scalar(
+            select(CatalogEditorialNamespaceRevision.revision).where(
+                CatalogEditorialNamespaceRevision.namespace == GLOBAL_PROJECTION_KEY
+            )
+        )
+        or 0
+    )
 
 
 def get_active_community_evidence_snapshot(
@@ -110,14 +122,16 @@ def get_active_community_evidence_snapshot(
 ) -> CatalogCommunityEvidenceSnapshot:
     """Read only active catalog evidence, never personal learning projections.
 
-    Consumers must include the returned generation, projection version, and
-    validity boundary in their cache key. Retractions, conflicted records, and
+    Consumers must include the returned generation, projection version, validity
+    boundary, and global catalog projection revision in their cache key.
+    Retractions, conflicted records, and
     evidence outside its UTC validity window are excluded before they can
     become search variants or identifiers.
     """
     search_provider = normalize_catalog_provider_namespace(provider_namespace)
     stored_provider_namespaces = catalog_provider_namespaces_for_search(search_provider)
     current_time = now.astimezone(UTC) if now else datetime.now(UTC)
+    initial_revision = _withdrawal_revision(session)
     generation = session.scalar(
         select(CatalogGeneration)
         .join(CatalogRelease, CatalogGeneration.release_id == CatalogRelease.id)
@@ -128,36 +142,25 @@ def get_active_community_evidence_snapshot(
     )
     if generation is None:
         return CatalogCommunityEvidenceSnapshot(None, 0, None, ())
-    retracted_keys = get_valid_generation_retraction_keys(
-        session,
-        generation_id=generation.id,
-        dataset_namespace=namespace,
-    )
-    effective_retraction_keys = get_effective_community_retraction_independence_keys(
-        session,
-        namespace=namespace,
-        generation_id=generation.id,
-    )
-    if retracted_independence_keys is not None:
-        effective_retraction_keys.update(retracted_independence_keys)
-    rows = session.execute(
-        select(CatalogCommunityEvidence, CatalogCommunityIdentityLink)
-        .join(
-            CatalogCommunityIdentityLink,
-            CatalogCommunityEvidence.identity_link_id
-            == CatalogCommunityIdentityLink.id,
+    index_complete = withdrawal_index_complete(session)
+    if not index_complete:
+        return CatalogCommunityEvidenceSnapshot(
+            generation.id, generation.community_projection_version, None, (), True
         )
-        .where(
-            CatalogCommunityEvidence.generation_id == generation.id,
-            CatalogCommunityEvidence.platform_key == platform_key,
-            CatalogCommunityEvidence.provider_namespace.in_(stored_provider_namespaces),
-            CatalogCommunityEvidence.state == CatalogCommunityEvidenceState.ACTIVE,
-        )
-        .order_by(CatalogCommunityEvidence.evidence_key)
+    rows = select(CatalogCommunityEvidence.id).where(
+        CatalogCommunityEvidence.generation_id == generation.id,
+        CatalogCommunityEvidence.platform_key == platform_key,
+        CatalogCommunityEvidence.provider_namespace.in_(stored_provider_namespaces),
+        CatalogCommunityEvidence.state == CatalogCommunityEvidenceState.ACTIVE,
     )
     suggestions: list[CatalogCommunityEvidenceSuggestion] = []
     boundaries: list[str] = []
-    for evidence, identity in rows:
+    for evidence, identity, independence_key in unretracted_candidates(
+        session,
+        rows,
+        index_complete=index_complete,
+        additional_keys=retracted_independence_keys,
+    ):
         valid_from = _validity_timestamp(evidence.valid_from)
         valid_until = _validity_timestamp(evidence.valid_until)
         if (evidence.valid_from and valid_from is None) or (
@@ -171,20 +174,6 @@ def get_active_community_evidence_snapshot(
             continue
         if valid_until:
             boundaries.append(evidence.valid_until)
-        if is_retracted_community_evidence(
-            evidence,
-            identity,
-            dataset_namespace=namespace,
-            retracted_keys=retracted_keys,
-            retracted_independence_keys=effective_retraction_keys,
-        ):
-            continue
-        try:
-            independence_key = community_evidence_independence_key_for(
-                evidence, identity
-            )
-        except (KeyError, TypeError, ValueError):
-            continue
         suggestions.append(
             CatalogCommunityEvidenceSuggestion(
                 evidence_key=evidence.evidence_key,
@@ -200,6 +189,11 @@ def get_active_community_evidence_snapshot(
                 revision=evidence.revision,
             )
         )
+    if _withdrawal_revision(session) != initial_revision:
+        return CatalogCommunityEvidenceSnapshot(
+            generation.id, generation.community_projection_version, None, (), True
+        )
+    suggestions.sort(key=lambda item: item.evidence_key)
     return CatalogCommunityEvidenceSnapshot(
         generation.id,
         generation.community_projection_version,
@@ -235,6 +229,7 @@ def get_active_community_exact_reference(
     from handler.metadata.learning.features import community_context_matches
 
     current_time = now.astimezone(UTC) if now else datetime.now(UTC)
+    initial_revision = _withdrawal_revision(session)
     generation = session.scalar(
         select(CatalogGeneration)
         .join(CatalogRelease, CatalogGeneration.release_id == CatalogRelease.id)
@@ -248,37 +243,31 @@ def get_active_community_exact_reference(
             (), "missing_active_generation", None, 0, None
         )
 
-    retracted_keys = get_valid_generation_retraction_keys(
-        session,
-        generation_id=generation.id,
-        dataset_namespace=namespace,
-    )
-    effective_retraction_keys = get_effective_community_retraction_independence_keys(
-        session,
-        namespace=namespace,
-        generation_id=generation.id,
-    )
-    if retracted_independence_keys is not None:
-        effective_retraction_keys.update(retracted_independence_keys)
+    index_complete = withdrawal_index_complete(session)
+    if not index_complete:
+        return CatalogCommunityExactReferenceProjection(
+            (),
+            "withdrawal_index_unavailable",
+            generation.id,
+            generation.community_projection_version,
+            None,
+            True,
+        )
 
-    rows = session.execute(
-        select(CatalogCommunityEvidence, CatalogCommunityIdentityLink)
-        .join(
-            CatalogCommunityIdentityLink,
-            CatalogCommunityEvidence.identity_link_id
-            == CatalogCommunityIdentityLink.id,
-        )
-        .where(
-            CatalogCommunityEvidence.generation_id == generation.id,
-            CatalogCommunityEvidence.platform_key == platform_key,
-            CatalogCommunityEvidence.state == CatalogCommunityEvidenceState.ACTIVE,
-        )
-        .order_by(CatalogCommunityEvidence.evidence_key)
+    rows = select(CatalogCommunityEvidence.id).where(
+        CatalogCommunityEvidence.generation_id == generation.id,
+        CatalogCommunityEvidence.platform_key == platform_key,
+        CatalogCommunityEvidence.state == CatalogCommunityEvidenceState.ACTIVE,
     )
     matches: list[CatalogCommunityEvidenceSuggestion] = []
     boundaries: list[str] = []
     unsupported_match = False
-    for evidence, identity in rows:
+    for evidence, identity, independence_key in unretracted_candidates(
+        session,
+        rows,
+        index_complete=index_complete,
+        additional_keys=retracted_independence_keys,
+    ):
         context_matches, _context_reason = community_context_matches(
             source_context, evidence.original_context
         )
@@ -297,20 +286,9 @@ def get_active_community_exact_reference(
             continue
         if valid_until:
             boundaries.append(evidence.valid_until)
-        if is_retracted_community_evidence(
-            evidence,
-            identity,
-            dataset_namespace=namespace,
-            retracted_keys=retracted_keys,
-            retracted_independence_keys=effective_retraction_keys,
-        ):
-            continue
         try:
             provider_namespace = normalize_catalog_provider_namespace(
                 evidence.provider_namespace
-            )
-            independence_key = community_evidence_independence_key_for(
-                evidence, identity
             )
         except (KeyError, TypeError, ValueError):
             unsupported_match = True
@@ -336,6 +314,15 @@ def get_active_community_exact_reference(
                 revision=evidence.revision,
             )
         )
+    if _withdrawal_revision(session) != initial_revision:
+        return CatalogCommunityExactReferenceProjection(
+            (),
+            "withdrawal_index_unavailable",
+            generation.id,
+            generation.community_projection_version,
+            None,
+            True,
+        )
     validity_boundary = min(boundaries, default=None)
     if unsupported_match:
         return CatalogCommunityExactReferenceProjection(
@@ -353,6 +340,7 @@ def get_active_community_exact_reference(
             generation.community_projection_version,
             validity_boundary,
         )
+    matches.sort(key=lambda item: item.evidence_key)
     identities = {(item.catalog_id, item.platform_key) for item in matches}
     targets_by_provider: dict[str, set[str]] = {}
     for item in matches:

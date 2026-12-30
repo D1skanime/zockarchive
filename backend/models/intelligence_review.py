@@ -45,6 +45,7 @@ class IntelligenceReviewCase(BaseModel):
         Index("ix_review_case_updated", "last_observed_at", "id"),
         Index("ix_review_case_model", "model_version", "id"),
         Index("ix_review_case_priority", "priority", "last_observed_at", "id"),
+        Index("ix_review_case_rom", "rom_id", "id"),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)

@@ -34,6 +34,10 @@ from models.firmware import FIRMWARE_FIXTURES_DIR, KNOWN_BIOS_KEY
 from tasks.manual.recompute_save_content_hashes import (
     recompute_save_content_hashes_task,
 )
+from tasks.scheduled.backfill_catalog_retractions import (
+    backfill_catalog_retractions_task,
+)
+from tasks.scheduled.cleanup_catalog_selections import cleanup_catalog_selections_task
 from tasks.scheduled.cleanup_download_transfer_sessions import (
     cleanup_download_transfer_sessions_task,
 )
@@ -168,6 +172,8 @@ async def main() -> None:
             log.warning("Review diagnostic scheduling is unavailable")
         cleanup_netplay_task.init()
         cleanup_download_transfer_sessions_task.init()
+        cleanup_catalog_selections_task.init()
+        backfill_catalog_retractions_task.init()
         cleanup_zip_cache_task.init()
         cleanup_upload_tmp_task.init()
         cleanup_orphaned_resources_task.init()

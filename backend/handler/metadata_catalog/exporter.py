@@ -24,8 +24,13 @@ def export_catalog(
     entries: Iterable[CatalogEntryInput],
     schema_version: str = "1",
     mode: str = "snapshot",
+    base_manifest_digest: str | None = None,
 ) -> CatalogExport:
     """Serialize only validated catalog DTOs, never ORM or provider objects."""
+    if mode == "delta" and base_manifest_digest is None:
+        raise ValueError("new deltas require a base manifest digest")
+    if mode != "delta" and base_manifest_digest is not None:
+        raise ValueError("only deltas may declare a base manifest digest")
     rows = [
         json.dumps(
             entry.model_dump(mode="json"),
@@ -43,6 +48,7 @@ def export_catalog(
         release_id=release_id,
         release_sequence=release_sequence,
         mode=mode,
+        base_manifest_digest=base_manifest_digest,
         min_app_version="1",
         max_app_version="1",
         shards=[
@@ -57,7 +63,7 @@ def export_catalog(
         publisher={},
     )
     manifest_bytes = json.dumps(
-        manifest.model_dump(mode="json"),
+        manifest.model_dump(mode="json", exclude_none=True),
         ensure_ascii=False,
         sort_keys=True,
         separators=(",", ":"),
