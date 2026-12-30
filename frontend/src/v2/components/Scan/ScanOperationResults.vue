@@ -81,6 +81,7 @@ const terminalFailure = computed(() => {
     return null;
   if (code === "owned_content_verification_timeout") return "owned-content";
   if (code === "archive_evidence_incomplete") return "archive";
+  if (code === "inventory_historical_conflict") return "historical-conflict";
   if (code === "mapping_changed") return "mapping";
   if (code.startsWith("metadata_") || code === "malformed_provider_response")
     return "metadata";
@@ -128,7 +129,10 @@ function selectOutcomeValue(value: unknown) {
 }
 
 function retryable(item: (typeof items.value)[number]) {
-  return item.outcome === "warning" || item.outcome === "failed";
+  return (
+    item.cause_code !== "inventory_historical_conflict" &&
+    (item.outcome === "warning" || item.outcome === "failed")
+  );
 }
 
 function select(id: number, value: boolean | null) {
@@ -251,7 +255,11 @@ defineExpose({ openActionRequired });
               item.platform?.name ?? t("scan.operation-results-all-platforms")
             }}</span>
             <span>{{
-              t(`scan.operation-results-outcome-${item.result ?? item.outcome}`)
+              item.cause_code === "inventory_historical_conflict"
+                ? t("scan.recovery-cause-historical-conflict")
+                : t(
+                    `scan.operation-results-outcome-${item.result ?? item.outcome}`,
+                  )
             }}</span>
             <ZACheckbox
               v-if="canManage && retryable(item)"

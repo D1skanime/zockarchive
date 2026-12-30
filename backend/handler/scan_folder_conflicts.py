@@ -97,13 +97,16 @@ def inspect_folder_conflicts(
     owners: dict[str, set[int]] = {path: set() for path in paths}
     exact: dict[str, int] = {}
     invalid_exact: set[str] = set()
+    ambiguous: set[str] = set()
 
-    def record(path, rom_id):
+    def record(path, rom_id, *, uncertain=False):
         for candidate in paths:
             if any(
                 _inside(member, path) or _inside(path, member)
                 for member in members[candidate]
             ):
+                if uncertain:
+                    ambiguous.add(candidate)
                 # Two distinct owners suffice to establish an irreducible conflict.
                 if len(owners[candidate]) < 2:
                     owners[candidate].add(rom_id)
@@ -134,10 +137,12 @@ def inspect_folder_conflicts(
                 # An orphan from a different, removed mapping cannot overlap
                 # this mapping. An ancestor or descendant remains ambiguous:
                 # it could own this candidate or an entire collection.
-                if _inside(full_path, mapping.relative_path) or _inside(
-                    mapping.relative_path, full_path
-                ):
-                    raise ValueError("inventory_historical_mapping_ambiguous")
+                relative = _relative(full_path, mapping.relative_path)
+                if relative is not None:
+                    record(relative, row.id, uncertain=True)
+                elif _inside(mapping.relative_path, full_path):
+                    for candidate in paths:
+                        record(candidate, row.id, uncertain=True)
                 unrelated.add(row.id)
                 continue
             if bindings[0][0] == mapping_id:
@@ -169,10 +174,12 @@ def inspect_folder_conflicts(
             for row in files:
                 full_path = _full(row.file_path, row.file_name)
                 if row.rom_id in unrelated:
-                    if _inside(full_path, mapping.relative_path) or _inside(
-                        mapping.relative_path, full_path
-                    ):
-                        raise ValueError("inventory_historical_mapping_ambiguous")
+                    relative = _relative(full_path, mapping.relative_path)
+                    if relative is not None:
+                        record(relative, row.rom_id, uncertain=True)
+                    elif _inside(mapping.relative_path, full_path):
+                        for candidate in paths:
+                            record(candidate, row.rom_id, uncertain=True)
                     continue
                 bindings = [
                     (identity, relative)
@@ -180,7 +187,16 @@ def inspect_folder_conflicts(
                     if (relative := _relative(full_path, root)) is not None
                 ]
                 if len(bindings) != 1 or bindings[0][0] != mapping_id:
-                    raise ValueError("inventory_historical_mapping_ambiguous")
+                    # Older file records can be relative to their ROM's mapping.
+                    # Consider both interpretations; a relevant ambiguity remains
+                    # a conflict, while an unrelated file cannot block this page.
+                    possible = {full_path}
+                    relative_full = _relative(full_path, mapping.relative_path)
+                    if relative_full is not None:
+                        possible.add(relative_full)
+                    for possible_path in possible:
+                        record(possible_path, row.rom_id, uncertain=True)
+                    continue
                 relative = bindings[0][1]
                 record(relative, row.rom_id)
                 source = mapped[row.rom_id]
@@ -201,7 +217,7 @@ def inspect_folder_conflicts(
         if not overlapping:
             results.append(SourceConflict(candidate, "new"))
             continue
-        if len(overlapping) == 1:
+        if len(overlapping) == 1 and candidate not in ambiguous:
             rom_id = next(iter(overlapping))
             if exact.get(candidate) == rom_id and candidate not in invalid_exact:
                 results.append(SourceConflict(candidate, "exact", rom_id))

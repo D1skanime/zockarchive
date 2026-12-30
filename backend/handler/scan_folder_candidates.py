@@ -1,5 +1,6 @@
 """Translate a complete folder snapshot into mapping-relative scan entries."""
 
+import hashlib
 from pathlib import PurePosixPath
 
 from handler.filesystem.roms_handler import FSRomsHandler
@@ -103,8 +104,10 @@ def snapshot_entries(snapshot, *, cursor=None):
             )
         except ValueError:
             raise SourceEvidenceRejected("inventory_conflict_unresolved") from None
-        if any(item.state == "conflict" for item in statuses):
-            raise SourceEvidenceRejected("inventory_conflict_unresolved")
+        conflicts = [item for item in statuses if item.state == "conflict"]
+        if conflicts:
+            _record_conflicts(snapshot, conflicts)
+            raise SourceEvidenceRejected("inventory_historical_conflict")
         for candidate, status in zip(group, statuses, strict=True):
             path = PurePosixPath(candidate.relative_path)
             parent = str(path.parent)
@@ -149,3 +152,34 @@ def snapshot_entry_for_path(snapshot, path):
             if entry["scan_relative_path"] == path:
                 return entry
     raise SourceEvidenceRejected("inventory_candidate_unobserved")
+
+
+def _record_conflicts(snapshot, conflicts):
+    """Publish bounded mapping-relative conflict paths under the scan fence."""
+    from handler.database.scan_operations_handler import DBScanOperationsHandler
+    from handler.database.scan_write_fence import current_scan_write_context
+
+    context = current_scan_write_context()
+    if context is None:
+        return
+    from handler.scan_operation_checkpoint import current_checkpoint_command
+
+    command = current_checkpoint_command()
+    scope = dict(command.options).get("relative_path", "") if command else ""
+    paths = {
+        path if not scope or path == scope or path.startswith(scope + "/") else scope
+        for path in (conflict.relative_path for conflict in conflicts)
+    }
+    for path in sorted(paths)[:32]:
+        DBScanOperationsHandler().record_worker_item(
+            context,
+            {
+                "target_key": "conflict-" + hashlib.sha256(path.encode()).hexdigest(),
+                "mapping_id": snapshot.mapping_id,
+                "expected_revision": snapshot.revision,
+                "relative_path": path,
+                "provider": "",
+                "outcome": "warning",
+                "cause_code": "inventory_historical_conflict",
+            },
+        )

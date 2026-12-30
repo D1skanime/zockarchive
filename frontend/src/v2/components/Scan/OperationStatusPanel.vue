@@ -88,6 +88,7 @@ const cause = computed(() => {
     code === "worker_stop_unconfirmed"
   )
     return "worker";
+  if (code === "inventory_historical_conflict") return "historical-conflict";
   if (code === "mapping_changed") return "mapping";
   if (code === "archive_evidence_incomplete") return "archive";
   if (code === "owned_content_verification_timeout") return "owned-content";
