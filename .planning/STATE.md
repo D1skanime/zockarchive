@@ -3801,3 +3801,7 @@ On Dev `f701cffd6`, Darkwing Duck conflict messaging passed and the GBA scan cre
 ### Phase 93 Wave 6 folder-picker UAT
 
 The human confirmed the GBA 007 selected scan on Dev `971114fd7` stayed completed after reload, reused ROM ID 10 and created no duplicate. Prior legacy-conflict and Saturn preview evidence remain passed. At the operator's request, Quick `261230-wmp` adds direct mapping-bound folder selection (`e195ba77f`, isolated scope evidence `a5bfc333a`). The next human Dev UAT is only Game Boy > `DE - Version` selection and preview, checking that no sibling candidates appear. Do not start a scan, regression, merge or release.
+
+### Phase 93 accepted Wave 6 folder preview
+
+The operator accepted the folder picker on Dev `9cd0f47ab`: Game Boy > `DE - Version` selected by click, 52 preview paths within that folder, no sibling folders and no scan started. Earlier passed live evidence remains valid. Prepare the GSD technical completion and central ki-run regression; merge/push to main is controlled by the orchestrator only after its gate and explicit approval. No release.

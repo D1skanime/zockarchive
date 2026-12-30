@@ -45,3 +45,7 @@ The human confirmed the Darkwing Duck historical-conflict message. The conflict-
 The human confirmed selected GBA 007 operation `e1238dea-6791-4a57-9bd1-ddf8ebf3e1d1` remained completed after reload, reused ROM ID 10 and created no duplicate. Legacy-conflict reporting and Saturn preview, reuse and revocation remain passed. The operator separately requested direct platform subfolder selection and a new preview-only UAT.
 
 Quick `261230-wmp` (`e195ba77f`, evidence `a5bfc333a`) reuses the existing paginated storage browse API and adds the visible picker and story. Typecheck, build, locale checks and Trunk passed. An isolated frontend composable probe passed `DE - Version` to the inventory API; a separate SQLite fixture inventory contained only the DE candidate and no Japan sibling. The backend storage adapter was a double; actual browser and NAS behavior are not proven. No new tests, suites, browser or NAS writes were used. Human preview-only Dev UAT remains open.
+
+## Accepted Dev folder-picker UAT on 9cd0f47ab
+
+The operator explicitly accepted the folder picker: Game Boy was selected, `DE - Version` was clicked without typing, and all 52 displayed preview paths were below `DE - Version/` with no siblings. No scan was started. Earlier accepted Dev evidence remains valid: Saturn multidisc preview, decision reuse and revocation; Darkwing Duck protected legacy-conflict display; and GBA 007 completed after reload using existing ROM ID 10 without duplication. This is a Wave UAT pass, not the central regression, merge or release approval.
