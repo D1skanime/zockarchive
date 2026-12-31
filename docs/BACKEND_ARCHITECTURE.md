@@ -57,6 +57,13 @@ This serializes these entry points with a cooperating catalog transaction, but
 an earlier snapshot, indirect writers, scan publication and multi-owner changes
 still need separate coverage before correction can be enabled.
 
+Component note mutations lock the explicitly supplied ROM before resolving the
+component. New screenshots with an explicit ROM ID and missing-screenshot marking
+also lock that ROM first. Existing screenshot updates, deletes and owner changes,
+save and state writers, and indirect media and cleanup paths are not covered by
+these locks. Parent-owned media helpers already lock their ROM, but filesystem
+publication and other writers still need an independently verified contract.
+
 ## Component Responsibilities
 
 | Component     | Responsibility                                                     | File                                                                                                                   |

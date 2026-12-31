@@ -7,6 +7,7 @@ from sqlalchemy import and_, select
 from sqlalchemy.orm import Session
 
 from decorators.database import begin_session
+from handler.database.catalog_rom_fence import lock_catalog_writer_rom
 from models.rom import RomComponent, RomComponentNote
 from models.user import User
 
@@ -58,6 +59,7 @@ class RomComponentNoteMutationMixin:
         tags: list[str] | None = None,
         session: Session = None,  # type: ignore
     ) -> RomComponentNote | None:
+        lock_catalog_writer_rom(session, rom_id)
         if session.get(User, user_id) is None:
             return None
         component = self._get_pc_dlc_component(
@@ -89,6 +91,7 @@ class RomComponentNoteMutationMixin:
         session: Session = None,  # type: ignore
         **fields: Any,
     ) -> RomComponentNote | None:
+        lock_catalog_writer_rom(session, rom_id)
         component = self._get_pc_dlc_component(
             session, rom_id, component_id, expected_updated_at
         )
@@ -122,6 +125,7 @@ class RomComponentNoteMutationMixin:
         expected_updated_at: datetime,
         session: Session = None,  # type: ignore
     ) -> bool:
+        lock_catalog_writer_rom(session, rom_id)
         component = self._get_pc_dlc_component(
             session, rom_id, component_id, expected_updated_at
         )

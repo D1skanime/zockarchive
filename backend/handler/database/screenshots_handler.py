@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.sql import Delete, Select, Update
 
 from decorators.database import begin_session
+from handler.database.catalog_rom_fence import lock_catalog_writer_rom
 from models.assets import Screenshot
 
 from .base_handler import DBBaseHandler
@@ -49,6 +50,8 @@ class DBScreenshotsHandler(DBBaseHandler):
         screenshot: Screenshot,
         session: Session = None,  # type: ignore
     ) -> Screenshot:
+        if screenshot.id is None and screenshot.rom_id is not None:
+            lock_catalog_writer_rom(session, screenshot.rom_id)
         return session.merge(screenshot)
 
     @begin_session
@@ -144,6 +147,7 @@ class DBScreenshotsHandler(DBBaseHandler):
         screenshots_to_keep: list[str],
         session: Session = None,  # type: ignore
     ) -> Sequence[Screenshot]:
+        lock_catalog_writer_rom(session, rom_id)
         query_fn = partial(
             self.filter,
             rom_id=rom_id,

@@ -190,3 +190,34 @@ deletion, cascades, or new members; collection fencing needs one coordinated
 owner-set and collection-lock protocol. Existing-ID file merge and note owner
 reassignment likewise need current persisted owner revalidation and sorted
 old/new locks. These remain blockers, not implied coverage.
+
+## Media, asset and component writer assessment
+
+Component note create, update and delete acquire the explicit ROM lock before
+resolving the component, then filter the component by the supplied ROM. New
+screenshots with an explicit ROM ID acquire that lock before merge; existing-ID
+merge is excluded because its old owner can differ. Missing-screenshot marking
+locks the explicit owner before selecting and updating rows. These locks do not
+change filesystem ownership and remain held through transaction completion.
+
+Owned-media replacement, upload, reconciliation and placement operations invoke
+`RomCoreMixin._get_locked_owned_media_rom`, which locks the ROM before loading
+related rows. Local background audio uses `_get_locked_local_background_audio_rom`
+with the same parent-first order. These existing helpers are not independently
+proven here. Component notes acquire ROM before component, but other component
+writers (`roms_components`, `roms_components_media`,
+`roms_components_provider_media`, and `pc_component_media_mutations`) require
+an ordering audit before relying on this protocol. Screenshot update, delete and
+existing-ID merge, Save and State merge/update/delete, backup, asset filesystem
+publication, owned-media cleanup and Steam reconciliation remain unsupported.
+Caller-owned transactions with earlier locks, stale snapshots or pending changes
+also require examination; correction remains closed by its coverage guard.
+
+On isolated PostgreSQL 16, actual decorated screenshot creation and component
+note update/delete calls encountered a 300 ms lock timeout against a held fence,
+then completed after holder commit and rollback. Screenshot insertion was
+flushed; the note component resolver was substituted to return no component, so
+no note row was changed. The synthetic schema is not the application schema.
+Component note creation, populated component changes, screenshot marking,
+deletion, filesystem effects, MariaDB and MySQL remain unverified. The temporary
+probe does not establish safety for correction or cover other writers.
