@@ -49,3 +49,9 @@ Quick `261230-wmp` (`e195ba77f`, evidence `a5bfc333a`) reuses the existing pagin
 ## Accepted Dev folder-picker UAT on 9cd0f47ab
 
 The operator explicitly accepted the folder picker: Game Boy was selected, `DE - Version` was clicked without typing, and all 52 displayed preview paths were below `DE - Version/` with no siblings. No scan was started. Earlier accepted Dev evidence remains valid: Saturn multidisc preview, decision reuse and revocation; Darkwing Duck protected legacy-conflict display; and GBA 007 completed after reload using existing ROM ID 10 without duplication. This is a Wave UAT pass, not the central regression, merge or release approval.
+
+## Accepted Dev Switch recovery on 43774d461
+
+The operator explicitly accepted the targeted Fear Effect 2 Dev UAT at `43774d46103b3b5befa6aebf2ec0808c605861b2`. The backend heartbeat returned HTTP 200. Switch mapping 9, revision 1, retained the existing one-game choice and showed one preview candidate. Scan `1a4dda5c-6f83-4682-94ef-57d388072805` completed and remained completed after reload. The operator reported one matching ROM, existing ID 11, containing both the main game and update 1.0.7 files with no duplicate. No full scan was run. Previously accepted Saturn, legacy-conflict, GBA and GB folder-picker observations remain valid.
+
+This is a recovery scan of an existing ROM; it does not independently prove first creation on MariaDB or large-scale behavior. The feedback does not separately report results for the file-only revocation and stale-platform-warning review cases, so no new browser pass is claimed for those cases. The operator directed handoff to the centrally controlled final regression; no release was authorized.

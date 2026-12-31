@@ -3826,3 +3826,7 @@ The scoped scan path and incomplete-file recovery were corrected and checked wit
 ### Phase 93 Wave 6 startup retry
 
 Dev stand 264c5f891 failed to start before any scan because `_open_root` was missing from the storage facade. Quick 261231-16o restores the export and verifies the full main/startup import graph in the existing ZA container. The orchestrator prepares the new exact commit for the pending human Wave 6 UAT; earlier passed evidence remains valid.
+
+### Phase 93 accepted Switch recovery and regression handoff
+
+The operator accepted the bounded Fear Effect 2 Dev UAT on `43774d46103b3b5befa6aebf2ec0808c605861b2`: heartbeat HTTP 200, one candidate, completed scan after reload, existing ROM ID 11 with both game and update and no duplicate. Earlier accepted Wave 6 evidence remains valid. The orchestrator owns the operator-authorized final regression and any push after its gate; this job performs no merge or release. The human feedback did not separately report the other review UI cases, and the existing-ROM scan is not a MariaDB first-creation proof. See `93-VERIFICATION.md` and `93-UAT-HANDOFF.md`.
