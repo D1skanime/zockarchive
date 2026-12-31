@@ -48,6 +48,12 @@ identity-map objects and earlier snapshots are not evidence. MySQL, PostgreSQL
 and MariaDB versions outside its declared range and other isolation levels are
 rejected. MySQL remains unverified. The correction coverage guard always rejects
 activation; individual locks do not protect against writers that ignore them.
+Any future correction must explicitly invoke the coverage guards and establish
+complete reader, writer, isolation and recovery coverage before replacing them.
+Visibility of indirect resources and previously created download manifests must
+be checked as well as direct ROM reads; source filesystem evidence is not an
+atomic database snapshot. The required preview, confirmation and safe reversal
+contract is documented in the catalog correction follow-up handoff.
 
 Scan file and component reconciliation, creation of a ROM user relation, and
 creation of a ROM file with an explicit owner ID, and ROM note creation and
