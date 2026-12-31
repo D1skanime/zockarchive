@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
 status: in_progress
-stopped_at: Phase 92 technically complete; Root Dev deployment and human UAT pending
-last_updated: "2026-12-30"
-last_activity: 2026-12-30 - Quick 261230-d13 repairs five MariaDB regression cases
+stopped_at: Phase 93 Wave 6 accepted; central regression and final approval pending
+last_updated: "2026-12-31"
+last_activity: 2026-12-31 - Phase 93 Saturn inventory restart accepted in Dev
 progress:
   total_phases: 90
   completed_phases: 79
@@ -3842,3 +3842,7 @@ The operator accepted the review-02 desktop revoke flow on Dev `20d7217f9` and r
 ### Quick 261231-d8w Saturn inventory admission
 
 Dev `6bb32f9f3` passed folder-action visibility at 390px and desktop. The subsequent Saturn 409 was traced to four pending runs counted against the admission limit, three already invalidated by decision watermark changes. Active admission now excludes invalid capabilities while retaining valid-run and persistent-row limits. Read-only Dev mapping/scope checks, isolated actual-handler SQLite probes, Trunk and compilation passed. The orchestrator must deploy the exact commit for the bounded Saturn inventory-only UAT; prior results remain valid. See `93-UAT-HANDOFF.md`.
+
+### Phase 93 accepted Saturn inventory restart
+
+On Dev `baef4eb49d604d32151b5e46be05983c686fdf82`, the human reported the bounded Saturn endpoint recheck passed after revocation: HTTP 200 generation 1, then HTTP 200 generation 2 with 12 entries, `possible_multidisc` and no decision. There was no scan, NAS write or additional browser check. Earlier accepted Wave 6 evidence, including mobile folder-action visibility, remains valid. Central regression and final approval remain pending with the orchestrator; this report is not accept or merge authorization. See `93-VERIFICATION.md` and `93-UAT-HANDOFF.md`.

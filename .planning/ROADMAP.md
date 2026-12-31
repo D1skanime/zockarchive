@@ -2136,6 +2136,7 @@ Plans:
 **Requirements**: Job 261230-4d35, approved first-scope split
 **Depends on:** Phase 92
 **Plans:** 7 plans in 6 waves
+**Status:** Plans and bounded Wave 6 UAT complete; central regression and final approval remain with ki-run.
 
 Plans:
 - [x] `93-01-PLAN.md` - Conservative structural classification.

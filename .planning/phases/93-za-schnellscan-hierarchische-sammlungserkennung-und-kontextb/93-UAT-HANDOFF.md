@@ -131,3 +131,9 @@ The new Saturn inventory request returned 409. Read-only Dev inspection confirme
 **Neu/geändert:** After central deployment of the exact commit, select only Saturn mapping 12, revision 1 and `Panzer.Dragoon.Saga.EUR.SATURN-d1sk`. Start a fresh inventory and advance the bounded review to the existing open multidisc question. Verify no recurrent 409 and that the previously revoked decision is not silently reinstated. Do not start a scan or change NAS files. Repeat neither earlier accepted scopes nor a full scan.
 
 **Nur umgestellt, muss aussehen wie vorher:** No UI changes in this quick correction. No general regression, merge, push or release is authorized by this checkpoint.
+
+## Accepted Saturn inventory restart on baef4eb49
+
+The operator reported that the bounded Dev recheck passed against the actual inventory endpoint on `baef4eb49d604d32151b5e46be05983c686fdf82`. After the previous revocation, mapping 12 revision 1 and the selected Saturn scope returned HTTP 200 at generation 1; continuation returned HTTP 200 at generation 2 with 12 entries, `possible_multidisc` and `decision=null`. No repeated 409, scan or NAS write occurred. This was an endpoint recheck, not an additional browser examination. Previously accepted results, including the 390px and desktop folder-action visibility check, remain valid. The separate select mirror overflow remains known and outside this correction.
+
+Wave 6 evidence is accepted. This is not `ki-run accept`, central regression, merge, push or release approval. The old collection-promotion authorization test still expects 202 where the approved deferred contract returns 409; it was not altered or rerun. Central regression and any subsequent decisions belong to the orchestrator. Reversible legacy correction and contextual learning remain follow-up work.
