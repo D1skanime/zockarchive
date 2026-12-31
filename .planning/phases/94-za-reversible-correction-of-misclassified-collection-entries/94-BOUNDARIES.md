@@ -126,3 +126,25 @@ the row. This also held when the writer used REPEATABLE READ. The probe did not
 use the complete application schema or concurrent insert, update, scan,
 lifecycle or source identity paths, and does not establish their safety. No
 writer was newly integrated; the coverage guard continues to reject correction.
+
+
+## Single-owner scan reconciliation locks
+
+`sync_rom_files` and `sync_rom_components` take a blocking ROM row lock before
+reading related records. The lock lasts until the caller-owned transaction ends.
+The helper does not change the session isolation or reject pending ORM changes;
+it suppresses autoflush only for the locking read. A missing owner retains the
+prior behavior. These locks participate in the same parent row fence as the
+correction primitive, but do not establish correction coverage. In particular,
+a prior REPEATABLE READ snapshot, other child writers, multi-owner changes, scan
+operation lock ordering, and filesystem publication remain unresolved. A future
+correction must account for those before activation and keep the scan operation
+and mapping lock order consistent.
+
+An isolated PostgreSQL 16 probe called each actual decorated reconciliation
+method with empty synthetic child tables. A READ COMMITTED correction holder
+blocked a REPEATABLE READ writer until its 300 ms local timeout, and each method
+then succeeded following either holder commit or rollback. This proves lock
+contention for those entry points, not data reconciliation, application schema,
+nonempty children, caller-owned dirty state, MariaDB, MySQL or scan publication.
+No real catalog, NAS, or external services were used.

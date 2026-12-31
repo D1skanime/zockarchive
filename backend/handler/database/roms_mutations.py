@@ -1,5 +1,6 @@
 # mypy: disable-error-code="name-defined, attr-defined, var-annotated"
 # ruff: noqa: F403, F405
+from .catalog_rom_fence import lock_catalog_writer_rom
 from .roms_shared import *
 from .roms_shared import _rom_file_content_key
 from .roms_source_file_paths import previous_relative_path
@@ -24,6 +25,7 @@ class RomMutationMixin:
         Returns the persisted rows in scan order, plus the soundtrack covers
         left behind by dropped track metadata for the caller to unlink.
         """
+        lock_catalog_writer_rom(session, rom_id)
         existing = (
             session.scalars(
                 select(RomFile)
@@ -110,6 +112,7 @@ class RomMutationMixin:
         session: Session = None,  # type: ignore
     ) -> SyncedRomComponents:
         """Reconcile read-only PC component manifests without replacing stable rows."""
+        lock_catalog_writer_rom(session, rom_id)
         existing = (
             session.scalars(
                 select(RomComponent)

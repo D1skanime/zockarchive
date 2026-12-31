@@ -98,3 +98,14 @@ def lock_catalog_relation_owners(
                 "Relation ownership changed while acquiring the fence"
             )
     return locked
+
+
+def lock_catalog_writer_rom(session: Session, rom_id: int) -> None:
+    """Serialize a single-owner writer with a catalog transaction.
+
+    Unlike the correction evidence fence, existing writers keep their session
+    isolation and blocking semantics. A missing owner retains existing behavior.
+    Call before reading related rows; transaction completion releases the lock.
+    """
+    with session.no_autoflush:
+        session.scalar(select(Rom.id).where(Rom.id == rom_id).with_for_update())
