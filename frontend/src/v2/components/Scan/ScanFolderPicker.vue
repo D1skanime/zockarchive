@@ -79,7 +79,7 @@ watch(
 </script>
 
 <template>
-  <div>
+  <div class="scan-folder-picker">
     <p>{{ t("scan.folder-picker-title") }}</p>
     <p v-if="loading" role="status">{{ t("scan.folder-review-loading") }}</p>
     <p v-else-if="error" role="alert">{{ t("scan.folder-picker-error") }}</p>
@@ -104,6 +104,7 @@ watch(
         <li v-for="entry in entries" :key="entry.relative_path">
           <ZABtn
             :disabled="disabled"
+            class="scan-folder-picker__entry"
             variant="text"
             @click="select([current, entry.name].filter(Boolean).join('/'))"
             >{{ entry.name }}</ZABtn
@@ -120,3 +121,18 @@ watch(
     </template>
   </div>
 </template>
+
+<style scoped>
+.scan-folder-picker {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.scan-folder-picker__entry {
+  max-width: 100%;
+  height: auto;
+  min-height: var(--r-touch-target);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+</style>

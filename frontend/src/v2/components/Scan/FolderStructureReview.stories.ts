@@ -116,3 +116,16 @@ export const Confirmed: Story = {
     ],
   },
 };
+
+export const MobileLongPath: Story = {
+  args: {
+    inventory: { ...sample, complete: false },
+    cases: [
+      {
+        ...sample.cases[0],
+        relative_path: `Invented/${"LongUnbrokenFolderName".repeat(8)}`,
+      },
+    ],
+  },
+  parameters: { viewport: { defaultViewport: "mobile1" } },
+};

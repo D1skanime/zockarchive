@@ -215,6 +215,8 @@ function confirm() {
   display: grid;
   gap: 12px;
   min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
 }
 .folder-review__case {
   border: 1px solid var(--r-color-border);

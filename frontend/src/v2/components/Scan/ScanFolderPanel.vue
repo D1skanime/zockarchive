@@ -101,7 +101,7 @@ function scan() {
 </script>
 
 <template>
-  <div>
+  <div class="scan-folder-panel">
     <p v-if="conflictMessage" role="alert">
       {{ t(conflictMessage) }}
     </p>
@@ -184,3 +184,10 @@ function scan() {
     </template>
   </div>
 </template>
+
+<style scoped>
+.scan-folder-panel {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+</style>

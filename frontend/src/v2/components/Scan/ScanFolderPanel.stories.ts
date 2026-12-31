@@ -44,3 +44,6 @@ export const MissingCandidate: Story = {
 export const OpenInventoryConflict: Story = {
   args: { scanError: "inventory-conflict-open" },
 };
+export const Mobile: Story = {
+  parameters: { viewport: { defaultViewport: "mobile1" } },
+};

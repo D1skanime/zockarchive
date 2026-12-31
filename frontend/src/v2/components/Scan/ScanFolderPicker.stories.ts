@@ -30,3 +30,6 @@ export const Long: Story = { args: { mappingPath: "Invented ".repeat(25) } };
 export const Disabled: Story = { args: { disabled: true } };
 
 export const Error: Story = { parameters: { folderPickerError: true } };
+export const Mobile: Story = {
+  parameters: { viewport: { defaultViewport: "mobile1" } },
+};

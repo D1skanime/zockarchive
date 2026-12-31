@@ -3834,3 +3834,7 @@ The operator accepted the bounded Fear Effect 2 Dev UAT on `43774d46103b3b5befa6
 ### Quick 261231-cin review 02
 
 Reused decisions are exposed for revocation only in an eligible current inventory state; fingerprint and authority fences remain. The irreversible legacy promotion remains deferred and returns its explicit conflict code. Existing authorization regression expecting initial 202 is incompatible with the approved deferred behavior and remains unchanged. Targeted static checks and isolated handler probes passed; desktop/mobile UAT on the orchestrator-deployed commit remains open. Previous accepted Wave 6 evidence remains valid. See `quick/261231-cin-review-02-ordnerwiderruf-und-sammlungs-b/SUMMARY.md` and `93-UAT-HANDOFF.md`.
+
+### Quick 261231-cx0 mobile folder review
+
+The operator accepted the review-02 desktop revoke flow on Dev `20d7217f9` and reported a 390px overflow. Scan grid shrinkability, long picker labels and folder review paths were adjusted; focused Trunk, build and typecheck passed. An isolated real HTTP route with substituted authentication, mapping and replay returned 403 without DELETE and 409 with DELETE, without accepting a scan. Desktop and 390px Dev layout UAT remains pending on the orchestrator-deployed commit; earlier accepted cases remain valid. See `93-UAT-HANDOFF.md`.
