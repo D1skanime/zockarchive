@@ -1,0 +1,51 @@
+# Catalog visibility and transaction boundaries
+
+This is an inventory of the current implementation, not a claim that correction is safe. No catalog suppression or correction is activated by this document. Unknown or unprotected paths are closed to the future correction until individually covered and verified. ORM metadata is the current schema reference; deployed migration and database constraints must also be checked before enabling a correction.
+
+## Ownership and deletion
+
+| Tables / model source | Owning ROM resolution and deletion boundary |
+| --- | --- |
+| `roms` (`rom/_aggregate.py`) | `id` is the owner. `revision` is a ROM version, not a complete catalog revision. |
+| `rom_files`, `track_meta`, `rom_local_background_audio` (`rom/_file.py`) | `rom_id`; track also references `rom_files.id`, local audio references a file. Both parents must agree. FKs cascade. |
+| `roms_metadata`, `roms_facets` (`rom/_metadata.py`) | Primary key `rom_id`, cascades. |
+| `rom_notes`, `rom_user` (`rom/_social.py`) | `rom_id`, also user ownership; both ROM and user FKs cascade. |
+| `collections_roms`, `virtual_collection_roms` (`collection.py`) | `rom_id`, associations cascade with ROM and collection. Collection-wide deletion affects every member. Smart collection membership is computed. |
+| `screenshots`, `saves`, `states` (`assets.py`) | `rom_id`, user-owned; screenshots cascade, saves and states can retain an identity with `rom_id` set null. Save backups are additional descendants. |
+| `rom_owned_media`, `rom_owned_media_placements`, `rom_owned_media_selection_states`, `rom_owned_background_audio` (`rom/_owned_media.py`) | `rom_id`; placements and audio additionally reference owned media. Cascades do not preserve external bytes. |
+| `rom_components` and manifest members, metadata, local media, owned media, notes and owned media placements (`rom/_component.py`, `pc_component_owned_media_placement.py`) | Resolve `component_id` through `rom_components.rom_id`; placement additionally references owned media. Descendants cascade; component media selection references may be set null. |
+| `rom_source_directory_identities` (`rom/_source_identity.py`) | `rom_id`, cascade. Mapping identity and mapping revision remain distinct from ROM revision. |
+| `sibling_roms` (`rom/_shared.py`) | Both `rom_id` and `sibling_rom_id` are owners. Inventory incoming as well as outgoing links; model columns have no declared ROM FKs. |
+| Operational references (`play_session.py`, `save_backup.py`, `download_manifest.py`, `download_transfer.py`, `download_archive_set.py`, `catalog_lifecycle.py`, `metadata_learning.py`, `metadata_catalog.py`, `pc_automation.py`, `intelligence_review.py`, `rom_version_transition.py`, `owned_media_cleanup.py`) | Direct `rom_id` or nullable reference, with CASCADE or SET NULL depending on model. These histories and jobs require individual preservation or explicit exclusion before correction. |
+
+## Reader inventory
+
+Public list and search start at `roms_query_filters.get_roms_query` and `roms_query_results.get_roms_scalar`, `with_char_index`, `get_rom_id_index`, `get_rom_count`; `za_roms_loading.with_details` and `with_simple_details` independently build selects. `roms_core.get_rom`, `get_rom_simple`, `get_roms_by_ids`, `get_files_for_roms` and `get_siblings_for_roms` are ID and relation access paths. Public callers include `endpoints/roms/listing.py`, `endpoints/roms/media.py:_visible_rom`, manual and component resource endpoints. Asset content, saves, states, screenshots, downloads and manifests also require owner visibility checks, including pre-existing IDs and tokens; `download_manifest_creation.create_manifest` and `_create_manifest` are independent evidence consumers.
+
+`collections_handler.with_roms`, `_attach_covers`, `get_virtual_collection_rom_ids`, `build_smart_collection_query` and `get_smart_collection_members` expose membership or covers. `stats_handler.get_roms_count`, `get_saves_count`, `get_states_count`, `get_screenshots_count`, `get_total_filesize`, `get_platform_filesize`, `get_metadata_coverage_by_platform` and `get_region_breakdown_by_platform` are independent aggregates. Existing `_exclude_hidden` is a user hidden-platform policy, not a correction visibility contract. `roms_files_sync.get_music_tracks` and `get_music_facet` are additional aggregate readers.
+
+Privileged evidence readers must retain access to physical entries: `roms_query_results.get_roms_by_fs_name`, `get_roms_by_filesystem_identity`, `scan_folder_conflicts.inspect_folder_conflicts`, and scan inventory/publication and lifecycle recovery. Authorization must be explicit at the caller, not inferred from a default flag. This inventory identifies entry families, not proof that every endpoint is covered; alternate routes, direct SQL and cached manifests remain unsupported until audited and tested. A future visibility transition must fail closed if any relevant reader lacks coverage.
+
+## Writers and transaction owners
+
+`@begin_session` methods own a transaction when invoked without a supplied session; a supplied session belongs to its caller. The fence must remain held through the caller's commit or rollback, not just a helper return. These current paths do not collectively guarantee such a fence:
+
+| Writer | Affected owners / operations |
+| --- | --- |
+| `roms_core.add_rom`; `roms_query_results.update_rom`, `update_manual_description`, `update_pc_component_manual_description`, `apply_description_patch` | ROM ID, or component's ROM; merge/update and component changes. Some paths lock ROM or component, not every related writer. |
+| `roms_query_indexes.convert_rom_to_folder`, `delete_rom`, `bulk_mark_present`, `mark_missing_roms`, `add_rom_user`, `update_rom_user`, `add_rom_file`, `_apply_scanned_rom_file` | Owner from ROM ID or persisted user/file; bulk SQL and merge, including track assignment. Bulk operations need all affected IDs before mutation. |
+| `collections_handler.update_collection`, `add_roms_to_collection`, `remove_roms_from_collection`, `delete_collection`, `refresh_smart_collection` | Union of old and new member ROM IDs, including collection deletion cascades. Bulk inserts and deletes bypass ORM relationship hooks. |
+| `roms_files_sync.delete_rom_file`, `create_rom_note`, `update_rom_note`, `delete_rom_note` | File or note's persisted ROM owner, not solely a caller-supplied ID. |
+| `roms_components_notes.create_pc_component_note`, `update_pc_component_note`, `delete_pc_component_note` | Component's ROM ID; resolve under transaction. |
+| `roms_media.replace_local_background_audio`, `replace_owned_background_audio`, `create_owned_upload_media`, `reconcile_provider_owned_media`; `roms_media_placements` setters/deletion; `roms_media_steam.reconcile_steam_owned_media_inventory` | ROM ID, including media and file owners on reassignment. Some lock the ROM, but file operations and other writers have separate lifetimes. |
+| `catalog_lifecycle_handler.remove_from_catalog`, `reconnect_retained_identity`, cleanup claim/completion | ROM and retained identity; deletes associations and ROM, retains selected saves/states/sessions, schedules filesystem cleanup. It is not a reversible correction. |
+| `scan_folder_publication`, `scan_folder_write_guard`, `scan_collection_finalize` and scan workers | Mapping revision and all affected ROM IDs. Scan publication and legacy promotion are separate operations; legacy deletion is not authorized for correction. |
+| Asset, save/state, backup, play-session, transfer, component, media cleanup, provider, and background job handlers | Resolve owners from persisted rows and both old/new owners for reassignment. Their complete write paths and transaction boundaries remain unverified and therefore unsupported for correction. |
+
+## Required follow-up contract
+
+Every supported insert, update, delete and reassignment, including indirect and bulk writes, must acquire a transaction-owned database fence for every affected ROM before reading mutable evidence or changing relationships. Lock owners in ascending ROM ID order; include old and new owner for reassignment and both sibling endpoints. Insertions must participate even when no child row exists, otherwise a phantom invalidates a snapshot. Resolve owner under the same transaction and revalidate after lock acquisition. Roll back on conflict; any retry must be bounded and restart the whole transaction. Collection-wide and scan operations require an enumerated, stable owner set or must block correction.
+
+MariaDB/MySQL and PostgreSQL are supported application databases, but the exact isolation, row-lock and deadlock semantics of each deployment must be verified with isolated concurrency probes. SQLite or a local-only lock is not evidence for those engines. `owned_writer_domain` uses local flock and coordinates only cooperating local writers; it is not a cross-host transaction fence. A read-only digest or parent timestamp cannot prevent phantom inserts. Filesystem state and database state are not one atomic transaction; source NAS access remains read-only.
+
+The second assignment must bind preview to verified mapping/source revision and a complete catalog snapshot/fence, enforce permissions and explicit confirmation, reject stale or unsupported evidence, preserve the original aggregate and history, record idempotent progress and safely resume or roll back. Undo must detect later writes to every affected owner and refuse unsafe restoration. No transfer of user or game data is justified solely by a folder name. Multi-disc and ambiguous identities stay protected. These are requirements, not capabilities established by this inventory.

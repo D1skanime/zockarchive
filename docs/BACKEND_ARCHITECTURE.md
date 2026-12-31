@@ -16,6 +16,16 @@ Storage     -> SQLAlchemy/Alembic | provider APIs | read-only library | Redis/RQ
 
 The backend owns catalog state and API shapes. The Vue frontend never accesses the database or library directly. Pydantic response schemas in backend/endpoints/responses/ generate frontend/src/**generated**/.
 
+Catalog ROMs have independent file, user, collection, asset, component and media
+relationships. List queries, direct ID access, downloads, collection covers and
+statistics do not all share one visibility query. A ROM revision does not cover
+all related writes, and the local owned-media writer lock only coordinates
+cooperating processes on that host. Consequently neither is a cross-host catalog
+transaction fence. A reversible catalog correction must cover every relevant
+reader and writer, serialize relationship inserts as well as updates, and refuse
+operations whose ownership or concurrency protection is not established. The
+current catalog lifecycle deletion is not such a reversible correction.
+
 ## Component Responsibilities
 
 | Component     | Responsibility                                                     | File                                                                                                                   |
