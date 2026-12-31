@@ -246,7 +246,7 @@ def persist_soundtrack_cover(rom_file: RomFile, rom: Rom) -> None:
         return
 
     if current_scan_write_context() is not None:
-        from utils.audio_tags import publish_scan_soundtrack_cover
+        from utils.scan_audio_cover import publish_scan_soundtrack_cover
 
         source = rom_file.full_path if track_meta.has_embedded_cover else None
         publish_scan_soundtrack_cover(rom_file, rom, source)

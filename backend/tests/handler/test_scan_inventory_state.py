@@ -3,6 +3,7 @@
 import pytest
 from sqlalchemy import inspect, select
 from sqlalchemy.exc import IntegrityError
+from tests.handler.scan_regression_support import identity
 from tests.handler.test_scan_operations import command as command  # noqa: F401
 
 from handler.database.base_handler import sync_session
@@ -15,24 +16,6 @@ def models():
     from models.scan_inventory import ScanInventoryBaseline, ScanMetadataRetry
 
     return ScanInventoryBaseline, ScanMetadataRetry
-
-
-def identity(rom):
-    return dict(
-        mapping_id=1,
-        storage_root_id=1,
-        mapping_relative_path="PC",
-        mapping_revision=1,
-        binding_digest="a" * 64,
-        game_relative_path="Collection/Game",
-        path_digest="b" * 64,
-        rom_id=rom.id,
-        rom_incarnation=rom.incarnation_token,
-        inventory_version=1,
-        classifier_version=1,
-        policy_fingerprint="c" * 64,
-        identity_digest="d" * 64,
-    )
 
 
 def test_portable_bounded_identity_constraints(rom):
@@ -376,6 +359,7 @@ def test_binding_rechecked_at_transaction_boundary(
             with bind_scan_write_context(context(inventory_attempt)):
                 assert save(binding, session=session)
             from models.storage import StorageRoot
+            from utils.rom_source_key import rom_source_key
 
             model, identity, values = {
                 "revision": (
@@ -389,7 +373,14 @@ def test_binding_rechecked_at_transaction_boundary(
                     {"relative_path": "Moved"},
                 ),
                 "root": (StorageRoot, binding.storage_root_id, {"active": False}),
-                "rom_path": (Rom, binding.rom_id, {"fs_name": "Moved"}),
+                "rom_path": (
+                    Rom,
+                    binding.rom_id,
+                    {
+                        "fs_name": "Moved",
+                        "fs_source_key": rom_source_key("PC/Collection", "Moved"),
+                    },
+                ),
             }[target]
             assert isinstance(values, dict)
             session.execute(

@@ -10,7 +10,6 @@ from tests.handler.test_scan_collection_policy import (
 )
 from tests.handler.test_scan_operations import running
 
-from endpoints.responses.scan_operations import ScanOperationRequest
 from handler.database.base_handler import sync_session
 from handler.database.scan_operations_handler import DBScanOperationsHandler
 from handler.database.scan_write_fence import ScanWriteContext, bind_scan_write_context
@@ -18,7 +17,6 @@ from handler.scan_operation_checkpoint import (
     bind_checkpoint_command,
     record_completed_game,
 )
-from handler.scan_operation_commands import normalize_scan_request
 from models.rom import Rom, RomFile, RomNote
 from models.scan_collection import ScanCollectionFolder
 
@@ -26,9 +24,9 @@ promotion_body = promotion_body_fixture
 
 
 def prepare_attempt(promotion_body, admin_user):
-    normalized = normalize_scan_request(
-        ScanOperationRequest.model_validate(promotion_body)
-    )
+    from tests.handler.test_scan_collection_policy import legacy_validated_promotion
+
+    normalized = legacy_validated_promotion(promotion_body)
     repository = DBScanOperationsHandler()
     attempt = running(repository, admin_user, normalized)
     with sync_session.begin() as session:

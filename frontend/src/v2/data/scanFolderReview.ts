@@ -1,8 +1,8 @@
-import type { FolderDecisionRequest } from "@/\u005f\u005fgenerated\u005f\u005f/models/FolderDecisionRequest";
-import type { FolderDecisionResult } from "@/\u005f\u005fgenerated\u005f\u005f/models/FolderDecisionResult";
-import type { FolderReviewInventory } from "@/\u005f\u005fgenerated\u005f\u005f/models/FolderReviewInventory";
-import type { FolderRevokeRequest } from "@/\u005f\u005fgenerated\u005f\u005f/models/FolderRevokeRequest";
-import api from "@/services/api";
+import type { FolderDecisionRequest } from "@/__generated__/models/FolderDecisionRequest";
+import type { FolderDecisionResult } from "@/__generated__/models/FolderDecisionResult";
+import type { FolderReviewInventory } from "@/__generated__/models/FolderReviewInventory";
+import type { FolderRevokeRequest } from "@/__generated__/models/FolderRevokeRequest";
+import api from "@/v2/data/adapters/legacy/services/api";
 
 export type InventoryQuery = {
   mapping_id: number;

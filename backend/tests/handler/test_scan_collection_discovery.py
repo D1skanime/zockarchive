@@ -6,7 +6,6 @@ import pytest
 from tests.endpoints.test_scan_operations import mapped as mapped
 from tests.handler.test_scan_collection_policy import promotion_body as promotion_body
 
-from endpoints.responses.scan_operations import ScanOperationRequest
 from endpoints.sockets import scan_platform_identification as scan
 from handler.database.base_handler import sync_session
 from handler.filesystem.roms_handler import FSRomsHandler
@@ -14,7 +13,6 @@ from handler.scan_collection_policy import digest_path
 from handler.scan_command import MappedScanCommand, ScanScope, ScanTrigger
 from handler.scan_handler import ScanType
 from handler.scan_operation_checkpoint import bind_checkpoint_command
-from handler.scan_operation_commands import normalize_scan_request
 from models.scan_collection import ScanCollectionFolder
 from models.storage import PlatformStorageMapping
 
@@ -24,9 +22,9 @@ from models.storage import PlatformStorageMapping
 async def test_confirmed_collection_discovers_only_direct_game_directories(
     promotion_body, mapped, admin_user, tmp_path, mocker, trigger
 ):
-    normalized = normalize_scan_request(
-        ScanOperationRequest.model_validate(promotion_body)
-    )
+    from tests.handler.test_scan_collection_policy import legacy_validated_promotion
+
+    normalized = legacy_validated_promotion(promotion_body)
     intent = normalized["collection_promotion"]
     (tmp_path / "PC/Castlevania/New.Sibling").mkdir()
     (tmp_path / "PC/Castlevania/New.Sibling/game.rar").write_bytes(b"sibling")

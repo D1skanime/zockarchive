@@ -42,10 +42,25 @@ def promotion_body(mapped, rom, tmp_path, monkeypatch):
     }
 
 
+def legacy_validated_promotion(promotion_body):
+    """Construct an existing legacy intent without enabling new admission."""
+    from handler.scan_collection_policy import get_validated_promotion
+    from handler.scan_operation_commands import canonical_request
+    from handler.scan_operation_recovery import decode_command
+
+    body = ScanOperationRequest.model_validate(promotion_body)
+    ordinary = body.model_copy(update={"collection_promotion": None})
+    normalized = normalize_scan_request(ordinary)
+    commands = [decode_command(row) for row in normalized["commands"]]
+    normalized["collection_promotion"] = get_validated_promotion(body, commands)
+    normalized["request"] = canonical_request(body)
+    return normalized
+
+
 def test_acceptance_freezes_server_derived_parent_incarnation(promotion_body, rom):
-    normalized = normalize_scan_request(
-        ScanOperationRequest.model_validate(promotion_body)
-    )
+    with pytest.raises(ValueError, match="collection_correction_unavailable"):
+        normalize_scan_request(ScanOperationRequest.model_validate(promotion_body))
+    normalized = legacy_validated_promotion(promotion_body)
     assert (
         normalized.get("collection_promotion", {}).get("parent_incarnation")
         == rom.incarnation_token

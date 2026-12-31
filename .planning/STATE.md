@@ -3850,3 +3850,7 @@ On Dev `baef4eb49d604d32151b5e46be05983c686fdf82`, the human reported the bounde
 ### Quick 261231-f0v post-acceptance tests
 
 Added direct accepted-flow regressions: 13 backend and 4 frontend cases passed on isolated resources; typecheck and scoped Trunk passed. Updated the older promotion authorization regression to seed legacy acceptance while retaining its revoked-permission replay check and adding the explicit 409 contract. That pre-existing DB-backed test file was collected but not executed; central regression must run it. No full suite, production changes, merge or release. See `quick/261231-f0v-abgenommene-scanablaeufe-testen/SUMMARY.md`.
+
+### Quick 261231-gmn regression corrections
+
+The reported frontend and MariaDB regressions were addressed without reopening legacy promotion admission. Focused frontend tests (54), real MariaDB/RQ worker cases and affected media, inventory and authorization cases passed in disposable resources; see `quick/261231-gmn-regressionsbefunde/SUMMARY.md` for non-additive run counts. The mapped soundtrack cover source path was corrected without changing the accepted interface. ki-run owns the next central gate.

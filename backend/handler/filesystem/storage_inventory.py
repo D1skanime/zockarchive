@@ -210,7 +210,7 @@ INVENTORY: tuple[InventoryRow, ...] = (
         _OWNED,
         ("READ", "CREATE", "DELETE"),
         InventoryDisposition.POLICY_GOVERNED,
-        "handler.filesystem.storage_access:OwnedCreate",
+        "handler.filesystem.storage_owned_access:OwnedCreate",
         Evidence(
             "tests/utils/test_archives.py",
             "test_archive_subprocess_uses_proc_fd_and_pass_fds",
@@ -224,7 +224,7 @@ INVENTORY: tuple[InventoryRow, ...] = (
         _OWNED,
         ("DOWNLOAD", "REPLACE"),
         InventoryDisposition.POLICY_GOVERNED,
-        "handler.filesystem.storage_access:OwnedReplace",
+        "handler.filesystem.storage_owned_access:OwnedReplace",
         Evidence(
             "tests/utils/test_zip_cache.py",
             "test_build_cached_zip_copies_download_capabilities_to_owned_output",
@@ -238,7 +238,7 @@ INVENTORY: tuple[InventoryRow, ...] = (
         _OWNED,
         ("READ", "CREATE"),
         InventoryDisposition.POLICY_GOVERNED,
-        "handler.filesystem.storage_access:OwnedCreate",
+        "handler.filesystem.storage_owned_access:OwnedCreate",
         Evidence(
             "tests/utils/test_rom_patcher.py",
             "test_apply_patch_uses_only_inherited_capability_descriptors",
@@ -252,7 +252,7 @@ INVENTORY: tuple[InventoryRow, ...] = (
         _OWNED,
         ("READ", "REPLACE"),
         InventoryDisposition.OWNED_ONLY,
-        "handler.filesystem.storage_access:OwnedReplace",
+        "handler.filesystem.storage_owned_access:OwnedReplace",
         Evidence(
             "tests/utils/test_gamelist_exporter.py",
             "test_export_platform_to_file_requires_owned_destination",
@@ -266,7 +266,7 @@ INVENTORY: tuple[InventoryRow, ...] = (
         _OWNED,
         ("READ", "REPLACE"),
         InventoryDisposition.OWNED_ONLY,
-        "handler.filesystem.storage_access:OwnedReplace",
+        "handler.filesystem.storage_owned_access:OwnedReplace",
         Evidence(
             "tests/utils/test_pegasus_exporter.py",
             "test_export_platform_to_file_requires_owned_destination",
@@ -280,7 +280,7 @@ INVENTORY: tuple[InventoryRow, ...] = (
         _OWNED,
         ("READ", "REPLACE", "DELETE"),
         InventoryDisposition.OWNED_ONLY,
-        "handler.filesystem.storage_access:open_owned_access",
+        "handler.filesystem.storage_owned_access:open_owned_access",
         Evidence(
             "tests/utils/test_audio_tags.py",
             "test_audio_cover_write_and_delete_require_separate_owned_capabilities",
@@ -294,7 +294,7 @@ INVENTORY: tuple[InventoryRow, ...] = (
         _OWNED,
         ("LIST", "HASH", "CREATE", "WRITE", "DELETE"),
         InventoryDisposition.OWNED_ONLY,
-        "handler.filesystem.storage_access:open_owned_access",
+        "handler.filesystem.storage_owned_access:open_owned_access",
         Evidence(
             "tests/handler/filesystem/test_sync_handler.py",
             "test_sync_operations_authorize_owned_storage_before_io",
@@ -308,7 +308,7 @@ INVENTORY: tuple[InventoryRow, ...] = (
         _OWNED,
         ("STAT", "CREATE", "WRITE"),
         InventoryDisposition.OWNED_ONLY,
-        "handler.filesystem.storage_access:open_owned_access",
+        "handler.filesystem.storage_owned_access:open_owned_access",
         _OWNED_EVIDENCE,
     ),
     _mutation(
@@ -319,7 +319,7 @@ INVENTORY: tuple[InventoryRow, ...] = (
         _OWNED,
         ("MOVE",),
         InventoryDisposition.OWNED_ONLY,
-        "handler.filesystem.storage_access:open_owned_access",
+        "handler.filesystem.storage_owned_access:open_owned_access",
         Evidence(
             "tests/tasks/test_storage_policy.py",
             "test_cleanup_denial_is_terminal_before_io",
@@ -344,7 +344,7 @@ INVENTORY: tuple[InventoryRow, ...] = (
         _OWNED,
         ("RMTREE",),
         InventoryDisposition.OWNED_ONLY,
-        "handler.filesystem.storage_access:open_owned_access",
+        "handler.filesystem.storage_owned_access:open_owned_access",
         _TASK_EVIDENCE,
     ),
     _mutation(
@@ -355,7 +355,7 @@ INVENTORY: tuple[InventoryRow, ...] = (
         _OWNED,
         ("LIST", "STAT", "RMTREE"),
         InventoryDisposition.OWNED_ONLY,
-        "handler.filesystem.storage_access:open_owned_access",
+        "handler.filesystem.storage_owned_access:open_owned_access",
         _TASK_EVIDENCE,
     ),
     _mutation(
@@ -366,7 +366,7 @@ INVENTORY: tuple[InventoryRow, ...] = (
         _OWNED,
         ("LIST", "STAT", "DELETE"),
         InventoryDisposition.OWNED_ONLY,
-        "handler.filesystem.storage_access:open_owned_access",
+        "handler.filesystem.storage_owned_access:open_owned_access",
         _TASK_EVIDENCE,
     ),
     _mutation(
@@ -426,7 +426,7 @@ _ADDITIONAL_SEAMS = (
         _OWNED,
         ("DELETE",),
         InventoryDisposition.OWNED_ONLY,
-        "handler.filesystem.storage_access:open_owned_access",
+        "handler.filesystem.storage_owned_access:open_owned_access",
         Evidence(
             "tests/utils/test_audio_tags.py",
             "test_audio_cover_write_and_delete_require_separate_owned_capabilities",
@@ -440,7 +440,7 @@ _ADDITIONAL_SEAMS = (
         _OWNED,
         ("LIST", "STAT", "DELETE"),
         InventoryDisposition.OWNED_ONLY,
-        "handler.filesystem.storage_access:open_owned_access",
+        "handler.filesystem.storage_owned_access:open_owned_access",
         Evidence(
             "tests/utils/test_zip_cache.py",
             "test_build_cached_zip_copies_download_capabilities_to_owned_output",
@@ -454,7 +454,7 @@ _ADDITIONAL_SEAMS = (
         _OWNED,
         ("MKDIR",),
         InventoryDisposition.OWNED_ONLY,
-        "handler.filesystem.storage_access:open_owned_access",
+        "handler.filesystem.storage_owned_access:open_owned_access",
         _OWNED_EVIDENCE,
     ),
     (
@@ -465,7 +465,7 @@ _ADDITIONAL_SEAMS = (
         _OWNED,
         ("CREATE",),
         InventoryDisposition.OWNED_ONLY,
-        "handler.filesystem.storage_access:open_owned_access",
+        "handler.filesystem.storage_owned_access:open_owned_access",
         _OWNED_EVIDENCE,
     ),
     (
@@ -476,7 +476,7 @@ _ADDITIONAL_SEAMS = (
         _OWNED,
         ("DELETE",),
         InventoryDisposition.OWNED_ONLY,
-        "handler.filesystem.storage_access:open_owned_access",
+        "handler.filesystem.storage_owned_access:open_owned_access",
         _OWNED_EVIDENCE,
     ),
     (
@@ -487,7 +487,7 @@ _ADDITIONAL_SEAMS = (
         _OWNED,
         ("CREATE",),
         InventoryDisposition.POLICY_GOVERNED,
-        "handler.filesystem.storage_access:OwnedCreate",
+        "handler.filesystem.storage_owned_access:OwnedCreate",
         Evidence(
             "tests/utils/test_archives.py",
             "test_archive_subprocess_uses_proc_fd_and_pass_fds",
@@ -501,7 +501,7 @@ _ADDITIONAL_SEAMS = (
         _OWNED,
         ("CREATE",),
         InventoryDisposition.POLICY_GOVERNED,
-        "handler.filesystem.storage_access:OwnedCreate",
+        "handler.filesystem.storage_owned_access:OwnedCreate",
         Evidence(
             "tests/utils/test_archives.py",
             "test_archive_subprocess_uses_proc_fd_and_pass_fds",
@@ -515,7 +515,7 @@ _ADDITIONAL_SEAMS = (
         _OWNED,
         ("MOVE",),
         InventoryDisposition.OWNED_ONLY,
-        "handler.filesystem.storage_access:open_owned_access",
+        "handler.filesystem.storage_owned_access:open_owned_access",
         _TASK_EVIDENCE,
     ),
     (
@@ -526,7 +526,7 @@ _ADDITIONAL_SEAMS = (
         _OWNED,
         ("RMTREE",),
         InventoryDisposition.OWNED_ONLY,
-        "handler.filesystem.storage_access:open_owned_access",
+        "handler.filesystem.storage_owned_access:open_owned_access",
         _ENDPOINT_EVIDENCE,
     ),
     (
@@ -537,7 +537,7 @@ _ADDITIONAL_SEAMS = (
         _OWNED,
         ("MKDIR",),
         InventoryDisposition.OWNED_ONLY,
-        "handler.filesystem.storage_access:open_owned_access",
+        "handler.filesystem.storage_owned_access:open_owned_access",
         _ENDPOINT_EVIDENCE,
     ),
     (
@@ -548,7 +548,7 @@ _ADDITIONAL_SEAMS = (
         _OWNED,
         ("WRITE",),
         InventoryDisposition.OWNED_ONLY,
-        "handler.filesystem.storage_access:open_owned_access",
+        "handler.filesystem.storage_owned_access:open_owned_access",
         _ENDPOINT_EVIDENCE,
     ),
     (
@@ -570,7 +570,7 @@ _ADDITIONAL_SEAMS = (
         _OWNED,
         ("CREATE",),
         InventoryDisposition.POLICY_GOVERNED,
-        "handler.filesystem.storage_access:OwnedReplace",
+        "handler.filesystem.storage_owned_access:OwnedReplace",
         Evidence(
             "tests/utils/test_zip_cache.py",
             "test_build_cached_zip_copies_download_capabilities_to_owned_output",

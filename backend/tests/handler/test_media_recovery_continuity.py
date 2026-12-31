@@ -43,7 +43,7 @@ def test_disappearing_entry_resets_its_directory_cookie(monkeypatch, tmp_path):
     monkeypatch.setattr(
         module, "open_directory", lambda *_: os.open(tmp_path, os.O_RDONLY)
     )
-    monkeypatch.setattr(module, "_entry", lambda *_: (123, name))
+    monkeypatch.setattr(module, "directory_entry", lambda *_: (123, name))
 
     def vanished(*_, **__):
         raise FileNotFoundError(name)
@@ -71,7 +71,7 @@ async def test_disappearing_child_preserves_directory_continuity(
     removed, later = ordered[0], ordered[1]
     module = importlib.import_module("handler.filesystem.scan_media_traversal")
     recovery = importlib.import_module("handler.filesystem.scan_media_recovery")
-    actual = module._entry
+    actual = module.directory_entry
     raced: list[str] = []
 
     def disappear(descriptor, cookie):
@@ -107,7 +107,7 @@ async def test_disappearing_child_preserves_directory_continuity(
             break
     assert reached, "test directory was not reached within bounded cursor sessions"
     monkeypatch.setattr(recovery, "_recent_terminal_attempt_directories", lambda _: [])
-    monkeypatch.setattr(module, "_entry", disappear)
+    monkeypatch.setattr(module, "directory_entry", disappear)
     await owned_media_cleanup_task.run()
     assert raced == [removed.name]
     assert not later.exists(), "one vanished entry abandoned later siblings"
