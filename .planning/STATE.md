@@ -126,6 +126,7 @@ claims. Compilation, scoped Trunk and direct offline execution passed; Root
 retains interpretation UAT.
 
 ### Roadmap Evolution
+- Phase 94 added: reversible correction of misclassified collection entries.
 - Phase 93 added: ZA Schnellscan: hierarchische Sammlungserkennung und kontextbasiertes Lernen (job 261230-4d35)
 
 - Phase 91 added: ZA Intelligence Center, bound to ki-run job 261228-0925.

@@ -2146,3 +2146,13 @@ Plans:
 - [x] `93-05-PLAN.md` - Protected review API.
 - [x] `93-06-PLAN.md` - Structural review component and stories.
 - [x] `93-07-PLAN.md` - Scan integration, page story and documentation.
+
+### Phase 94: ZA reversible correction of misclassified collection entries
+
+**Goal:** Enable authorized, revision-bound, reversible correction of misclassified collection entries while preserving source archives and catalog data.
+**Requirements**: Job 261231-021c
+**Depends on:** Phase 93
+**Plans:** 0 executable plans (five drafts blocked by independent review)
+
+Plans:
+- [ ] Resolve the catalog visibility and mutation-boundary prerequisite before planning execution.
