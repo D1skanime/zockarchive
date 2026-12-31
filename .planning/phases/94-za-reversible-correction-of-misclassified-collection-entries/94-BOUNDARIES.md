@@ -166,3 +166,17 @@ isolated MariaDB 11.3.2 READ COMMITTED probe invoked the actual decorated method
 with a synthetic file table: contention blocked the insert, then commit and
 rollback released it. Existing-ID merge and relationship-only ownership remain
 uncovered, as do other file mutation paths and populated metadata.
+
+## Explicit-owner note writes
+
+`create_rom_note` and `delete_rom_note` acquire the blocking parent ROM lock
+before their insert or owner-filtered delete, retaining it through transaction
+completion. A MariaDB 11.3.2 READ COMMITTED probe invoked the actual decorated
+methods with synthetic ROM and note tables. Each timed out against a held fence
+and succeeded after both holder commit and rollback. The temporary database was
+removed. The probe does not establish full schema, prior snapshot, PostgreSQL,
+MySQL, cascades or ownership reassignment behavior. `update_rom_note` accepts
+arbitrary fields, including a potential owner change, and remains unsupported.
+Collection-wide mutation, RomUser sibling updates, existing file merge/delete,
+TrackMeta alternate writers, bulk operations and indirect cascades remain
+uncovered. None may be relied upon for correction; the guard remains closed.

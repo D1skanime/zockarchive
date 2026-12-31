@@ -1,5 +1,6 @@
 # mypy: disable-error-code="name-defined, attr-defined, var-annotated"
 # ruff: noqa: F403, F405
+from .catalog_rom_fence import lock_catalog_writer_rom
 from .roms_shared import *
 
 
@@ -244,6 +245,7 @@ class RomFileSyncMixin:
         tags: list[str] | None = None,
         session: Session = None,  # type: ignore
     ) -> dict:
+        lock_catalog_writer_rom(session, rom_id)
         note = RomNote(
             rom_id=rom_id,
             user_id=user_id,
@@ -317,6 +319,7 @@ class RomFileSyncMixin:
         rom_id: int,
         session: Session = None,  # type: ignore
     ) -> bool:
+        lock_catalog_writer_rom(session, rom_id)
         result = session.execute(
             delete(RomNote).where(
                 and_(

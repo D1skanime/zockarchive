@@ -50,8 +50,9 @@ rejected. MySQL remains unverified. The correction coverage guard always rejects
 activation; individual locks do not protect against writers that ignore them.
 
 Scan file and component reconciliation, creation of a ROM user relation, and
-creation of a ROM file with an explicit owner ID acquire a blocking parent ROM lock before reading or writing their dependent
-rows. They retain the caller's database isolation and transaction lifetime.
+creation of a ROM file with an explicit owner ID, and ROM note creation and
+deletion with an explicit owner acquire a blocking parent ROM lock before
+reading or writing their dependent rows. They retain the caller's database isolation and transaction lifetime.
 This serializes these entry points with a cooperating catalog transaction, but
 an earlier snapshot, indirect writers, scan publication and multi-owner changes
 still need separate coverage before correction can be enabled.
