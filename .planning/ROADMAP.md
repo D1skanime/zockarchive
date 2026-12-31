@@ -2149,10 +2149,16 @@ Plans:
 
 ### Phase 94: ZA reversible correction of misclassified collection entries
 
-**Goal:** Enable authorized, revision-bound, reversible correction of misclassified collection entries while preserving source archives and catalog data.
+**Goal:** Establish bounded catalog visibility and transactional protection for ROMs and affected user, media and file relationships needed by a later reversible correction, without changing existing behavior or user data.
 **Requirements**: Job 261231-021c
 **Depends on:** Phase 93
-**Plans:** 0 executable plans (five drafts blocked by independent review)
+**Plans:** 7 independently reviewed plans
 
 Plans:
-- [ ] Resolve the catalog visibility and mutation-boundary prerequisite before planning execution.
+- [ ] 94-01: Inventory boundaries.
+- [ ] 94-02: Dormant visibility boundary.
+- [ ] 94-03: Transaction fence and isolation.
+- [ ] 94-04: ROM and scan writers.
+- [ ] 94-05: User, collection and file writers.
+- [ ] 94-06: Media and component writers.
+- [ ] 94-07: Isolated concurrency evidence and follow-up contract.

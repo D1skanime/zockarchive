@@ -1,21 +1,19 @@
-# Phase 94: Reversible correction of collection entries
+# Phase 94: Catalog safety foundation for later correction
 
 ## Decisions
 
-- D-01: Use the existing mapping-bound inventory, candidates, source identities, catalog and permissions. Preview identifies the parent, unambiguous children, existing individual games and unresolved conflicts. Source and catalog evidence are revision-bound and revalidated before explicit confirmation.
-- D-02: Preserve the entire original entry, metadata, media, history and user relationships for reversal. Reuse proven exact individual games; do not create duplicates or transfer game-specific data without proven identity. Ambiguity is manual; multidisc groups remain intact. Never activate the destructive legacy promotion.
-- D-03: Durable idempotent execution and reversal must handle interruption, restart, partial failure and repetition. Reversal refuses to overwrite later changes. NAS access is read-only, and no actual user catalog correction is authorized.
-- D-04: No live external services, full scan, full suites, new tests before acceptance, browser, deployment, merge or release. Small isolated technical probes and existing relevant checks at wave boundaries are allowed. Human performs browser acceptance with isolated sample.
-- D-05: Every changed visible component has a story in its own plan and the real view has an Im Einsatz story in its composition wave. Run the story counter after every wave and record actual results in WAVE-N-CHECKS.md. Each plan is executed by a fresh gsd-executor. Follow code-size and domain-documentation rules.
+- D-01: Scope is only the narrowly necessary catalog visibility and transactional protection for affected ROM, user, media and file relationships. Preserve all present behavior and do not change real data. Do not implement correction, preview, rollback or activate suppression.
+- D-02: Establish explicit contracts for the follow-up: complete visibility across catalog entry points, stable locked evidence, and serialization of inserts, updates and deletes including indirect relationships. All paths that cannot uphold a contract must fail closed before a future correction may use it.
+- D-03: Document actual readers, writers and tables before design. Include ORM and bulk SQL, asynchronous workers, overlapping scans, associations and indirect components. A parent timestamp, existing-row locks or a read-only digest alone is not a phantom-insert fence.
+- D-04: Use synthetic isolated data only. No new permanent tests before UAT, full suites, browser, live providers, NAS mutation, deployment, merge or release. Existing targeted checks and temporary concurrency probes are permitted. Record actual evidence and limits at every wave.
+- D-05: Each plan uses a fresh gsd-executor, reads earlier wave reports, follows code-size and documentation rules. Count Storybook after each wave; document nothing visible when applicable. No interface change is intended.
 
-## Existing work and boundary
+## Existing evidence
 
-Phase 93 shipped hierarchical inventory and conservative overlap protection. `inspect_folder_conflicts` deliberately reports a parent overlap as conflict. `scan_collection_finalize._promote` calls `CatalogLifecycleHandler.remove_from_catalog`, deleting the parent and arranging media cleanup; its audit is not a reversible correction. The 93-05 draft is unimplemented preliminary work, not an execution record. `FolderInventoryRun` carries binding, generation and completeness, and `FolderInventoryWork` carries subtree digests. ROM incarnation and updated_at exist, but related rows need their own complete revision evidence. No existing correction or rollback is claimed.
+`roms_query_filters.get_roms_query` and `za_roms_loading.with_details` / `with_simple_details` independently construct queries. `roms_core` has direct ID reads; other direct reads include `roms_query_results`, `stats_handler`, `collections_handler`, `download_manifest_creation` and `scan_folder_conflicts`. Inventory must distinguish public visibility reads from privileged internal evidence and scan conflict reads.
+
+Known writers include `roms_core.add_rom`, `roms_query_indexes` (ROM user and file), `collections_handler` (bulk CollectionRom), `roms_files_sync`, `roms_components_notes`, `roms_media`, `catalog_lifecycle_handler` and scan write fences; this is a starting point, not an exhaustive inventory. `RomUser` and `CollectionRom` do not provide a universal parent revision, and existing scan version tracking does not cover all related mutations. Relations include RomFile, TrackMeta, RomMetadata, RomNote, RomUser, CollectionRom, Screenshot, Save, State, owned/local media, components and indirect children. Include incoming sibling links and source identities. Phase 93's legacy promotion deletes the parent and is not a correction implementation.
 
 ## Deferred
 
-Folder-context learning, reference comparisons and trained model candidate are separate follow-ups. No NAS full scan or user-data migration based merely on folder names.
-
-## Planning blocker
-
-The independent plan check found that the drafts do not establish a complete visibility boundary, atomic publication point, crash-state recovery, or serialization of concurrent relation inserts. `roms_query_filters.get_roms_query` and `za_roms_loading` construct separate queries, while direct `select(Rom)` consumers exist outside both. `RomUser`, `CollectionRom`, saves, states, and component and media relations need explicit mutation and insertion coverage; locking only the parent and comparing its timestamp does not establish that coverage. The five preliminary drafts are not executable plans. First establish and verify shared catalog visibility and a transactionally enforced ROM and relation mutation boundary, then implement the requested reversible correction against those contracts. This is a proposed split, not an implemented feature or a verified safety claim.
+The separate follow-up owns correction preview, explicit confirmation, preservation and reversal, recovery, API, UI and its own acceptance. Do not start it here. Folder-context learning and model work remain separate.
