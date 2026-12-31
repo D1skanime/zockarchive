@@ -209,7 +209,10 @@ async def test_actual_worker_and_retry_use_only_accepted_snapshot(
     snapshot_type,
     expected_scan_type,
 ):
+    from tests.handler.scan_regression_support import use_reviewable_cartridge_mapping
     from tests.handler.test_windows_quick_execution import binding
+
+    use_reviewable_cartridge_mapping(command)
 
     from endpoints.sockets import scan
     from handler import scan_operation_worker as worker
@@ -232,7 +235,7 @@ async def test_actual_worker_and_retry_use_only_accepted_snapshot(
         preference.SCAN_LANGUAGE_PRIORITY = ["en"]
         return scan.ScanStats()
 
-    async def run_retries(self, scanner):
+    async def run_retries(self, scanner, **kwargs):
         before = self.identity(binding(), "steam", "Synthetic")
         preference.SCAN_LANGUAGE_PRIORITY = ["fr"]
         after = self.identity(binding(), "steam", "Synthetic")

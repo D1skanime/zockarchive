@@ -190,7 +190,7 @@ async def test_media_only_refreshes_existing_roms_without_filesystem_identificat
     rom = SimpleNamespace(
         id=41,
         platform_id=7,
-        fs_path="/phase34/Games/platform-7",
+        fs_path="PC",
         fs_name="existing-rom-41",
         updated_at=datetime(2026, 1, 1, tzinfo=timezone.utc),
         is_identified=True,
@@ -231,7 +231,7 @@ async def test_media_only_filters_selected_existing_rom_ids(mocker):
     first = SimpleNamespace(
         id=41,
         platform_id=7,
-        fs_path="/phase34/Games/platform-7",
+        fs_path="PC",
         fs_name="existing-rom-41",
         updated_at=datetime(2026, 1, 1, tzinfo=timezone.utc),
         is_identified=True,
@@ -241,7 +241,7 @@ async def test_media_only_filters_selected_existing_rom_ids(mocker):
     second = SimpleNamespace(
         id=42,
         platform_id=7,
-        fs_path="/phase34/Games/platform-7",
+        fs_path="PC",
         fs_name="existing-rom-42",
         updated_at=datetime(2026, 1, 1, tzinfo=timezone.utc),
         is_identified=True,

@@ -8,6 +8,7 @@ import {
   type Ref,
 } from "vue";
 import { useScanOperationStatus } from "@/v2/composables/useScanOperationStatus";
+import { scanOperationResponseDetail } from "@/v2/data/adapters/scanOperationHttp";
 import scanOperations from "@/v2/data/adapters/scanOperations";
 import type {
   OperationDiagnostic,
@@ -273,11 +274,29 @@ export function useLibraryOperation() {
           (!error.response || error.response.status >= 500)
         )
           return reconcile();
-        return failed(
+        const detail = scanOperationResponseDetail(error);
+        const conflicts = new Map([
+          ["inventory_refresh_required", "inventory-stale"],
+          ["missing_storage_content", "storage-content-missing"],
+          ["inventory_candidate_unobserved", "inventory-candidate-missing"],
+          ["inventory_conflict_unresolved", "inventory-conflict-open"],
+          ["scan_already_active", "scan-active"],
+          ["request_payload_conflict", "request-conflict"],
+          ["invalid_scan_command", "invalid-command"],
+        ]);
+        const conflict =
           axios.isAxiosError(error) &&
-            [401, 403].includes(error.response?.status ?? 0)
-            ? "permission-denied"
-            : "start-failed",
+          error.response?.status === 409 &&
+          typeof detail === "string"
+            ? conflicts.get(detail)
+            : undefined;
+        return failed(
+          conflict
+            ? conflict
+            : axios.isAxiosError(error) &&
+                [401, 403].includes(error.response?.status ?? 0)
+              ? "permission-denied"
+              : "start-failed",
         );
       }
     };

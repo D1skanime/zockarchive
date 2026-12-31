@@ -2,6 +2,7 @@
 # ruff: noqa: F403, F405
 from .roms_shared import *
 from .roms_shared import _rom_file_content_key
+from .roms_source_file_paths import previous_relative_path
 
 
 class RomMutationMixin:
@@ -35,12 +36,16 @@ class RomMutationMixin:
 
         unmatched = {row.id: row for row in existing}
         by_path = {(row.file_path, row.file_name): row for row in existing}
+        owner = session.get(Rom, rom_id)
 
         pairs: list[tuple[RomFile, RomFile | None]] = []
         unpaired_indexes: list[int] = []
 
         for scanned in scanned_files:
             row = by_path.get((scanned.file_path, scanned.file_name))
+            if row is None and owner is not None:
+                previous = previous_relative_path(owner.fs_path, scanned.file_path)
+                row = by_path.get((previous, scanned.file_name))
             if row is not None and row.id in unmatched:
                 del unmatched[row.id]
                 pairs.append((scanned, row))

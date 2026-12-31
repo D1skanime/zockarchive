@@ -8,6 +8,7 @@ from contextvars import ContextVar
 from pathlib import PurePosixPath
 
 from handler.filesystem.storage_policy import StorageOperation
+from handler.scan_operation_preparation_recovery import _can_resume_folder_preparation
 from handler.storage.read_context import MappingReadContext
 
 _CURRENT = ContextVar("scan_checkpoint_command", default=None)
@@ -81,6 +82,10 @@ def validate_file_evidence(command, evidence):
 
 def validate_recovery_checkpoint(execution, *, generation_validator=None):
     checkpoint = execution["checkpoint"]
+    if _can_resume_folder_preparation(execution):
+        return checkpoint
+    if _can_resume_folder_batches(execution):
+        return checkpoint
     # Individual committed file hashes cannot prove unchanged unfinished scope.
     # Automatic continuation requires an authoritative immutable source generation.
     if checkpoint.get("schema") != 1 or not checkpoint.get("source_generation"):
@@ -88,6 +93,67 @@ def validate_recovery_checkpoint(execution, *, generation_validator=None):
     if generation_validator is None or not generation_validator(execution):
         raise SourceEvidenceRejected()
     return checkpoint
+
+
+def _can_resume_folder_batches(execution):
+    """Allow fenced batches only while their recorded inventory remains valid.
+
+    Each publication still revalidates its candidate and overlap inside its
+    transaction; the completed inventory alone is not a filesystem snapshot.
+    """
+    checkpoint = execution.get("checkpoint", {})
+    references = checkpoint.get("folder_inventories")
+    cursors = checkpoint.get("folder_batch_cursors")
+    if (
+        checkpoint.get("folder_scan_started") is not True
+        or not isinstance(references, dict)
+        or not references
+        or not isinstance(cursors, dict)
+    ):
+        return False
+    from handler.scan_folder_publication import validate_folder_snapshot
+    from handler.scan_operation_recovery import decode_command
+
+    commands = execution.get("command", {}).get("commands", [])
+    if not commands:
+        return False
+    by_mapping = {str(item["mapping_id"]): item for item in commands}
+    if set(references) - set(by_mapping) or set(cursors) - set(references):
+        return False
+    for mapping_id, reference in references.items():
+        if not isinstance(reference, dict) or set(reference) != {
+            "run_id",
+            "generation",
+        }:
+            return False
+        cursor = cursors.get(mapping_id, [0, 0])
+        if cursor is not None and (
+            not isinstance(cursor, list)
+            or len(cursor) != 2
+            or any(type(v) is not int or v < 0 for v in cursor)
+        ):
+            return False
+        command = decode_command(by_mapping[mapping_id])
+        scope = dict(command.options).get("relative_path", "")
+        if scope:
+            context = MappingReadContext(command.mapping_id, command.expected_revision)
+            with context.open(StorageOperation.STAT, scope) as source:
+                if stat.S_ISREG(source.stat().st_mode):
+                    scope = str(PurePosixPath(scope).parent)
+                    if scope == ".":
+                        scope = ""
+        try:
+            validate_folder_snapshot(
+                command.mapping_id,
+                command.expected_revision,
+                execution["actor_id"],
+                reference["run_id"],
+                reference["generation"],
+                scope,
+            )
+        except ValueError:
+            raise SourceEvidenceRejected("inventory_refresh_required") from None
+    return True
 
 
 def game_file_evidence(command, rom, files):
@@ -193,10 +259,23 @@ def record_completed_game(rom):
     from handler.scan_collection_finalize import finalize_completed_game
 
     finalize_completed_game(rom, command)
+    media_counts = getattr(rom, "_folder_scan_media_counts", None)
+    newly_added = getattr(rom, "_folder_scan_newly_added", None)
+    scan_counts = (
+        {
+            "scanned_roms": 1,
+            "new_roms": int(newly_added),
+            "identified_roms": int(rom.is_identified),
+            **media_counts,
+        }
+        if isinstance(media_counts, dict) and isinstance(newly_added, bool)
+        else None
+    )
     record_checked_game(
         rom,
         outcome="completed",
         metadata_identified=not rom.is_unidentified,
+        scan_counts=scan_counts,
     )
 
 
@@ -276,7 +355,15 @@ def is_selected_collection_scope(relative_path):
     )
 
 
-def record_checked_game(rom, *, outcome, cause_code=None, metadata_identified=None):
+def record_checked_game(
+    rom,
+    *,
+    outcome,
+    cause_code=None,
+    metadata_identified=None,
+    scan_counts=None,
+    retry_pending=False,
+):
     """Persist one canonical result per scanned game, independent of providers."""
     from handler.database.scan_write_fence import current_scan_write_context
 
@@ -313,6 +400,13 @@ def record_checked_game(rom, *, outcome, cause_code=None, metadata_identified=No
         checkpoint={
             "rom_id": rom.id,
             "game_result": True,
+            **({"retry_pending": True} if retry_pending else {}),
+            **({"scan_counts": scan_counts} if scan_counts is not None else {}),
+            **(
+                {"newly_added": rom._folder_scan_newly_added}
+                if isinstance(getattr(rom, "_folder_scan_newly_added", None), bool)
+                else {}
+            ),
             **(
                 {"review_facts": rom._intelligence_review_facts}
                 if isinstance(getattr(rom, "_intelligence_review_facts", None), dict)

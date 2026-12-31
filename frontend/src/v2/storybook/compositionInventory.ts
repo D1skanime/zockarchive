@@ -12,6 +12,31 @@ export type CompositionRecord = {
 };
 
 export const compositionInventory = {
+  "components/Scan/OperationStatusPanel.stories.ts": {
+    primitives: ["ZAAlert", "ZABtn"],
+  },
+  "components/Scan/ScanOperationResults.stories.ts": {
+    primitives: [
+      "ZABtn",
+      "ZACheckbox",
+      "ZACollapsible",
+      "ZASelect",
+      "ZASpinner",
+      "ZATextField",
+    ],
+  },
+  "components/Scan/ScanFolderPicker.stories.ts": {
+    primitives: ["ZABtn"],
+  },
+  "components/Scan/ScanFolderPanel.stories.ts": {
+    primitives: ["ZABtn", "ZATextField"],
+  },
+  "components/Scan/ScanViewContent.stories.ts": {
+    primitives: ["ZAAlert", "ZABtn", "ZAIcon", "ZASelect", "ZASwitch"],
+  },
+  "components/Scan/FolderStructureReview.stories.ts": {
+    primitives: ["ZABtn", "ZADialog"],
+  },
   "components/Settings/SettingsToggleRow.stories.ts": {
     primitives: ["ZASwitch", "ZAIcon"],
   },

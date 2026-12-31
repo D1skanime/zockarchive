@@ -93,6 +93,7 @@ from endpoints.play_sessions import router as play_sessions_router
 from endpoints.roms import router as rom_router
 from endpoints.save_backups import router as save_backups_router
 from endpoints.saves import router as saves_router
+from endpoints.scan_folder_review import router as scan_folder_review_router
 from endpoints.scan_operations import router as scan_operations_router
 from endpoints.screenshots import router as screenshots_router
 from endpoints.search import router as search_router
@@ -260,6 +261,7 @@ app.include_router(states_router, prefix="/api")
 app.include_router(sync_router, prefix="/api")
 app.include_router(tasks_router, prefix="/api")
 app.include_router(scan_operations_router, prefix="/api")
+app.include_router(scan_folder_review_router, prefix="/api")
 app.include_router(feeds_router, prefix="/api")
 app.include_router(configs_router, prefix="/api")
 app.include_router(metadata_learning_router, prefix="/api")

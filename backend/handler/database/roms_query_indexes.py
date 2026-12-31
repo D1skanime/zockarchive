@@ -14,6 +14,8 @@ class RomQueryIndexesMixin:
         session: Session = None,  # type: ignore
     ) -> Rom | None:
         """Apply a reviewed PC metadata candidate only at the expected version."""
+        if {"fs_path", "fs_name", "fs_source_key"} & data.keys():
+            raise ValueError("metadata_cannot_change_source_identity")
         metadata_values = data.get("metadata")
         rom_values = {key: value for key, value in data.items() if key != "metadata"}
         if isinstance(metadata_values, dict):
@@ -73,12 +75,18 @@ class RomQueryIndexesMixin:
         file_path: str,
         session: Session = None,  # type: ignore
     ) -> None:
+        from utils.rom_source_key import rom_source_key
+
         parts = compute_file_name_parts(folder)
+        current = session.scalar(select(Rom).where(Rom.id == id).with_for_update())
+        if current is None:
+            return
         session.execute(
             update(Rom)
             .where(Rom.id == id)
             .values(
                 fs_name=folder,
+                fs_source_key=rom_source_key(current.fs_path, folder),
                 fs_name_no_tags=parts.no_tags,
                 fs_name_no_ext=parts.no_ext,
                 fs_extension=parts.extension,

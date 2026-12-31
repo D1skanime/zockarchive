@@ -13,6 +13,10 @@ import pytest
 from rq import Queue
 from rq.job import Job
 from sqlalchemy import func, select
+from tests.handler.scan_regression_support import (
+    child,
+    use_reviewable_cartridge_mapping,
+)
 from tests.handler.test_scan_operations import command as command_fixture
 from tests.handler.test_scan_operations import running  # noqa: F401
 
@@ -33,29 +37,6 @@ import startup
 from handler.database.scan_operations_handler import DBScanOperationsHandler
 repository=DBScanOperationsHandler()
 """
-
-
-def child(source, payload, *, timeout=35):
-    process = subprocess.Popen(
-        [sys.executable, "-c", PREFIX + source],
-        stdin=subprocess.PIPE,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        text=True,
-        close_fds=True,
-    )
-    try:
-        stdout, stderr = process.communicate(json.dumps(payload), timeout=timeout)
-    except subprocess.TimeoutExpired:
-        process.terminate()
-        try:
-            process.communicate(timeout=3)
-        except subprocess.TimeoutExpired:
-            process.kill()
-            process.communicate(timeout=3)
-        pytest.fail("bounded child scenario deadline")
-    assert process.returncode == 0, (stdout + stderr)[-3000:]
-    return stdout
 
 
 @pytest.fixture
@@ -229,8 +210,13 @@ else:
 def test_real_rq_worker_indexes_first_generated_game(
     admin_user, command, real_queue, media_only, request
 ):
+    use_reviewable_cartridge_mapping(command)
     if media_only:
-        request.getfixturevalue("rom")
+        rom = request.getfixturevalue("rom")
+        with sync_session.begin() as session:
+            row = session.get(Rom, rom.id)
+            row.fs_path = "GB GameBoy"
+            row.fs_name = "Phase34-Synthetic.bin"
     repository = DBScanOperationsHandler()
     normalized = {
         **command,
@@ -271,7 +257,10 @@ Worker([queue],connection=redis_client,name=payload["worker"]).work(
         timeout=50,
     )
     current = repository.get_by_id(accepted.id, admin_user.id)
-    assert current.state in {"completed", "completed-with-warnings"}, current
+    assert current.state in {"completed", "completed-with-warnings"}, (
+        current.state,
+        current.cause_code,
+    )
     assert count_roms() >= 1
     assert current.scan_stats.get("scanned_roms", 0) >= 1
 
@@ -436,6 +425,7 @@ def test_real_streaming_capabilities_expose_only_committed_bytes(
 def test_real_worker_fatal_rom_error_cannot_report_completed(
     admin_user, command, real_queue
 ):
+    use_reviewable_cartridge_mapping(command)
     repository = DBScanOperationsHandler()
     normalized = {
         **command,
@@ -466,13 +456,14 @@ Worker([Queue(payload["queue"],connection=redis_client)],connection=redis_client
         timeout=50,
     )
     current = repository.get_by_id(accepted.id, admin_user.id)
-    assert current.state == "failed"
+    assert current.state == "failed", (current.state, current.cause_code)
     assert current.cause_code == "worker_failed"
 
 
 def test_real_worker_indexes_readable_game_despite_provider_timeout(
     admin_user, command, real_queue
 ):
+    use_reviewable_cartridge_mapping(command)
     repository = DBScanOperationsHandler()
     normalized = {
         **command,

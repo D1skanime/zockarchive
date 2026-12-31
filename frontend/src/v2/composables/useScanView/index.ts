@@ -289,6 +289,14 @@ export function useScanView() {
       metadataOnly: selectedScanType === "update",
       mediaOnly: selectedScanType === "media",
       collectionPromotion: subfolder?.collectionPromotion,
+      folderInventorySnapshots: subfolder?.folderInventory
+        ? {
+            [subfolder.folderInventory.mappingId]: {
+              run_id: subfolder.folderInventory.runId,
+              generation: subfolder.folderInventory.generation,
+            },
+          }
+        : undefined,
     });
 
     void libraryOperation.start(request).then(() => {

@@ -63,7 +63,7 @@ async def scan_handler(sid: str, options: dict[str, Any]):
             options
             | {"request_key": options.get("request_key") or "socket-" + str(uuid4())}
         )
-        command = normalize_scan_request(body)
+        command = normalize_scan_request(body, actor_id=user.id)
         accepted = DBScanOperationsHandler().accept(user.id, body.request_key, command)
         dispatch_operation(accepted.id)
         return accepted.model_dump(mode="json")

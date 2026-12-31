@@ -2,6 +2,7 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
+import { payloadCapabilities } from "./sourceMutationInventoryHelpers";
 
 type HttpMethod = "GET" | "HEAD" | "POST" | "PUT" | "PATCH" | "DELETE";
 type StorageClass = "external_read_only" | "resources" | "assets" | "database";
@@ -25,6 +26,13 @@ const romServicePath = resolve(process.cwd(), "src/services/api/rom.ts");
 const serviceRoot = resolve(process.cwd(), "src/services/api");
 
 const routeAuthorities = [
+  {
+    method: "POST",
+    route: /^\/scan-folder-review\/decisions(?:\/\{[^}]+\}\/revoke)?$/,
+    operation: "CONTROL_PLANE",
+    storageClass: "database",
+    forbidden: false,
+  },
   {
     method: "DELETE",
     route: /^\/metadata-learning\/links\/\{[^}]+\}$/,
@@ -1471,27 +1479,6 @@ function reachableServicePaths(): string[] {
     pending.push(...importedServicePaths(readFileSync(path, "utf8")));
   }
   return [...visited].sort();
-}
-
-function payloadCapabilities(source: string): string[] {
-  const capabilities: string[] = [];
-  if (/[.\s]fs_name\b/.test(source) || /["']fs_name["']\s*,/.test(source)) {
-    capabilities.push("fs_name");
-  }
-  for (const capability of [
-    "delete_from_fs",
-    "artwork",
-    "manual",
-    "screenshot",
-    "save",
-    "state",
-    "patch_file",
-  ]) {
-    if (new RegExp("\\b" + capability + "\\b").test(source)) {
-      capabilities.push(capability);
-    }
-  }
-  return capabilities;
 }
 
 function finalAuthority(call: RawCall, source: string): Authority {

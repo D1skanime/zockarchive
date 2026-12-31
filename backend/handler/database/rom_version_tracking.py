@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from handler.database.scan_write_fence import current_scan_operation_id
 from models.rom import Rom
 from models.rom_version_transition import RomVersionTransition
+from utils.rom_source_key import rom_source_key
 
 
 def locked_rom_version(
@@ -39,6 +40,18 @@ def update_rom_with_scan_version_tracking(
     previous = (
         (current.incarnation_token, current.updated_at) if current is not None else None
     )
+    if "fs_source_key" in data:
+        raise ValueError("rom_source_key_is_derived")
+    if "fs_name" in data or "fs_path" in data:
+        if current is None:
+            raise ValueError("rom_source_identity_missing")
+        data = {
+            **data,
+            "fs_source_key": rom_source_key(
+                data.get("fs_path", current.fs_path),
+                data.get("fs_name", current.fs_name),
+            ),
+        }
     session.execute(
         update(Rom)
         .where(Rom.id == id)

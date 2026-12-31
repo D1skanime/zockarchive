@@ -9,9 +9,9 @@ members anywhere in the mapped class's MRO, and plain `@property`/
 `@cached_property` methods only need `self` at call time, long after the
 class is fully assembled.
 
-`has_soundtrack`/`multi_file`/`top_level_file_count` and the incarnation-token
-event listeners need `RomFile` as a real class (not just a type annotation),
-so this module imports it eagerly. No other ROM-family class is needed
+`multi_file` and `top_level_file_count` need `RomFile` as a real class
+(not just a type annotation), so this module imports it eagerly. Identity
+event guards are registered from `_identity_events`. No other ROM-family class is needed
 eagerly here; every other relationship resolves its target through the
 shared SQLAlchemy declarative registry by name, the same way `Rom` already
 relates to `Save`/`Screenshot`/`State`/`Collection` in their own modules.
@@ -19,8 +19,6 @@ relates to `Save`/`Screenshot`/`State`/`Collection` in their own modules.
 
 from __future__ import annotations
 
-import secrets
-from collections.abc import Mapping, Sequence
 from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import (
@@ -31,15 +29,10 @@ from sqlalchemy import (
     String,
     Text,
     and_,
-    event,
     func,
-)
-from sqlalchemy import inspect as sa_inspect
-from sqlalchemy import (
     or_,
     select,
 )
-from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Mapped, column_property, mapped_column, relationship
 
 from models.base import (
@@ -50,6 +43,7 @@ from models.base import (
 )
 from models.rom._aggregate_properties import RomPropertiesMixin
 from models.rom._file import RomFile
+from models.rom._identity_events import register_rom_identity_listeners
 from models.rom._shared import INCARNATION_TOKEN_LENGTH, NAME_SORT_KEY_MAX_LENGTH
 from utils.database import CustomJSON
 
@@ -92,8 +86,10 @@ class Rom(RomPropertiesMixin, BaseModel):
 
     __table_args__ = (
         Index("uq_roms_incarnation_token", "incarnation_token", unique=True),
-        # Enforce unique fs name per platform to avoid duplicates
-        Index("idx_roms_platform_id_fs_name", "platform_id", "fs_name", unique=True),
+        Index("idx_roms_platform_id_fs_name", "platform_id", "fs_name"),
+        Index(
+            "uq_roms_platform_source_key", "platform_id", "fs_source_key", unique=True
+        ),
         # Covers the sibling_roms view self-join and the group_by_meta_id dedup
         # window. Both read only these columns, so the index has to carry every
         # one of them: a single missing column (flashpoint_id or fs_name_no_ext,
@@ -137,6 +133,7 @@ class Rom(RomPropertiesMixin, BaseModel):
     )
 
     fs_name: Mapped[str] = mapped_column(String(length=FILE_NAME_MAX_LENGTH))
+    fs_source_key: Mapped[str] = mapped_column(String(64), nullable=False)
     incarnation_token: Mapped[str] = mapped_column(
         String(length=INCARNATION_TOKEN_LENGTH), nullable=False
     )
@@ -327,74 +324,7 @@ class Rom(RomPropertiesMixin, BaseModel):
     )
 
 
-def _assign_fresh_incarnation_token(_mapper, _connection, target) -> None:
-    target.incarnation_token = secrets.token_hex(16)
-
-
-def _reject_incarnation_token_update(_mapper, _connection, target) -> None:
-    if sa_inspect(target).attrs.incarnation_token.history.has_changes():
-        raise ValueError("incarnation token is immutable")
-
-
-def _contains_incarnation_token(values: Mapping[object, object]) -> bool:
-    return any(
-        getattr(column, "key", column) == "incarnation_token" for column in values
-    )
-
-
-def _iter_parameter_mappings(value):
-    if isinstance(value, Mapping):
-        yield value
-        return
-    if isinstance(value, Sequence) and not isinstance(value, (str, bytes, bytearray)):
-        for item in value:
-            yield from _iter_parameter_mappings(item)
-
-
-def _is_catalog_update(statement) -> bool:
-    if not getattr(statement, "is_update", False):
-        return False
-    table = getattr(statement, "table", None)
-    if table is None:
-        return False
-    expected = {
-        Rom.__table__.key: Rom.__table__,
-        RomFile.__table__.key: RomFile.__table__,
-    }.get(getattr(table, "key", None))
-    if expected is None:
-        return False
-    return (
-        table is expected
-        or getattr(table, "original", None) is expected
-        or getattr(table, "metadata", None) is expected.metadata
-    )
-
-
-def _reject_bulk_incarnation_token_update(
-    _connection,
-    statement,
-    multiparams,
-    params,
-    _execution_options,
-) -> None:
-    if not _is_catalog_update(statement):
-        return
-    statement_values = getattr(statement, "_values", None)
-    if isinstance(statement_values, Mapping) and _contains_incarnation_token(
-        statement_values
-    ):
-        raise ValueError("incarnation token is immutable")
-    if any(
-        _contains_incarnation_token(mapping)
-        for mapping in _iter_parameter_mappings((multiparams, params))
-    ):
-        raise ValueError("incarnation token is immutable")
-
-
-for _catalog_model in (Rom, RomFile):
-    event.listen(_catalog_model, "before_insert", _assign_fresh_incarnation_token)
-    event.listen(_catalog_model, "before_update", _reject_incarnation_token_update)
-event.listen(Engine, "before_execute", _reject_bulk_incarnation_token_update)
+register_rom_identity_listeners(Rom)
 
 
 # Correlated scalar subqueries against rom_files, deferred and opt-in via `undefer`

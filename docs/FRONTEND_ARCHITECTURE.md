@@ -240,6 +240,18 @@ Scan.vue loads filesystem platforms and metadata capabilities, persists provider
 
 The scan-operation endpoint is authoritative for the compact operation snapshot. `useScanOperationStatus` polls that snapshot without result rows, while `useScanOperationResults` owns the URL-backed name, platform, and outcome query for the optional explorer. The explorer requests one server-authoritative, current-attempt page at a time and replaces, rather than appends, its rendered page after navigation. A filtered empty result page retains the terminal operation cause and safe next action when that cause is not attributable to one game, so filtering cannot conceal a failed overall run. Game-scoped failures remain ordinary, filterable result rows. `OperationStatusPanel` owns the compact status communication, including distinct operation and Windows-inventory counts, while the closed-by-default results disclosure defers its first fetch and releases its page when closed. This keeps a large operation bounded in the browser and preserves Scan.vue's scan-form and settings responsibilities.
 
+The scan configuration constrains its grid and wraps long folder names and paths so folder review remains usable at narrow widths. `FolderStructureReview` presents mapping-bound inventory cases and local structure choices; it does not resolve game identities or regions. `useScanFolderReview` owns the inventory capability, paging and idempotent decision request. Pending validation continues with the same request key, while a stale response requires a fresh inventory. The backend enforces authorization and source boundaries; cancellation discards the client snapshot and requires reloading it.
+
+The partial inventory count is the number of listed entries, not a completion
+percentage. During freshness validation the review also shows the number of
+validated or explicitly deferred directories against the fixed total.
+
+On the Scan page, selecting one mapped platform exposes `ScanFolderPanel` to scan-capable users. Its relative path is rooted at the selected mapping; an empty path selects the platform root. Inventory displays provisional counts and one candidate page at a time. A selected quick scan carries that exact inventory run and generation with the selected scope. A stale admission keeps the path and requires explicit inventory refresh. The older PC collection-promotion dialog remains a separate path and is not a legacy correction workflow. Candidate navigation retains at most 100 previous page cursors in memory. Identity and region remain separate from structural decisions, and protected catalog conflicts are reported by the operation with mapping-relative paths and a reason instead of offering automatic correction. The results identify affected sources without offering a metadata retry for the conflict.
+
+Choosing “Later” excludes the case subtree from the current inventory only.
+The panel retains that inventory and explains that other validated games remain
+eligible; refreshing starts a new inventory and revisits the deferred folder.
+
 An owned-content verifier timeout is server-confirmed before the status view
 labels it. The overview exposes its dedicated counter, and an actionable result
 shows the known platform and game only when the backend durably associated the
@@ -950,3 +962,5 @@ contracts. Case details distinguish active local evidence, unavailable evidence,
 compacted diagnostic history and daily scan-evaluation counts. The list/detail
 layout collapses on narrow screens. Scan history, quality and model management
 remain later-stage navigation placeholders; no illustrative metrics are live.
+
+The library scan folder panel browses the selected platform mapping in bounded pages. The selected relative scope binds the inventory preview and scan; changing platform or scope clears the preview, and changing platform also clears stale-inventory state. A failed folder listing blocks inventory until it is retried. The storage browser remains read-only.

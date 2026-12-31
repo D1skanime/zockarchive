@@ -9,9 +9,18 @@ from config import SCAN_WORKERS
 from endpoints.responses.platform import PlatformSchema
 from endpoints.sockets.scan_decisions import _identify_firmware, should_scan_rom
 from endpoints.sockets.scan_media import _emit_scanning_rom
+from endpoints.sockets.scan_platform_inventory import (
+    apply_selected_scope,
+    report_missing_platform_content,
+    scan_platform_firmware,
+)
+from endpoints.sockets.scan_platform_rom_task import (
+    make_rom_scanner,
+    record_owned_content_timeout,
+)
 from endpoints.sockets.scan_rom_identification import _identify_rom
 from endpoints.sockets.scan_runtime import STOP_SCAN_FLAG, ScanStats
-from exceptions.fs_exceptions import FirmwareNotFoundException, RomsNotFoundException
+from exceptions.fs_exceptions import RomsNotFoundException
 from exceptions.socket_exceptions import ScanStoppedException
 from handler.database import db_firmware_handler, db_platform_handler, db_rom_handler
 from handler.filesystem import fs_firmware_handler, get_fs_rom_handler
@@ -20,34 +29,15 @@ from handler.metadata import meta_gamelist_handler
 from handler.metadata.ss_handler import log_quota as log_ss_quota
 from handler.redis_handler import redis_client
 from handler.scan_handler import MetadataSource, ScanType, scan_platform
-from handler.scan_operation_checkpoint import current_checkpoint_command
-from logger.formatter import BLUE, LIGHTYELLOW
+from logger.formatter import LIGHTYELLOW
 from logger.formatter import highlight as hl
 from logger.logger import log
 from models.rom import Rom
 from utils import emoji
 
-_OWNED_CONTENT_TIMEOUT = "owned_content_verification_timeout"
-
 
 def _record_owned_content_timeout(platform, fs_rom, rom):
-    """Keep the confirmed game result when generated-media proof times out."""
-    from handler.scan_operation_checkpoint import record_checked_game
-
-    if rom is None:
-        rom = db_rom_handler.get_roms_by_fs_name(platform.id, {fs_rom["fs_name"]}).get(
-            fs_rom["fs_name"]
-        )
-    if rom is not None:
-        record_checked_game(rom, outcome="failed", cause_code=_OWNED_CONTENT_TIMEOUT)
-        game = rom.fs_name
-    else:
-        game = fs_rom["fs_name"]
-    log.warning(
-        "Owned content verification timed out for game %s on platform %s",
-        game,
-        platform.custom_name or platform.name,
-    )
+    record_owned_content_timeout(platform, fs_rom, rom, db_rom_handler)
 
 
 async def _identify_platform(
@@ -69,22 +59,35 @@ async def _identify_platform(
         raise ScanStoppedException()
 
     platform = db_platform_handler.get_platform_by_fs_slug(platform_slug)
-    if platform and scan_type == ScanType.NEW_PLATFORMS:
+    from handler.scan_folder_execution import current_folder_revisit
+
+    if (
+        platform
+        and scan_type == ScanType.NEW_PLATFORMS
+        and not current_folder_revisit()
+    ):
         return scan_stats
 
-    scanned_platform = await scan_platform(platform_slug, fs_platforms)
-    if platform:
-        scanned_platform.id = platform.id
+    if current_folder_revisit():
+        if platform is None:
+            from handler.scan_operation_checkpoint import SourceEvidenceRejected
 
-    await scan_stats.increment(
-        socket_manager=socket_manager,
-        scanned_platforms=1,
-        new_platforms=1 if not platform else 0,
-        identified_platforms=1 if scanned_platform.is_identified else 0,
-    )
-
-    platform = db_platform_handler.add_platform(scanned_platform)
+            raise SourceEvidenceRejected("inventory_refresh_required")
+    else:
+        scanned_platform = await scan_platform(platform_slug, fs_platforms)
+        if platform:
+            scanned_platform.id = platform.id
+        await scan_stats.increment(
+            socket_manager=socket_manager,
+            scanned_platforms=1,
+            new_platforms=1 if not platform else 0,
+            identified_platforms=1 if scanned_platform.is_identified else 0,
+        )
+        platform = db_platform_handler.add_platform(scanned_platform)
     requested_rom_ids = set(roms_ids)
+    from handler.scan_folder_execution import current_folder_snapshot
+
+    folder_snapshot = current_folder_snapshot()
 
     from handler.scan_operation_worker import persist_active_platform
 
@@ -94,60 +97,27 @@ async def _identify_platform(
     if MetadataSource.GAMELIST in metadata_sources:
         await meta_gamelist_handler.populate_cache(platform)
 
-    # Firmware reconciliation has platform-wide lifecycle effects. A
-    # ROM-targeted operation must leave that unrelated inventory untouched.
-    fs_firmware = []
-    new_firmware = 0
-    if not requested_rom_ids:
+    fs_firmware = await scan_platform_firmware(
+        platform,
+        requested_rom_ids,
+        folder_snapshot,
+        socket_manager,
+        scan_stats,
+        fs_firmware_handler,
+        _identify_firmware,
+        PlatformSchema,
+    )
+
+    if folder_snapshot is not None:
+        from handler.scan_folder_execution import current_folder_entries
+
+        fs_roms = current_folder_entries() or []
+    else:
         try:
-            fs_firmware = await fs_firmware_handler.get_firmware(platform.fs_slug)
-        except FirmwareNotFoundException:
-            fs_firmware = []
-
-        if len(fs_firmware) == 0:
-            log.warning(
-                f"{hl(emoji.EMOJI_WARNING, color=LIGHTYELLOW)} No firmware found for {hl(platform.custom_name or platform.name, color=BLUE)}[{hl(platform.fs_slug)}]"
-            )
-        else:
-            log.info(f"{hl(str(len(fs_firmware)))} firmware files found")
-
-        for fs_fw in fs_firmware:
-            new_firmware += await _identify_firmware(
-                platform=platform,
-                fs_fw=fs_fw,
-            )
-
-    # `new_firmware_count` is scoped to this scan: the client reports what the
-    # scan discovered, not the platform's total firmware library.
-    await socket_manager.emit(
-        "scan:scanning_platform",
-        {
-            **PlatformSchema.model_validate(platform).model_dump(
-                include={
-                    "id",
-                    "name",
-                    "display_name",
-                    "slug",
-                    "fs_slug",
-                    "is_identified",
-                }
-            ),
-            "new_firmware_count": new_firmware,
-        },
-    )
-
-    # This reduces the number of socket emissions
-    await scan_stats.increment(
-        socket_manager=socket_manager,
-        scanned_firmware=len(fs_firmware),
-        new_firmware=new_firmware,
-    )
-
-    try:
-        fs_roms = await get_fs_rom_handler().get_roms(platform)
-    except RomsNotFoundException as e:
-        log.error(e)
-        return scan_stats
+            fs_roms = await get_fs_rom_handler().get_roms(platform)
+        except RomsNotFoundException as e:
+            log.error(e)
+            return scan_stats
 
     from handler.scan_collection_discovery import (
         filesystem_identity,
@@ -189,65 +159,29 @@ async def _identify_platform(
     quick_contexts: dict[int, WindowsQuickContext] = {}
     # Create semaphore to limit concurrent ROM scanning
     scan_semaphore = asyncio.Semaphore(SCAN_WORKERS)
-    checkpoint_command = current_checkpoint_command()
-    selected_scope = (
-        dict(checkpoint_command.options).get("relative_path")
-        if checkpoint_command is not None
-        else None
+    apply_selected_scope(fs_roms, folder_snapshot, platform, get_fs_rom_handler)
+
+    scan_rom_with_semaphore = make_rom_scanner(
+        scan_semaphore=scan_semaphore,
+        folder_snapshot=folder_snapshot,
+        quick_contexts=quick_contexts,
+        bind_windows_quick=bind_windows_quick,
+        identify_collection_game=identify_collection_game,
+        identify_rom=_identify_rom,
+        platform=platform,
+        scan_type=scan_type,
+        roms_ids=roms_ids,
+        metadata_sources=metadata_sources,
+        launchbox_remote_enabled=launchbox_remote_enabled,
+        playmatch_enabled=playmatch_enabled,
+        metadata_locale=metadata_locale,
+        metadata_only=metadata_only,
+        socket_manager=socket_manager,
+        scan_stats=scan_stats,
+        record_owned_content_timeout=_record_owned_content_timeout,
+        db_rom_handler=db_rom_handler,
+        emit_inventory_status=emit_inventory_status,
     )
-    if selected_scope and len(fs_roms) == 1:
-        # A directly selected mapping child is already rooted at that child, so
-        # get_roms() cannot infer the full mapping-relative path from its name.
-        # Preserve it for legacy-identity recovery and the quick-inventory fence.
-        fs_roms[0]["scan_relative_path"] = selected_scope
-        fs_roms[0][
-            "logical_fs_path"
-        ] = get_fs_rom_handler().get_logical_roms_fs_structure(platform.fs_slug)
-
-    async def scan_rom_with_semaphore(fs_rom: FSRom, rom: Rom | None) -> None:
-        """Scan a single ROM with semaphore limiting"""
-        from handler.filesystem.owned_content_proof import (
-            OwnedContentProofRejected,
-            owned_content_proof_timed_out,
-        )
-
-        async with scan_semaphore:
-            with bind_windows_quick(quick_contexts.get(id(fs_rom))):
-                try:
-                    await identify_collection_game(
-                        fs_rom,
-                        _identify_rom,
-                        platform=platform,
-                        rom=rom,
-                        scan_type=scan_type,
-                        roms_ids=roms_ids,
-                        metadata_sources=metadata_sources,
-                        launchbox_remote_enabled=launchbox_remote_enabled,
-                        playmatch_enabled=playmatch_enabled,
-                        metadata_locale=metadata_locale,
-                        metadata_only=metadata_only,
-                        socket_manager=socket_manager,
-                        scan_stats=scan_stats,
-                    )
-                except OwnedContentProofRejected as error:
-                    if not owned_content_proof_timed_out(error):
-                        raise
-                    _record_owned_content_timeout(platform, fs_rom, rom)
-                    await scan_stats.increment(
-                        socket_manager=socket_manager,
-                        owned_content_proof_timeouts=1,
-                    )
-                    return
-                quick = quick_contexts.get(id(fs_rom))
-                if quick is not None and quick.binding is not None:
-                    completed = db_rom_handler.get_rom(quick.binding.rom_id)
-                    if completed is not None:
-                        await emit_inventory_status(
-                            socket_manager,
-                            quick,
-                            completed,
-                            existing_game=rom is not None,
-                        )
 
     for fs_roms_batch in batched(fs_roms, 200, strict=False):
         roms_by_fs_name = db_rom_handler.get_roms_by_fs_name(
@@ -286,6 +220,78 @@ async def _identify_platform(
                 else roms_by_fs_name.get(fs_rom["fs_name"])
             )
             legacy_rom = roms_by_fs_name.get(fs_rom["fs_name"])
+            if folder_snapshot is not None:
+                if requested_rom_ids and (
+                    rom is None or rom.id not in requested_rom_ids
+                ):
+                    continue
+                if (
+                    rom is not None
+                    and scan_type == ScanType.QUICK
+                    and not metadata_only
+                    and not requested_rom_ids
+                    and platform.slug != "win"
+                    and fs_rom.get("inventory_unchanged")
+                    and not rom.missing_from_fs
+                ):
+                    from handler.scan_folder_write_guard import bind_folder_write_guard
+                    from handler.scan_operation_checkpoint import record_checked_game
+
+                    with bind_folder_write_guard(folder_snapshot, fs_rom):
+                        record_checked_game(rom, outcome="skipped")
+                    await scan_stats.increment(
+                        socket_manager=socket_manager, scanned_roms=1
+                    )
+                else:
+                    from handler.scan_folder_write_guard import bind_folder_write_guard
+                    from handler.scan_operation_checkpoint import record_checked_game
+
+                    with bind_folder_write_guard(folder_snapshot, fs_rom):
+                        quick = await inspect_discovered_game(
+                            platform,
+                            fs_rom,
+                            rom,
+                            scan_type=scan_type.value,
+                            rom_ids=roms_ids,
+                            metadata_only=metadata_only,
+                        )
+                        if quick is not None:
+                            quick_contexts[id(fs_rom)] = quick
+                            if rom is not None:
+                                await emit_inventory_status(
+                                    socket_manager, quick, rom, existing_game=True
+                                )
+                            from handler.scan_folder_resume import folder_quick_reusable
+
+                            if rom is not None and folder_quick_reusable(
+                                quick, fs_rom, metadata_only
+                            ):
+                                if rom.missing_from_fs:
+                                    db_rom_handler.bulk_mark_present(
+                                        platform.id, [rom.id]
+                                    )
+                                record_checked_game(
+                                    rom,
+                                    retry_pending=quick.decision
+                                    in {
+                                        QuickScanDecision.REUSE,
+                                        QuickScanDecision.METADATA_ONLY,
+                                    },
+                                    outcome=(
+                                        "warning"
+                                        if quick.decision
+                                        == QuickScanDecision.INCOMPLETE
+                                        else "skipped"
+                                    ),
+                                )
+                                await scan_stats.increment(
+                                    socket_manager=socket_manager, scanned_roms=1
+                                )
+                                continue
+                            if quick.decision == QuickScanDecision.INCOMPLETE:
+                                quick_contexts.pop(id(fs_rom), None)
+                    roms_to_scan.append((fs_rom, rom))
+                continue
             # A ROM-targeted operation must not inspect, mark present, or
             # checkpoint unrelated filesystem entries. Keep a possible legacy
             # mapping candidate so a selected ROM can still be rebound below.
@@ -424,25 +430,17 @@ async def _identify_platform(
                     raise result
         quick_contexts.clear()
 
-    missing_roms = (
-        db_rom_handler.mark_missing_roms(platform.id, fs_rom_names, **missing_options)
-        if not requested_rom_ids and filesystem_scope_path is None
-        else []
+    report_missing_platform_content(
+        platform,
+        folder_snapshot,
+        requested_rom_ids,
+        filesystem_scope_path,
+        fs_rom_names,
+        missing_options,
+        fs_firmware,
+        db_rom_handler,
+        db_firmware_handler,
     )
-    if len(missing_roms) > 0:
-        log.warning(f"{hl('Missing')} roms from filesystem:")
-        for r in missing_roms:
-            log.warning(f" - {r.fs_name}")
-
-    missing_firmware = (
-        db_firmware_handler.mark_missing_firmware(platform.id, fs_firmware)
-        if not requested_rom_ids
-        else []
-    )
-    if len(missing_firmware) > 0:
-        log.warning(f"{hl('Missing')} firmware from filesystem:")
-        for f in missing_firmware:
-            log.warning(f" - {f}")
 
     if MetadataSource.SS in metadata_sources:
         log_ss_quota()

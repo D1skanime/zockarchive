@@ -1,0 +1,90 @@
+"""Restore queued PC retry decisions after a fenced scan worker restart."""
+
+from sqlalchemy import select
+
+from handler.database.base_handler import sync_session
+from handler.scan_operation_checkpoint import (
+    SourceEvidenceRejected,
+    bind_checkpoint_command,
+)
+from models.scan_operation import ScanOperationItem
+
+
+def _retry_page(operation_id, after):
+    with sync_session() as session:
+        rows = list(
+            session.scalars(
+                select(ScanOperationItem)
+                .where(
+                    ScanOperationItem.operation_id == operation_id,
+                    ScanOperationItem.provider == "",
+                    ScanOperationItem.id > after,
+                )
+                .order_by(ScanOperationItem.id)
+                .limit(256)
+            )
+        )
+        return [
+            (
+                row.id,
+                row.mapping_id,
+                row.relative_path,
+                row.checkpoint.get("rom_id"),
+                bool(row.checkpoint.get("retry_pending")),
+            )
+            for row in rows
+        ]
+
+
+async def restore_folder_retry_work(operation_id, commands, snapshots, coordinator):
+    from handler.database import db_platform_handler, db_rom_handler
+    from handler.filesystem import use_fs_rom_handler
+    from handler.filesystem.roms_handler import FSRomsHandler
+    from handler.scan_folder_candidates import snapshot_entry_for_path
+    from handler.scan_folder_execution import bind_folder_snapshot
+    from handler.scan_folder_write_guard import (
+        bind_folder_write_guard,
+        check_folder_write,
+    )
+    from handler.storage.read_context import MappingReadContext
+    from handler.windows_quick_execution import inspect_discovered_game
+
+    by_mapping = {command.mapping_id: command for command in commands}
+    after = 0
+    while True:
+        rows = _retry_page(operation_id, after)
+        if not rows:
+            break
+        for identity, mapping_id, path, rom_id, pending in rows:
+            after = identity
+            if not pending or any(
+                work.rom_id == rom_id for work in coordinator.work.values()
+            ):
+                continue
+            snapshot = snapshots.get(mapping_id)
+            command = by_mapping.get(mapping_id)
+            rom = db_rom_handler.get_rom(rom_id) if rom_id else None
+            if snapshot is None or command is None or rom is None:
+                raise SourceEvidenceRejected("inventory_refresh_required")
+            entry = snapshot_entry_for_path(snapshot, path)
+            if entry.get("inventory_existing_rom_id") != rom_id:
+                raise SourceEvidenceRejected("inventory_conflict_unresolved")
+            mapping = MappingReadContext(mapping_id, snapshot.revision).validate()
+            platform = db_platform_handler.get_platform(rom.platform_id)
+            if platform is None or platform.slug != "win":
+                raise SourceEvidenceRejected("inventory_refresh_required")
+            with bind_checkpoint_command(command), bind_folder_snapshot(
+                snapshot, [entry]
+            ), bind_folder_write_guard(snapshot, entry), use_fs_rom_handler(
+                FSRomsHandler.for_mapping(mapping, path)
+            ):
+                with sync_session() as session:
+                    check_folder_write(session)
+                await inspect_discovered_game(
+                    platform,
+                    entry,
+                    rom,
+                    scan_type="quick",
+                    rom_ids=[],
+                    metadata_only=False,
+                )

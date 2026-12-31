@@ -117,7 +117,10 @@ async def _identify_rom(
 
     # Update properties that don't require metadata
     parsed_tags = get_fs_rom_handler().parse_tags(fs_rom["fs_name"])
-    roms_path = get_fs_rom_handler().get_logical_roms_fs_structure(platform.fs_slug)
+    roms_path = fs_rom.get(
+        "logical_fs_path",
+        get_fs_rom_handler().get_logical_roms_fs_structure(platform.fs_slug),
+    )
 
     rom_attrs = {
         "fs_name": fs_rom["fs_name"],
@@ -181,12 +184,18 @@ async def _identify_rom(
             )
             files_built = True
 
-            missing_match = db_rom_handler.get_matching_missing_rom(
-                platform_id=platform.id,
-                logical_path=f"{roms_path}/{fs_rom['fs_name']}",
-                crc_hash=parsed_rom_files.crc_hash,
-                md5_hash=parsed_rom_files.md5_hash,
-                sha1_hash=parsed_rom_files.sha1_hash,
+            from handler.scan_folder_execution import current_folder_snapshot
+
+            missing_match = (
+                db_rom_handler.get_matching_missing_rom(
+                    platform_id=platform.id,
+                    logical_path=f"{roms_path}/{fs_rom['fs_name']}",
+                    crc_hash=parsed_rom_files.crc_hash,
+                    md5_hash=parsed_rom_files.md5_hash,
+                    sha1_hash=parsed_rom_files.sha1_hash,
+                )
+                if current_folder_snapshot() is None
+                else None
             )
             if missing_match is not None:
                 # Move the existing entry onto the new file, clearing its missing state.
@@ -228,6 +237,7 @@ async def _identify_rom(
         # A grouped disc set is represented by one catalog ROM and needs both
         # physical archives reconciled even when its Disc 1 row already exists.
         or bool(fs_rom.get("grouped_source_files"))
+        or bool(fs_rom.get("folder_missing_files"))
         or _should_get_rom_files(
             scan_type=scan_type,
             rom=rom,
@@ -291,8 +301,7 @@ async def _identify_rom(
     # add_rom returns a separately loaded ORM instance; transient scan facts
     # must accompany that instance into the canonical completion checkpoint.
     transfer_scan_decision_attribution(scanned_rom, _added_rom)
-    bind_identification_completion(_added_rom)
-
+    _added_rom._folder_scan_newly_added = newly_added
     if not mapping_nested_unproven:
         catalog_lifecycle_handler.reconnect_retained_identity(
             rom_id=_added_rom.id,
@@ -327,6 +336,7 @@ async def _identify_rom(
                 )
                 quick.files_reconciled = True
                 quick.components_reconciled = True
+                bind_identification_completion(_added_rom)
                 from handler.scan_handler import auto_link_pc_dlc_components
 
                 auto_link_pc_dlc_components(rom, synced_components)
@@ -341,8 +351,11 @@ async def _identify_rom(
                         _added_rom.id, fs_rom["files"], session=session
                     )
                 )
+                bind_identification_completion(_added_rom)
         for saved in synced.files:
             persist_soundtrack_cover(saved, _added_rom)
+    else:
+        bind_identification_completion(_added_rom)
 
     await publish_identified_rom_media(
         platform=platform,

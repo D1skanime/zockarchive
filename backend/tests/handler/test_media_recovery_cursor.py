@@ -268,14 +268,14 @@ def test_scheduler_directory_work_is_bounded_even_without_batches(
             unit.storage, f"{RESERVED}/{index + 1:08x}-0000-4000-8000-000000000000"
         )
     module = importlib.import_module("handler.filesystem.scan_media_traversal")
-    actual = module._entry
+    actual = module.directory_entry
     observed = []
 
     def counted(*args):
         observed.append(1)
         return actual(*args)
 
-    monkeypatch.setattr(module, "_entry", counted)
+    monkeypatch.setattr(module, "directory_entry", counted)
     recovery().reconcile_scan_media(unit.storage)
     assert len(observed) <= 512
     assert len(list(root.iterdir())) > 100, "one call swept the unbounded hierarchy"

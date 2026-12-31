@@ -23,6 +23,10 @@ export interface LibraryScanRequestInput {
   metadataOnly?: boolean;
   mediaOnly?: boolean;
   collectionPromotion?: CollectionPromotionRequest;
+  folderInventorySnapshots?: Record<
+    string,
+    { run_id: string; generation: number }
+  >;
 }
 
 export function buildLibraryScanRequest(
@@ -68,6 +72,9 @@ export function buildLibraryScanRequest(
       resumable: true,
     },
     scanType: input.scanType,
+    ...(input.folderInventorySnapshots
+      ? { folderInventorySnapshots: input.folderInventorySnapshots }
+      : {}),
     ...(input.collectionPromotion
       ? { collectionPromotion: input.collectionPromotion }
       : {}),
@@ -408,6 +415,9 @@ export function toScanOperationRequest(
   return {
     ...payload,
     request_key: input.idempotencyKey,
+    ...(input.folderInventorySnapshots
+      ? { folder_inventory_snapshots: input.folderInventorySnapshots }
+      : {}),
     ...(input.collectionPromotion
       ? { collection_promotion: input.collectionPromotion }
       : {}),

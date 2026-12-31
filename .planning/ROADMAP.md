@@ -2129,3 +2129,20 @@ Plans:
 - [x] `92-06-PLAN.md` - Conflict consequences, risk prioritization and invalidation.
 - [x] `92-07-PLAN.md` - Community evidence lifecycle and explicit categories.
 - [x] `92-08-PLAN.md` - Revision-bound packages, history and technical handoff.
+
+### Phase 93: ZA Schnellscan: hierarchische Sammlungserkennung und kontextbasiertes Lernen
+
+**Goal:** Safely recognize hierarchical collection folders in the existing quick scan, review ambiguous structures and reuse confirmed decisions while protecting existing entries and source archives. Reversible correction and contextual learning follow in separate tasks after acceptance.
+**Requirements**: Job 261230-4d35, approved first-scope split
+**Depends on:** Phase 92
+**Plans:** 7 plans in 6 waves
+**Status:** Plans and bounded Wave 6 UAT complete; central regression and final approval remain with ki-run.
+
+Plans:
+- [x] `93-01-PLAN.md` - Conservative structural classification.
+- [x] `93-02-PLAN.md` - Mapping-bound structure decisions.
+- [x] `93-03-PLAN.md` - Bounded resumable inventory.
+- [x] `93-04-PLAN.md` - Shared preview and scan identities with legacy protection.
+- [x] `93-05-PLAN.md` - Protected review API.
+- [x] `93-06-PLAN.md` - Structural review component and stories.
+- [x] `93-07-PLAN.md` - Scan integration, page story and documentation.

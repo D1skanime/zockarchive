@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
 status: in_progress
-stopped_at: Phase 92 technically complete; Root Dev deployment and human UAT pending
-last_updated: "2026-12-30"
-last_activity: 2026-12-30 - Quick 261230-d13 repairs five MariaDB regression cases
+stopped_at: Phase 93 Wave 6 accepted; central regression and final approval pending
+last_updated: "2026-12-31"
+last_activity: 2026-12-31 - Phase 93 Saturn inventory restart accepted in Dev
 progress:
   total_phases: 90
   completed_phases: 79
@@ -126,6 +126,8 @@ claims. Compilation, scoped Trunk and direct offline execution passed; Root
 retains interpretation UAT.
 
 ### Roadmap Evolution
+- Phase 93 added: ZA Schnellscan: hierarchische Sammlungserkennung und kontextbasiertes Lernen (job 261230-4d35)
+
 - Phase 91 added: ZA Intelligence Center, bound to ki-run job 261228-0925.
 
 - Phase 88 added: ZA: Messbasis und reproduzierbare Evaluation fuer skalierbare Spielerkennung, bound to ki-run job 261227-bb3c.
@@ -2655,6 +2657,11 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261231-16o | Restore storage facade startup import | 2026-12-31 | this commit | [Startup import repair](./quick/261231-16o-backend-startup-und-storage-importvertra/) |
+| 261231-0q0 | Repair mapped folder file publication and incomplete scan recovery | 2026-12-31 | this commit | [Switch folder recovery](./quick/261231-0q0-fear-effect-2-ordner-scan-nach-rom-anlag/) |
+| 261231-0js | Correct folder identity, leaf revocation and stale platform state | 2026-12-31 | previous commit | [Review corrections](./quick/261231-0js-review-kollision-widerruf-plattformwechs/) |
+| 261230-xbd | Split oversized scan and storage modules | 2026-12-31 | this commit | [Scan and storage decomposition](./quick/261230-xbd-zeilenlimit-f-r-scan-und-speichermodule-/) |
+| 261230-x99 | Bind Phase 93 context explicitly to job 261230-4d35 | 2026-12-30 | this commit | [Phase 93 job binding](./quick/261230-x99-auftragskennung-im-gsd-kontext-eindeutig/) |
 | 261230-d13 | Repair five MariaDB regression test doubles | 2026-12-30 | this commit | [MariaDB regression repair](./quick/261230-d13-fix-five-mariadb-regression-cases/) |
 | 261230-be4 | Add post-UAT Community behavior tests | 2026-12-30 | this commit | [Community behavior tests](./quick/261230-be4-add-post-uat-community-management-behavi/) |
 | 261230-4jg | Restore conflict review reason input; Root UAT assigned | 2026-12-30 | this commit | [Conflict review input](./quick/261230-4jg-repair-community-conflict-reason-field-i/) |
@@ -3771,3 +3778,79 @@ separate recipient reproduced signed snapshot/withdrawal, negative import cases
 and rollback while preserving local correction and independent evidence. See
 `92-VERIFICATION.md` and `92-UAT-HANDOFF.md` for checks and limitations. Tests,
 Storybook and large-scale runs remain subject to their separate post-UAT rules.
+
+### Phase 93 wave acceptance handoff
+
+Phase 93 implementation plans 01–07 are recorded on job branch `ki/za-261230-4d35`. Wave 6 awaits the human's bounded Dev UAT; no browser or NAS acceptance has been claimed. See `93-UAT-HANDOFF.md` and the six wave check reports. Reversible legacy correction with preview, preservation and restart recovery is a separate follow-up after Phase 93; contextual learning follows that correction. The central regression and final acceptance remain pending.
+
+### Phase 93 Wave 6 retry
+
+The human's Wave 6 Dev UAT on `286c1f9fbaa743ad126fe5c291485d0a1cfee1d3` failed. Progress display, explicit multidisc review and conflict reporting were corrected in Quick tasks; the original file-scope POST 409 cause remains unproven despite realistic isolated HTTP/SQLite probes. The retry must use the exact two previously previewed scopes and the bounded Saturn scope in `93-UAT-HANDOFF.md`. No regression, merge or release has been approved.
+
+### Phase 93 Wave 6 second retry
+
+The human confirmed the Saturn preview, decision reuse and revocation on `5829e4ebc`; no Saturn scan was run. Both GB file-scope scan submissions returned `missing_storage_content`, traced to directory-only RESOLVE. Resumed Quick `261230-ud7` corrected admission and isolated HTTP/capability checks passed. Classifier version 5 invalidates prior evidence for future reuse. Only the two GB file-scope scans remain for the next bounded Dev check; regression, merge and release remain unapproved.
+
+### Phase 93 Wave 6 MariaDB retry
+
+On Dev `e412396a6`, Darkwing Duck file admission passed with HTTP 202, but the worker failed on a self-lock of the scan execution slot before processing a game. Quick `261230-v4m` (`da26dfac3`) reuses the owning fenced session; an isolated MariaDB worker and publication-guard probe passed. The second GB scan was not attempted. The already passed Saturn preview, decision reuse and revocation remain valid. Only the two GB selected file scans remain for human Dev recheck; regression, merge and release remain unapproved.
+
+### Phase 93 Wave 6 historical-conflict retry
+
+On Dev `3ecb4e633`, Darkwing Duck admission and the former MariaDB lock path passed, but worker processing stopped at a genuine historical catalog overlap. Both GB file paths are protected by existing entries. Quick `261230-vgz` (`e840e8cf4`) reports relevant conflict paths and avoids unrelated global blocking. A read-only check found a conflict-free GBA file scope on mapping 3 for bounded successful-flow UAT; see 93-UAT-HANDOFF.md. Saturn preview, reuse and revocation remain passed. No automatic legacy correction, full scan, regression, merge or release is authorized.
+
+### Phase 93 Wave 6 completion-status retry
+
+On Dev `f701cffd6`, Darkwing Duck conflict messaging passed and the GBA scan created ROM 10 with one completed item, but the operation remained interrupted despite RQ Job OK. Quick `261230-vv3` (`ffe1de129`) fixed the mapped `.` file path and source-rejection status; an isolated MariaDB actual-worker scan and repeat completed using the same single ROM. Repeat only the existing GBA file scan in Dev and verify durable completion without duplication. Prior Saturn and conflict evidence remain passed; no regression, merge or release approved.
+
+### Phase 93 Wave 6 folder-picker UAT
+
+The human confirmed the GBA 007 selected scan on Dev `971114fd7` stayed completed after reload, reused ROM ID 10 and created no duplicate. Prior legacy-conflict and Saturn preview evidence remain passed. At the operator's request, Quick `261230-wmp` adds direct mapping-bound folder selection (`e195ba77f`, isolated scope evidence `a5bfc333a`). The next human Dev UAT is only Game Boy > `DE - Version` selection and preview, checking that no sibling candidates appear. Do not start a scan, regression, merge or release.
+
+### Phase 93 accepted Wave 6 folder preview
+
+The operator accepted the folder picker on Dev `9cd0f47ab`: Game Boy > `DE - Version` selected by click, 52 preview paths within that folder, no sibling folders and no scan started. Earlier passed live evidence remains valid. Prepare the GSD technical completion and central ki-run regression; merge/push to main is controlled by the orchestrator only after its gate and explicit approval. No release.
+
+### Phase 93 technical handoff
+
+GSD goal-backward verification is recorded in `93-VERIFICATION.md` at the post-UAT stand. Accepted Wave 6 evidence is retained; the central regression is not yet executed and the report is `human_needed` solely for the central gate and unresolved scale/concurrency evidence. Quick `261230-wmp` delivered the accepted folder picker. The independent standalone classifier entrypoint is not used by the runtime paginated classifier and presents a drift risk. Reversible legacy correction and contextual learning remain separate follow-ups. No merge, push or release was performed.
+
+### Quick 261231-0js review corrections
+
+Review corrections are committed and technically checked. The human assigned Dev deployment and browser verification to the orchestrator; Wave 6 UAT remains pending. See `quick/261231-0js-review-kollision-widerruf-plattformwechs/SUMMARY.md` and Quick 261231-0q0 for the additional Switch finding.
+
+### Quick 261231-0q0 Switch folder recovery
+
+The scoped scan path and incomplete-file recovery were corrected and checked with bounded isolated probes. Human Wave 6 UAT on the exact commit must exercise the existing Switch ROM 11 and the three review corrections; deployment is owned by the orchestrator. No complete regression, merge or release has been approved.
+
+### Phase 93 Wave 6 startup retry
+
+Dev stand 264c5f891 failed to start before any scan because `_open_root` was missing from the storage facade. Quick 261231-16o restores the export and verifies the full main/startup import graph in the existing ZA container. The orchestrator prepares the new exact commit for the pending human Wave 6 UAT; earlier passed evidence remains valid.
+
+### Phase 93 accepted Switch recovery and regression handoff
+
+The operator accepted the bounded Fear Effect 2 Dev UAT on `43774d46103b3b5befa6aebf2ec0808c605861b2`: heartbeat HTTP 200, one candidate, completed scan after reload, existing ROM ID 11 with both game and update and no duplicate. Earlier accepted Wave 6 evidence remains valid. The orchestrator owns the operator-authorized final regression and any push after its gate; this job performs no merge or release. The human feedback did not separately report the other review UI cases, and the existing-ROM scan is not a MariaDB first-creation proof. See `93-VERIFICATION.md` and `93-UAT-HANDOFF.md`.
+
+### Quick 261231-cin review 02
+
+Reused decisions are exposed for revocation only in an eligible current inventory state; fingerprint and authority fences remain. The irreversible legacy promotion remains deferred and returns its explicit conflict code. Existing authorization regression expecting initial 202 is incompatible with the approved deferred behavior and remains unchanged. Targeted static checks and isolated handler probes passed; desktop/mobile UAT on the orchestrator-deployed commit remains open. Previous accepted Wave 6 evidence remains valid. See `quick/261231-cin-review-02-ordnerwiderruf-und-sammlungs-b/SUMMARY.md` and `93-UAT-HANDOFF.md`.
+
+### Quick 261231-cx0 mobile folder review
+
+The operator accepted the review-02 desktop revoke flow on Dev `20d7217f9` and reported a 390px overflow. Scan grid shrinkability, long picker labels and folder review paths were adjusted; focused Trunk, build and typecheck passed. An isolated real HTTP route with substituted authentication, mapping and replay returned 403 without DELETE and 409 with DELETE, without accepting a scan. Desktop and 390px Dev layout UAT remains pending on the orchestrator-deployed commit; earlier accepted cases remain valid. See `93-UAT-HANDOFF.md`.
+
+### Quick 261231-d8w Saturn inventory admission
+
+Dev `6bb32f9f3` passed folder-action visibility at 390px and desktop. The subsequent Saturn 409 was traced to four pending runs counted against the admission limit, three already invalidated by decision watermark changes. Active admission now excludes invalid capabilities while retaining valid-run and persistent-row limits. Read-only Dev mapping/scope checks, isolated actual-handler SQLite probes, Trunk and compilation passed. The orchestrator must deploy the exact commit for the bounded Saturn inventory-only UAT; prior results remain valid. See `93-UAT-HANDOFF.md`.
+
+### Phase 93 accepted Saturn inventory restart
+
+On Dev `baef4eb49d604d32151b5e46be05983c686fdf82`, the human reported the bounded Saturn endpoint recheck passed after revocation: HTTP 200 generation 1, then HTTP 200 generation 2 with 12 entries, `possible_multidisc` and no decision. There was no scan, NAS write or additional browser check. Earlier accepted Wave 6 evidence, including mobile folder-action visibility, remains valid. Central regression and final approval remain pending with the orchestrator; this report is not accept or merge authorization. See `93-VERIFICATION.md` and `93-UAT-HANDOFF.md`.
+
+### Quick 261231-f0v post-acceptance tests
+
+Added direct accepted-flow regressions: 13 backend and 4 frontend cases passed on isolated resources; typecheck and scoped Trunk passed. Updated the older promotion authorization regression to seed legacy acceptance while retaining its revoked-permission replay check and adding the explicit 409 contract. That pre-existing DB-backed test file was collected but not executed; central regression must run it. No full suite, production changes, merge or release. See `quick/261231-f0v-abgenommene-scanablaeufe-testen/SUMMARY.md`.
+
+### Quick 261231-gmn regression corrections
+
+The reported frontend and MariaDB regressions were addressed without reopening legacy promotion admission. Focused frontend tests (54), real MariaDB/RQ worker cases and affected media, inventory and authorization cases passed in disposable resources; see `quick/261231-gmn-regressionsbefunde/SUMMARY.md` for non-additive run counts. The mapped soundtrack cover source path was corrected without changing the accepted interface. ki-run owns the next central gate.

@@ -242,7 +242,16 @@ class RomQueryResultsMixin:
             .all()
         )
 
-        return {rom.fs_name: rom for rom in roms}
+        # A name alone cannot distinguish sources in different mapped folders.
+        # Ambiguous names must never select a legacy row for implicit rebinding.
+        result = {}
+        ambiguous = set()
+        for rom in roms:
+            if rom.fs_name in result:
+                ambiguous.add(rom.fs_name)
+            else:
+                result[rom.fs_name] = rom
+        return {name: rom for name, rom in result.items() if name not in ambiguous}
 
     @begin_session
     def get_roms_by_filesystem_identity(self, platform_id, identities, *, session=None):

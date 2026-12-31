@@ -184,16 +184,9 @@ async def test_normal_scan_screenscraper_uses_captured_locale(
     monkeypatch.setattr(
         scan_metadata_secondary_providers.meta_ss_handler, "get_rom", by_name
     )
-    fs_rom: FSRom = {
-        "fs_name": "Game",
-        "flat": True,
-        "nested": False,
-        "files": [],
-        "crc_hash": "",
-        "md5_hash": "",
-        "sha1_hash": "",
-        "ra_hash": "",
-    }
+    from tests.handler.scan_regression_support import flat_game_source
+
+    fs_rom = flat_game_source()
     # UPDATE exercises stored ID; other modes exercise ordinary hash/name discovery.
     mode = ScanType.UPDATE if lookup == "id" else ScanType(scan_type)
     result_rom = await scanner.scan_rom(
@@ -226,10 +219,11 @@ async def test_normal_scan_screenscraper_uses_captured_locale(
     ],
 )
 async def test_accepted_worker_drains_new_durable_id_once(
-    admin_user, bound_game, monkeypatch, provider, trigger, mode
+    admin_user, bound_game, monkeypatch, tmp_path, provider, trigger, mode
 ):
     from copy import deepcopy
 
+    from tests.handler.scan_regression_support import prepare_description_inventory
     from tests.handler.test_metadata_locale import queued
 
     from config.config_manager import config_manager as cm
@@ -245,11 +239,7 @@ async def test_accepted_worker_drains_new_durable_id_once(
     from utils.scan_provider_observation import _dispatch
 
     bound, command_data = bound_game
-    with sync_session.begin() as session:
-        row = session.get(Rom, bound.rom_id)
-        row.platform.slug = "win" if provider == "steam" else "snes"
-        row.manual_metadata = {"descriptions": {"en": "Protected English"}}
-        row.summary = "Legacy summary"
+    bound = prepare_description_inventory(bound, provider, tmp_path, monkeypatch)
     config = deepcopy(cm.get_config())
     config.SCAN_LANGUAGE_PRIORITY = ["fr", "en"]
     monkeypatch.setattr(cm, "get_config", lambda: config)
@@ -362,6 +352,15 @@ async def test_accepted_worker_drains_new_durable_id_once(
     await worker.run_scan_operation(ready.id)
     final = repo.execution(ready.id)
     assert final["state"] == "completed"
+    if mode == "new_platforms":
+        from tests.handler.scan_regression_support import (
+            assert_existing_platform_skipped,
+        )
+
+        assert_existing_platform_skipped(
+            final, mapping_calls, finalizations, observed, bound
+        )
+        return
     assert final["scan_stats"]["provider_requests"] == 1
     assert final["scan_stats"]["inventory_checked"] == 0
     assert mapping_calls == [(trigger, mode, "fr")]

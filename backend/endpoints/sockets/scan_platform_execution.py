@@ -123,6 +123,31 @@ async def scan_platforms(
         requested_ids = set(roms_ids or [])
         if requested_ids:
             existing_roms = [rom for rom in existing_roms if rom.id in requested_ids]
+        from handler.scan_folder_execution import (
+            current_folder_entries,
+            current_folder_snapshot,
+        )
+
+        folder_snapshot = current_folder_snapshot()
+        folder_entries = current_folder_entries()
+        entries_by_identity = {
+            (entry["logical_fs_path"], entry["fs_name"]): entry
+            for entry in folder_entries or []
+        }
+        if folder_snapshot is not None:
+            from handler.scan_folder_candidates import scope_media_roms
+            from handler.scan_operation_checkpoint import current_checkpoint_command
+            from handler.storage.read_context import MappingReadContext
+
+            mapping = MappingReadContext(
+                folder_snapshot.mapping_id, folder_snapshot.revision
+            ).validate()
+            selected = folder_snapshot.selected_file or dict(
+                current_checkpoint_command().options
+            ).get("relative_path", "")
+            existing_roms, entries_by_identity = scope_media_roms(
+                mapping, selected, folder_entries or [], existing_roms
+            )
         await scan_stats.update(
             socket_manager=socket_manager,
             total_platforms=0,
@@ -186,6 +211,20 @@ async def scan_platforms(
                     from handler.scan_operation_checkpoint import record_checked_game
 
                     record_checked_game(rom, outcome="warning")
+                else:
+                    from handler.scan_operation_checkpoint import record_checked_game
+
+                    record_checked_game(
+                        refreshed,
+                        outcome="completed",
+                        metadata_identified=refreshed.is_identified,
+                        scan_counts={
+                            "scanned_roms": 1,
+                            "new_roms": 0,
+                            "identified_roms": int(refreshed.is_identified),
+                            **provider_media_outcome_counts(media_outcomes),
+                        },
+                    )
                 await scan_stats.increment(
                     socket_manager=socket_manager,
                     scanned_roms=1,
@@ -194,7 +233,17 @@ async def scan_platforms(
                 )
                 await _emit_scanning_rom(socket_manager, refreshed)
 
-        await asyncio.gather(*(refresh_existing_rom(rom) for rom in existing_roms))
+        async def refresh_with_folder_guard(rom: Rom) -> None:
+            if folder_snapshot is None:
+                await refresh_existing_rom(rom)
+                return
+            from handler.scan_folder_write_guard import bind_folder_write_guard
+
+            entry = entries_by_identity[(rom.fs_path, rom.fs_name)]
+            with bind_folder_write_guard(folder_snapshot, entry):
+                await refresh_existing_rom(rom)
+
+        await asyncio.gather(*(refresh_with_folder_guard(rom) for rom in existing_roms))
         await socket_manager.emit("scan:done", scan_stats.to_dict())
         return scan_stats
 
@@ -266,6 +315,14 @@ async def scan_platforms(
     requested_rom_ids = set(roms_ids)
     total_roms = 0
     if requested_rom_ids:
+        from handler.scan_folder_execution import current_folder_entries
+
+        page_entries = current_folder_entries()
+        page_identities = (
+            {(entry["logical_fs_path"], entry["fs_name"]) for entry in page_entries}
+            if page_entries is not None
+            else None
+        )
         # A targeted metadata operation reports the same bounded ROM set that
         # its scan loop can inspect and persist, not the platform inventory.
         for platform_slug in platforms_to_scan:
@@ -274,6 +331,10 @@ async def scan_platforms(
                 continue
             total_roms += sum(
                 rom.id in requested_rom_ids
+                and (
+                    page_identities is None
+                    or (rom.fs_path, rom.fs_name) in page_identities
+                )
                 for rom in db_rom_handler.get_roms_scalar(platform_ids=[platform.id])
             )
     else:

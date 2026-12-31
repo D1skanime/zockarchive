@@ -3,6 +3,7 @@
 from tests.endpoints.test_scan_operations import (
     BASE,
 )
+from tests.endpoints.test_scan_operations import headers as headers_fixture
 from tests.endpoints.test_scan_operations import mapped as mapped_fixture  # noqa: F401
 from tests.endpoints.test_scan_operations import other_headers as other_headers_fixture
 from tests.endpoints.test_scan_operations import (
@@ -13,6 +14,7 @@ from tests.handler.test_scan_collection_policy import (
 )
 
 promotion_body = promotion_body_fixture
+headers = headers_fixture
 mapped = mapped_fixture
 other_headers = other_headers_fixture
 
@@ -56,8 +58,33 @@ def test_revoked_catalog_delete_also_blocks_existing_promotion_replay(
             (PermEntity.ROMS, PermAction.DELETE, True, False),
         ],
     )
-    accepted = client.post(BASE, headers=other_headers, json=promotion_body)
-    assert accepted.status_code == 202
+    # Seed a pre-existing operation: new promotions are now blocked, but old
+    # operations must still require current deletion permission on replay.
+    from endpoints.responses.scan_operations import ScanOperationRequest
+    from handler.database.scan_operations_handler import DBScanOperationsHandler
+    from handler.scan_operation_commands import canonical_request
+
+    intent = promotion_body["collection_promotion"]
+    command = {
+        "request": canonical_request(
+            ScanOperationRequest.model_validate(promotion_body)
+        ),
+        "commands": [
+            {
+                "mapping_id": intent["mapping_id"],
+                "expected_revision": intent["expected_revision"],
+                "trigger": "manual",
+                "scope": "platform",
+                "scan_type": "quick",
+                "options": [],
+            }
+        ],
+        "collection_promotion": intent,
+    }
+    accepted = DBScanOperationsHandler().accept(
+        viewer_user.id, promotion_body["request_key"], command
+    )
+    assert accepted.state == "accepted"
     db_permission_handler.replace_user_overrides(
         viewer_user.id,
         [
@@ -66,3 +93,11 @@ def test_revoked_catalog_delete_also_blocks_existing_promotion_replay(
     )
     replay = client.post(BASE, headers=other_headers, json=promotion_body)
     assert replay.status_code == 403
+
+
+def test_authorized_new_promotion_is_explicitly_blocked(
+    client, headers, promotion_body
+):
+    response = client.post(BASE, headers=headers, json=promotion_body)
+    assert response.status_code == 409
+    assert response.json() == {"detail": "collection_correction_unavailable"}

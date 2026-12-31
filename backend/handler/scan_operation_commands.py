@@ -1,5 +1,6 @@
 """Bind public scan choices to existing immutable mapped scan commands."""
 
+import stat
 from dataclasses import asdict
 
 from endpoints.responses.scan_operations import ScanOperationRequest
@@ -13,12 +14,16 @@ def canonical_request(body: ScanOperationRequest) -> dict:
     payload = body.model_dump(exclude={"request_key"})
     if payload.get("collection_promotion") is None:
         payload.pop("collection_promotion", None)
+    if not payload.get("folder_inventory_snapshots"):
+        payload.pop("folder_inventory_snapshots", None)
     for key in ("platforms", "platform_fs_slugs", "roms_ids", "apis"):
         payload[key] = sorted(set(payload[key]))
     return payload
 
 
-def normalize_scan_request(body: ScanOperationRequest) -> dict:
+def normalize_scan_request(
+    body: ScanOperationRequest, *, actor_id: int | None = None
+) -> dict:
     from endpoints.sockets.scan import mapping_scan_commands
     from handler.scan_handler import MetadataSource, ScanType
 
@@ -66,14 +71,56 @@ def normalize_scan_request(body: ScanOperationRequest) -> dict:
         ]
     if not commands:
         raise ValueError("missing_scan_scope")
+    if body.collection_promotion is not None:
+        raise ValueError("collection_correction_unavailable")
+    snapshots = body.folder_inventory_snapshots
+    admitted_files: set[tuple[int, str]] = set()
+    if snapshots:
+        if body.type != "quick" or actor_id is None:
+            raise ValueError("invalid_inventory_snapshot")
+        if set(snapshots) - {str(command.mapping_id) for command in commands}:
+            raise ValueError("invalid_inventory_snapshot")
+        from handler.scan_folder_execution import inventory_scope_for_command
+        from handler.scan_folder_publication import (
+            admitted_folder_selection,
+            validate_folder_snapshot,
+        )
+
+        for command in commands:
+            snapshot = snapshots.get(str(command.mapping_id))
+            if snapshot is not None:
+                scope, selected_file = inventory_scope_for_command(command)
+                validate_folder_snapshot(
+                    command.mapping_id,
+                    command.expected_revision,
+                    actor_id,
+                    snapshot.run_id,
+                    snapshot.generation,
+                    scope,
+                )
+                if selected_file:
+                    admitted_folder_selection(
+                        command.mapping_id,
+                        command.expected_revision,
+                        actor_id,
+                        snapshot.run_id,
+                        snapshot.generation,
+                        selected_file,
+                    )
+                    admitted_files.add((command.mapping_id, selected_file))
     mapped_platforms = set()
     for command in commands:
         context = MappingReadContext(command.mapping_id, command.expected_revision)
         mapping = context.validate()
         mapped_platforms.add(mapping.platform_id)
         relative = dict(command.options).get("relative_path", "")
-        with context.open(StorageOperation.RESOLVE, relative):
-            pass
+        if (command.mapping_id, relative) in admitted_files:
+            with context.open(StorageOperation.STAT, relative) as source:
+                if not stat.S_ISREG(source.stat().st_mode):
+                    raise ValueError("inventory_refresh_required")
+        else:
+            with context.open(StorageOperation.RESOLVE, relative):
+                pass
     expected_platforms = (
         {rom.platform_id for rom in selected_roms}
         if selected_roms

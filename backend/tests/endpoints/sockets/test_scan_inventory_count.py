@@ -9,14 +9,12 @@ from tests.handler.test_scan_collection_policy import (
     promotion_body as promotion_body_fixture,
 )
 
-from endpoints.responses.scan_operations import ScanOperationRequest
 from endpoints.sockets import scan
 from handler.database.base_handler import sync_session
 from handler.filesystem.roms_handler import FSRomsHandler
 from handler.scan_collection_policy import digest_path
 from handler.scan_command import MappedScanCommand, ScanScope, ScanTrigger
 from handler.scan_operation_checkpoint import bind_checkpoint_command
-from handler.scan_operation_commands import normalize_scan_request
 from models.scan_collection import ScanCollectionFolder
 from models.storage import PlatformStorageMapping
 
@@ -31,9 +29,9 @@ async def test_scan_total_uses_selected_collection_inventory(
 ):
     (tmp_path / "PC/Castlevania/Sibling").mkdir()
     (tmp_path / "PC/Castlevania/Sibling/game.rar").write_bytes(b"sibling")
-    normalized = normalize_scan_request(
-        ScanOperationRequest.model_validate(promotion_body)
-    )
+    from tests.handler.test_scan_collection_policy import legacy_validated_promotion
+
+    normalized = legacy_validated_promotion(promotion_body)
     intent = normalized["collection_promotion"]
     with sync_session.begin() as session:
         mapping = session.get(PlatformStorageMapping, mapped.id)

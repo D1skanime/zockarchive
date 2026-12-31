@@ -128,7 +128,7 @@ def build_rom_file(
     last_modified: float | None = None,
     archive_members: list[dict[str, Any]] | None = None,
 ) -> RomFile:
-    """Build one catalog row while preserving soundtrack metadata discovery."""
+    """Persist mapped-root logical paths while reading via the narrowed handler."""
     abs_file_path = Path(handler.base_path, rom_path, file_name)
     path_parts_lower = list(map(str.lower, rom_path.parts))
     matching_category = next(
@@ -139,6 +139,22 @@ def build_rom_file(
         ),
         None,
     )
+    # Switch package releases often identify updates in a named subfolder.
+    if (
+        matching_category is None
+        and rom.platform_slug in {"switch", "switch-2"}
+        and Path(file_name).suffix.lower() in {".nsp", ".nsz", ".xci", ".xcz"}
+    ):
+        parts = list(rom_path.parts)
+        if rom.fs_name in parts:
+            nested = parts[parts.index(rom.fs_name) + 1 :]
+            if any(
+                re.search(r"(?i)(?<![a-z0-9])updates?(?![a-z0-9])", part)
+                for part in nested
+            ):
+                matching_category = RomFileCategory.UPDATE
+            elif nested:
+                matching_category = RomFileCategory.GAME
     track_meta = None
     if matching_category == RomFileCategory.SOUNDTRACK:
         from utils.audio_tags import (
@@ -155,7 +171,7 @@ def build_rom_file(
         rom=rom,
         rom_id=rom.id,
         file_name=file_name,
-        file_path=str(rom_path),
+        file_path=str(Path(handler._logical_root, rom_path)),
         file_size_bytes=(
             file_size_bytes
             if file_size_bytes is not None

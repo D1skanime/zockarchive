@@ -18,21 +18,38 @@ The backend owns catalog state and API shapes. The Vue frontend never accesses t
 
 ## Component Responsibilities
 
-| Component         | Responsibility                                                        | File                                                                                                                   |
-| ----------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Application       | FastAPI composition, middleware, routers, WebSocket mounts            | backend/main.py                                                                                                        |
-| Scan pipeline     | Filesystem scan, ROM/component reconciliation, provider enrichment    | `scan_handler.py` facade; metadata facade plus discovery, provider lookup, application, persistence, and asset modules |
-| API boundary      | Request validation, scopes, delegation and serialization              | backend/endpoints/                                                                                                     |
-| Catalog aggregate | ROM identity, metadata, files, PC components, media, saves and states | backend/models/rom/ (compatibility exports at `models.rom`)                                                            |
-| Storage boundary  | External read-only versus ZockArchive-owned roots                     | backend/handler/filesystem/storage_composition.py, backend/handler/filesystem/storage_policy.py                        |
-| Metadata          | Provider clients, normalization, merge and priority                   | backend/handler/metadata/, backend/adapters/services/                                                                  |
-| PC automation     | Guarded unique decisions and review queue                             | backend/handler/metadata/pc_automation.py, backend/models/pc_automation.py                                             |
-| Frontend shell    | Bootstrap, initial auth/config/heartbeat, themes and routes           | frontend/src/main.ts, frontend/src/PGDP.vue                                                                            |
-| Frontend data     | Pinia state and API/socket adapters                                   | frontend/src/v2/data/adapters/legacy/, frontend/src/stores/                                                            |
+| Component     | Responsibility                                                     | File                                                                                                                   |
+| ------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| Application   | FastAPI composition, middleware, routers, WebSocket mounts         | backend/main.py                                                                                                        |
+| Scan pipeline | Filesystem scan, ROM/component reconciliation, provider enrichment | `scan_handler.py` facade; metadata facade plus discovery, provider lookup, application, persistence, and asset modules |
+
+| API boundary | Request validation, scopes, delegation and serialization | backend/endpoints/ |
+| Catalog aggregate | ROM identity, metadata, files, PC components, media, saves and states | backend/models/rom/ (compatibility exports at `models.rom`) |
+| Storage boundary | External read-only versus ZockArchive-owned roots | backend/handler/filesystem/storage_composition.py, backend/handler/filesystem/storage_policy.py |
+| Metadata | Provider clients, normalization, merge and priority | backend/handler/metadata/, backend/adapters/services/ |
+| PC automation | Guarded unique decisions and review queue | backend/handler/metadata/pc_automation.py, backend/models/pc_automation.py |
+| Frontend shell | Bootstrap, initial auth/config/heartbeat, themes and routes | frontend/src/main.ts, frontend/src/PGDP.vue |
+| Frontend data | Pinia state and API/socket adapters | frontend/src/v2/data/adapters/legacy/, frontend/src/stores/ |
+
+Folder structure classification is a separate, mapping-bound scan policy in
+`scan_folder_classification.py`. It returns a collection, a single game, or an
+uncertain result with a reason. It consumes platform-specific primary file
+extensions and already classified child observations; callers retain authority
+and must validate inventory freshness. Descriptor references are bounded and
+opened through the mapping read capability. Incomplete, unsafe, mixed, or
+conflicting evidence stays uncertain. Folder names do not determine region.
+The scan capability also provides advisory Linux directory-cookie pages, bounded
+to 256 entries and fenced by a directory signature. A changed or unreadable
+listing invalidates the page. This signature does not establish descendant
+freshness or authorize inventory reuse; callers must validate subtree evidence.
+The private inventory checkpoint store binds opaque runs to an actor, mapping,
+revision, scope and classifier version. Indexed work and observation rows support
+bounded persistence and expiry cleanup. This storage alone does not inventory a
+tree, prove freshness, or authorize missing-item reconciliation.
 
 ## Pattern Overview
 
-**Overall:** Layered service architecture with a shared ROM aggregate and explicit storage capabilities. `models.rom` is a compatibility package: the `Rom`/`RomFile`/`RomComponent`/`RomOwnedMedia`/... ORM classes are split by responsibility into private submodules (`_shared`, `_file`, `_component`, `_owned_media`, `_social`, `_aggregate` plus `_aggregate_properties`, `_metadata`), each imported once via `models/rom/__init__.py` so every class keeps one definition and a stable import path. `_aggregate_properties.RomPropertiesMixin` holds `Rom`'s derived properties/validators (not a mapped class itself); `_aggregate.Rom(RomPropertiesMixin, BaseModel)` keeps the columns/relationships. Cross-family relationships (e.g. `Rom.components`, `RomFile.rom`) resolve through the shared SQLAlchemy declarative registry by class name instead of eager imports, the same mechanism already used between `Rom` and `Save`/`Screenshot`/`State` in `models/assets.py`. Only `_aggregate` (needs `RomFile` and `RomPropertiesMixin` eagerly for `has_soundtrack`/`multi_file`/incarnation-token wiring) and `_metadata` (needs `Rom` eagerly to build `METADATA_SOURCE_COLUMNS`) import another submodule directly; the package `__init__.py` loads them in that dependency order, with a `__getattr__` fallback kept for resilience to import-order changes.
+**Overall:** Layered service architecture with a shared ROM aggregate and explicit storage capabilities. `models.rom` is a compatibility package: the `Rom`/`RomFile`/`RomComponent`/`RomOwnedMedia`/... ORM classes are split by responsibility into private submodules (`_shared`, `_file`, `_component`, `_owned_media`, `_social`, `_aggregate` plus `_aggregate_properties`, `_metadata`), each imported once via `models/rom/__init__.py` so every class keeps one definition and a stable import path. `_identity_events` registers source-key and immutable incarnation-token guards for ORM and bulk writes. `_aggregate_properties.RomPropertiesMixin` holds `Rom`'s derived properties/validators (not a mapped class itself); `_aggregate.Rom(RomPropertiesMixin, BaseModel)` keeps the columns/relationships. Cross-family relationships (e.g. `Rom.components`, `RomFile.rom`) resolve through the shared SQLAlchemy declarative registry by class name instead of eager imports, the same mechanism already used between `Rom` and `Save`/`Screenshot`/`State` in `models/assets.py`. `_aggregate` loads `RomFile`, `RomPropertiesMixin` and the identity listener registration, and `_metadata` loads `Rom` to build `METADATA_SOURCE_COLUMNS`; the package `__init__.py` loads them in that dependency order, with a `__getattr__` fallback kept for resilience to import-order changes.
 
 **Key Characteristics:**
 
@@ -631,7 +648,7 @@ group carries no PC classification and provides the shared folder-download
 capability. See `backend/models/rom/_component.py`, backend/handler/scan_handler.py and
 frontend/src/v2/components/GameDetails/PcComponents.vue.
 
-**Storage descriptors and grants:** Composition-owned immutable descriptors authorize operations before path opening. See backend/handler/filesystem/storage_composition.py, storage_access.py and storage_policy.py.
+**Storage descriptors and grants:** Composition-owned immutable descriptors authorize operations before path opening. See backend/handler/filesystem/storage_composition.py, storage_access.py and storage_policy.py. Descriptor-relative open and lifecycle primitives live in `storage_access_core.py`, with the established descriptor helpers retained at the `storage_access.py` facade; owned mutations are in `storage_owned_access.py`. Mapping lifecycle changes and removal safeguards live in `storage_mapping_lifecycle.py`, while the storage handler retains its public interface.
 
 **Mapped PC downloads:** `endpoints/roms/files.py` resolves a catalog file against the platform-owned storage mapping before opening it. PC file rows are game-relative, so the resolver prefixes the ROM filesystem path for both ordinary game members and local `OST`/Soundtrack media; it then opens only the mapping-relative suffix through the existing descriptor and permission boundary. The category-mutation route derives a manifest-member path from either the full mapped ROM path or the catalog's game-directory path, so legacy catalog rows and current scans share one manual-classification contract without reading or changing source bytes.
 
@@ -791,7 +808,13 @@ subfolder choice reclaims a same-named missing catalog child from an older
 mapping before inventory reuse. It rebuilds that child's files at the active
 mapping path and reaches the normal completion fence, which retires the chosen
 parent before a later quick scan can rediscover and metadata-match it as a
-separate game. The same recovery also applies to an ordinary missing Windows
+separate game. Local folder structure decisions are scoped to the storage
+mapping and exact relative path. A complete structural fingerprint and classifier
+version must still match before a decision is reused; changes require review.
+Operator confirmations and revocations have local audit events and do not create
+identity confirmations or community learning evidence. The caller enforces scan
+permissions and supplies a fresh complete inventory. The same recovery also
+applies to an ordinary missing Windows
 game after an explicit direct-mapping rename, but only when an inactive mapping
 on the same storage root yields the exact same mapping-relative game suffix.
 It reuses the existing catalog row and rebuilds its PC files, including local
@@ -1586,3 +1609,164 @@ Later work owns scan-quality cohorts, model comparison, offline training and
 model management; none of those interfaces or numbers are implied by the queue.
 
 Operator workflow and limitations: [Intelligence review operations](INTELLIGENCE_REVIEW_OPERATIONS.md).
+
+### Mapping-bound hierarchical inventory
+
+A folder inventory is private to the authenticated actor and storage mapping.
+The scan page submits its completed run and generation with the selected mapping-relative scope. Admission checks actor, mapping revision, scope and generation; the worker revalidates source evidence and catalog ownership before publication. Existing overlapping game entries are protected rather than automatically split. Historical ROM files may use mapping-relative paths; each plausible interpretation is checked against selected candidates. A flat ROM scanned through a narrowed handler can also have a file path of `.`; it resolves to the uniquely mapped ROM source only when its filename matches that source. Inventory and ownership rejections are reported as blocked source decisions rather than a lost worker. Conflicting paths are recorded as bounded, mapping-relative operation items under the scan write fence and returned only through the authorized operation result. Independent candidates are not blocked by unrelated historical file paths. Each inventory call is bounded to 2,048 observations, 1,000 work items and listing pages of 256. These limits do not establish throughput, and an incomplete inventory is not a missing-game census. The read-only filesystem cannot provide an atomic snapshot. Reversible legacy correction and contextual learning remain separate follow-ups, and local folder decisions are not community evidence.
+Its persisted run and per-directory work items carry the mapping binding,
+revision, classifier version and an expiring continuation generation. Listing,
+classification, child traversal and freshness coverage advance in bounded pages;
+quota exhaustion, unreadable evidence and unresolved structure remain incomplete.
+The active-run admission limit counts only capabilities with the current mapping
+binding, revision, classifier version and decision watermark. Invalidated runs
+remain subject to the persistent row quota and expiration cleanup; they cannot
+be resumed or published using stale decisions.
+The review response distinguishes the number of listed entries from freshness
+coverage: during revalidation it reports validated or deferred directories and
+the fixed directory total. A listing count alone does not measure that work.
+Pending responses also expose the next bounded work phase and continuation
+generation. The generation is a checkpoint, not a percentage or file count.
+Classifier version changes invalidate old inventory runs and baselines. Local
+decisions remain stored but their evidence is not reusable across versions;
+operators must refresh the inventory and confirm affected folders again.
+The implementation uses the storage read context and never modifies archive files.
+Embedded soundtrack cover reads resolve persisted logical paths relative to the active mapped handler root before opening the read-only source. Paths outside that root are rejected.
+Inventory checks performed inside a scan transaction pass that transaction to
+the storage read context, including first-use marks. This retains the attempt
+fence on the same database connection while mapping revision, root health and
+inventory authority are rechecked, avoiding a nested lock on the execution slot.
+
+Platform-qualified independent cartridge files may form collection candidates.
+The inventory recognises the existing GB, GBC, GBA, NES, SNES, N64, NDS, 3DS,
+Genesis, Master System and Game Gear cartridge extensions. ZIP and 7z sources on
+those platforms remain indivisible scanner files; archive members are not split.
+A container holding a single independent cartridge yields the file identity,
+while grouped game evidence keeps its existing group boundary.
+An explicitly qualified installer or disc image is accepted at the platform root
+only when it is the sole observed entry. Descriptor groups,
+PS3 game markers and PC installer payloads are treated conservatively as grouped
+games; multiple complete, disjoint descriptor groups in one directory produce
+separate advisory `grouped` candidates carrying the descriptor path and their
+explicit source filenames. Overlaps and unobserved members stay unresolved.
+When disjoint descriptor groups share a file-only folder with additional files,
+the inventory asks for a local decision instead of guessing whether they are one
+game. An explicit single-game choice retains the entire folder as one candidate;
+the decision is reused only while its observed evidence remains unchanged.
+A scanner consumer must explicitly support grouped identities before publishing
+these candidates. The preview applies the same file and group-member selection
+as the scanner. Directory-only PC and PS3 containers can be confirmed as
+collections; direct unclassified game or installer evidence remains guarded.
+Other ambiguous cases require a local choice. A choice for a directory with
+children starts as provisional and becomes reusable only after its complete
+observed subtree has passed bounded validation. A changed subtree, changed mapping
+or revoked choice cannot be used as the same confirmed decision. A new decision
+event invalidates the mapping-bound inventory conservatively, including pages
+whose previously traversed parent is no longer in the current page. Folder paths and
+local choices are not community evidence.
+
+Deferring a structural case excludes its entire subtree only from the current
+inventory capability. Exclusion advances in bounded pages and survives scan
+continuation; independently classified siblings can still be validated and
+scanned. A completed capability with deferred work covers only its admitted
+scope and never authorizes missing-game reconciliation. A fresh inventory
+revisits the deferred structure; deferral is not a reusable classification.
+An independently verified PS3 game marker makes a neutral parent traversable
+when another child is deferred; PC installer and descriptor grouping rules
+still take precedence. Already validated choices cannot be deferred through
+the review panel, but remain revocable there, including confirmed file-only
+folders. Revocation revalidates the same mapping-bound evidence and ancestors.
+If a partial ancestor remains ambiguous, an explicit collection decision resumes
+that same inventory instead of discarding its exclusions. Its directory choice
+remains provisional until a later complete inventory validates the full tree.
+
+The `scan-folder-review` API requires `tasks.run`. Each inventory capability is
+bound to its actor, active mapping revision, scope, classifier and generation.
+An inventory request advances only bounded work and returns paged review cases
+and candidate pages; a file scope inventories its parent and retains the selected
+file for scan admission. Structural commands require the case fingerprint and
+revalidate its listing and observed ancestors before persisting a local choice.
+Directory choices remain provisional until a later inventory validates their
+subtrees. A per-actor request-key ledger makes retries idempotent and rejects key
+reuse with another payload. Revalidation checkpoints at most 16 directory pages
+per command, and a `pending` response requires repeating the identical command
+and key to continue. The ledger admits at most 1,000 keys per actor and removes
+up to 100 keys bound to expired or removed inventories on each new admission.
+Keys remain replayable while their inventory is valid. A changed decision
+invalidates the preview, so the client starts another inventory. Identity and
+region conflicts are explicitly reported as not evaluated, not cleared by a
+structural decision. The paged checks do not make a changing filesystem atomic.
+
+ROM source identity uses the platform and a SHA-256 digest of the complete
+logical `fs_path` and `fs_name` pair. The database enforces this identity while
+allowing equal filenames in different folders. Hierarchical scan candidates retain
+their mapped parent path for insertion, reassociation and retained-identity
+recovery. Scoped scans persist file paths with the logical mapping prefix while
+reading through the narrower descriptor, retaining existing file identities
+when an older relative spelling matches. Switch package subfolders with an
+explicit update marker are categorized separately from other game packages.
+A nested candidate with no persisted files is reconciled before its result can
+be reused; optional post-scan media work starts after file publication.
+Normal ORM writes derive the digest from the pair, and supported bulk identity updates include it in the
+same statement. Name-only lookup omits ambiguous matches rather than choosing
+one for legacy recovery. Downgrading the schema is refused while a platform
+contains duplicate filenames because the earlier constraint cannot represent
+those rows. A digest collision fails closed at the uniqueness constraint.
+
+The `scan_folder_conflicts` helper compares full mapping-relative candidate
+paths with existing ROM sources and file memberships. A uniquely matching ROM
+can be rescanned; ancestor, descendant and mixed-ownership overlaps remain
+conflicts. Ambiguous historical mappings fail closed. Catalog rows and files
+are read in bounded pages; the complete walk currently runs within one call,
+so large catalogs can still require substantial time. Mapped-scan admission and
+the per-game transaction guard use the helper. The mapped path does not perform
+missing-game reconciliation.
+
+A completed inventory records advisory candidate evidence, not an atomic NAS
+snapshot or permission to reconcile missing games. A consumer must perform its
+publication fence and authorization checks before scan writes. Even an unchanged
+baseline needs bounded freshness coverage of every observed directory and relevant
+file; absent a recursive change journal this can require a full sequence of small
+listings. Expired persisted state is removed in bounded batches. A mapped-scan
+worker stores its inventory continuation in the operation checkpoint before
+platform scanning; supplied snapshots are checked against actor, mapping,
+revision and selected directory scope. The review flow is provided separately.
+
+The `scan_folder_publication` helpers can validate a complete, actor-bound run
+for an exact scope, resolve a candidate through bounded inventory pages and
+recheck that candidate's
+ancestors and observed subtree under the same actor, mapping and generation. It
+rejects changed decisions or evidence and reads directories and listings in
+bounded pages; checking a very large game can still take a long transaction.
+The recheck does not independently establish candidate
+membership or eliminate source changes after the check. Mapped-scan candidate
+transactions use both membership and revalidation checks. Verified independent
+descriptor groups retain their source members and are checked for overlapping
+catalog ownership; their descriptors are read again at publication. Mapped scans
+process at most 256 candidates at a time and record their next cursor after the
+batch; the legacy unpaged adapter remains limited to 2048 candidates.
+Explicit one-file scans use an inventory of the containing directory and
+restrict the operation to the admitted file or its unique verified descriptor
+group; a supplied preview token is validated against that directory and
+selection. Admission checks an exactly admitted file with a secure file stat, while directory
+scopes continue to require directory resolution. The worker independently binds
+and revalidates the same inventory authority before publication.
+Previous completed whole-scope scans may supply a baseline for unchanged candidate reuse.
+A reused folder decision is exposed for review only after its current inventory
+state allows revalidation and revocation; pending expansion does not expose a
+stale revoke action. Fingerprint and mapping checks still apply to every change.
+New collection-promotion commands require catalog deletion permission and return
+HTTP 409 with `collection_correction_unavailable`: the existing promotion removes
+the parent and cannot restore it. Previously accepted commands remain blocked by
+the worker until a separate reversible correction workflow can preserve and
+restore the parent safely. Permission is rechecked before idempotent replay.
+Mapped scans do not implicitly rebind missing
+legacy ROMs or reconcile firmware while a folder snapshot is active. Media-only
+and retry operations use the same per-game folder authority. Recovery checks
+the recorded mapping and inventory generation, resumes at the last completed
+page and rechecks completed games before skipping them. A crash before a game's
+result checkpoint can repeat that game's work. PC quick decisions recorded by
+this version are reconsidered for automatic retry after their sources are
+revalidated; older result records do not carry that retry marker.
+
+**Scan execution boundaries:** Platform inventory and per-ROM task orchestration live in `scan_platform_inventory.py` and `scan_platform_rom_task.py`. Folder preparation recovery and worker lease, socket and completion handling live in `scan_operation_preparation_recovery.py` and `scan_operation_worker_lifecycle.py`; the existing checkpoint and worker modules retain their entry points.
