@@ -1618,6 +1618,10 @@ Its persisted run and per-directory work items carry the mapping binding,
 revision, classifier version and an expiring continuation generation. Listing,
 classification, child traversal and freshness coverage advance in bounded pages;
 quota exhaustion, unreadable evidence and unresolved structure remain incomplete.
+The active-run admission limit counts only capabilities with the current mapping
+binding, revision, classifier version and decision watermark. Invalidated runs
+remain subject to the persistent row quota and expiration cleanup; they cannot
+be resumed or published using stale decisions.
 The review response distinguishes the number of listed entries from freshness
 coverage: during revalidation it reports validated or deferred directories and
 the fixed directory total. A listing count alone does not measure that work.

@@ -3838,3 +3838,7 @@ Reused decisions are exposed for revocation only in an eligible current inventor
 ### Quick 261231-cx0 mobile folder review
 
 The operator accepted the review-02 desktop revoke flow on Dev `20d7217f9` and reported a 390px overflow. Scan grid shrinkability, long picker labels and folder review paths were adjusted; focused Trunk, build and typecheck passed. An isolated real HTTP route with substituted authentication, mapping and replay returned 403 without DELETE and 409 with DELETE, without accepting a scan. Desktop and 390px Dev layout UAT remains pending on the orchestrator-deployed commit; earlier accepted cases remain valid. See `93-UAT-HANDOFF.md`.
+
+### Quick 261231-d8w Saturn inventory admission
+
+Dev `6bb32f9f3` passed folder-action visibility at 390px and desktop. The subsequent Saturn 409 was traced to four pending runs counted against the admission limit, three already invalidated by decision watermark changes. Active admission now excludes invalid capabilities while retaining valid-run and persistent-row limits. Read-only Dev mapping/scope checks, isolated actual-handler SQLite probes, Trunk and compilation passed. The orchestrator must deploy the exact commit for the bounded Saturn inventory-only UAT; prior results remain valid. See `93-UAT-HANDOFF.md`.

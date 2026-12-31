@@ -52,6 +52,8 @@ def create_run(
         raise ValueError("inventory_mapping_changed")
     if mapping_binding(locked) != mapping_binding(mapping):
         raise ValueError("inventory_mapping_changed")
+    watermark = decision_watermark(session, mapping.id)
+    binding = mapping_binding(mapping)
     baseline = None
     if baseline_id is not None or baseline_generation is not None:
         if baseline_id is None or baseline_generation is None:
@@ -65,7 +67,7 @@ def create_run(
             classifier_version,
         )
         if (
-            decision_watermark(session, mapping.id) != baseline.decision_watermark
+            watermark != baseline.decision_watermark
             or baseline.scope != scope
             or not baseline.complete
             or baseline.status != "complete"
@@ -78,6 +80,10 @@ def create_run(
         .where(
             FolderInventoryRun.actor_id == actor_id,
             FolderInventoryRun.mapping_id == mapping.id,
+            FolderInventoryRun.mapping_revision == mapping.version,
+            FolderInventoryRun.binding_digest == binding,
+            FolderInventoryRun.classifier_version == classifier_version,
+            FolderInventoryRun.decision_watermark == watermark,
             FolderInventoryRun.expires_at > now,
             FolderInventoryRun.status.in_(("pending", "revalidating")),
         )
@@ -91,10 +97,10 @@ def create_run(
         actor_id=actor_id,
         mapping_id=mapping.id,
         mapping_revision=mapping.version,
-        binding_digest=mapping_binding(mapping),
+        binding_digest=binding,
         scope=scope,
         classifier_version=classifier_version,
-        decision_watermark=decision_watermark(session, mapping.id),
+        decision_watermark=watermark,
         baseline_run_id=baseline.id if baseline is not None else None,
         baseline_generation=baseline.generation if baseline is not None else None,
         status="pending",

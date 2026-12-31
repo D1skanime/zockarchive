@@ -121,3 +121,13 @@ At 390px the operator observed the scan card and review actions extend beyond th
 **Neu/geändert:** On the orchestrator-deployed exact commit, at 390px verify the scan card, long folder names, review choices including `Ein Spiel`, and `Fortsetzen` remain visible and usable without horizontal scrolling. Exercise the limited review controls without starting a scan. Repeat the layout and controls on desktop. No prior scan, accepted revoke scenario, promotion action, full scan or provider request needs repeating; NAS remains read-only.
 
 **Nur umgestellt, muss aussehen wie vorher:** Desktop scan configuration and folder review retain their normal arrangement. Responsive stories are `Scan/Zusammengesetzt/FolderStructureReview/MobileLongPath`, `Scan/Zusammengesetzt/ScanFolderPanel/Mobile` and `Scan/Zusammengesetzt/ScanFolderPicker/Mobile`; they are not browser-verified by the agent. No merge, push, release or complete regression is authorized at this checkpoint.
+
+## Saturn inventory restart after revocation
+
+The operator confirmed on Dev `6bb32f9f3` that folder actions are visible at 390px and desktop. A select value mirror extends document scroll width to 563px; the operator excluded a broader UI redesign. Previous accepted evidence remains valid.
+
+The new Saturn inventory request returned 409. Read-only Dev inspection confirmed mapping 12 revision 1 and the requested scope as an existing directory. Four pending unexpired runs for the same actor, mapping and scope had decision watermarks 0, 2, 2 and 5, while the latest decision event was 5. The existing limit counted all four, including three already invalidated capabilities, and rejected fresh admission. The isolated SQLite probe showed the corrected actual admission accepts a fresh current-watermark run, still rejects a fifth valid run, and the actual review handler still rejects a stale run. The probe substituted mapping health for that review call; it does not replace live UAT.
+
+**Neu/geändert:** After central deployment of the exact commit, select only Saturn mapping 12, revision 1 and `Panzer.Dragoon.Saga.EUR.SATURN-d1sk`. Start a fresh inventory and advance the bounded review to the existing open multidisc question. Verify no recurrent 409 and that the previously revoked decision is not silently reinstated. Do not start a scan or change NAS files. Repeat neither earlier accepted scopes nor a full scan.
+
+**Nur umgestellt, muss aussehen wie vorher:** No UI changes in this quick correction. No general regression, merge, push or release is authorized by this checkpoint.
