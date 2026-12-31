@@ -17,6 +17,7 @@ from models.download_manifest import (
 from models.rom import RomComponent
 from utils.datetime import to_utc
 
+from .catalog_visibility import public_catalog_predicate
 from .download_manifest_access import (
     transfer_manifest_member,
     transfer_manifest_plan_entry,
@@ -57,6 +58,7 @@ class DownloadManifestAccessMixin:
             .where(
                 DownloadManifest.id == manifest_id,
                 DownloadManifest.user_id == user_id,
+                DownloadManifest.rom.has(public_catalog_predicate()),
             )
         )
         if manifest is None or manifest.status is not DownloadManifestStatus.VALID:

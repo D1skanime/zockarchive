@@ -38,6 +38,7 @@ from models.rom import Rom
 from utils.database import json_array_contains_value
 
 from .base_handler import DBBaseHandler
+from .catalog_visibility import public_catalog_predicate
 
 MAX_VIRTUAL_COLLECTION_COVERS = 5
 
@@ -274,7 +275,9 @@ class DBCollectionsHandler(DBBaseHandler):
                     VirtualCollectionRom.path_cover_s,
                     VirtualCollectionRom.path_cover_l,
                 )
+                .join(Rom, Rom.id == VirtualCollectionRom.rom_id)
                 .where(
+                    public_catalog_predicate(),
                     VirtualCollectionRom.type == collection.type,
                     VirtualCollectionRom.name == collection.name,
                     or_(
@@ -347,8 +350,14 @@ class DBCollectionsHandler(DBBaseHandler):
     def get_virtual_collection_rom_ids(self, id: str) -> Select:
         """Select the rom ids of a virtual collection, as an indexed subquery."""
         name, type = VirtualCollection.from_id(id)
-        return select(VirtualCollectionRom.rom_id).where(
-            VirtualCollectionRom.type == type, VirtualCollectionRom.name == name
+        return (
+            select(VirtualCollectionRom.rom_id)
+            .join(Rom, Rom.id == VirtualCollectionRom.rom_id)
+            .where(
+                public_catalog_predicate(),
+                VirtualCollectionRom.type == type,
+                VirtualCollectionRom.name == name,
+            )
         )
 
     # Smart collections
