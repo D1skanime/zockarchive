@@ -3814,4 +3814,4 @@ GSD goal-backward verification is recorded in `93-VERIFICATION.md` at the post-U
 
 ### Quick 261231-0js review corrections
 
-Implementation and technical checks are complete; the requested interactive browser inspection remains unperformed because no browser tool or graphical session is available. See `quick/261231-0js-review-kollision-widerruf-plattformwechs/SUMMARY.md`.
+Implementation and technical checks are complete. The existing ZA Dev UI was opened but its API returned HTTP 502; the central Portainer adapter could not restart it because its lock file resides in a sandbox read-only directory. Browser verification of the changes remains open. See `quick/261231-0js-review-kollision-widerruf-plattformwechs/SUMMARY.md`.
