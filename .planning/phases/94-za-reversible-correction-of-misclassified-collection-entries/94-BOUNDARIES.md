@@ -191,6 +191,30 @@ owner-set and collection-lock protocol. Existing-ID file merge and note owner
 reassignment likewise need current persisted owner revalidation and sorted
 old/new locks. These remain blockers, not implied coverage.
 
+### Collection mutation ordering assessment
+
+The collection endpoints call `update_collection`, `add_roms_to_collection`,
+`remove_roms_from_collection` and `delete_collection` in separate handler-owned
+transactions. The same handlers also accept caller-owned sessions. Replacement
+updates the collection row before deleting memberships; add and remove mutate
+memberships before updating that row. `add_collection` can also merge ORM
+relationships. Catalog lifecycle deletion locks a ROM before deleting its
+memberships, while user and collection deletion can cascade membership removal.
+Those paths do not share a proven collection and ROM lock order.
+
+Locking ROMs only in add/remove would introduce a cycle with replacement. A
+ROM-first replacement must enumerate the old and requested owners, lock them,
+then lock the collection and revalidate its current membership. A changed set
+requires rollback and a bounded restart of the entire transaction. The current
+session decorator does not provide that restart for caller-owned transactions.
+An additional global collection lock does not solve this by itself: a caller
+may already hold a ROM lock before entering a handler, and a collection writer
+holding the global lock can wait for that ROM while the caller waits for the
+global lock. Safe use would require every affected transaction entry point and
+cascade to take a portable transaction-owned global lock before any ROM lock.
+No such portable lock or complete entry-point coverage has been established.
+No collection writer was changed on this basis; correction remains blocked.
+
 ## Media, asset and component writer assessment
 
 Component note create, update and delete acquire the explicit ROM lock before
