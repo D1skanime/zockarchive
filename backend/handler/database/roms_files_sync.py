@@ -279,6 +279,8 @@ class RomFileSyncMixin:
         session: Session = None,  # type: ignore
         **fields,
     ) -> dict | None:
+        if fields.keys() <= {"title", "content", "is_public", "tags"}:
+            lock_catalog_writer_rom(session, rom_id)
         note = (
             session.query(RomNote)
             .filter(

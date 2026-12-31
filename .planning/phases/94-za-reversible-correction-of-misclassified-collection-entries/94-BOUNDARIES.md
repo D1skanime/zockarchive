@@ -169,14 +169,24 @@ uncovered, as do other file mutation paths and populated metadata.
 
 ## Explicit-owner note writes
 
-`create_rom_note` and `delete_rom_note` acquire the blocking parent ROM lock
+`create_rom_note`, `delete_rom_note`, and `update_rom_note` restricted to
+title, content, public status and tags acquire the blocking parent ROM lock
 before their insert or owner-filtered delete, retaining it through transaction
 completion. A MariaDB 11.3.2 READ COMMITTED probe invoked the actual decorated
-methods with synthetic ROM and note tables. Each timed out against a held fence
+methods, including the content-only update, with synthetic ROM and note tables. Each timed out against a held fence
 and succeeded after both holder commit and rollback. The temporary database was
 removed. The probe does not establish full schema, prior snapshot, PostgreSQL,
 MySQL, cascades or ownership reassignment behavior. `update_rom_note` accepts
-arbitrary fields, including a potential owner change, and remains unsupported.
+arbitrary fields, including a potential owner change; updates outside those four
+content fields remain unsupported.
 Collection-wide mutation, RomUser sibling updates, existing file merge/delete,
 TrackMeta alternate writers, bulk operations and indirect cascades remain
 uncovered. None may be relied upon for correction; the guard remains closed.
+
+Collection add/remove takes a collection timestamp write after membership SQL,
+while replacement takes the collection row first. Locking only the ROM IDs in
+one path would introduce a different lock order without covering replacement,
+deletion, cascades, or new members; collection fencing needs one coordinated
+owner-set and collection-lock protocol. Existing-ID file merge and note owner
+reassignment likewise need current persisted owner revalidation and sorted
+old/new locks. These remain blockers, not implied coverage.
