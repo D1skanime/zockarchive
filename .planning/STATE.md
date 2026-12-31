@@ -3846,3 +3846,7 @@ Dev `6bb32f9f3` passed folder-action visibility at 390px and desktop. The subseq
 ### Phase 93 accepted Saturn inventory restart
 
 On Dev `baef4eb49d604d32151b5e46be05983c686fdf82`, the human reported the bounded Saturn endpoint recheck passed after revocation: HTTP 200 generation 1, then HTTP 200 generation 2 with 12 entries, `possible_multidisc` and no decision. There was no scan, NAS write or additional browser check. Earlier accepted Wave 6 evidence, including mobile folder-action visibility, remains valid. Central regression and final approval remain pending with the orchestrator; this report is not accept or merge authorization. See `93-VERIFICATION.md` and `93-UAT-HANDOFF.md`.
+
+### Quick 261231-f0v post-acceptance tests
+
+Added direct accepted-flow regressions: 13 backend and 4 frontend cases passed on isolated resources; typecheck and scoped Trunk passed. Updated the older promotion authorization regression to seed legacy acceptance while retaining its revoked-permission replay check and adding the explicit 409 contract. That pre-existing DB-backed test file was collected but not executed; central regression must run it. No full suite, production changes, merge or release. See `quick/261231-f0v-abgenommene-scanablaeufe-testen/SUMMARY.md`.
