@@ -2657,6 +2657,8 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261231-0q0 | Repair mapped folder file publication and incomplete scan recovery | 2026-12-31 | this commit | [Switch folder recovery](./quick/261231-0q0-fear-effect-2-ordner-scan-nach-rom-anlag/) |
+| 261231-0js | Correct folder identity, leaf revocation and stale platform state | 2026-12-31 | previous commit | [Review corrections](./quick/261231-0js-review-kollision-widerruf-plattformwechs/) |
 | 261230-xbd | Split oversized scan and storage modules | 2026-12-31 | this commit | [Scan and storage decomposition](./quick/261230-xbd-zeilenlimit-f-r-scan-und-speichermodule-/) |
 | 261230-x99 | Bind Phase 93 context explicitly to job 261230-4d35 | 2026-12-30 | this commit | [Phase 93 job binding](./quick/261230-x99-auftragskennung-im-gsd-kontext-eindeutig/) |
 | 261230-d13 | Repair five MariaDB regression test doubles | 2026-12-30 | this commit | [MariaDB regression repair](./quick/261230-d13-fix-five-mariadb-regression-cases/) |
@@ -3814,4 +3816,8 @@ GSD goal-backward verification is recorded in `93-VERIFICATION.md` at the post-U
 
 ### Quick 261231-0js review corrections
 
-Implementation and technical checks are complete. The existing ZA Dev UI was opened but its API returned HTTP 502; the central Portainer adapter could not restart it because its lock file resides in a sandbox read-only directory. Browser verification of the changes remains open. See `quick/261231-0js-review-kollision-widerruf-plattformwechs/SUMMARY.md`.
+Review corrections are committed and technically checked. The human assigned Dev deployment and browser verification to the orchestrator; Wave 6 UAT remains pending. See `quick/261231-0js-review-kollision-widerruf-plattformwechs/SUMMARY.md` and Quick 261231-0q0 for the additional Switch finding.
+
+### Quick 261231-0q0 Switch folder recovery
+
+The scoped scan path and incomplete-file recovery were corrected and checked with bounded isolated probes. Human Wave 6 UAT on the exact commit must exercise the existing Switch ROM 11 and the three review corrections; deployment is owned by the orchestrator. No complete regression, merge or release has been approved.

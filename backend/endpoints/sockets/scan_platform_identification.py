@@ -261,11 +261,11 @@ async def _identify_platform(
                                 await emit_inventory_status(
                                     socket_manager, quick, rom, existing_game=True
                                 )
-                            if rom is not None and quick.decision in {
-                                QuickScanDecision.INCOMPLETE,
-                                QuickScanDecision.REUSE,
-                                QuickScanDecision.METADATA_ONLY,
-                            }:
+                            from handler.scan_folder_resume import folder_quick_reusable
+
+                            if rom is not None and folder_quick_reusable(
+                                quick, fs_rom, metadata_only
+                            ):
                                 if rom.missing_from_fs:
                                     db_rom_handler.bulk_mark_present(
                                         platform.id, [rom.id]

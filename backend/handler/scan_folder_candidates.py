@@ -138,6 +138,9 @@ def snapshot_entries(snapshot, *, cursor=None):
                     raise SourceEvidenceRejected("inventory_refresh_required")
                 entry["source_directory_identity"] = identity
             entries.append(entry)
+    from handler.scan_folder_resume import mark_missing_folder_files
+
+    mark_missing_folder_files(entries)
     context.boundary()
     next_cursor = None if snapshot.selected_file and entries else page.continuation
     return (entries, next_cursor) if paged else entries

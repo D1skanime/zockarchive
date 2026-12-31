@@ -1696,7 +1696,13 @@ ROM source identity uses the platform and a SHA-256 digest of the complete
 logical `fs_path` and `fs_name` pair. The database enforces this identity while
 allowing equal filenames in different folders. Hierarchical scan candidates retain
 their mapped parent path for insertion, reassociation and retained-identity
-recovery. Normal ORM writes derive the digest from the pair, and supported bulk identity updates include it in the
+recovery. Scoped scans persist file paths with the logical mapping prefix while
+reading through the narrower descriptor, retaining existing file identities
+when an older relative spelling matches. Switch package subfolders with an
+explicit update marker are categorized separately from other game packages.
+A nested candidate with no persisted files is reconciled before its result can
+be reused; optional post-scan media work starts after file publication.
+Normal ORM writes derive the digest from the pair, and supported bulk identity updates include it in the
 same statement. Name-only lookup omits ambiguous matches rather than choosing
 one for legacy recovery. Downgrading the schema is refused while a platform
 contains duplicate filenames because the earlier constraint cannot represent

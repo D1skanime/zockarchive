@@ -237,6 +237,7 @@ async def _identify_rom(
         # A grouped disc set is represented by one catalog ROM and needs both
         # physical archives reconciled even when its Disc 1 row already exists.
         or bool(fs_rom.get("grouped_source_files"))
+        or bool(fs_rom.get("folder_missing_files"))
         or _should_get_rom_files(
             scan_type=scan_type,
             rom=rom,
@@ -301,8 +302,6 @@ async def _identify_rom(
     # must accompany that instance into the canonical completion checkpoint.
     transfer_scan_decision_attribution(scanned_rom, _added_rom)
     _added_rom._folder_scan_newly_added = newly_added
-    bind_identification_completion(_added_rom)
-
     if not mapping_nested_unproven:
         catalog_lifecycle_handler.reconnect_retained_identity(
             rom_id=_added_rom.id,
@@ -337,6 +336,7 @@ async def _identify_rom(
                 )
                 quick.files_reconciled = True
                 quick.components_reconciled = True
+                bind_identification_completion(_added_rom)
                 from handler.scan_handler import auto_link_pc_dlc_components
 
                 auto_link_pc_dlc_components(rom, synced_components)
@@ -351,8 +351,11 @@ async def _identify_rom(
                         _added_rom.id, fs_rom["files"], session=session
                     )
                 )
+                bind_identification_completion(_added_rom)
         for saved in synced.files:
             persist_soundtrack_cover(saved, _added_rom)
+    else:
+        bind_identification_completion(_added_rom)
 
     await publish_identified_rom_media(
         platform=platform,

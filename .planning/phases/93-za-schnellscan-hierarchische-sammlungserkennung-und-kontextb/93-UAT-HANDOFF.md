@@ -75,3 +75,19 @@ The human confirmed that the selected GBA 007 scan remained completed after relo
 Quick `261230-wmp` adds a read-only platform folder picker using the existing mapping-bound storage browse endpoint. An isolated composable probe passed the selected `DE - Version` scope to inventory; a separate SQLite inventory probe returned a DE candidate and no Japan sibling. The storage adapter in that backend probe was a fixture, and browser/real NAS behavior remains unverified. Browse failure blocks inventory rather than silently selecting the root; platform changes discard the former scope and preview.
 
 For the next live UAT, select exactly Game Boy, click the existing `DE - Version` folder, generate preview and confirm every displayed candidate is below `DE - Version/` with no sibling folders. This is preview only: do not start a scan or a library-wide scan. NAS remains read-only. No regression, merge or release has been approved.
+
+## Wave 6: review corrections and Switch folder recovery
+
+The orchestrator deploys the exact reported commit with the central ki-run UAT path. Earlier passed Wave 6 checks remain valid; do not repeat them or start a library-wide scan. NAS remains read-only.
+
+**Neu/geändert**
+
+1. On Switch mapping 9 revision 1 select only `Fear Effect 2`, refresh the inventory and scan the one selected candidate. Verify durable completion, reuse of ROM ID 11 without another ROM, and two file entries for the main NSP and update NSP, classified separately. Use frozen or disabled external provider access; do not repeat a provider request on failure. The read-only precheck found two release subfolders with one NSP and one NFO each.
+2. In the folder review, confirm and revoke a file-only single-game choice, then refresh and check that the decision is reconsidered.
+3. Trigger a stale inventory indication on one platform, then select another platform and verify the previous stale warning and disabled scan state do not carry over. Check the existing same-name nested-candidate scenario without scanning outside an explicitly selected small scope.
+
+**Nur umgestellt, muss aussehen wie vorher**
+
+- The scan folder picker and existing review controls retain their prior presentation on desktop and mobile.
+
+The isolated filesystem and SQLite probes do not establish a real worker/MariaDB first-creation run. The current Dev ROM 11 is an existing recovery case; first-creation behavior remains a separately stated evidence limit. No full scan, merge, release or general regression is authorized by this checkpoint.

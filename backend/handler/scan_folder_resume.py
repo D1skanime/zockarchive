@@ -2,10 +2,50 @@
 
 from sqlalchemy import select
 
+from decorators.database import begin_session
 from handler.database.base_handler import sync_session
 from handler.scan_folder_write_guard import bind_folder_write_guard, check_folder_write
+from handler.scan_inventory_contracts import QuickScanDecision
 from handler.scan_operation_checkpoint import SourceEvidenceRejected
+from models.rom import RomFile
 from models.scan_operation import ScanOperationItem
+
+
+@begin_session
+def get_rom_ids_with_files(ids, *, session=None):
+    return set(
+        session.scalars(
+            select(RomFile.rom_id).where(RomFile.rom_id.in_(ids)).distinct()
+        )
+    )
+
+
+def mark_missing_folder_files(entries):
+    """Keep directory games with no saved files eligible for reconciliation."""
+    ids = {
+        entry["inventory_existing_rom_id"]
+        for entry in entries
+        if entry.get("nested") and entry.get("inventory_existing_rom_id") is not None
+    }
+    if not ids:
+        return
+    present = get_rom_ids_with_files(ids)
+    for entry in entries:
+        if (
+            entry.get("nested")
+            and entry.get("inventory_existing_rom_id") in ids - present
+        ):
+            entry["folder_missing_files"] = True
+            entry["inventory_unchanged"] = False
+
+
+def folder_quick_reusable(quick, entry, metadata_only):
+    decision = quick.decision
+    if decision == QuickScanDecision.INCOMPLETE:
+        return True
+    return decision in {QuickScanDecision.REUSE, QuickScanDecision.METADATA_ONLY} and (
+        metadata_only or not entry.get("folder_missing_files")
+    )
 
 
 def remaining_folder_entries(operation_id, snapshot, entries):
@@ -31,8 +71,10 @@ def remaining_folder_entries(operation_id, snapshot, entries):
         for entry in entries:
             result = completed.get(entry["scan_relative_path"])
             previous_id = result.checkpoint.get("rom_id") if result else None
-            if previous_id is None or previous_id != entry.get(
-                "inventory_existing_rom_id"
+            if (
+                entry.get("folder_missing_files")
+                or previous_id is None
+                or previous_id != entry.get("inventory_existing_rom_id")
             ):
                 remaining.append(entry)
                 continue

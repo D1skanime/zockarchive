@@ -97,6 +97,7 @@ PICO8_CARTRIDGE_EXTENSION = ".p8.png"
 class FSRom(TypedDict):
     inventory_existing_rom_id: NotRequired[int | None]
     inventory_unchanged: NotRequired[bool]
+    folder_missing_files: NotRequired[bool]
     scan_relative_path: NotRequired[str]
     logical_fs_path: NotRequired[str]
     source_directory_identity: NotRequired[dict[str, int]]
