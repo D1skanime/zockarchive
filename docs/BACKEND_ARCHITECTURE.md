@@ -49,8 +49,8 @@ and MariaDB versions outside its declared range and other isolation levels are
 rejected. MySQL remains unverified. The correction coverage guard always rejects
 activation; individual locks do not protect against writers that ignore them.
 
-Scan file and component reconciliation, and creation of a ROM user relation,
-acquire a blocking parent ROM lock before reading or writing their dependent
+Scan file and component reconciliation, creation of a ROM user relation, and
+creation of a ROM file with an explicit owner ID acquire a blocking parent ROM lock before reading or writing their dependent
 rows. They retain the caller's database isolation and transaction lifetime.
 This serializes these entry points with a cooperating catalog transaction, but
 an earlier snapshot, indirect writers, scan publication and multi-owner changes

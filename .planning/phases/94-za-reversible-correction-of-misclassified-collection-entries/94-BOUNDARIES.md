@@ -158,5 +158,11 @@ succeeded after holder commit and rollback. Both probes use synthetic schemas;
 no populated relationship, prior snapshot, MySQL or production setup is proven.
 `add_rom_user` now obtains the same blocking parent lock before merge. The
 separate `update_rom_user` can affect sibling owners, and `add_rom_file` can
-merge an existing file with a different old owner; neither is covered by these
-single-owner locks and both remain correction blockers.
+merge an existing file with a different old owner; neither is completely covered
+by these single-owner locks and both remain correction blockers.
+
+`add_rom_file` locks the explicit owner for new rows with no assigned ID. An
+isolated MariaDB 11.3.2 READ COMMITTED probe invoked the actual decorated method
+with a synthetic file table: contention blocked the insert, then commit and
+rollback released it. Existing-ID merge and relationship-only ownership remain
+uncovered, as do other file mutation paths and populated metadata.

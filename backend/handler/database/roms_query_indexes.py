@@ -289,6 +289,8 @@ class RomQueryIndexesMixin:
         rom_file: RomFile,
         session: Session = None,  # type: ignore
     ) -> RomFile:
+        if rom_file.id is None and rom_file.rom_id is not None:
+            lock_catalog_writer_rom(session, rom_file.rom_id)
         merged = session.merge(rom_file)
         session.flush()
         return merged
