@@ -126,6 +126,7 @@ claims. Compilation, scoped Trunk and direct offline execution passed; Root
 retains interpretation UAT.
 
 ### Roadmap Evolution
+- Phase 94 verification found remaining catalog visibility and transaction coverage gaps; collection lock ordering needs a cross-entry transaction contract.
 - Phase 94 added: reversible correction of misclassified collection entries.
 - Phase 93 added: ZA Schnellscan: hierarchische Sammlungserkennung und kontextbasiertes Lernen (job 261230-4d35)
 
