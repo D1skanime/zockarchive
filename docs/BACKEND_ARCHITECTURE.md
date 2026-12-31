@@ -1747,9 +1747,15 @@ selection. Admission checks an exactly admitted file with a secure file stat, wh
 scopes continue to require directory resolution. The worker independently binds
 and revalidates the same inventory authority before publication.
 Previous completed whole-scope scans may supply a baseline for unchanged candidate reuse.
-Existing collection-promotion commands are blocked, including previously
-accepted ones, until the separate reversible correction workflow can preserve
-and restore the parent safely. Mapped scans do not implicitly rebind missing
+A reused folder decision is exposed for review only after its current inventory
+state allows revalidation and revocation; pending expansion does not expose a
+stale revoke action. Fingerprint and mapping checks still apply to every change.
+New collection-promotion commands require catalog deletion permission and return
+HTTP 409 with `collection_correction_unavailable`: the existing promotion removes
+the parent and cannot restore it. Previously accepted commands remain blocked by
+the worker until a separate reversible correction workflow can preserve and
+restore the parent safely. Permission is rechecked before idempotent replay.
+Mapped scans do not implicitly rebind missing
 legacy ROMs or reconcile firmware while a folder snapshot is active. Media-only
 and retry operations use the same per-game folder authority. Recovery checks
 the recorded mapping and inventory generation, resumes at the last completed

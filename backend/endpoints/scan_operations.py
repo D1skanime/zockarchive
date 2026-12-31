@@ -47,6 +47,7 @@ def _call(function, *args, **kwargs):
         raise HTTPException(409, error.code) from None
     except ValueError as error:
         allowed = {
+            "collection_correction_unavailable",
             "inventory_refresh_required",
             "inventory_candidate_unobserved",
             "inventory_conflict_unresolved",

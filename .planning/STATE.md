@@ -3830,3 +3830,7 @@ Dev stand 264c5f891 failed to start before any scan because `_open_root` was mis
 ### Phase 93 accepted Switch recovery and regression handoff
 
 The operator accepted the bounded Fear Effect 2 Dev UAT on `43774d46103b3b5befa6aebf2ec0808c605861b2`: heartbeat HTTP 200, one candidate, completed scan after reload, existing ROM ID 11 with both game and update and no duplicate. Earlier accepted Wave 6 evidence remains valid. The orchestrator owns the operator-authorized final regression and any push after its gate; this job performs no merge or release. The human feedback did not separately report the other review UI cases, and the existing-ROM scan is not a MariaDB first-creation proof. See `93-VERIFICATION.md` and `93-UAT-HANDOFF.md`.
+
+### Quick 261231-cin review 02
+
+Reused decisions are exposed for revocation only in an eligible current inventory state; fingerprint and authority fences remain. The irreversible legacy promotion remains deferred and returns its explicit conflict code. Existing authorization regression expecting initial 202 is incompatible with the approved deferred behavior and remains unchanged. Targeted static checks and isolated handler probes passed; desktop/mobile UAT on the orchestrator-deployed commit remains open. Previous accepted Wave 6 evidence remains valid. See `quick/261231-cin-review-02-ordnerwiderruf-und-sammlungs-b/SUMMARY.md` and `93-UAT-HANDOFF.md`.

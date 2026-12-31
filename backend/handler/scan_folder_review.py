@@ -20,6 +20,7 @@ from handler.scan_folder_inventory_deferred import (
 from handler.scan_folder_inventory_results import get_folder_candidate_page
 from handler.scan_folder_inventory_revalidate import revalidate_page
 from handler.scan_folder_inventory_store import decision_watermark, lock_run
+from handler.scan_folder_review_cases import reviewable_folder_work
 from handler.scan_inventory_contracts import InventoryEvidence
 from handler.storage.read_context import MappingReadContext
 from models.base import utc_now
@@ -58,6 +59,9 @@ def _evidence(run, work, state):
 def _case(session, mapping, run, work):
     state = _state(work)
     if not state:
+        return None
+    # Classified directory choices still need subtree validation before mutation.
+    if work.status == "classified" and state["directories"]:
         return None
     evidence = _evidence(run, work, state)
     decision = _find(session, mapping, work.relative_path)
@@ -125,12 +129,7 @@ def get_review_inventory(
             .where(
                 FolderInventoryWork.run_id == run.id,
                 FolderInventoryWork.id > case_cursor,
-                (FolderInventoryWork.status == "pending_review")
-                | (
-                    FolderInventoryWork.reason.in_(
-                        ("local_confirmed_collection", "local_confirmed_single_game")
-                    )
-                ),
+                reviewable_folder_work(),
             )
             .order_by(FolderInventoryWork.id)
             .limit(PAGE_SIZE + 1)
