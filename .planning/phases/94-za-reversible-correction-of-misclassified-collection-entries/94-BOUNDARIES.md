@@ -68,3 +68,33 @@ Every supported insert, update, delete and reassignment, including indirect and 
 MariaDB/MySQL and PostgreSQL are supported application databases, but the exact isolation, row-lock and deadlock semantics of each deployment must be verified with isolated concurrency probes. SQLite or a local-only lock is not evidence for those engines. `owned_writer_domain` uses local flock and coordinates only cooperating local writers; it is not a cross-host transaction fence. A read-only digest or parent timestamp cannot prevent phantom inserts. Filesystem state and database state are not one atomic transaction; source NAS access remains read-only.
 
 The second assignment must bind preview to verified mapping/source revision and a complete catalog snapshot/fence, enforce permissions and explicit confirmation, reject stale or unsupported evidence, preserve the original aggregate and history, record idempotent progress and safely resume or roll back. Undo must detect later writes to every affected owner and refuse unsafe restoration. No transfer of user or game data is justified solely by a folder name. Multi-disc and ambiguous identities stay protected. These are requirements, not capabilities established by this inventory.
+
+## Dormant ROM transaction fence
+
+`catalog_rom_fence.lock_catalog_roms` requires an active, clean session, takes
+existing ROM IDs in sorted order with `FOR UPDATE NOWAIT`, and holds those locks
+until transaction end. Missing owners fail closed. For direct relation rows,
+`lock_catalog_relation_owners` reads all supplied owner columns, locks their
+union with new owners, then rechecks the row with a current locking read. Both
+sibling ends must be supplied. Indirect component/file chains, nullable owners,
+collection-wide stable membership, and ambiguous owner sets remain unsupported
+until a domain resolver and its concurrent behavior are verified. Caller must
+roll back on any exception, including NOWAIT/deadlock; a bounded retry restarts
+the complete transaction, never just a failed statement. This primitive cannot
+prevent uncooperative writes. `require_catalog_correction_fence_coverage`
+always rejects correction.
+
+The API accepts READ COMMITTED only, PostgreSQL >= 9.5, MySQL >= 8.0, and
+MariaDB >= 10.3. These are syntax gates, not proof for every version. SQL
+scalar current locking reads after the fence avoid a stale earlier snapshot;
+ORM identity-map objects and pre-fence evidence must not be reused. Per-table
+evidence and insert serialization require every relevant writer to participate.
+REPEATABLE READ is rejected even where locking reads may be current.
+
+Isolated SQLAlchemy two-session probes using the actual fence and synthetic ROM
+table passed on PostgreSQL 16.15 and MariaDB 11.3.2 at READ COMMITTED: ordered
+owners, NOWAIT contention, release after commit and rollback, and current scalar
+evidence following an earlier read. REPEATABLE READ was rejected. MySQL was not
+available locally, no MySQL result is claimed. No actual application writer,
+indirect resolver, per-table evidence, transaction restart or production
+configuration was proven here; all remain correction blockers.

@@ -35,6 +35,20 @@ suppression coverage guard always rejects activation until all paths and their
 authorization and cache behavior are independently verified. It does not add a
 new permission or change existing catalog visibility.
 
+`handler/database/catalog_rom_fence.py` provides a dormant cooperating-writer
+primitive. An active transaction with no pending ORM changes locks existing ROM
+rows individually in ascending ID order using `FOR UPDATE NOWAIT`; locks last
+until commit or rollback. Direct relation owners can be read, locked and
+rechecked, including both endpoints and newly assigned owners. Indirect chains,
+nullable owners, absent rows and uncovered writers require domain-specific
+handling. A conflict or failure requires transaction rollback; bounded retries
+must restart the entire transaction. The primitive permits READ COMMITTED only:
+current locking reads of scalar columns after locking provide evidence, while ORM
+identity-map objects and earlier snapshots are not evidence. MySQL, PostgreSQL
+and MariaDB versions outside its declared range and other isolation levels are
+rejected. MySQL remains unverified. The correction coverage guard always rejects
+activation; individual locks do not protect against writers that ignore them.
+
 ## Component Responsibilities
 
 | Component     | Responsibility                                                     | File                                                                                                                   |

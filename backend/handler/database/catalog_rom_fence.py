@@ -1,0 +1,100 @@
+"""Transaction-owned ROM locks for cooperating catalog writers.
+
+This primitive does not establish correction safety: callers must resolve and
+revalidate every indirect owner and all writers must use the same fence.
+"""
+
+from collections.abc import Iterable
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from models.rom import Rom
+
+
+class CatalogFenceUnavailable(RuntimeError):
+    """The transaction cannot provide the requested catalog fence."""
+
+
+def lock_catalog_roms(session: Session, rom_ids: Iterable[int]) -> tuple[int, ...]:
+    """Lock existing owners in ascending order until transaction completion.
+
+    Use a fresh READ COMMITTED transaction. NOWAIT conflicts require rollback;
+    an operation may retry only as a bounded restart of the entire transaction.
+    No ORM mutations may be pending before the locks are taken.
+    """
+    ids = tuple(sorted(set(rom_ids)))
+    if not ids or any(not isinstance(rom_id, int) or rom_id <= 0 for rom_id in ids):
+        raise CatalogFenceUnavailable("Expected nonempty positive ROM owner IDs")
+    if not session.in_transaction() or session.new or session.dirty or session.deleted:
+        raise CatalogFenceUnavailable(
+            "An active transaction without pending changes is required"
+        )
+
+    connection = session.connection()
+    dialect = connection.dialect
+    version = dialect.server_version_info or ()
+    minimum = (9, 5) if dialect.name == "postgresql" else (8, 0)
+    if dialect.name == "mariadb" or getattr(dialect, "is_mariadb", False):
+        minimum = (10, 3)
+    elif dialect.name not in {"postgresql", "mysql"}:
+        raise CatalogFenceUnavailable(
+            "Database dialect has no verified locking contract"
+        )
+    if version < minimum or connection.get_isolation_level() != "READ COMMITTED":
+        raise CatalogFenceUnavailable("Unsupported database version or isolation level")
+
+    # Individual ordered statements avoid relying on optimizer lock order.
+    with session.no_autoflush:
+        for rom_id in ids:
+            found = session.scalar(
+                select(Rom.id).where(Rom.id == rom_id).with_for_update(nowait=True)
+            )
+            if found is None:
+                raise CatalogFenceUnavailable(f"ROM owner {rom_id} does not exist")
+    return ids
+
+
+def require_catalog_correction_fence_coverage() -> None:
+    """Reject correction until all relevant writers and evidence are covered."""
+    raise CatalogFenceUnavailable("Catalog correction fence coverage is incomplete")
+
+
+def lock_catalog_relation_owners(
+    session: Session,
+    *,
+    relation_table,
+    key_column,
+    owner_columns,
+    relation_key: int,
+    new_owner_ids: Iterable[int] = (),
+) -> tuple[int, ...]:
+    """Resolve a direct relation, lock its owners, and recheck its current row.
+
+    Every participating owner column must be supplied, including both sibling
+    endpoints. Indirect chains and nullable owners need a domain-specific
+    resolver and cannot be inferred by this helper.
+    """
+    columns = tuple(owner_columns)
+    if (
+        not columns
+        or key_column.table is not relation_table
+        or any(column.table is not relation_table for column in columns)
+    ):
+        raise CatalogFenceUnavailable("Relation owner columns must belong to one table")
+    if not session.in_transaction() or session.new or session.dirty or session.deleted:
+        raise CatalogFenceUnavailable(
+            "An active transaction without pending changes is required"
+        )
+    statement = select(*columns).where(key_column == relation_key)
+    with session.no_autoflush:
+        before = session.execute(statement).one_or_none()
+        if before is None or any(owner is None for owner in before):
+            raise CatalogFenceUnavailable("Relation ownership is missing or ambiguous")
+        locked = lock_catalog_roms(session, (*before, *new_owner_ids))
+        after = session.execute(statement.with_for_update(nowait=True)).one_or_none()
+        if after != before:
+            raise CatalogFenceUnavailable(
+                "Relation ownership changed while acquiring the fence"
+            )
+    return locked
