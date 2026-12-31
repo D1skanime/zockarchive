@@ -98,3 +98,31 @@ evidence following an earlier read. REPEATABLE READ was rejected. MySQL was not
 available locally, no MySQL result is claimed. No actual application writer,
 indirect resolver, per-table evidence, transaction restart or production
 configuration was proven here; all remain correction blockers.
+
+## ROM and scan writer integration assessment
+
+The application engine in `base_handler.py` does not set an isolation level.
+`begin_session` also accepts caller-owned sessions that may already contain
+changes. Calling the evidence fence unconditionally in those writers would
+reject supported transactions, including a MariaDB REPEATABLE READ default.
+No such integration was made. A blocking parent lock for writers could be
+separate from the stricter evidence fence, but existing ownership, ordering,
+autoflush and retry contracts must be established before installing one.
+
+`add_rom` delegates to `merge_rom_with_scan_version_tracking`, which locks an
+existing ROM but has no parent row to lock for a new ROM. `update_rom` and
+`remove_from_catalog` already lock their existing ROM; `delete_rom` issues a
+direct DELETE. `persist_completed_identity` locks its existing ROM and then
+its identity, but cross-owner identity conflicts and creation remain separate.
+The scan write fence locks the execution slot and operation, not a complete
+catalog owner set. Scan publication, bulk writers and indirect relationships
+remain unintegrated and cannot be assumed to share a consistent lock order.
+
+A temporary PostgreSQL 16 probe held the actual ROM fence in one session and
+called the actual decorated `RomQueryIndexesMixin.delete_rom` in another, using
+a synthetic ORM ROM table. The DELETE waited and failed at an explicitly set
+300 ms lock timeout; after holder commit or rollback, a fresh writer deleted
+the row. This also held when the writer used REPEATABLE READ. The probe did not
+use the complete application schema or concurrent insert, update, scan,
+lifecycle or source identity paths, and does not establish their safety. No
+writer was newly integrated; the coverage guard continues to reject correction.
