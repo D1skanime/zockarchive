@@ -26,6 +26,15 @@ reader and writer, serialize relationship inserts as well as updates, and refuse
 operations whose ownership or concurrency protection is not established. The
 current catalog lifecycle deletion is not such a reversible correction.
 
+`handler/database/catalog_visibility.py` defines a dormant SQL visibility
+boundary. The list/search/count query base and direct ROM ID readers use the
+public predicate, which currently admits every ROM; source identity scan reads
+explicitly use the physical predicate. Other readers, including collections,
+assets, downloads, statistics and cached results, are not covered. The
+suppression coverage guard always rejects activation until all paths and their
+authorization and cache behavior are independently verified. It does not add a
+new permission or change existing catalog visibility.
+
 ## Component Responsibilities
 
 | Component     | Responsibility                                                     | File                                                                                                                   |

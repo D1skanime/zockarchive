@@ -1,5 +1,6 @@
 # mypy: disable-error-code="name-defined, attr-defined, var-annotated"
 # ruff: noqa: F403, F405
+from . import catalog_visibility
 from .roms_shared import *
 from .roms_shared import _create_metadata_id_case
 
@@ -356,7 +357,9 @@ class RomQueryFiltersMixin:
         user_id: int | None = None,
         session: Session = None,  # type: ignore
     ) -> tuple[Query[Rom], Any]:
-        query = self._join_rom_user(select(Rom), user_id)
+        query = self._join_rom_user(
+            select(Rom).where(catalog_visibility.public_catalog_predicate()), user_id
+        )
 
         if user_id and hasattr(RomUser, order_by) and not hasattr(Rom, order_by):
             order_attr = getattr(RomUser, order_by)

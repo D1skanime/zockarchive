@@ -1,5 +1,6 @@
 # mypy: disable-error-code="name-defined, attr-defined, var-annotated"
 # ruff: noqa: F403, F405
+from . import catalog_visibility
 from .roms_shared import *
 
 
@@ -105,7 +106,11 @@ class RomCoreMixin:
         query: Query = None,  # type: ignore
         session: Session = None,  # type: ignore
     ) -> Rom | None:
-        return session.scalar(query.filter_by(id=id).limit(1))
+        return session.scalar(
+            query.where(catalog_visibility.public_catalog_predicate())
+            .filter_by(id=id)
+            .limit(1)
+        )
 
     @begin_session
     @with_simple_details
@@ -117,7 +122,11 @@ class RomCoreMixin:
         session: Session = None,  # type: ignore
     ) -> Rom | None:
         """Get a rom by ID with only the loads `SimpleRomSchema` needs."""
-        return session.scalar(query.filter_by(id=id).limit(1))
+        return session.scalar(
+            query.where(catalog_visibility.public_catalog_predicate())
+            .filter_by(id=id)
+            .limit(1)
+        )
 
     @begin_session
     @with_details
@@ -131,7 +140,11 @@ class RomCoreMixin:
         """Get multiple ROMs by their IDs."""
         if not ids:
             return []
-        return session.scalars(query.filter(Rom.id.in_(ids))).all()
+        return session.scalars(
+            query.where(catalog_visibility.public_catalog_predicate()).filter(
+                Rom.id.in_(ids)
+            )
+        ).all()
 
     def get_files_for_roms(
         self,

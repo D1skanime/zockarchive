@@ -1,5 +1,6 @@
 # mypy: disable-error-code="name-defined, attr-defined, var-annotated"
 # ruff: noqa: F403, F405
+from . import catalog_visibility
 from .roms_shared import *
 from .roms_shared import _filter_values_cache_version, _store_versioned_cache
 
@@ -233,6 +234,7 @@ class RomQueryResultsMixin:
                 )
                 .where(
                     and_(
+                        catalog_visibility.physical_catalog_predicate(),
                         Rom.platform_id == platform_id,
                         Rom.fs_name.in_(fs_names),
                     )
@@ -262,6 +264,7 @@ class RomQueryResultsMixin:
                 select(Rom)
                 .options(selectinload(Rom.platform))
                 .where(
+                    catalog_visibility.physical_catalog_predicate(),
                     Rom.platform_id == platform_id,
                     tuple_(Rom.fs_path, Rom.fs_name).in_(identities),
                 )
