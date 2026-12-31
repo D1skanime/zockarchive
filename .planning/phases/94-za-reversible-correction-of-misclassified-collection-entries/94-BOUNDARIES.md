@@ -148,3 +148,15 @@ then succeeded following either holder commit or rollback. This proves lock
 contention for those entry points, not data reconciliation, application schema,
 nonempty children, caller-owned dirty state, MariaDB, MySQL or scan publication.
 No real catalog, NAS, or external services were used.
+
+
+The same empty-child reconciliation probe passed on isolated MariaDB 11.3.2
+at READ COMMITTED, using a one-second local lock timeout. A separate MariaDB
+probe invoked the actual decorated `add_rom_user` with a synthetic ROM and
+user-relation table: the parent fence blocked it until timeout, and the call
+succeeded after holder commit and rollback. Both probes use synthetic schemas;
+no populated relationship, prior snapshot, MySQL or production setup is proven.
+`add_rom_user` now obtains the same blocking parent lock before merge. The
+separate `update_rom_user` can affect sibling owners, and `add_rom_file` can
+merge an existing file with a different old owner; neither is covered by these
+single-owner locks and both remain correction blockers.

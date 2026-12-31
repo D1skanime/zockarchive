@@ -1,5 +1,6 @@
 # mypy: disable-error-code="name-defined, attr-defined, var-annotated"
 # ruff: noqa: F403, F405
+from .catalog_rom_fence import lock_catalog_writer_rom
 from .roms_shared import *
 from .roms_shared import _copy_scanned_columns
 
@@ -220,6 +221,7 @@ class RomQueryIndexesMixin:
         user_id: int,
         session: Session = None,  # type: ignore
     ) -> RomUser:
+        lock_catalog_writer_rom(session, rom_id)
         rom_user = session.merge(RomUser(rom_id=rom_id, user_id=user_id))
         session.flush()
         return rom_user
