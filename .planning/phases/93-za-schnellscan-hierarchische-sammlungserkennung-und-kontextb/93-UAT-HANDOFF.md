@@ -91,3 +91,7 @@ The orchestrator deploys the exact reported commit with the central ki-run UAT p
 - The scan folder picker and existing review controls retain their prior presentation on desktop and mobile.
 
 The isolated filesystem and SQLite probes do not establish a real worker/MariaDB first-creation run. The current Dev ROM 11 is an existing recovery case; first-creation behavior remains a separately stated evidence limit. No full scan, merge, release or general regression is authorized by this checkpoint.
+
+## Wave 6: retry after startup import repair
+
+The human reported that Dev `264c5f891510b66d88c4dda49ad571c5ebd64b43` returned HTTP 502 because startup could not import `_open_root`. No scan was started. The compatibility export has been restored, and a full `main`/`startup` import succeeded inside the existing ZA container without running its startup lifecycle. The orchestrator deploys the new exact commit and the human repeats only the still-open review and Fear Effect 2 checks above. Earlier passed checks remain valid.

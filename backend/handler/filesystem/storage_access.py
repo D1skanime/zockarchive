@@ -28,6 +28,9 @@ from handler.filesystem.storage_access_core import (
 )
 from handler.filesystem.storage_access_core import (
     _DescriptorCapability,
+)
+from handler.filesystem.storage_access_core import _open_root as _open_root
+from handler.filesystem.storage_access_core import (
     _open_target,
 )
 from handler.filesystem.storage_owned_access import OwnedCreate as OwnedCreate

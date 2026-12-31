@@ -2657,6 +2657,7 @@ Recent decisions affecting current work:
 ### Quick Tasks Completed
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
+| 261231-16o | Restore storage facade startup import | 2026-12-31 | this commit | [Startup import repair](./quick/261231-16o-backend-startup-und-storage-importvertra/) |
 | 261231-0q0 | Repair mapped folder file publication and incomplete scan recovery | 2026-12-31 | this commit | [Switch folder recovery](./quick/261231-0q0-fear-effect-2-ordner-scan-nach-rom-anlag/) |
 | 261231-0js | Correct folder identity, leaf revocation and stale platform state | 2026-12-31 | previous commit | [Review corrections](./quick/261231-0js-review-kollision-widerruf-plattformwechs/) |
 | 261230-xbd | Split oversized scan and storage modules | 2026-12-31 | this commit | [Scan and storage decomposition](./quick/261230-xbd-zeilenlimit-f-r-scan-und-speichermodule-/) |
@@ -3821,3 +3822,7 @@ Review corrections are committed and technically checked. The human assigned Dev
 ### Quick 261231-0q0 Switch folder recovery
 
 The scoped scan path and incomplete-file recovery were corrected and checked with bounded isolated probes. Human Wave 6 UAT on the exact commit must exercise the existing Switch ROM 11 and the three review corrections; deployment is owned by the orchestrator. No complete regression, merge or release has been approved.
+
+### Phase 93 Wave 6 startup retry
+
+Dev stand 264c5f891 failed to start before any scan because `_open_root` was missing from the storage facade. Quick 261231-16o restores the export and verifies the full main/startup import graph in the existing ZA container. The orchestrator prepares the new exact commit for the pending human Wave 6 UAT; earlier passed evidence remains valid.
