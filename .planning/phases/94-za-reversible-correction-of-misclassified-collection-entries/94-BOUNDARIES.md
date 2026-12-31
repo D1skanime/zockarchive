@@ -26,6 +26,25 @@ Public list and search start at `roms_query_filters.get_roms_query` and `roms_qu
 
 Privileged evidence readers must retain access to physical entries: `roms_query_results.get_roms_by_fs_name`, `get_roms_by_filesystem_identity`, `scan_folder_conflicts.inspect_folder_conflicts`, and scan inventory/publication and lifecycle recovery. Authorization must be explicit at the caller, not inferred from a default flag. This inventory identifies entry families, not proof that every endpoint is covered; alternate routes, direct SQL and cached manifests remain unsupported until audited and tested. A future visibility transition must fail closed if any relevant reader lacks coverage.
 
+## Dormant visibility integration
+
+`catalog_visibility.public_catalog_predicate` currently returns SQL true and
+is applied in `RomQueryFiltersMixin.get_roms_query` and `RomCoreMixin.get_rom`,
+`get_rom_simple`, and `get_roms_by_ids`. The two source lookup methods
+`RomQueryResultsMixin.get_roms_by_fs_name` and
+`get_roms_by_filesystem_identity` explicitly use the physical predicate, also
+SQL true. Neither predicate authorizes an operation. The coverage guard always
+raises; a future suppression implementation must call it before activation and
+replace it only after proving all public paths and cached resources safe.
+
+An isolated SQLite probe invoked the three ID handlers and list query builder
+using their normal decorators, with a temporary synthetic predicate. It replaced
+the session's scalar projection with IDs, so it does not establish full ORM
+hydration or HTTP authorization. Default and injected ID filtering passed.
+Search, count, collection, download, asset, scan, cached and HTTP entry points
+were not independently exercised and remain unsupported for activation. Even
+the exercised paths require full integration verification before activation.
+
 ## Writers and transaction owners
 
 `@begin_session` methods own a transaction when invoked without a supplied session; a supplied session belongs to its caller. The fence must remain held through the caller's commit or rollback, not just a helper return. These current paths do not collectively guarantee such a fence:
