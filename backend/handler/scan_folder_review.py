@@ -360,7 +360,16 @@ def decide_folder(actor_id, body, decision_id=None, *, session=None):
     ):
         raise ValueError("inventory_case_unavailable")
     state = _state(work)
-    if not state or work.status not in {"pending_review", "validated"}:
+    revocable_leaf = (
+        action == "revoked"
+        and work.status == "classified"
+        and work.reason == "local_confirmed_single_game"
+        and state
+        and not state["directories"]
+    )
+    if not state or (
+        work.status not in {"pending_review", "validated"} and not revocable_leaf
+    ):
         raise ValueError("inventory_case_unavailable")
     evidence = _evidence(run, work, state)
     if body.fingerprint != evidence.digest:

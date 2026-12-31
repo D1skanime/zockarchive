@@ -1669,7 +1669,8 @@ revisits the deferred structure; deferral is not a reusable classification.
 An independently verified PS3 game marker makes a neutral parent traversable
 when another child is deferred; PC installer and descriptor grouping rules
 still take precedence. Already validated choices cannot be deferred through
-the review panel, but remain revocable there.
+the review panel, but remain revocable there, including confirmed file-only
+folders. Revocation revalidates the same mapping-bound evidence and ancestors.
 If a partial ancestor remains ambiguous, an explicit collection decision resumes
 that same inventory instead of discarding its exclusions. Its directory choice
 remains provisional until a later complete inventory validates the full tree.
@@ -1693,8 +1694,9 @@ structural decision. The paged checks do not make a changing filesystem atomic.
 
 ROM source identity uses the platform and a SHA-256 digest of the complete
 logical `fs_path` and `fs_name` pair. The database enforces this identity while
-allowing equal filenames in different folders. Normal ORM writes derive the
-digest from the pair, and supported bulk identity updates include it in the
+allowing equal filenames in different folders. Hierarchical scan candidates retain
+their mapped parent path for insertion, reassociation and retained-identity
+recovery. Normal ORM writes derive the digest from the pair, and supported bulk identity updates include it in the
 same statement. Name-only lookup omits ambiguous matches rather than choosing
 one for legacy recovery. Downgrading the schema is refused while a platform
 contains duplicate filenames because the earlier constraint cannot represent

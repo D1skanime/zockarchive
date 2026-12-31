@@ -117,7 +117,10 @@ async def _identify_rom(
 
     # Update properties that don't require metadata
     parsed_tags = get_fs_rom_handler().parse_tags(fs_rom["fs_name"])
-    roms_path = get_fs_rom_handler().get_logical_roms_fs_structure(platform.fs_slug)
+    roms_path = fs_rom.get(
+        "logical_fs_path",
+        get_fs_rom_handler().get_logical_roms_fs_structure(platform.fs_slug),
+    )
 
     rom_attrs = {
         "fs_name": fs_rom["fs_name"],

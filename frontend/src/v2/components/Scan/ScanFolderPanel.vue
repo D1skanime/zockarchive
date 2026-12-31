@@ -22,6 +22,7 @@ const mapping = ref<
 >(null);
 const pickerReady = ref(false);
 const mappingError = ref(false);
+const stale = ref(false);
 let epoch = 0;
 watch(
   () => props.platform?.id,
@@ -30,6 +31,7 @@ watch(
     mapping.value = null;
     pickerReady.value = false;
     mappingError.value = false;
+    stale.value = false;
     scope.value = "";
     if (!id || id < 1) return;
     try {
@@ -54,7 +56,6 @@ const binding = computed(() =>
 const review = useScanFolderReview(binding);
 const { inventory, cases, loading, error, pending } = review;
 const { candidatePage, candidateNext, candidateHistory } = review;
-const stale = ref(false);
 const conflictMessage = computed(() => {
   const keys: Record<string, string> = {
     "scan-active": "scan.folder-panel-conflict-active",
