@@ -4,7 +4,7 @@ from fastapi import Body, File, HTTPException
 from fastapi import Path as PathVar
 from fastapi import Request, UploadFile, status
 from fastapi.responses import FileResponse, Response
-from sqlalchemy import select
+from sqlalchemy import event, select
 
 from decorators.auth import protected_route
 from endpoints.responses.assets import ScreenshotSchema
@@ -21,6 +21,10 @@ from handler.database.catalog_rom_fence import (
 )
 from handler.filesystem import fs_asset_handler, storage_composition
 from handler.filesystem.assets_handler import build_asset_file_response
+from handler.filesystem.gallery_upload_rollback import (
+    GalleryCommitIndeterminateError,
+    protect_gallery_upload,
+)
 from handler.filesystem.owned_writer_domain import owned_writer_domain
 from handler.filesystem.storage_access import OwnedDelete, open_owned_access
 from handler.filesystem.storage_policy import (
@@ -104,40 +108,60 @@ async def add_screenshot(
         screenshots_path = fs_asset_handler.build_screenshots_file_path(
             user=request.user, platform_fs_slug=rom.platform_slug, rom_id=rom.id
         )
-        await fs_asset_handler.write_file(
-            file=screenshotFile,
-            path=screenshots_path,
-            filename=sanitized_screenshot_filename,
-        )
+        storage = storage_composition.owned[OwnedStorageKind.ASSETS]
+        relative_path = f"{screenshots_path}/{sanitized_screenshot_filename}"
+        try:
+            with protect_gallery_upload(storage, relative_path) as rollback:
+                await fs_asset_handler.write_file(
+                    file=screenshotFile,
+                    path=screenshots_path,
+                    filename=sanitized_screenshot_filename,
+                )
+                rollback.published()
 
-        # Scan or update screenshot
-        scanned_screenshot = await scan_screenshot(
-            file_name=sanitized_screenshot_filename,
-            user=request.user,
-            platform_fs_slug=rom.platform_slug,
-            rom_id=rom.id,
-        )
-        db_screenshot = db_screenshot_handler.get_screenshot(
-            file_name=sanitized_screenshot_filename,
-            rom_id=rom.id,
-            user_id=current_user.id,
-        )
-        if db_screenshot:
-            db_screenshot = db_screenshot_handler.update_screenshot(
-                db_screenshot.id,
-                {
-                    "file_size_bytes": scanned_screenshot.file_size_bytes,
-                    "is_gallery": True,
-                    "missing_from_fs": False,
-                },
-            )
-        else:
-            scanned_screenshot.rom_id = rom.id
-            scanned_screenshot.user_id = current_user.id
-            scanned_screenshot.is_gallery = True
-            db_screenshot = db_screenshot_handler.add_screenshot(
-                screenshot=scanned_screenshot
-            )
+                # Scan or update screenshot
+                scanned_screenshot = await scan_screenshot(
+                    file_name=sanitized_screenshot_filename,
+                    user=request.user,
+                    platform_fs_slug=rom.platform_slug,
+                    rom_id=rom.id,
+                )
+                with sync_session.begin() as session:
+                    event.listen(
+                        session.connection(),
+                        "commit",
+                        lambda _connection: rollback.commit_started(),
+                    )
+                    db_screenshot = db_screenshot_handler.get_screenshot(
+                        file_name=sanitized_screenshot_filename,
+                        rom_id=rom.id,
+                        user_id=current_user.id,
+                        session=session,
+                    )
+                    if db_screenshot:
+                        db_screenshot = db_screenshot_handler.update_screenshot(
+                            db_screenshot.id,
+                            {
+                                "file_size_bytes": scanned_screenshot.file_size_bytes,
+                                "is_gallery": True,
+                                "missing_from_fs": False,
+                            },
+                            session=session,
+                        )
+                    else:
+                        scanned_screenshot.rom_id = rom.id
+                        scanned_screenshot.user_id = current_user.id
+                        scanned_screenshot.is_gallery = True
+                        db_screenshot = db_screenshot_handler.add_screenshot(
+                            screenshot=scanned_screenshot, session=session
+                        )
+
+        except GalleryCommitIndeterminateError as error:
+            log.error("Screenshot upload commit outcome is unknown")
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Screenshot upload status is unknown; reload before retrying",
+            ) from error
 
     return ScreenshotSchema.model_validate(db_screenshot)
 
