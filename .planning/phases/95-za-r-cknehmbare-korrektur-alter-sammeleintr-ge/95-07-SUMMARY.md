@@ -24,7 +24,7 @@ Runtime commit `93c29e39f` covers both tasks and architecture documentation. Tar
 
 ## Deviations from Plan
 
-Restricted REST heartbeat, platform-specific filtering, live Redis transport and actual database/cache integration were not separately demonstrated. The in-process Socket.IO manager confirmed per-recipient delivery with simulated clients; actual network transport remains open. Existing unauthenticated broadcast reception and the policy-check/send race remain activation blockers. This is not proof that suppression can safely be enabled.
+Live Redis transport and actual database/cache integration were not separately demonstrated; restricted REST heartbeat and platform-filter forwarding used substituted dependencies. The in-process Socket.IO manager confirmed per-recipient delivery with simulated clients; actual network transport remains open. Existing unauthenticated broadcast reception and the policy-check/send race remain activation blockers. This is not proof that suppression can safely be enabled.
 
 ## Self-Check: PASSED
 
