@@ -2164,3 +2164,13 @@ Plans:
 - [ ] 94-07: Isolated concurrency evidence and follow-up contract.
 
 **Status:** Scoped human Dev UAT passed on 4d1b811029322f53f34bea5a5057d2be738ba172, with runtime matching independently verified code revision 468377d110e2233fc1670c3c593b02e0a5c576fc. Central regression and final approval remain pending. Future correction activation remains blocked until its own complete coverage is verified.
+
+### Phase 95: ZA rücknehmbare Korrektur alter Sammeleinträge
+
+**Goal:** [To be planned]
+**Requirements**: TBD
+**Depends on:** Phase 94
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 95 to break down)

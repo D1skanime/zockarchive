@@ -3889,3 +3889,5 @@ Quick `270101-3hi` extracted responsibilities from the thirteen reported files. 
 ### Phase 94 independent-review correction
 
 Quick `270101-49f` records the human's narrowed foundation scope and revalidates sibling membership after platform and ROM locks. Isolated MariaDB and PostgreSQL transactions covered changed membership, rollback, competing platform locks and the actual seven-key view shape. Earlier UAT applies to its original revision; current-revision browser review and central regression remain pending. Preview, correction and undo belong to the separate follow-up.
+
+- Phase 95 added: ZA rücknehmbare Korrektur alter Sammeleinträge (job 270101-ac35).
