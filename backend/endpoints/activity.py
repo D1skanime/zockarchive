@@ -4,8 +4,13 @@ from fastapi import HTTPException, Request, status
 from pydantic import BaseModel, Field
 
 from decorators.auth import protected_route
-from endpoints.responses.activity import ActivityClearSchema, ActivityEntrySchema
-from handler.activity_handler import ActivityEntry, activity_handler
+from endpoints.activity_events import emit_activity_clear
+from endpoints.responses.activity import ActivityEntrySchema
+from handler.activity_handler import (
+    ActivityEntry,
+    activity_handler,
+    activity_rom_visible,
+)
 from handler.auth.constants import Scope
 from handler.auth.dependencies import get_permissions
 from handler.database import db_device_handler, db_rom_handler, db_save_handler
@@ -24,6 +29,11 @@ def _visible_activity(
     request: Request, entries: list[ActivityEntry]
 ) -> list[ActivityEntrySchema]:
     """Drop sessions whose ROM is hidden from the caller (platform or rom hide)."""
+    visibility = {
+        rom_id: activity_rom_visible(rom_id)
+        for rom_id in {e["rom_id"] for e in entries}
+    }
+    entries = [e for e in entries if visibility[e["rom_id"]]]
     perms = get_permissions(request)
     if not perms.is_admin and (perms.hidden_platform_ids or perms.hidden_rom_ids):
         rom_ids = [e["rom_id"] for e in entries]
@@ -117,12 +127,17 @@ async def device_heartbeat(
     # the Socket.IO server, so emit through the already-initialised, Redis-backed
     # server (it fans out across workers) rather than opening a manager per call.
     try:
-        await socket_handler.socket_server.emit("activity:update", dict(entry))
+        if activity_rom_visible(entry["rom_id"]):
+            await socket_handler.socket_server.emit("activity:update", dict(entry))
     except Exception as e:  # noqa: BLE001
         log.warning(
             f"Failed to broadcast activity:update for user {request.user.id}: {e}"
         )
 
+    if not activity_rom_visible(entry["rom_id"]):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="ROM not found"
+        )
     return ActivityEntrySchema(**entry)
 
 
@@ -139,14 +154,7 @@ async def clear_device_activity(request: Request, device_id: str) -> None:
         return None
 
     try:
-        await socket_handler.socket_server.emit(
-            "activity:clear",
-            ActivityClearSchema(
-                user_id=request.user.id,
-                device_id=device_id,
-                rom_id=rom_id,
-            ).model_dump(),
-        )
+        await emit_activity_clear(request.user.id, device_id, rom_id)
     except Exception as e:  # noqa: BLE001
         log.warning(
             f"Failed to broadcast activity:clear for user {request.user.id}: {e}"

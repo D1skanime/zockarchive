@@ -1,5 +1,6 @@
 # mypy: disable-error-code="name-defined, attr-defined, var-annotated"
 # ruff: noqa: F403, F405
+from . import catalog_visibility
 from .roms_shared import *
 
 
@@ -22,7 +23,7 @@ class RomMusicFilterMixin:
         max_duration: float | None = None,
         exclude_field: str | None = None,
     ) -> list[Any]:
-        clauses: list[Any] = []
+        clauses: list[Any] = [catalog_visibility.public_catalog_predicate()]
         if hidden_platform_ids:
             clauses.append(Rom.platform_id.not_in(hidden_platform_ids))
         if hidden_rom_ids:

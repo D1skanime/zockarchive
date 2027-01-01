@@ -216,6 +216,7 @@ async def observe_download_order_attempt(
     attempt_id: str,
     payload: DownloadOrderObservationRequest,
 ) -> DownloadOrderAttemptResponse:
+    load_visible_download_order(request, order_id)
     try:
         attempt = db_download_transfer_handler.observe_order_attempt(
             order_id, entry_id, attempt_id, request.user.id, payload.observed_bytes
@@ -244,6 +245,7 @@ async def finish_download_order_attempt(
     attempt_id: str,
     payload: DownloadOrderFinishRequest,
 ) -> DownloadOrderResponse:
+    load_visible_download_order(request, order_id)
     try:
         db_download_transfer_handler.finish_order_attempt(
             order_id,

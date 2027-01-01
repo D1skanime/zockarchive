@@ -2,6 +2,17 @@
 
 # ZockArchive Backend Architecture
 
+Sync session responses preserve stored error details while catalog visibility is
+unrestricted. Under a restricted catalog policy, unbound session error text is
+redacted in responses and sync error events, progress events omit the current
+filename, and conflict events are suppressed because their strings lack a
+verified ROM binding. These projections do not alter persisted sessions. The
+push-pull file transfer paths still require a separate visibility and write-fence
+audit before catalog suppression can be enabled.
+Sync negotiation skips retained saves without a live ROM ID because its
+operation contract requires a ROM ID; those saves remain available through
+their authorized asset readers.
+
 **Analysis Date:** 2026-10-15
 
 ## System Overview
@@ -66,6 +77,13 @@ refresh from `smart_collections_handler.py`. The legacy migration facade compose
 detection, impact analysis, migration and rollback mixins; their shared value
 types are in `legacy_migration_common.py`. The caller still owns each transaction
 and the existing lock order remains in the migrated methods.
+Collection membership loads apply the public ROM predicate; when it is
+restricted, they refresh an already-loaded collection in the current session.
+Virtual membership and related statistics retain records with missing ROM owners
+while filtering existing owners. Virtual collection grouping applies catalog visibility before its membership
+threshold. User exclusions filter resulting members afterward without changing
+the group threshold.
+Physical ROM readers remain unrestricted.
 
 Filesystem naming values live in `base_constants.py`; `FSHandler` composes its
 owned-file operations and the external read-only adapter from focused mixins.
@@ -75,12 +93,24 @@ owned-file operations and the external read-only adapter from focused mixins.
 `handler/database/catalog_visibility.py` defines a dormant SQL visibility
 boundary. List and detail readers apply the public predicate to ROMs and their
 loaded sibling relationships; the list's separate sibling projection applies
-it as well. Physical scan readers retain access to the underlying ROMs and
+it as well. Music track and facet queries apply the same predicate to their
+ROM owner. Physical scan readers retain access to the underlying ROMs and
 siblings. A restricted policy refreshes previously loaded relationships and
 bypasses catalog sidecar caches. The predicate currently admits every ROM.
 Other collections, assets, downloads and cached resources still require
 complete coverage and verification. The suppression guard rejects activation;
 it does not add a permission or change current catalog visibility.
+The scope and remaining protection packages for the reader and cache work are
+recorded in [Catalog reader protection handoff](CATALOG_READER_PROTECTION_HANDOFF.md).
+
+The filter values, character index and ROM ID index share the
+`filter_values:ver` generation. Their entries and key registry are versioned;
+stores watch the generation to reject a fill from an older generation. A
+restricted catalog policy bypasses both cache reads and writes. This does not
+make invalidation transactional with database writes: invalidating before a
+commit permits a concurrent reader to cache the old database view under the
+new generation. Future suppression must establish and verify a post-commit
+publication contract across participating writers before either guard opens.
 
 The main-sibling user update locks platform scopes before its sorted ROM owners
 and rechecks the current sibling view under row locks before changing user
@@ -108,6 +138,12 @@ Visibility of indirect resources and previously created download manifests must
 be checked as well as direct ROM reads; source filesystem evidence is not an
 atomic database snapshot. The required preview, confirmation and safe reversal
 contract is documented in the catalog correction follow-up handoff.
+
+Streaming sessions retain their Redis claim and ownership for control and safe
+release. While the catalog is restricted, cached names in conflict and admin
+responses are disclosed only after the ROM is found and is visible to the caller.
+Missing ROMs and drain markers disclose no name. This read boundary does not
+coordinate active emulator operations with a future catalog correction.
 
 Scan file and component reconciliation, creation of a ROM user relation, and
 creation of a ROM file with an explicit owner ID, and ROM note creation and
@@ -884,6 +920,8 @@ Architecture analysis: 2026-10-15.
 
 ### API and download surfaces
 
+Collection visibility projection lives in `endpoints/collection_visibility.py` and filters catalog and user-hidden ROMs before returning collections. Streaming routes remain in `endpoints/streaming.py`; `streaming_broker.py` owns broker addressing and requests, `streaming_sessions.py` owns Redis session expiry and ownership, `streaming_visibility.py` filters cached names, and `streaming_capabilities.py` and `streaming_requests.py` define save-state capabilities and request payloads.
+
 The REST routers are included under /api in backend/main.py. Current central areas are /auth and /users, /platforms, /roms, /collections, /search, /music, /saves, /states, /screenshots, /firmware, /devices, /sync, /storage, /tasks, /config, /metadata-learning, /heartbeat, /stats, /logs, /streaming, /export and /feeds. The `endpoints/roms` package keeps its compatibility router in `__init__.py`; focused listing, lookup, content, mutation and provider-metadata modules own those route responsibilities while sharing the router base. `GET /platforms` remains the historical visible catalog, while `GET /platforms/scannable` projects only visible database rows with an active PlatformStorageMapping or a canonical fs_slug in the current filesystem inventory. The scanner projection never uses ROM count or a platform name as authority, so valid empty mapped or physical platforms remain eligible and stale missing/unmapped catalog rows do not. PC-specific routes are implemented in backend/endpoints/roms/pc_metadata.py, pc_component_resources.py and pc_automation.py. Download manifests are created by POST /api/roms/{rom_id}/download-manifests; member reads are under /api/download-manifests/{manifest_id}/files/{public_id}; selected folder attachments are under /api/download-manifests/{manifest_id}/attachment; transfer sessions are under /api/download-transfer-sessions. Chunked ROM upload is in backend/endpoints/roms/upload.py. Metadata-learning links are derived only from successful manual choices. An A-to-B correction stores the replaced target as an explicit negative feature example, while a full metadata unmatch retracts the matching source-context event in the same database mutation. `GET /api/metadata-learning/links` returns a bounded, offset-paginated active-link page for ROM readers and filters each source context through the same ROM-level visibility rule as ROM mutations. `DELETE /api/metadata-learning/links/{id}` applies that same source-ROM authorization before retracting one link and rebuilding derived links and local ranker state transactionally. Learning persistence follows a completed manual metadata update as a logged best-effort side effect, so an unavailable learning table cannot report an already persisted manual choice as failed.
 
 ### Owned-media delivery measurement boundary
@@ -1577,7 +1615,28 @@ detection writes or infers focus today.
 
 ### Background work, WebSockets and deployment
 
+Activity uses `activity:user:{user_id}:{device_id}` with a 90-second TTL and
+`activity:rom:{rom_id}` membership indices with a 120-second TTL. REST activity
+projections and activity update/clear broadcasts recheck the current public ROM
+lookup, including existence, before disclosing cached identities. The socket
+clear path sends an identity-free `activity:invalidate` for a non-public or
+deleted ROM; clients reload their authorized REST projection in response. The socket
+namespace still broadcasts unrestricted activity to all connected clients,
+including unauthenticated connections; it does not apply per-recipient hidden
+ROM permissions. A visibility lookup and a broadcast are not atomic, so future
+suppression requires a publication fence or equivalent coordination. Both
+catalog correction and suppression guards remain closed.
+
 RQ tasks are defined under backend/tasks/ and initialized by backend/startup.py, including scans, cleanup, provider updates, media cleanup, save-hash backfill and sync push/pull. /ws uses Socket.IO with Redis coordination for scan, activity, sync and admin log events; /netplay provides room, WebRTC and input relay events.
+
+Netplay rooms are stored in the Redis hash `netplay:rooms`. Under a restricted
+catalog policy, room listing, creation and joining check parseable positive game
+IDs against the public ROM policy. The ID is supplied by the client, not bound
+to a trusted ROM identity; default, malformed, missing and forged IDs cannot
+establish visibility. Existing rooms and connections are retained. Suppression
+must remain disabled until trusted binding, legacy rooms and in-flight policy
+transitions are addressed. The ordinary unrestricted policy preserves existing
+room behavior.
 
 The retained Git-source Portainer contract is `examples/portainer-stack.yml`. It builds `docker/Dockerfile`, persists MariaDB, resources and Redis data, mounts `/romm/library` read-only, and mounts operator-owned assets and config as writable paths. Required Portainer secrets include `PGDP_DB_PASSWORD`, `PGDP_DB_ROOT_PASSWORD` and `PGDP_AUTH_SECRET_KEY`. The exact host paths are deployment-specific.
 

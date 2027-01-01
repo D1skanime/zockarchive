@@ -16,6 +16,11 @@ progress:
 
 # Project State
 
+Phase 95: the operator approved the six-package split. Job 270101-ac35 is
+restricted to package 1, public/physical reader and cache coverage with closed
+guards and isolated evidence. Packages 2-6 and the correction API and UI are
+separate follow-ups. The new plans require independent review before execution.
+
 ## Accumulated Context
 
 ### Quick task 261229-wnf (2026-12-29)
@@ -2661,6 +2666,7 @@ Recent decisions affecting current work:
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
 | --- | --- | --- | --- | --- |
+| 270101-p22 | Split collection and streaming endpoint responsibilities | 2027-01-01 | this commit | [Quick task](./quick/270101-p22-split-collection-and-streaming-endpoints/) |
 | 270101-0h8 | Prevent stale folder conflicts | 2027-01-01 | cb2c9324c | [Quick task](./quick/270101-0h8-scan-conflict-current-reads-under-repeat/) |
 | 270101-14i | Fence user cascades and save relations | 2027-01-01 | 0c76f29fb | [Quick task](./quick/270101-14i-nutzerl-schung-und-save-backups-mit-rom-/) |
 | 270101-161 | Align legacy migration lock order | 2027-01-01 | c50ecde6a | [Quick task](./quick/270101-161-legacy-rollback-und-erstnutzung-sperrrei/) |
@@ -2680,6 +2686,11 @@ Recent decisions affecting current work:
 | 270101-3hi | Split oversized backend modules | 2027-01-01 | this commit | [Quick task](./quick/270101-3hi-zeilenlimit-befunde-durch-fachliche-ausl/) |
 | 270101-49f | Recheck locked sibling membership and clarify scope | 2027-01-01 | this commit | [Quick task](./quick/270101-49f-sibling-mengen-nach-sperre-pr-fen-und-re/) |
 | 270101-fba | Fix post-UAT MariaDB regressions | 2027-01-01 | this commit | [Quick task](./quick/270101-fba-regressionen-nach-phase-94-beheben/) |
+| 270101-opu | Apply catalog visibility to music tracks and facets | 2027-01-01 | this commit | [Quick task](./quick/270101-opu-musikleser-an-katalogsichtbarkeit-anbind/) |
+| 270101-p11 | Identify job in Phase 95 context | 2027-01-01 | this commit | [Quick task](./quick/270101-p11-identify-job-270101-ac35-explicitly-in-p/) |
+| 270101-pay | Clarify approved reader-protection scope for review | 2027-01-01 | this commit | [Quick task](./quick/270101-pay-clarify-operator-approved-scope-and-revi/) |
+| 270101-sch | Test accepted catalog reader and cache behavior | 2027-01-01 | this commit | [Quick task](./quick/270101-sch-test-accepted-catalog-reader-and-cache-b/) |
+| 270101-ts6 | Remove lint suppressions from catalog projection tests | 2027-01-01 | this commit | [Quick task](./quick/270101-ts6-remove-lint-suppressions-from-catalog-pr/) |
 | 261231-16o | Restore storage facade startup import | 2026-12-31 | this commit | [Startup import repair](./quick/261231-16o-backend-startup-und-storage-importvertra/) |
 | 261231-0q0 | Repair mapped folder file publication and incomplete scan recovery | 2026-12-31 | this commit | [Switch folder recovery](./quick/261231-0q0-fear-effect-2-ordner-scan-nach-rom-anlag/) |
 | 261231-0js | Correct folder identity, leaf revocation and stale platform state | 2026-12-31 | previous commit | [Review corrections](./quick/261231-0js-review-kollision-widerruf-plattformwechs/) |
@@ -3889,3 +3900,10 @@ Quick `270101-3hi` extracted responsibilities from the thirteen reported files. 
 ### Phase 94 independent-review correction
 
 Quick `270101-49f` records the human's narrowed foundation scope and revalidates sibling membership after platform and ROM locks. Isolated MariaDB and PostgreSQL transactions covered changed membership, rollback, competing platform locks and the actual seven-key view shape. Earlier UAT applies to its original revision; current-revision browser review and central regression remain pending. Preview, correction and undo belong to the separate follow-up.
+
+- Phase 95 added: ZA rücknehmbare Korrektur alter Sammeleinträge (job 270101-ac35).
+- Phase 95 package 1: eight reader/cache plans executed and independently verified within documented isolated evidence limits. Both guards remain closed; packages 2–6, central regression and human approval remain outstanding. See 95-VERIFICATION.md and 95-READER-HANDOFF.md.
+
+### Phase 95 reader and cache package
+
+Quick corrections `270101-opu`, `270101-otb`, `270101-ouv` and `270101-otq` address music visibility, activity invalidation, download attempt checks and virtual collection projections. Wave and quick evidence is bounded to its documented synthetic fixtures; cache publication, session identities and cross-database concurrency remain activation blockers. No suppression, real catalog mutation, deployment, merge or release was performed.

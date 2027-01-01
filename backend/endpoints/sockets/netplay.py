@@ -1,7 +1,12 @@
 from typing import Any, NotRequired, TypedDict
 
 from endpoints.netplay import DEFAULT_MAX_PLAYERS
-from handler.netplay_handler import NetplayPlayerInfo, NetplayRoom, netplay_handler
+from handler.netplay_handler import (
+    NetplayPlayerInfo,
+    NetplayRoom,
+    netplay_handler,
+    room_catalog_visible,
+)
 from handler.socket_handler import netplay_socket_handler
 
 
@@ -30,6 +35,9 @@ async def open_room(sid: str, data: RoomData):
 
     if not session_id or not player_id:
         return "Invalid data: sessionId and playerId required"
+
+    if not room_catalog_visible(extra_data.get("game_id") or "default"):
+        return "Room not found"
 
     if await netplay_handler.get(session_id):
         return "Room already exists"
@@ -78,6 +86,9 @@ async def join_room(sid: str, data: RoomData):
 
     current_room = await netplay_handler.get(session_id)
     if not current_room:
+        return "Room not found"
+
+    if not room_catalog_visible(current_room["game_id"]):
         return "Room not found"
 
     if current_room["password"] and current_room["password"] != extra_data.get(

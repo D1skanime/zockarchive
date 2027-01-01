@@ -1,7 +1,24 @@
 import json
 from typing import Optional, TypedDict
 
+from handler.database import catalog_visibility
 from handler.redis_handler import async_cache
+
+
+def room_catalog_visible(game_id: str) -> bool:
+    """Apply the dormant catalog policy to parseable room identifiers.
+
+    Room identifiers originate from clients and do not establish ROM identity.
+    Unparseable legacy identifiers retain their current behavior; a trusted
+    binding is required before catalog suppression can be enabled.
+    """
+    if catalog_visibility.public_catalog_is_unrestricted():
+        return True
+    try:
+        rom_id = int(game_id)
+    except (TypeError, ValueError):
+        return True
+    return rom_id <= 0 or catalog_visibility.is_public_catalog_rom(rom_id)
 
 
 class NetplayPlayerInfo(TypedDict):

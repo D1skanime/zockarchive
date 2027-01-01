@@ -74,6 +74,7 @@ def transfer_manifest_plan_entry(
     entry = session.scalar(
         select(DownloadManifestPlanEntry)
         .join(DownloadManifestPlanEntry.order)
+        .join(DownloadManifestOrder.manifest)
         .options(
             joinedload(DownloadManifestPlanEntry.order).joinedload(
                 DownloadManifestOrder.manifest

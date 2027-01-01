@@ -19,8 +19,12 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Any, TypedDict
 
-from endpoints.responses.activity import ActivityClearSchema
-from handler.activity_handler import ActivityEntry, activity_handler
+from endpoints.activity_events import emit_activity_clear
+from handler.activity_handler import (
+    ActivityEntry,
+    activity_handler,
+    activity_rom_visible,
+)
 from handler.database import (
     db_device_handler,
     db_rom_handler,
@@ -174,7 +178,8 @@ async def activity_start(sid: str, data: ActivityEventPayload) -> None:
 
     await activity_handler.set_active(entry)
     await _store_session(sid, user_id, device_id)
-    await socket_handler.socket_server.emit("activity:update", dict(entry))
+    if activity_rom_visible(entry["rom_id"]):
+        await socket_handler.socket_server.emit("activity:update", dict(entry))
 
 
 @socket_handler.socket_server.on("activity:heartbeat")  # type: ignore
@@ -195,7 +200,8 @@ async def activity_heartbeat(sid: str, data: ActivityEventPayload) -> None:
 
     await activity_handler.set_active(entry)
     await _store_session(sid, user_id, device_id)
-    await socket_handler.socket_server.emit("activity:update", dict(entry))
+    if activity_rom_visible(entry["rom_id"]):
+        await socket_handler.socket_server.emit("activity:update", dict(entry))
 
 
 @socket_handler.socket_server.on("activity:stop")  # type: ignore
@@ -217,12 +223,7 @@ async def activity_stop(sid: str, data: ActivityEventPayload | None = None) -> N
     if rom_id is None:
         return
 
-    await socket_handler.socket_server.emit(
-        "activity:clear",
-        ActivityClearSchema(
-            user_id=int(user_id), device_id=device_id, rom_id=rom_id
-        ).model_dump(),
-    )
+    await emit_activity_clear(int(user_id), device_id, rom_id)
 
 
 @socket_handler.socket_server.on("disconnect")  # type: ignore
@@ -238,9 +239,4 @@ async def activity_on_disconnect(sid: str) -> None:
     if rom_id is None:
         return
 
-    await socket_handler.socket_server.emit(
-        "activity:clear",
-        ActivityClearSchema(
-            user_id=int(user_id), device_id=device_id, rom_id=rom_id
-        ).model_dump(),
-    )
+    await emit_activity_clear(int(user_id), device_id, rom_id)
