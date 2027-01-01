@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from handler.database.catalog_rom_fence import CatalogFenceUnavailable
 from models.platform import Platform
 from models.rom import Rom
+from models.storage import StorageRoot
 
 
 def lock_catalog_platforms(
@@ -18,6 +19,13 @@ def lock_catalog_platforms(
     if any(type(platform_id) is not int or platform_id <= 0 for platform_id in ids):
         raise CatalogFenceUnavailable("Invalid platform scope")
     ids = tuple(sorted(ids))
+    held = session.info.get("catalog_locked_platforms", set())
+    new_ids = set(ids) - held
+    if new_ids and (
+        session.info.get("catalog_locked_storage_roots")
+        or (held and min(new_ids) < max(held))
+    ):
+        raise CatalogFenceUnavailable("Platform scope acquired out of order")
     found = []
     with session.no_autoflush:
         for platform_id in ids:
@@ -41,6 +49,39 @@ def lock_catalog_platforms(
 def _release_platform_scope(session, transaction):
     if transaction.parent is None:
         session.info.pop("catalog_locked_platforms", None)
+        session.info.pop("catalog_locked_storage_roots", None)
+
+
+def lock_catalog_storage_roots(
+    session: Session, root_ids: Iterable[int]
+) -> tuple[int, ...]:
+    """Lock storage identity scopes after platforms and before ROM rows."""
+    ids = tuple(set(root_ids))
+    if any(type(root_id) is not int or root_id <= 0 for root_id in ids):
+        raise CatalogFenceUnavailable("Invalid storage root scope")
+    ids = tuple(sorted(ids))
+    held = session.info.get("catalog_locked_storage_roots", set())
+    new_ids = set(ids) - held
+    if new_ids and held and min(new_ids) < max(held):
+        raise CatalogFenceUnavailable("Storage root scope acquired out of order")
+    found = []
+    with session.no_autoflush:
+        for root_id in ids:
+            if (
+                session.scalar(
+                    select(StorageRoot.id)
+                    .where(StorageRoot.id == root_id)
+                    .with_for_update()
+                )
+                is not None
+            ):
+                found.append(root_id)
+    if found:
+        session.info.setdefault("catalog_locked_storage_roots", set()).update(found)
+        if not session.info.get("catalog_platform_listener"):
+            event.listen(session, "after_transaction_end", _release_platform_scope)
+            session.info["catalog_platform_listener"] = True
+    return tuple(found)
 
 
 def lock_catalog_rom_platform(

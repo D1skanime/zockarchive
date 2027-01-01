@@ -76,7 +76,10 @@ def prepare_folder_write_scope(session):
 
     from sqlalchemy import select
 
-    from handler.database.catalog_platform_fence import lock_catalog_platforms
+    from handler.database.catalog_platform_fence import (
+        lock_catalog_platforms,
+        lock_catalog_storage_roots,
+    )
     from models.storage import PlatformStorageMapping, StorageRoot
 
     session.info[scope_key] = "acquiring"
@@ -92,12 +95,13 @@ def prepare_folder_write_scope(session):
                 session, (platform_id,)
             ):
                 raise ScanWriteRejected("inventory_refresh_required")
-            session.scalars(
+            roots = session.scalars(
                 select(StorageRoot.id)
                 .where(StorageRoot.active.is_(True))
                 .order_by(StorageRoot.id)
                 .with_for_update()
             ).all()
+            lock_catalog_storage_roots(session, roots)
             mapping = session.execute(
                 select(
                     PlatformStorageMapping.platform_id, PlatformStorageMapping.version

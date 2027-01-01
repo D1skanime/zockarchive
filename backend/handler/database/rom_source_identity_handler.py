@@ -57,6 +57,34 @@ def _identity_query(identity: SourceDirectoryIdentity):
     )
 
 
+def _lock_source_owner(session, rom_id: int, root_id: int) -> Rom | None:
+    """Lock the platform and shared root before the source owner ROM."""
+    from handler.database.catalog_platform_fence import (
+        lock_catalog_platforms,
+        lock_catalog_storage_roots,
+    )
+
+    with session.no_autoflush:
+        platform_id = session.scalar(select(Rom.platform_id).where(Rom.id == rom_id))
+        if platform_id is None:
+            return None
+        if not lock_catalog_platforms(session, (platform_id,)):
+            raise CatalogFenceUnavailable("Source platform is missing")
+        if not lock_catalog_storage_roots(session, (root_id,)):
+            raise CatalogFenceUnavailable("Source storage root is missing")
+        owner = session.scalar(
+            select(Rom)
+            .where(Rom.id == rom_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        if owner is None or owner.platform_id != platform_id:
+            raise CatalogFenceUnavailable(
+                "Source owner platform changed during locking"
+            )
+        return owner
+
+
 def _outcome(record: RomSourceDirectoryIdentity | None) -> SourceIdentityOutcome:
     if record is None:
         return SourceIdentityOutcome("historical_unproven")
@@ -106,15 +134,7 @@ def rebind_missing_source_identity(
         )
         if candidate is None:
             return None
-        from handler.database.catalog_platform_fence import lock_catalog_rom_platform
-
-        lock_catalog_rom_platform(session, candidate)
-        owner = session.scalar(
-            select(Rom)
-            .where(Rom.id == candidate)
-            .with_for_update()
-            .execution_options(populate_existing=True)
-        )
+        owner = _lock_source_owner(session, candidate, identity.storage_root_id)
         try:
             record = session.scalar(
                 _identity_query(identity).execution_options(populate_existing=True)
@@ -156,10 +176,7 @@ def persist_completed_identity(
     check_folder_write(session)
     if session.new or session.dirty or session.deleted:
         raise CatalogFenceUnavailable("Pending changes precede source identity locks")
-    from handler.database.catalog_platform_fence import lock_catalog_rom_platform
-
-    lock_catalog_rom_platform(session, rom_id)
-    current = session.scalar(select(Rom).where(Rom.id == rom_id).with_for_update())
+    current = _lock_source_owner(session, rom_id, identity.storage_root_id)
     if current is None or current.missing_from_fs:
         return SourceIdentityOutcome("ambiguous_or_absent")
 

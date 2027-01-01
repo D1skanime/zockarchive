@@ -104,8 +104,12 @@ mutation, and reject inconsistent or reassigned ownership. Catalog ROM merge,
 update, removal and source identity mutations also lock their platform scopes
 before ROM rows and recheck platform membership. Scan media batches acquire
 platforms and all known ROM owners in order before reading media references.
-Caller transactions must follow the same order; unrelated entry points and
-already-held caller locks still require explicit coverage.
+Source identity persistence and rebind also lock the shared storage root before
+the ROM and recheck its platform. This serializes identities across platforms
+sharing that root. Newly acquired platform and root scopes must be ordered;
+transaction completion releases their bookkeeping. Caller transactions must
+follow the same order; unrelated entry points and already-held caller locks
+still require explicit coverage.
 
 Component note mutations lock the explicitly supplied ROM before resolving the
 component. New screenshots with an explicit ROM ID and missing-screenshot marking

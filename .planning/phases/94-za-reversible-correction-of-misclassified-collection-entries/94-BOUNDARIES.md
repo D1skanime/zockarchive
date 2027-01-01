@@ -419,3 +419,29 @@ were substituted. MariaDB also observed ordered generic additional ROM locks;
 no promotion was executed. Full application schemas, source-root identity
 scope, public and non-scan writers, previously held locks, MySQL and complete
 filesystem publication remain unverified and prohibit correction activation.
+
+
+## Shared storage-root identity scope
+
+Source identity persist and rebind lock the candidate platform, the shared
+storage root and then the ROM; they recheck the ROM platform before reading or
+writing the identity. The scope tracks ordered acquisitions until transaction
+completion and rejects incompatible new platform/root ordering. This covers
+cooperating writers only; arbitrary locks already held by callers cannot be
+inferred. Missing roots or changed owners fail closed.
+
+Isolated populated PostgreSQL 16 and MariaDB 11.3.2 probes used actual
+`persist_completed_identity` and `rebind_missing_source_identity` entry points
+with two platforms sharing one root and source identity. The second writer
+waited in both orders; holder commit and rollback produced at most one owner,
+and rebind rollback preserved its original ROM. Rebind ROM update was
+substituted. Ordering violations and outer rollback cleanup were also checked.
+Commands: `PYTHONWARNINGS=ignore PYTHONPYCACHEPREFIX=/tmp/za-94-pycache
+.venv/bin/python /tmp/za94-shared-root.py` and the corresponding
+`/tmp/za94-shared-root-pg.py`. These temporary probes use synthetic schemas,
+not a complete application database. The non-promotion MariaDB batch probe
+was repeated successfully with the root registration in place.
+
+Full application schema, actual NAS/inventory/media, MySQL, arbitrary previously
+held caller locks and remaining uncoordinated writers remain unverified. The
+correction-coverage guard must remain closed.
