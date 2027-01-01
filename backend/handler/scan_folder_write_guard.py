@@ -65,6 +65,8 @@ def prepare_folder_write_scope(session):
         return
     if previous is not None:
         raise ScanWriteRejected("scan_transaction_scope_conflict")
+    if session.in_nested_transaction():
+        raise ScanWriteRejected("scan_scope_cannot_start_in_savepoint")
     if session.new or session.dirty or session.deleted:
         raise ScanWriteRejected("scan_scope_after_pending_changes")
     connection = session.connection()

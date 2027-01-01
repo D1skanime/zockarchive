@@ -113,7 +113,10 @@ Legacy migration rollback takes platform and active root scopes before its
 mapping rows, then rechecks and locks its migration. First use locks mapping
 before migration, matching mapped reads and avoiding an inverse lock order.
 Newly acquired platform and root scopes must be ordered;
-transaction completion releases their bookkeeping. Caller transactions must
+transaction completion releases their bookkeeping. New platform, root or
+folder scan scopes cannot start inside a savepoint, where rollback could
+release locks while leaving outer-session markers. Scopes acquired by the
+outer transaction remain reusable inside nested work. Caller transactions must
 follow the same order; unrelated entry points and already-held caller locks
 still require explicit coverage.
 

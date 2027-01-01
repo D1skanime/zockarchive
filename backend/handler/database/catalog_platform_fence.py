@@ -21,6 +21,8 @@ def lock_catalog_platforms(
     ids = tuple(sorted(ids))
     held = session.info.get("catalog_locked_platforms", set())
     new_ids = set(ids) - held
+    if new_ids and session.in_nested_transaction():
+        raise CatalogFenceUnavailable("Platform scope cannot start in a savepoint")
     if new_ids and (
         session.info.get("catalog_locked_storage_roots")
         or (held and min(new_ids) < max(held))
@@ -62,6 +64,8 @@ def lock_catalog_storage_roots(
     ids = tuple(sorted(ids))
     held = session.info.get("catalog_locked_storage_roots", set())
     new_ids = set(ids) - held
+    if new_ids and session.in_nested_transaction():
+        raise CatalogFenceUnavailable("Storage root scope cannot start in a savepoint")
     if new_ids and held and min(new_ids) < max(held):
         raise CatalogFenceUnavailable("Storage root scope acquired out of order")
     found = []
