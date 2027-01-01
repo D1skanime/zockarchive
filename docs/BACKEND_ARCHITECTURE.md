@@ -125,7 +125,7 @@ outer transaction remain reusable inside nested work. Caller transactions must
 follow the same order; unrelated entry points and already-held caller locks
 still require explicit coverage.
 
-Gallery uploads and deletes share the owned-writer reservation. Uploads preserve
+Atomic owned file writes remove their staging file when an asynchronous upload is cancelled. Gallery uploads and deletes share the owned-writer reservation. Uploads preserve
 prior image bytes in temporary storage for compensation before a confirmed
 commit attempt. After a commit attempt, an error is reported as an unknown
 outcome without blindly replacing the published image; crash recovery has no

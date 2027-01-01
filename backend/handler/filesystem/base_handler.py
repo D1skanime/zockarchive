@@ -266,10 +266,13 @@ class FSHandler:
             os.chmod(temp_path, 0o644)
             os.replace(str(temp_path), str(target_path))
 
-        except Exception:
-            async_temp = AnyioPath(temp_path)
-            if await async_temp.exists():
-                await async_temp.unlink()
+        except BaseException:
+            # Cancellation is a BaseException; cleanup must not depend on an
+            # await that can itself be interrupted by another cancellation.
+            try:
+                os.unlink(temp_path)
+            except FileNotFoundError:
+                pass
             raise
 
     def get_file_name_with_no_extension(self, file_name: str) -> str:
