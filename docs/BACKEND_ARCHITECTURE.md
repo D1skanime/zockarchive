@@ -1511,9 +1511,13 @@ project's file-size gate:
   (Steam scan-time inventory reconciliation), `RomMediaCleanupMixin` in
   `roms_media_cleanup.py` (locked reference reads and the owned-media
   cleanup intent lifecycle).
-  Cleanup recovery locks the scan slot, then the candidate ROM, then its
-  intent; it rechecks the current intent owner before inspecting references
-  or deleting a file. A changed owner aborts the transaction.
+  Cleanup recovery commits a retryable processing intent before touching a
+  file. It then locks the scan slot, candidate ROM and intent, rechecks the
+  current owner and references and removes the file while those locks remain
+  held. That lock-only transaction is rolled back; a separate transaction
+  records completion. An interrupted or failed completion retains the intent
+  for an idempotent retry. Caller-owned sessions cannot run this multi-step
+  cleanup; a changed intent owner aborts it before file access.
 - PC component mutation: `RomComponentMutationMixin` in
   `roms_components.py` (metadata-candidate application, locally-reviewed
   media, component lookup), `RomComponentMediaMutationMixin` in

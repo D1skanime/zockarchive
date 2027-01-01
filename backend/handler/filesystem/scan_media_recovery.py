@@ -391,8 +391,7 @@ def reconcile_scan_media(storage, limit=32):
     return processed
 
 
-@begin_session
-def reconcile_cleanup_intent(storage, intent_id, *, session=None):
+def _locked_cleanup_intent(intent_id, session):
     if session.new or session.dirty or session.deleted:
         raise CatalogFenceUnavailable("Pending changes precede cleanup locks")
     session.scalar(
@@ -404,7 +403,7 @@ def reconcile_cleanup_intent(storage, intent_id, *, session=None):
         )
     )
     if owner is None or owner not in lock_catalog_writer_roms(session, [owner]):
-        return False
+        return None
     intent = session.scalar(
         select(OwnedMediaCleanupIntent)
         .where(OwnedMediaCleanupIntent.id == intent_id)
@@ -417,24 +416,65 @@ def reconcile_cleanup_intent(storage, intent_id, *, session=None):
         OwnedMediaCleanupState.PENDING,
         OwnedMediaCleanupState.PROCESSING,
     }:
-        return False
+        return None
     references = db_rom_handler.locked_scan_media_references(
         intent.rom_id, session=session
     )
     if _contains(references, intent.owned_path):
+        return None
+    return intent
+
+
+@begin_session
+def _prepare_cleanup_intent(intent_id, *, session=None):
+    intent = _locked_cleanup_intent(intent_id, session)
+    if intent is None:
         return False
     if intent.state == OwnedMediaCleanupState.PENDING:
         db_rom_handler.claim_owned_media_cleanup_intent(intent.id, session=session)
-    try:
-        _delete(storage, intent.owned_path)
-    except Exception as error:
+    return True
+
+
+@begin_session
+def _finish_cleanup_intent(intent_id, *, error_code=None, session=None):
+    intent = _locked_cleanup_intent(intent_id, session)
+    if intent is None:
+        return
+    if error_code is not None:
         db_rom_handler.mark_owned_media_cleanup_failed(
             intent.id,
-            type(error).__name__,
+            error_code,
             datetime.now(timezone.utc)
             + timedelta(seconds=min(60 * 2**intent.attempt_count, 3600)),
             session=session,
         )
-        return False
-    db_rom_handler.complete_owned_media_cleanup_intent(intent.id, session=session)
-    return True
+    else:
+        db_rom_handler.complete_owned_media_cleanup_intent(intent.id, session=session)
+
+
+def reconcile_cleanup_intent(storage, intent_id, *, session=None):
+    """Commit a retryable intent before the irreversible file operation."""
+    if session is not None:
+        raise CatalogFenceUnavailable("Cleanup requires its own transactions")
+    from handler.database.base_handler import sync_session
+
+    with owned_writer_domain():
+        if not _prepare_cleanup_intent(intent_id):
+            return False
+        # Recheck under locks; this transaction changes no database rows.
+        with sync_session() as read_session:
+            try:
+                intent = _locked_cleanup_intent(intent_id, read_session)
+                if intent is None:
+                    return False
+                error_code: str | None
+                try:
+                    _delete(storage, intent.owned_path)
+                except Exception as error:
+                    error_code = type(error).__name__
+                else:
+                    error_code = None
+            finally:
+                read_session.rollback()
+        _finish_cleanup_intent(intent_id, error_code=error_code)
+        return error_code is None
