@@ -2689,6 +2689,7 @@ Recent decisions affecting current work:
 | 270101-opu | Apply catalog visibility to music tracks and facets | 2027-01-01 | this commit | [Quick task](./quick/270101-opu-musikleser-an-katalogsichtbarkeit-anbind/) |
 | 270101-p11 | Identify job in Phase 95 context | 2027-01-01 | this commit | [Quick task](./quick/270101-p11-identify-job-270101-ac35-explicitly-in-p/) |
 | 270101-pay | Clarify approved reader-protection scope for review | 2027-01-01 | this commit | [Quick task](./quick/270101-pay-clarify-operator-approved-scope-and-revi/) |
+| 270101-sch | Test accepted catalog reader and cache behavior | 2027-01-01 | this commit | [Quick task](./quick/270101-sch-test-accepted-catalog-reader-and-cache-b/) |
 | 261231-16o | Restore storage facade startup import | 2026-12-31 | this commit | [Startup import repair](./quick/261231-16o-backend-startup-und-storage-importvertra/) |
 | 261231-0q0 | Repair mapped folder file publication and incomplete scan recovery | 2026-12-31 | this commit | [Switch folder recovery](./quick/261231-0q0-fear-effect-2-ordner-scan-nach-rom-anlag/) |
 | 261231-0js | Correct folder identity, leaf revocation and stale platform state | 2026-12-31 | previous commit | [Review corrections](./quick/261231-0js-review-kollision-widerruf-plattformwechs/) |
