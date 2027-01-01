@@ -96,7 +96,10 @@ def _claim_source_versions(
     if rom_id not in lock_catalog_writer_roms(session, [rom_id]):
         raise ValueError("manifest ROM is unavailable")
     rom = session.scalar(
-        select(Rom).where(Rom.id == rom_id).execution_options(populate_existing=True)
+        select(Rom)
+        .where(Rom.id == rom_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
     )
     if rom is None:
         raise ValueError("manifest ROM is unavailable")
