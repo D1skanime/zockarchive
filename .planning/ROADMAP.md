@@ -2165,12 +2165,14 @@ Plans:
 
 **Status:** Scoped human Dev UAT passed on 4d1b811029322f53f34bea5a5057d2be738ba172, with runtime matching independently verified code revision 468377d110e2233fc1670c3c593b02e0a5c576fc. Central regression and final approval remain pending. Future correction activation remains blocked until its own complete coverage is verified.
 
-### Phase 95: ZA rücknehmbare Korrektur alter Sammeleinträge
+### Phase 95: ZA Schutzabdeckung für rücknehmbare Altbestandskorrektur
 
-**Goal:** [To be planned]
-**Requirements**: TBD
+**Goal:** Die für spätere reversible Korrektur benötigte Leser-, Schreiber-, Insert- und Datenbankabdeckung auf Grundlage von Phase 94 vervollständigen und anhand isolierter Nachweise verifizieren. Beide Guards bleiben bis zum nachgewiesenen Schutz geschlossen; Bestand und Quelldateien bleiben unverändert.
+**Requirements**: 270101-ac35-FOUNDATION
 **Depends on:** Phase 94
-**Plans:** 0 plans
+**Plans:** 0 executable plans. Six revision drafts failed independent review.
 
 Plans:
-- [ ] TBD (run /gsd-plan-phase 95 to break down)
+- [ ] Concrete bounded plans and independent review remain outstanding.
+
+**Follow-up assignments:** (2) revision-bound preview, execution, recovery, reversal and API; (3) v2 interface, Storybook and isolated UAT. These are planned separately and not implemented in Phase 95.

@@ -1,6 +1,29 @@
 # Phase 95: Reversible collection correction
 
+## Approved scope change, 2027-01-01
+
+The operator approved splitting the original assignment into three consecutive
+assignments. Phase 95 now covers only the reader, writer, insert and database
+coverage actually needed by reversible correction. It builds on Phase 94,
+retains valid evidence and keeps both guards closed until the protection has
+been demonstrated. It must not redesign the catalog or change real inventory.
+The concrete plan requires independent review. The five existing DRAFT files
+describe the earlier, broader scope and are not execution plans.
+
+The second assignment will implement revision-bound preview, execution,
+recovery, reversal and their API. The third will implement the v2 interface,
+Storybook and isolated UAT. Neither is implemented in this phase. The phase
+handoff must identify verified contracts, evidence and remaining limitations
+for those assignments. No new tests before acceptance; targeted existing
+checks and small isolated probes are allowed at wave boundaries. No full scan,
+release, production action or merge is authorized.
+
 ## Decisions
+
+D-01 through D-04 specify the intended correction and constrain the protection
+coverage and handoff. Their preview, lifecycle and UI implementation belongs to
+the approved follow-up assignments, not this phase. D-06 applies if a visible
+component is changed, which is not anticipated in this backend-only scope.
 
 - D-01: Restrict selection to one existing aggregate and its mapping-bound subtree. Preview identifies the aggregate, uniquely evidenced children, existing individual entries, multidisc groups and reasoned conflicts; names alone do not establish identity.
 - D-02: Revalidate authorization and current source, mapping, catalog and relationship evidence under the Phase 94 fences immediately before explicit confirmation. Incomplete, ambiguous or stale evidence fails closed.
@@ -10,7 +33,7 @@
 - D-06: Each visible new or changed component has a story in the same plan with normal, empty, long/many and error states. The actual view story under Im Einsatz covers desktop, tablet and mobile in the page composition wave. Search existing primitives, shared components and stories first. Record all usages of modified components and whether each changes or retains appearance. Order primitives, composites, page; stages not needed may be omitted.
 - D-07: Each plan runs in a fresh gsd-executor. At every wave use targeted existing checks or isolated probes, record actual revision, commands, results, dependencies and open cases in WAVE-N-CHECKS.md. Run and commit the job story counter per wave before proceeding. No new durable tests or complete suites before human acceptance. The human alone performs browser UAT. Do not access real NAS or real user data, call external services, run full scans, deploy, merge or release.
 - D-08: Update domain comments and backend/frontend architecture alongside implementation. Production files target at most 500 logical lines; explain necessary exceptions and never exceed 1000. Existing large files require focused extraction.
-- D-09: A short human Wave UAT is required once the end-to-end flow is independently usable, at a clean commit, using a small isolated dev dataset. The final UAT checks cross-wave interactions. No other checkpoints.
+- D-09: A short human Wave UAT is required once an independently usable flow exists. This backend protection phase does not implement that flow; the later UI assignment must plan the isolated UAT. No technical intermediate checkpoints.
 
 ## Existing work and boundaries
 
