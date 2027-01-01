@@ -8,19 +8,18 @@
   screenshot download passed normal and injected restricted cases. The lookup
   used synthetic unconstrained SQLite; screenshot handler, path and permission
   dependencies were substituted. No HTTP middleware or supported engine proof.
-- Actual music track and four facet handlers exposed both invented ROMs under
-  restricted policy: a concrete open finding, sent to the orchestrator for
-  gsd-quick. The first run also revealed the fixture's text affinity; the final
-  probe converts IDs for comparison and reproduces the restriction failure.
-  This wave is not a passing package-completion gate until that finding is
-  corrected and its affected cases rerun.
+- Actual music track and four facet handlers initially exposed both invented
+  ROMs under restricted policy. Quick `270101-opu`, commit `aa914f301`, repaired
+  the shared predicate. Its adapted temporary probe observed tracks 11/12 and
+  all four facets normally, and 11 with its facets under restriction. See its
+  SUMMARY for command, synthetic SQLite limitations and assertion adjustment.
 - Static inspection confirms both guards remain unconditional raises; no
   policy is enabled. Earlier cache evidence retains the stale-fill and real
   Redis/isolation limitations in Wave 2. No new permanent test, browser,
   external service, actual data, NAS or deployment was used.
-- `git diff --check`: to be checked at commit. No new application behavior or
-  architecture change is introduced by this reconciliation; existing domain
-  documentation remains as delivered by the earlier waves.
+- `git diff --check` passed before the initial reconciliation commit. The Quick
+  updated the backend architecture and ran scoped Trunk; no other application
+  behavior or architecture change is introduced by this reconciliation.
 
 ## Bausteine und Storybook
 

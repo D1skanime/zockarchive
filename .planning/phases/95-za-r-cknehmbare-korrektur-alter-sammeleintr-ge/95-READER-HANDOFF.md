@@ -21,7 +21,7 @@ probes. None demonstrate production suppression.
 | Collections, virtual membership, count and size | Wave 3: normal and restricted membership, empty/private collections and physical reads | Middleware, hidden roles, other statistics and supported dialects remain open. |
 | Save/state reads, identifiers, downloads and sync negotiation | Wave 4: ownership and restriction, retained ROM-less asset, substituted adapters | Actual storage, migrated schema and middleware remain open; background push/pull is package 5. |
 | Screenshot download | Wave 8: actual wrapped body and visibility assertion allowed 11/12 normally, denied 12 with restricted policy; temporary bytes and substituted handler/path/permissions | Middleware, actual storage and role matrix not exercised. |
-| Music track and artist/album/genre/year facets | Wave 8 detected 11/12 in both normal and restricted output, all four facet counts remained 2. `roms_music_filter._music_where` lacks a public predicate. | **Open finding:** independent Quick repair and targeted recheck required before package-one completion. Earlier Phase 94 music observations do not cover these paths. |
+| Music track and artist/album/genre/year facets | Wave 8 detected 11/12 in both normal and restricted output. Quick `270101-opu` repaired the shared predicate at `aa914f301`; its adapted isolated probe returned 11/12 normally and only 11 and its four facet values under restriction. | Synthetic SQLite, no migrated supported database or HTTP middleware. Earlier Phase 94 music observations retain their own scope. |
 | Manifest, transfer, media, streaming | Wave 5: restricted manifests, list/detail, media and cached streaming names; permission and broker adapters substituted | Active source validation, transfer tokens, order-attempt response, in-flight controls and policy transitions remain open. |
 | Detail loading, play history and netplay | Wave 6: restricted detail/history and parseable netplay IDs; physical detail retained | Netplay IDs are client supplied; missing, stale and forged identities and existing rooms require trusted binding and transition protocol before activation. |
 | Activity cache and socket | Wave 7: cached restricted record omitted, socket paths checked with substituted lookup and transport | Recipient authorization, Redis cross-worker delivery and concurrent policy publication remain open. Existing unrestricted broadcast reaches all simulated clients. |
@@ -33,8 +33,9 @@ The probe copies the Wave 2 synthetic SQLite schema, adds two invented tracks,
 uses actual handlers and the wrapped screenshot endpoint, and substitutes the
 screenshot persistence, path resolution and permissions. Metadata and hash
 checks completed for both policies; screenshot checks completed for both. The
-music output above is a reproduced failure of the intended restriction. It does
-not test migrated schemas or real services. Two existing SQLAlchemy relationship
+initial music output reproduced a failure of the intended restriction; the
+adapted Quick probe established the corrected cases. Neither probe tests migrated
+schemas or real services. Two existing SQLAlchemy relationship
 warnings appeared. The probe is temporary, not a permanent test.
 
 ## Cache and transaction contract
@@ -63,8 +64,8 @@ and that caller explicitly invokes the guards. Neither guard is ready.
 
 ## Follow-up order and boundaries
 
-1. Current package 1: close the music finding and any other demonstrated reader
-   gaps, then reconcile evidence and review the resulting revision.
+1. Current package 1: retain the recorded bounded reader evidence and review
+   any subsequently identified alternate readers before activation.
 2. ROM, scan, source and insert fences, including missing rows and physical
    identity reads.
 3. Collections and user relationships, including all owners and bulk changes.

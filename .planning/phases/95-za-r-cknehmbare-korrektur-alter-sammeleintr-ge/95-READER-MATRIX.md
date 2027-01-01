@@ -1,5 +1,11 @@
 # Reader and cache inventory
 
+Execution reconciliation: see `95-READER-HANDOFF.md` and WAVE-2 through
+WAVE-8-CHECKS for actual bounded observations and open limits. The tables below
+retain the original inventory language; their "not run" statements describe the
+initial planning stand, not the later wave results. Music track and facet
+predicate coverage was corrected and rechecked in Quick `270101-opu`.
+
 Inventory at the current Phase 95 planning stand. This is a source inspection,
 not runtime evidence or an exhaustive audit. Both coverage guards remain closed.
 The initial activity, streaming and netplay findings triggered the Plan 01
