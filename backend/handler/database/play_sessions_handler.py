@@ -8,6 +8,7 @@ from decorators.database import begin_session
 from models.play_session import PlaySession
 
 from .base_handler import DBBaseHandler
+from .catalog_visibility import related_rom_visible
 from .play_session_write_fence import lock_play_session_batch, lock_play_session_delete
 
 
@@ -78,8 +79,12 @@ class DBPlaySessionsHandler(DBBaseHandler):
         limit: int | None = 50,
         offset: int = 0,
         session: Session = None,  # type: ignore
+        *,
+        public_only: bool = False,
     ) -> Sequence[PlaySession]:
         stmt = select(PlaySession).filter_by(user_id=user_id)
+        if public_only:
+            stmt = stmt.where(related_rom_visible(PlaySession.rom_id))
 
         if rom_id is not None:
             stmt = stmt.filter_by(rom_id=rom_id)
