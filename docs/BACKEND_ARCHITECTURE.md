@@ -48,13 +48,14 @@ operations whose ownership or concurrency protection is not established. The
 current catalog lifecycle deletion is not such a reversible correction.
 
 `handler/database/catalog_visibility.py` defines a dormant SQL visibility
-boundary. The list/search/count query base and direct ROM ID readers use the
-public predicate, which currently admits every ROM; source identity scan reads
-explicitly use the physical predicate. Other readers, including collections,
-assets, downloads, statistics and cached results, are not covered. The
-suppression coverage guard always rejects activation until all paths and their
-authorization and cache behavior are independently verified. It does not add a
-new permission or change existing catalog visibility.
+boundary. List and detail readers apply the public predicate to ROMs and their
+loaded sibling relationships; the list's separate sibling projection applies
+it as well. Physical scan readers retain access to the underlying ROMs and
+siblings. A restricted policy refreshes previously loaded relationships and
+bypasses catalog sidecar caches. The predicate currently admits every ROM.
+Other collections, assets, downloads and cached resources still require
+complete coverage and verification. The suppression guard rejects activation;
+it does not add a permission or change current catalog visibility.
 
 `handler/database/catalog_rom_fence.py` provides a dormant cooperating-writer
 primitive. An active transaction with no pending ORM changes locks existing ROM

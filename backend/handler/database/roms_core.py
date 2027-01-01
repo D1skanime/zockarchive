@@ -257,7 +257,10 @@ class RomCoreMixin:
                     RomUser.user_id == user_id,
                 ),
             )
-            .where(SiblingRom.rom_id.in_(rom_ids))
+            .where(
+                SiblingRom.rom_id.in_(rom_ids),
+                catalog_visibility.public_catalog_predicate(),
+            )
             .options(
                 load_only(
                     Rom.name,

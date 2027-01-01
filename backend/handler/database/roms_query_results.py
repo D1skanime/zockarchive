@@ -92,6 +92,7 @@ class RomQueryResultsMixin:
             include_files=kwargs.get("include_files", False),
             hidden_platform_ids=kwargs.get("hidden_platform_ids", None),
             hidden_rom_ids=kwargs.get("hidden_rom_ids", None),
+            _physical=_physical,
             session=session,
         )
         return session.scalars(roms).all()

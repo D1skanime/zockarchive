@@ -21,6 +21,23 @@ def public_catalog_is_unrestricted() -> bool:
     return public_catalog_predicate() is true()
 
 
+def public_rom_loader_criteria():
+    """Apply the public policy to ROMs loaded through relationships as well."""
+    from sqlalchemy.orm import with_loader_criteria
+
+    from models.rom import Rom
+
+    return with_loader_criteria(Rom, public_catalog_predicate(), include_aliases=True)
+
+
+def apply_public_rom_loading(query):
+    """Filter related ROMs, refreshing any previously loaded physical graph."""
+    query = query.options(public_rom_loader_criteria())
+    if not public_catalog_is_unrestricted():
+        query = query.execution_options(populate_existing=True)
+    return query
+
+
 def physical_catalog_predicate() -> ColumnElement[bool]:
     """Select physical rows for internal source identity reconciliation."""
     return true()

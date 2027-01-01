@@ -59,6 +59,7 @@ class RomQueryFiltersMixin:
         include_related: bool = True,
         hidden_platform_ids: Sequence[int] | None = None,
         hidden_rom_ids: Sequence[int] | None = None,
+        _physical: bool = False,
         session: Session = None,  # type: ignore
     ) -> Query[Rom]:
         from handler.scan_handler import MetadataSource
@@ -66,6 +67,10 @@ class RomQueryFiltersMixin:
         # Callers that select bare columns (a membership subquery) pass
         # include_related=False: loader options can't apply without an entity.
         if include_related:
+            if not _physical:
+                query = catalog_visibility.apply_public_rom_loading(query)
+            elif not catalog_visibility.public_catalog_is_unrestricted():
+                query = query.execution_options(populate_existing=True)
             query = query.options(
                 # Ensure platform is loaded for main ROM objects
                 selectinload(Rom.platform),
