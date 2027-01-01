@@ -79,7 +79,9 @@ def preserve_current_scan_media(scanned, *, session=None):
 def merge_scan_rom(scanned, *, session=None):
     """Persist a scan while retaining the established batch cleanup lifecycle."""
     from handler.database import db_rom_handler
+    from handler.database.catalog_platform_fence import lock_catalog_roms_platforms
 
+    lock_catalog_roms_platforms(session, (scanned.id,), (scanned.platform_id,))
     preserve_current_scan_media(scanned, session=session)
     # An explicitly confirmed empty special-media response must be associated
     # under the same scan batch as its prior reference. This leaves cleanup of

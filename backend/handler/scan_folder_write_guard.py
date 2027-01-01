@@ -76,7 +76,7 @@ def prepare_folder_write_scope(session):
 
     from sqlalchemy import select
 
-    from models.platform import Platform
+    from handler.database.catalog_platform_fence import lock_catalog_platforms
     from models.storage import PlatformStorageMapping, StorageRoot
 
     session.info[scope_key] = "acquiring"
@@ -88,14 +88,8 @@ def prepare_folder_write_scope(session):
                     PlatformStorageMapping.id == mapping_id
                 )
             )
-            if (
-                platform_id is None
-                or session.scalar(
-                    select(Platform.id)
-                    .where(Platform.id == platform_id)
-                    .with_for_update()
-                )
-                is None
+            if platform_id is None or not lock_catalog_platforms(
+                session, (platform_id,)
             ):
                 raise ScanWriteRejected("inventory_refresh_required")
             session.scalars(

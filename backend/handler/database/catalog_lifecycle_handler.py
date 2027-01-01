@@ -164,6 +164,9 @@ class CatalogLifecycleHandler:
         retained_audit: dict | None = None,
         session: Session = None,  # type: ignore[assignment]
     ) -> CatalogRemovalOutcome | None:
+        from handler.database.catalog_platform_fence import lock_catalog_rom_platform
+
+        lock_catalog_rom_platform(session, rom_id)
         rom = session.scalar(
             select(Rom).where(Rom.id == rom_id).with_for_update(of=Rom)
         )
@@ -364,8 +367,10 @@ class CatalogLifecycleHandler:
         session: Session = None,  # type: ignore[assignment]
     ) -> RetainedCatalogIdentity | None:
         """Atomically claim one strong retained identity for a durable ROM."""
+        from handler.database.catalog_platform_fence import lock_catalog_rom_platform
         from handler.database.roms_handler import normalize_catalog_logical_path
 
+        lock_catalog_rom_platform(session, rom_id, (platform_id,))
         target = session.scalar(
             select(Rom)
             .where(Rom.id == rom_id, Rom.platform_id == platform_id)

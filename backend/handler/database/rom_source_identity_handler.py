@@ -106,6 +106,9 @@ def rebind_missing_source_identity(
         )
         if candidate is None:
             return None
+        from handler.database.catalog_platform_fence import lock_catalog_rom_platform
+
+        lock_catalog_rom_platform(session, candidate)
         owner = session.scalar(
             select(Rom)
             .where(Rom.id == candidate)
@@ -153,6 +156,9 @@ def persist_completed_identity(
     check_folder_write(session)
     if session.new or session.dirty or session.deleted:
         raise CatalogFenceUnavailable("Pending changes precede source identity locks")
+    from handler.database.catalog_platform_fence import lock_catalog_rom_platform
+
+    lock_catalog_rom_platform(session, rom_id)
     current = session.scalar(select(Rom).where(Rom.id == rom_id).with_for_update())
     if current is None or current.missing_from_fs:
         return SourceIdentityOutcome("ambiguous_or_absent")

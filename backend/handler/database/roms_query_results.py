@@ -292,11 +292,14 @@ class RomQueryResultsMixin:
         *,
         expected_updated_at: datetime | None = None,
     ) -> Rom | None:
+        from handler.database.catalog_platform_fence import lock_catalog_rom_platform
         from handler.database.rom_version_tracking import (
             update_rom_with_scan_version_tracking,
         )
         from handler.scan_collection_policy import guard_scan_rom_publication
 
+        platforms = (data["platform_id"],) if "platform_id" in data else ()
+        lock_catalog_rom_platform(session, id, platforms)
         current = session.scalar(
             select(Rom)
             .where(Rom.id == id)

@@ -87,11 +87,30 @@ class RomCoreMixin:
         query: Query = None,  # type: ignore
         session: Session = None,  # type: ignore
     ) -> Rom:
+        from sqlalchemy import inspect
+        from sqlalchemy.orm.attributes import NO_VALUE
+
+        from handler.database.catalog_platform_fence import (
+            lock_catalog_platforms,
+            lock_catalog_rom_platform,
+        )
         from handler.database.rom_version_tracking import (
             merge_rom_with_scan_version_tracking,
         )
         from handler.scan_collection_policy import guard_scan_rom_publication
 
+        platforms = set()
+        if rom.platform_id is not None:
+            platforms.add(rom.platform_id)
+        related = inspect(rom).attrs.platform.loaded_value
+        if related is not NO_VALUE and related is not None:
+            if related.id is None:
+                raise ValueError("ROM platform is not persistent")
+            platforms.add(related.id)
+        if rom.id is None:
+            lock_catalog_platforms(session, platforms)
+        else:
+            lock_catalog_rom_platform(session, rom.id, platforms)
         guard_scan_rom_publication(session, rom)
         rom = merge_rom_with_scan_version_tracking(session, rom)
 

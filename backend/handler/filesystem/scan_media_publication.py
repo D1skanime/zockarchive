@@ -249,7 +249,9 @@ class ScanMediaBatch:
         output.digest, output.size = output.capability.seal()
         self._snapshot()
 
-    def publish_and_associate(self, associate, *, session=None, before_publish=None):
+    def publish_and_associate(
+        self, associate, *, session=None, before_publish=None, additional_rom_ids=()
+    ):
         units = self._publication_units()
         expected_bytes = sum(
             (output.size or 0) * 2 for unit in units for output in unit.outputs
@@ -260,7 +262,11 @@ class ScanMediaBatch:
                 expected_records=sum(len(unit.outputs) * 2 for unit in units),
             ), owned_writer_domain():
                 return _publish_media_batches(
-                    units, associate, session=session, before_publish=before_publish
+                    units,
+                    associate,
+                    session=session,
+                    before_publish=before_publish,
+                    additional_rom_ids=additional_rom_ids,
                 )
         except OwnedContentProofRejected:
             for unit in units:
@@ -287,7 +293,9 @@ class ScanMediaBatch:
 
 
 @begin_session
-def _publish_media_batches(units, associate, *, session=None, before_publish=None):
+def _publish_media_batches(
+    units, associate, *, session=None, before_publish=None, additional_rom_ids=()
+):
     context = require_scan_write_context()
     if not units or any(unit.context != context or unit._closed for unit in units):
         raise ValueError("scan_media_batch_context")
@@ -297,6 +305,13 @@ def _publish_media_batches(units, associate, *, session=None, before_publish=Non
 
     first = units[0]
     with checked_scan_write(session):
+        from handler.database.catalog_platform_fence import lock_catalog_roms_platforms
+
+        lock_catalog_roms_platforms(
+            session,
+            [*(unit.rom_id for unit in units), *additional_rom_ids],
+            (unit.platform_id for unit in units),
+        )
         prior = set(
             _prior_paths(
                 db_rom_handler.locked_scan_media_references(

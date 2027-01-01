@@ -207,7 +207,8 @@ def finalize_completed_game(rom, command):
             cleanup = prepare_collection_cleanup(parent)
     with ScanMediaBatch(rom.id, rom.platform_id, fs_resource_handler.storage) as unit:
         unit.publish_and_associate(
-            lambda session: _complete(session, rom, command, intent, cleanup)
+            lambda session: _complete(session, rom, command, intent, cleanup),
+            additional_rom_ids=(intent["parent_rom_id"],) if intent else (),
         )
     if intent is not None:
         from handler.filesystem.catalog_collection_cleanup import (

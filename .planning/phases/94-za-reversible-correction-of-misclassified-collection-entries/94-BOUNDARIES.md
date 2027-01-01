@@ -382,3 +382,40 @@ not exercised.
 Command: `PYTHONWARNINGS=ignore PYTHONPYCACHEPREFIX=/tmp/za-94-pycache
 .venv/bin/python /tmp/za94-connected-scan.py`. The isolated MariaDB container
 was removed; the temporary probe is not a permanent regression test.
+
+
+## Platform and scan-batch writer coordination
+
+`catalog_platform_fence` locks existing platform rows in ascending order and
+tracks them until transaction completion. ROM merge, update, source identity
+rebind/persist and catalog removal/reconnect take platform scope before ROM and
+recheck current ROM platform. Scan media batches acquire platform scopes and
+known ROM IDs in order before their existing media-reference locks; the
+existing finalization path supplies its additional parent ID without invoking
+promotion in the probes. Pending changes are permitted only when their required
+platform scope is already held and the target ROM is not dirty. Other
+pre-existing caller SQL locks cannot be inferred and remain unsupported.
+
+The synthetic PostgreSQL 16 and MariaDB 11.3.2 sibling probe called the actual
+`update_rom_user` and `add_rom` merge implementation concurrently in both
+directions. A populated provider-group change waited for sibling selection;
+the reverse also waited. Holder commit/rollback and writer rollback passed.
+The normal session decorator and merge implementation were used, while the
+full ROM hydration decorator was substituted with a simple projection. Commands:
+`PYTHONPATH=backend PYTHONWARNINGS=ignore PYTHONPYCACHEPREFIX=/tmp/za-94-pycache
+.venv/bin/python /tmp/za94-sibling-merge-probe.py` and the corresponding
+`/tmp/za94-sibling-merge-maria.py`. These temporary probes used synthetic
+schemas and isolated database containers.
+
+Other PostgreSQL probes invoked actual `update_rom` with old and new platform
+contention, and actual catalog removal with populated ROM, file and save rows.
+Rollback restored the rows; removal's retained-identity and cleanup helpers
+were substituted. The add-ROM insertion probe substituted broad response
+hydration. A synthetic MariaDB and PostgreSQL non-promotion media batch probe
+exercised actual batch and guarded file reconciliation, successful commit,
+rollback after an injected failure, and waiting against a platform holder.
+Media references, storage, inventory admission and filesystem revalidation
+were substituted. MariaDB also observed ordered generic additional ROM locks;
+no promotion was executed. Full application schemas, source-root identity
+scope, public and non-scan writers, previously held locks, MySQL and complete
+filesystem publication remain unverified and prohibit correction activation.

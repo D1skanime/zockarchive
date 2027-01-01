@@ -14,9 +14,10 @@ def lock_catalog_platforms(
     session: Session, platform_ids: Iterable[int]
 ) -> tuple[int, ...]:
     """Lock existing platform scopes in ascending order until transaction end."""
-    ids = tuple(sorted(set(platform_ids)))
+    ids = tuple(set(platform_ids))
     if any(type(platform_id) is not int or platform_id <= 0 for platform_id in ids):
         raise CatalogFenceUnavailable("Invalid platform scope")
+    ids = tuple(sorted(ids))
     found = []
     with session.no_autoflush:
         for platform_id in ids:
@@ -73,9 +74,10 @@ def lock_catalog_roms_platforms(
     session: Session, rom_ids: Iterable[int], new_platform_ids: Iterable[int] = ()
 ) -> dict[int, int]:
     """Lock platform scopes, then ROMs in order and recheck their membership."""
-    ids = tuple(sorted(set(rom_ids)))
+    ids = tuple(set(rom_ids))
     if any(type(rom_id) is not int or rom_id <= 0 for rom_id in ids):
         raise CatalogFenceUnavailable("Invalid ROM owner")
+    ids = tuple(sorted(ids))
     with session.no_autoflush:
         before = dict(
             session.execute(
