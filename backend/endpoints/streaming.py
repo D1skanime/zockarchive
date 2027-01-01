@@ -19,6 +19,7 @@ from exceptions.storage_read import MappedReadError
 from handler.auth.constants import Scope
 from handler.auth.dependencies import assert_rom_visible
 from handler.database import db_rom_handler, db_storage_handler
+from handler.database.catalog_visibility import public_catalog_is_unrestricted
 from handler.filesystem.storage_policy import StorageOperation
 from handler.redis_handler import async_cache
 from handler.storage.read_context import MappingReadContext
@@ -65,6 +66,25 @@ async def _get_session(session_key: str) -> dict[str, Any] | None:
         # Corrupt entry, drop it rather than wedging the container forever.
         await async_cache.delete(_session_redis_key(session_key))
         return None
+
+
+def _session_name(session: dict[str, Any], request: Request) -> str | None:
+    """Expose cached names only while their current ROM remains visible."""
+    if public_catalog_is_unrestricted():
+        return session.get("rom_name")
+    rom_id = session.get("rom_id")
+    if not isinstance(rom_id, int) or isinstance(rom_id, bool):
+        return None
+    rom = db_rom_handler.get_rom(rom_id)
+    if rom is None:
+        return None
+    from exceptions.endpoint_exceptions import RomNotFoundInDatabaseException
+
+    try:
+        assert_rom_visible(request, rom)
+    except (HTTPException, RomNotFoundInDatabaseException):
+        return None
+    return session.get("rom_name")
 
 
 async def _refresh_session(session_key: str) -> None:
@@ -575,7 +595,7 @@ async def claim_session(
             status_code=409,
             detail={
                 "message": "Session in use",
-                "rom_name": existing.get("rom_name"),
+                "rom_name": _session_name(existing, request),
                 "claimed_at": existing.get("claimed_at"),
             },
         )
@@ -750,7 +770,7 @@ async def list_sessions(request: Request) -> JSONResponse:
         # scan_iter yields bytes unless the client decodes responses.
         key_str = key.decode() if isinstance(key, bytes) else key
         sessions[key_str.removeprefix(_SESSION_KEY_PREFIX)] = {
-            "rom_name": s.get("rom_name"),
+            "rom_name": _session_name(s, request),
             "claimed_at": s.get("claimed_at"),
             "user_id": s.get("user_id"),
         }

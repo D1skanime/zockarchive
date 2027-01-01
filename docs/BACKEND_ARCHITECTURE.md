@@ -133,6 +133,12 @@ be checked as well as direct ROM reads; source filesystem evidence is not an
 atomic database snapshot. The required preview, confirmation and safe reversal
 contract is documented in the catalog correction follow-up handoff.
 
+Streaming sessions retain their Redis claim and ownership for control and safe
+release. While the catalog is restricted, cached names in conflict and admin
+responses are disclosed only after the ROM is found and is visible to the caller.
+Missing ROMs and drain markers disclose no name. This read boundary does not
+coordinate active emulator operations with a future catalog correction.
+
 Scan file and component reconciliation, creation of a ROM user relation, and
 creation of a ROM file with an explicit owner ID, and ROM note creation and
 deletion with an explicit owner, and updates limited to note content fields acquire a blocking parent ROM lock before
