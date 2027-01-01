@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from decorators.database import begin_session
 from handler.database.catalog_cleanup_intents import (
     ClaimedCleanupIntent,
-    cleanup_deduplication_key,
+    add_cleanup_intents,
 )
 from handler.database.catalog_scan_exclusions import (
     CatalogRemovalOutcome,
@@ -18,7 +18,6 @@ from models.assets import Save, Screenshot, State
 from models.base import utc_now
 from models.catalog_lifecycle import (
     OwnedCleanupIntent,
-    OwnedCleanupKind,
     OwnedCleanupState,
     RetainedCatalogIdentity,
 )
@@ -103,55 +102,7 @@ class CatalogLifecycleHandler:
         session.flush()
         return retained
 
-    @staticmethod
-    def _add_cleanup_intents(
-        session: Session,
-        rom: Rom,
-        retained: RetainedCatalogIdentity,
-        actor_user_id: int,
-        screenshots: list[Screenshot],
-        exact_cleanup_manifest: dict | None = None,
-    ) -> int:
-        intents = [
-            OwnedCleanupIntent(
-                retained_catalog_id=retained.id,
-                kind=OwnedCleanupKind.RESOURCE,
-                relative_path=rom.fs_resources_path,
-                deduplication_key=cleanup_deduplication_key(
-                    retained, OwnedCleanupKind.RESOURCE
-                ),
-                actor_user_id=actor_user_id,
-                exact_manifest=exact_cleanup_manifest,
-                exact_progress=(
-                    {"cursor": 0, "retained": []}
-                    if exact_cleanup_manifest is not None
-                    else None
-                ),
-            )
-        ]
-        if exact_cleanup_manifest is not None:
-            session.add_all(intents)
-            session.flush()
-            return len(intents)
-        intents.extend(
-            OwnedCleanupIntent(
-                retained_catalog_id=retained.id,
-                kind=OwnedCleanupKind.SCREENSHOT,
-                resource_id=screenshot.id,
-                relative_path=screenshot.file_path,
-                file_name=screenshot.file_name,
-                deduplication_key=cleanup_deduplication_key(
-                    retained,
-                    OwnedCleanupKind.SCREENSHOT,
-                    resource_id=screenshot.id,
-                ),
-                actor_user_id=actor_user_id,
-            )
-            for screenshot in screenshots
-        )
-        session.add_all(intents)
-        session.flush()
-        return len(intents)
+    _add_cleanup_intents = staticmethod(add_cleanup_intents)
 
     @begin_session
     def remove_from_catalog(

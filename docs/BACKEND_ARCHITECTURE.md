@@ -52,6 +52,8 @@ reader and writer, serialize relationship inserts as well as updates, and refuse
 operations whose ownership or concurrency protection is not established. The
 current catalog lifecycle deletion is not such a reversible correction.
 
+`handler/database/catalog_cleanup_intents.py` creates retained-catalog cleanup intents; the lifecycle handler owns the transaction and passes its session to the intent builder.
+
 `handler/database/catalog_visibility.py` defines a dormant SQL visibility
 boundary. List and detail readers apply the public predicate to ROMs and their
 loaded sibling relationships; the list's separate sibling projection applies
