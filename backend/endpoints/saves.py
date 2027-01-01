@@ -13,7 +13,10 @@ from decorators.auth import protected_route
 from endpoints.responses.assets import SaveSchema, SaveSummarySchema, SlotSummarySchema
 from endpoints.responses.device import DeviceSyncSchema
 from endpoints.roms import refresh_affected_smart_collections
-from endpoints.storage_policy import authorize_api_storage_operation
+from endpoints.storage_policy import (
+    authorize_api_storage_operation,
+    locked_owned_api_asset_update,
+)
 from exceptions.endpoint_exceptions import RomNotFoundInDatabaseException
 from handler.auth.constants import Scope
 from handler.auth.dependencies import assert_platform_visible, assert_rom_visible
@@ -696,30 +699,39 @@ async def update_save(
             update_path = db_save.file_path
             update_handler = fs_asset_handler
             resource_path = None
-        await update_handler.write_file(
-            file=saveFile, path=update_path, filename=db_save.file_name
-        )
-        scanned_save = await scan_save(
-            file_name=db_save.file_name,
-            user=request.user,
-            platform_fs_slug=platform.fs_slug,
-            rom_id=(
-                db_save.rom_id
-                if db_save.rom_id is not None
-                else db_save.retained_catalog.detached_rom_id
-            ),
-            emulator=db_save.emulator,
-            resource_path=resource_path,
-            storage_handler=update_handler,
-        )
-        db_save = db_save_handler.update_save(
-            db_save.id,
-            {
-                "file_size_bytes": scanned_save.file_size_bytes,
-                "content_hash": scanned_save.content_hash,
-                "file_path": update_path,
-            },
-        )
+        async with locked_owned_api_asset_update(
+            Save,
+            db_save,
+            request.user.id,
+            update_handler.storage,
+            f"{update_path}/{db_save.file_name}",
+        ) as (session, rollback):
+            await update_handler.write_file(
+                file=saveFile, path=update_path, filename=db_save.file_name
+            )
+            rollback.published()
+            scanned_save = await scan_save(
+                file_name=db_save.file_name,
+                user=request.user,
+                platform_fs_slug=platform.fs_slug,
+                rom_id=(
+                    db_save.rom_id
+                    if db_save.rom_id is not None
+                    else db_save.retained_catalog.detached_rom_id
+                ),
+                emulator=db_save.emulator,
+                resource_path=resource_path,
+                storage_handler=update_handler,
+            )
+            db_save = db_save_handler.update_save(
+                db_save.id,
+                {
+                    "file_size_bytes": scanned_save.file_size_bytes,
+                    "content_hash": scanned_save.content_hash,
+                    "file_path": update_path,
+                },
+                session=session,
+            )
 
     if screenshotFile and screenshotFile.filename:
         try:
@@ -736,33 +748,45 @@ async def update_save(
             rom_id=db_save.rom.id,
         )
 
-        await fs_asset_handler.write_file(
-            file=screenshotFile,
-            path=screenshots_path,
-            filename=sanitized_screenshot_filename,
-        )
-
-        # Scan or update screenshot
-        scanned_screenshot = await scan_screenshot(
-            file_name=sanitized_screenshot_filename,
-            user=request.user,
-            platform_fs_slug=db_save.rom.platform_slug,
-            rom_id=db_save.rom.id,
-        )
-        db_screenshot = db_screenshot_handler.get_screenshot(
-            file_name=sanitized_screenshot_filename,
-            rom_id=db_save.rom.id,
-            user_id=request.user.id,
-        )
-        if db_screenshot:
-            db_screenshot = db_screenshot_handler.update_screenshot(
-                db_screenshot.id,
-                {"file_size_bytes": scanned_screenshot.file_size_bytes},
+        async with locked_owned_api_asset_update(
+            Save,
+            db_save,
+            request.user.id,
+            fs_asset_handler.storage,
+            f"{screenshots_path}/{sanitized_screenshot_filename}",
+        ) as (session, rollback):
+            await fs_asset_handler.write_file(
+                file=screenshotFile,
+                path=screenshots_path,
+                filename=sanitized_screenshot_filename,
             )
-        else:
-            scanned_screenshot.rom_id = db_save.rom.id
-            scanned_screenshot.user_id = request.user.id
-            db_screenshot_handler.add_screenshot(screenshot=scanned_screenshot)
+            rollback.published()
+
+            # Scan or update screenshot
+            scanned_screenshot = await scan_screenshot(
+                file_name=sanitized_screenshot_filename,
+                user=request.user,
+                platform_fs_slug=db_save.rom.platform_slug,
+                rom_id=db_save.rom.id,
+            )
+            db_screenshot = db_screenshot_handler.get_screenshot(
+                file_name=sanitized_screenshot_filename,
+                rom_id=db_save.rom.id,
+                user_id=request.user.id,
+                session=session,
+            )
+            if db_screenshot:
+                db_screenshot = db_screenshot_handler.update_screenshot(
+                    db_screenshot.id,
+                    {"file_size_bytes": scanned_screenshot.file_size_bytes},
+                    session=session,
+                )
+            else:
+                scanned_screenshot.rom_id = db_save.rom.id
+                scanned_screenshot.user_id = request.user.id
+                db_screenshot_handler.add_screenshot(
+                    screenshot=scanned_screenshot, session=session
+                )
 
     # Detached saves have no live RomUser row to update.
     if db_save.rom_id is not None:

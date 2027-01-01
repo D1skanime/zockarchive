@@ -8,7 +8,10 @@ from fastapi.responses import FileResponse
 from decorators.auth import protected_route
 from endpoints.responses.assets import StateSchema
 from endpoints.roms import refresh_affected_smart_collections
-from endpoints.storage_policy import authorize_api_storage_operation
+from endpoints.storage_policy import (
+    authorize_api_storage_operation,
+    locked_owned_api_asset_update,
+)
 from exceptions.endpoint_exceptions import RomNotFoundInDatabaseException
 from handler.auth.constants import Scope
 from handler.auth.dependencies import assert_platform_visible, assert_rom_visible
@@ -375,12 +378,22 @@ async def update_state(
         else:
             update_path = db_state.file_path
             update_handler = fs_asset_handler
-        await update_handler.write_file(
-            file=stateFile, path=update_path, filename=db_state.file_name
-        )
-        db_state = db_state_handler.update_state(
-            db_state.id, {"file_size_bytes": stateFile.size, "file_path": update_path}
-        )
+        async with locked_owned_api_asset_update(
+            State,
+            db_state,
+            request.user.id,
+            update_handler.storage,
+            f"{update_path}/{db_state.file_name}",
+        ) as (session, rollback):
+            await update_handler.write_file(
+                file=stateFile, path=update_path, filename=db_state.file_name
+            )
+            rollback.published()
+            db_state = db_state_handler.update_state(
+                db_state.id,
+                {"file_size_bytes": stateFile.size, "file_path": update_path},
+                session=session,
+            )
     if screenshotFile and screenshotFile.filename:
         try:
             sanitized_screenshot_filename = sanitize_filename(screenshotFile.filename)
@@ -396,35 +409,45 @@ async def update_state(
             rom_id=db_state.rom.id,
         )
 
-        await fs_asset_handler.write_file(
-            file=screenshotFile,
-            path=screenshots_path,
-            filename=sanitized_screenshot_filename,
-        )
+        async with locked_owned_api_asset_update(
+            State,
+            db_state,
+            request.user.id,
+            fs_asset_handler.storage,
+            f"{screenshots_path}/{sanitized_screenshot_filename}",
+        ) as (session, rollback):
+            await fs_asset_handler.write_file(
+                file=screenshotFile,
+                path=screenshots_path,
+                filename=sanitized_screenshot_filename,
+            )
+            rollback.published()
 
-        # Scan or update screenshot
-        scanned_screenshot = await scan_screenshot(
-            file_name=sanitized_screenshot_filename,
-            user=request.user,
-            platform_fs_slug=db_state.rom.platform_slug,
-            rom_id=db_state.rom.id,
-        )
-        db_screenshot = db_screenshot_handler.get_screenshot(
-            file_name=sanitized_screenshot_filename,
-            rom_id=db_state.rom.id,
-            user_id=request.user.id,
-        )
-        if db_screenshot:
-            db_screenshot = db_screenshot_handler.update_screenshot(
-                db_screenshot.id,
-                {"file_size_bytes": scanned_screenshot.file_size_bytes},
+            # Scan or update screenshot
+            scanned_screenshot = await scan_screenshot(
+                file_name=sanitized_screenshot_filename,
+                user=request.user,
+                platform_fs_slug=db_state.rom.platform_slug,
+                rom_id=db_state.rom.id,
             )
-        else:
-            scanned_screenshot.rom_id = db_state.rom.id
-            scanned_screenshot.user_id = request.user.id
-            db_screenshot = db_screenshot_handler.add_screenshot(
-                screenshot=scanned_screenshot
+            db_screenshot = db_screenshot_handler.get_screenshot(
+                file_name=sanitized_screenshot_filename,
+                rom_id=db_state.rom.id,
+                user_id=request.user.id,
+                session=session,
             )
+            if db_screenshot:
+                db_screenshot = db_screenshot_handler.update_screenshot(
+                    db_screenshot.id,
+                    {"file_size_bytes": scanned_screenshot.file_size_bytes},
+                    session=session,
+                )
+            else:
+                scanned_screenshot.rom_id = db_state.rom.id
+                scanned_screenshot.user_id = request.user.id
+                db_screenshot = db_screenshot_handler.add_screenshot(
+                    screenshot=scanned_screenshot, session=session
+                )
 
     # Detached states have no live RomUser row to update.
     if db_state.rom_id is not None:

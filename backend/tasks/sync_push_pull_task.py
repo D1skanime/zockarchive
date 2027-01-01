@@ -21,6 +21,7 @@ from handler.database import (
     db_sync_session_handler,
 )
 from handler.filesystem import fs_asset_handler
+from handler.filesystem.owned_asset_update import replace_synced_save
 from handler.sync.comparison import compare_save_state
 from handler.sync.ssh_handler import get_ssh_sync_handler
 from logger.formatter import highlight as hl
@@ -296,17 +297,13 @@ async def _process_remote_save(
             )
             async with await open_file(local_path, "rb") as f:
                 file_data = await f.read()
-            await fs_asset_handler.write_file(
-                file=file_data,
-                path=matched_save.file_path,
-                filename=matched_save.file_name,
-            )
-            db_save_handler.update_save(
-                matched_save.id,
-                {
-                    "file_size_bytes": remote_save.file_size,
-                    "content_hash": remote_hash,
-                },
+            await replace_synced_save(
+                matched_save,
+                device.user_id,
+                fs_asset_handler,
+                file_data,
+                remote_save.file_size,
+                remote_hash,
             )
             db_device_save_sync_handler.upsert_sync(
                 device_id=device.id,

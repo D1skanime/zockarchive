@@ -1,0 +1,90 @@
+"""Coordinate a user-owned save/state file replacement with its DB row."""
+
+from contextlib import asynccontextmanager
+
+from sqlalchemy import event, select
+
+from handler.database.base_handler import sync_session
+from handler.database.catalog_rom_fence import (
+    CatalogFenceUnavailable,
+    lock_catalog_writer_roms,
+)
+from handler.filesystem.gallery_upload_rollback import protect_gallery_upload
+from handler.filesystem.owned_writer_domain import owned_writer_domain
+from models.rom import Rom
+
+
+def _asset_identity(asset):
+    return (
+        asset.rom_id,
+        asset.retained_catalog_id,
+        asset.user_id,
+        asset.file_path,
+        asset.file_name,
+        asset.emulator,
+        asset.updated_at,
+    )
+
+
+@asynccontextmanager
+async def locked_owned_asset_update(model, original, user_id, storage, path):
+    """Hold owner locks and the owned-writer domain through file and commit.
+
+    No supplied session is committed. A stale owner or path aborts before I/O.
+    """
+    expected = _asset_identity(original)
+    if original.user_id != user_id:
+        raise CatalogFenceUnavailable("Asset owner changed")
+    columns = (
+        model.rom_id,
+        model.retained_catalog_id,
+        model.user_id,
+        model.file_path,
+        model.file_name,
+        model.emulator,
+        model.updated_at,
+    )
+    query = select(*columns).where(model.id == original.id, model.user_id == user_id)
+    with owned_writer_domain(), sync_session() as session:
+        session.begin()
+        before = session.execute(query).one_or_none()
+        if before is None or tuple(before) != expected:
+            raise CatalogFenceUnavailable("Asset changed before write")
+        if before.rom_id is not None:
+            lock_catalog_writer_roms(session, [before.rom_id])
+            platform_id = session.scalar(
+                select(Rom.platform_id).where(Rom.id == before.rom_id).with_for_update()
+            )
+            if original.rom is None or platform_id != original.rom.platform_id:
+                raise CatalogFenceUnavailable("Asset ROM changed before write")
+        current = session.execute(query.with_for_update()).one_or_none()
+        if current is None or tuple(current) != expected:
+            raise CatalogFenceUnavailable("Asset changed during locking")
+        with protect_gallery_upload(storage, path) as rollback:
+            event.listen(
+                session.connection(),
+                "commit",
+                lambda _connection: rollback.commit_started(),
+            )
+            yield session, rollback
+            session.commit()
+
+
+async def replace_synced_save(save, user_id, handler, file_data, size, content_hash):
+    """Publish a synced save and acknowledge its matching metadata atomically."""
+    from handler.database import db_save_handler
+    from models.assets import Save
+
+    path = f"{save.file_path}/{save.file_name}"
+    async with locked_owned_asset_update(
+        Save, save, user_id, handler.storage, path
+    ) as (session, rollback):
+        await handler.write_file(
+            file=file_data, path=save.file_path, filename=save.file_name
+        )
+        rollback.published()
+        db_save_handler.update_save(
+            save.id,
+            {"file_size_bytes": size, "content_hash": content_hash},
+            session=session,
+        )
