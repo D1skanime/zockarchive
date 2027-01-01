@@ -1,13 +1,15 @@
+from importlib import import_module
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
 from fastapi import HTTPException
 
-# Initialize auth through its normal package entry point before endpoint imports.
-import handler.auth  # noqa: F401
-from endpoints import activity, activity_events
-from endpoints.sockets import activity as socket_activity
+# Initialize auth before endpoint imports to avoid the application import cycle.
+import_module("handler.auth")
+activity = import_module("endpoints.activity")
+activity_events = import_module("endpoints.activity_events")
+socket_activity = import_module("endpoints.sockets.activity")
 
 
 def entry(rom_id, device_id="device"):

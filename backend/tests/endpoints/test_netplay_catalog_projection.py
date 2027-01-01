@@ -1,12 +1,13 @@
+from importlib import import_module
 from unittest.mock import AsyncMock
 
 import pytest
 
-# Initialize auth through its normal package entry point before endpoint imports.
-import handler.auth  # noqa: F401
-from endpoints import netplay
-from endpoints.sockets import netplay as netplay_socket
-from handler import netplay_handler as netplay_module
+# Initialize auth before endpoint imports to avoid the application import cycle.
+import_module("handler.auth")
+netplay = import_module("endpoints.netplay")
+netplay_socket = import_module("endpoints.sockets.netplay")
+netplay_module = import_module("handler.netplay_handler")
 
 
 def room(game_id):
