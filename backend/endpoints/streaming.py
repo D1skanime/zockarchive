@@ -1,25 +1,68 @@
 import asyncio
 import json
 import logging
-import urllib.error
-import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Annotated, Any, TypedDict
-from urllib.parse import urlparse, urlunparse
+from typing import Annotated, Any
 
 from fastapi import Body, HTTPException, Request
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field
 
-from config import STREAMING_BROKER_SECRET, STREAMING_SAVE_TIMEOUT
 from config.config_manager import config_manager as cm
 from decorators.auth import protected_route
+from endpoints.streaming_broker import _broker_request as _broker_request
+from endpoints.streaming_broker import _broker_request_safe as _broker_request_safe
+from endpoints.streaming_broker import _broker_secret as _broker_secret
+from endpoints.streaming_broker import _broker_url as _broker_url
+from endpoints.streaming_broker import _call_broker as _broker_launch
+from endpoints.streaming_broker import (
+    _container_key,
+)
+from endpoints.streaming_broker import _derive_broker_host as _derive_broker_host
+from endpoints.streaming_broker import (
+    _load_state_broker,
+    _mute_broker,
+    _parse_host_url,
+    _save_and_exit_broker,
+    _save_state_broker,
+    _stop_broker,
+    _volume_broker,
+)
+from endpoints.streaming_capabilities import _MAX_LOAD_SLOT as _MAX_LOAD_SLOT
+from endpoints.streaming_capabilities import _MAX_SAVE_SLOT as _MAX_SAVE_SLOT
+from endpoints.streaming_capabilities import _NO_CAPABILITIES as _NO_CAPABILITIES
+from endpoints.streaming_capabilities import (
+    _PLATFORM_CAPABILITIES as _PLATFORM_CAPABILITIES,
+)
+from endpoints.streaming_capabilities import (
+    PlatformCapabilities as PlatformCapabilities,
+)
+from endpoints.streaming_capabilities import (
+    _assert_valid_slot,
+    platform_capabilities,
+)
+from endpoints.streaming_requests import (
+    ClaimSessionRequest,
+    LoadStateRequest,
+    MuteRequest,
+    SaveAndExitRequest,
+    SaveStateRequest,
+    VolumeRequest,
+)
+from endpoints.streaming_sessions import (
+    _SESSION_KEY_PREFIX,
+    SESSION_DRAIN_SECONDS,
+    SESSION_TTL_SECONDS,
+    _assert_session_owner,
+    _get_session,
+    _refresh_session,
+    _session_redis_key,
+)
+from endpoints.streaming_visibility import _session_name
 from exceptions.storage_read import MappedReadError
 from handler.auth.constants import Scope
 from handler.auth.dependencies import assert_rom_visible
 from handler.database import db_rom_handler, db_storage_handler
-from handler.database.catalog_visibility import public_catalog_is_unrestricted
 from handler.filesystem.storage_policy import StorageOperation
 from handler.redis_handler import async_cache
 from handler.storage.read_context import MappingReadContext
@@ -30,201 +73,15 @@ log = logging.getLogger("romm")
 
 router = APIRouter(prefix="/streaming", tags=["streaming"])
 
-# Sessions are stored in Redis so they are shared across uvicorn workers and
-# survive backend restarts (the emulator container keeps running either way).
-# Claiming uses SET NX, which is atomic in Redis. Two concurrent claims for
-# the same container cannot both succeed, with no in-process locking needed.
-_SESSION_KEY_PREFIX = "romm:streaming:session:"
 
-# An active session is long-lived (a game can run for hours), but the key
-# must not live forever: if the broker container dies or the backend
-# crashes mid-session, the TTL ensures the container is eventually
-# reclaimable instead of wedged until an admin force-releases. Control
-# calls (save-state / volume / mute / save-and-exit) refresh the TTL so a
-# session in active use never expires.
-SESSION_TTL_SECONDS = 6 * 60 * 60
-
-# When save-and-exit runs with wait=false the broker is still killing the
-# emulator in the background when the route returns. A short drain TTL
-# keeps the key briefly so a concurrent new claim can't /launch on top of
-# a not-yet-dead emulator (which would lose the in-flight save). The key
-# expires on its own; no explicit DELETE.
-SESSION_DRAIN_SECONDS = 5
-
-
-def _session_redis_key(session_key: str) -> str:
-    return f"{_SESSION_KEY_PREFIX}{session_key}"
-
-
-async def _get_session(session_key: str) -> dict[str, Any] | None:
-    raw = await async_cache.get(_session_redis_key(session_key))
-    if raw is None:
-        return None
-    try:
-        return json.loads(raw)
-    except (TypeError, json.JSONDecodeError):
-        # Corrupt entry, drop it rather than wedging the container forever.
-        await async_cache.delete(_session_redis_key(session_key))
-        return None
-
-
-def _session_name(session: dict[str, Any], request: Request) -> str | None:
-    """Expose cached names only while their current ROM remains visible."""
-    if public_catalog_is_unrestricted():
-        return session.get("rom_name")
-    rom_id = session.get("rom_id")
-    if not isinstance(rom_id, int) or isinstance(rom_id, bool):
-        return None
-    rom = db_rom_handler.get_rom(rom_id)
-    if rom is None:
-        return None
-    from exceptions.endpoint_exceptions import RomNotFoundInDatabaseException
-
-    try:
-        assert_rom_visible(request, rom)
-    except (HTTPException, RomNotFoundInDatabaseException):
-        return None
-    return session.get("rom_name")
-
-
-async def _refresh_session(session_key: str) -> None:
-    """Reset the session TTL back to the full window. Called after every
-    successful control op so a session in active use never expires; only an
-    abandoned one (broker dead / backend crashed) ages out."""
-    await async_cache.expire(_session_redis_key(session_key), SESSION_TTL_SECONDS)
-
-
-def _assert_session_owner(session: dict[str, Any], request: Request) -> None:
-    """Only the user who claimed a session (or an admin) may control it."""
-    if session.get("user_id") == request.user.id:
-        return
-    if request.user.role == Role.ADMIN:
-        return
-    raise HTTPException(status_code=403, detail="Session is claimed by another user")
-
-
-def _parse_host_url(host: str) -> str | None:
-    """Validate a configured host/broker_host string and return it stripped,
-    or None when it has no scheme (urlparse yields hostname=None for a bare
-    'host:port', which would produce the broken '//None:8000/...' string).
-    Operators must write a scheme, matching the documented config examples."""
-    host = host.strip().rstrip("/")
-    if not host:
-        return None
-    parsed = urlparse(host)
-    if not parsed.scheme or not parsed.hostname:
-        return None
-    return host
-
-
-def _derive_broker_host(container: dict[str, Any]) -> str | None:
-    """Resolve the broker API host for a container: broker_host if set,
-    otherwise the stream host with its port swapped to 8000. Returns None
-    when neither resolves to a usable scheme-bearing URL."""
-    broker_host = _parse_host_url(container.get("broker_host", ""))
-    if broker_host:
-        return broker_host.rstrip("/")
-    stream_host = _parse_host_url(container.get("host", ""))
-    if not stream_host:
-        return None
-    parsed = urlparse(stream_host)
-    return urlunparse(parsed._replace(netloc=f"{parsed.hostname}:8000")).rstrip("/")
-
-
-def _container_key(container: dict[str, Any]) -> str:
-    """Stable unique key for a container, derived the same way as the broker URL."""
-    return _derive_broker_host(container) or ""
-
-
-# Per-platform save-state capabilities, the single source of truth for how
-# many save slots each emulator exposes. The broker enforces its own ceiling;
-# this table lets RomM reject an out-of-range slot before calling the broker
-# (a clean 422 instead of a broker 502) and ships the same numbers to the
-# frontend via /config, so the slot selector is not a second hardcoded copy.
-
-
-class PlatformCapabilities(TypedDict):
-    max_slots: int  # manual save slots, selectable as 1..max_slots
-    has_autosave: bool  # whether a dedicated autosave slot can be loaded
-    autosave_slot: int  # that slot's index (loadable, not savable), 0 if none
-
-
-# Keyed by platform slug (lowercase). A platform absent here gets no save-state
-# UI until its broker's slot semantics are known.
-_PLATFORM_CAPABILITIES: dict[str, PlatformCapabilities] = {
-    # Dolphin (ngc, wii, wiiu): slots 1-7 manual, slot 8 autosave.
-    "ngc": {"max_slots": 7, "has_autosave": True, "autosave_slot": 8},
-    "wii": {"max_slots": 7, "has_autosave": True, "autosave_slot": 8},
-    "wiiu": {"max_slots": 7, "has_autosave": True, "autosave_slot": 8},
-    # PCSX2 (ps2) and xemu (xbox): slots 1-9 manual, slot 10 autosave.
-    "ps2": {"max_slots": 9, "has_autosave": True, "autosave_slot": 10},
-    "xbox": {"max_slots": 9, "has_autosave": True, "autosave_slot": 10},
-}
-
-_NO_CAPABILITIES: PlatformCapabilities = {
-    "max_slots": 0,
-    "has_autosave": False,
-    "autosave_slot": 0,
-}
-
-
-def platform_capabilities(platform: str) -> PlatformCapabilities:
-    """Save-state capabilities for a platform slug, or a no-slots default."""
-    return _PLATFORM_CAPABILITIES.get(platform.lower(), _NO_CAPABILITIES)
-
-
-# Coarse request-body bounds, derived from the table so the slot ranges live in
-# exactly one place. The per-platform check in the routes is the tighter,
-# authoritative guard; these just reject obviously out-of-range input up front.
-_MAX_SAVE_SLOT = max(
-    (c["max_slots"] for c in _PLATFORM_CAPABILITIES.values()), default=1
-)
-_MAX_LOAD_SLOT = max(
-    (max(c["max_slots"], c["autosave_slot"]) for c in _PLATFORM_CAPABILITIES.values()),
-    default=1,
-)
-
-
-def _assert_valid_slot(platform: str, slot: int, *, allow_autosave: bool) -> None:
-    """Reject a slot the platform does not expose before hitting the broker."""
-    caps = platform_capabilities(platform)
-    valid = 1 <= slot <= caps["max_slots"]
-    if allow_autosave and caps["has_autosave"] and slot == caps["autosave_slot"]:
-        valid = True
-    if not valid:
-        raise HTTPException(
-            status_code=422,
-            detail=f"Slot {slot} is not available for platform '{platform}'",
-        )
-
-
-class ClaimSessionRequest(BaseModel):
-    rom_id: Annotated[int, Field(ge=1)]
-
-
-class SaveAndExitRequest(BaseModel):
-    slot: Annotated[int, Field(ge=0, le=10)] = 0
-    wait: bool = True
-
-
-class VolumeRequest(BaseModel):
-    level: Annotated[int, Field(ge=0, le=100)]
-
-
-class MuteRequest(BaseModel):
-    mute: bool | None = None  # None = toggle, True/False = explicit set
-
-
-class SaveStateRequest(BaseModel):
-    # Coarse union bound; the route validates the exact per-platform ceiling
-    # against _PLATFORM_CAPABILITIES.
-    slot: Annotated[int, Field(ge=1, le=_MAX_SAVE_SLOT)] = 1
-
-
-class LoadStateRequest(BaseModel):
-    # Coarse union bound (widest is the autosave slot); the route validates the
-    # exact per-platform ceiling against _PLATFORM_CAPABILITIES.
-    slot: Annotated[int, Field(ge=1, le=_MAX_LOAD_SLOT)] = 1
+def _call_broker(container: dict[str, Any], rom_path: str, rom_name: str) -> None:
+    _broker_launch(
+        container,
+        rom_path,
+        rom_name,
+        broker_url=_broker_url,
+        broker_request=_broker_request,
+    )
 
 
 def _get_streaming_config() -> dict[str, Any]:
@@ -232,9 +89,6 @@ def _get_streaming_config() -> dict[str, Any]:
     cfg = cm.get_config()
 
     return {"enabled": cfg.STREAMING_ENABLED, "containers": cfg.STREAMING_CONTAINERS}
-
-
-# ── Routes ────────────────────────────────────────────────────────────────────
 
 
 def _container_for_platform(platform: str) -> dict[str, Any] | None:
@@ -265,12 +119,7 @@ def _container_for_platform(platform: str) -> dict[str, Any] | None:
 async def _resolve_owned_session(
     platform: str, request: Request
 ) -> tuple[dict[str, Any], str, dict[str, Any]]:
-    """Map platform → container, fetch its active session, verify ownership.
-
-    Returns (container, session_key, session). Raises 404 when the platform has
-    no configured container or no active session, 403 when the session belongs
-    to a different user.
-    """
+    """Resolve a container and its active session, enforcing ownership."""
     container = _container_for_platform(platform)
     if container is None:
         raise HTTPException(
@@ -287,209 +136,8 @@ async def _resolve_owned_session(
     return container, session_key, session
 
 
-# ── Broker communication ────────────────────────────────────────────────────────────────────
-
-
-def _broker_url(container: dict[str, Any], path: str) -> str:
-    """
-    Build the URL for the ROM broker API.
-
-    The broker runs inside the emulator container on BROKER_PORT (default 8000).
-    `broker_host` in config.yml is the host:port of the broker endpoint -
-    separate from `host` which is the browser-facing stream URL.
-
-    If broker_host is not set, we assume it is on the same host and swap the port.
-    Example:
-      host:         http://192.168.1.51:3000   (Selkies web UI, browser-facing)
-      broker_host:  http://192.168.1.51:8000   (broker API, server-to-server)
-    """
-    broker_host = _derive_broker_host(container)
-    if not broker_host:
-        # No usable broker host, raise a 502 with a clear cause so the
-        # operator sees the misconfiguration instead of an opaque KeyError.
-        raise HTTPException(
-            status_code=502,
-            detail=(
-                "Streaming container has no usable broker_host/host. "
-                "Set broker_host (or host with a scheme, e.g. http://...) "
-                "in the streaming.containers config."
-            ),
-        )
-
-    return f"{broker_host}{path}"
-
-
-def _broker_secret(container: dict[str, Any]) -> str:
-    return STREAMING_BROKER_SECRET or container.get("broker_secret", "")
-
-
-def _broker_request(
-    container: dict[str, Any],
-    path: str,
-    *,
-    method: str = "POST",
-    body: dict[str, Any] | None = None,
-    timeout: float,
-) -> Any:
-    """
-    Send a signed request to the broker and return its parsed JSON body (an
-    empty dict when the broker replies with no content). Uses only Python
-    stdlib urllib, no extra dependencies. Raises the underlying urllib/OS
-    error; callers decide whether to surface or swallow it.
-    """
-    url = _broker_url(container, path)
-    secret = _broker_secret(container)
-    headers = {"X-Broker-Secret": secret} if secret else {}
-    data = None
-    if body is not None:
-        data = json.dumps(body).encode()
-        headers["Content-Type"] = "application/json"
-        headers["Content-Length"] = str(len(data))
-    req = urllib.request.Request(url, data=data, method=method, headers=headers)
-    with urllib.request.urlopen(req, timeout=timeout) as resp:  # nosec B310
-        raw = resp.read()
-    return json.loads(raw) if raw else {}
-
-
-def _broker_request_safe(
-    container: dict[str, Any],
-    path: str,
-    label: str,
-    *,
-    method: str = "POST",
-    body: dict[str, Any] | None = None,
-    timeout: float,
-) -> Any | None:
-    """
-    Best-effort variant of _broker_request: returns the parsed body, or None if
-    the broker is unreachable or errors. Never raises, control ops must not 500
-    on a broker hiccup.
-    """
-    try:
-        return _broker_request(
-            container, path, method=method, body=body, timeout=timeout
-        )
-    except Exception as exc:
-        log.warning("broker %s failed, %s", label, exc)
-        return None
-
-
-def _call_broker(container: dict[str, Any], rom_path: str, rom_name: str) -> None:
-    """
-    POST to the broker's /launch endpoint to tell the emulator container to
-    load a ROM.
-
-    Raises HTTPException if the broker is unreachable or returns an error.
-    """
-    url = _broker_url(container, "/launch")
-    try:
-        body = _broker_request(
-            container,
-            "/launch",
-            body={"rom_path": rom_path, "rom_name": rom_name},
-            timeout=10,
-        )
-        log.info("broker launched ROM, %s", body)
-    except urllib.error.HTTPError as exc:
-        error_body = exc.read().decode(errors="replace")
-        log.error("broker HTTP error %d: %s", exc.code, error_body)
-        try:
-            detail = json.loads(error_body)
-        except Exception:
-            detail = error_body
-        raise HTTPException(
-            status_code=502,
-            detail=f"Broker returned {exc.code}: {detail}",
-        ) from exc
-    except (urllib.error.URLError, OSError) as exc:
-        log.error("broker unreachable at %s: %s", url, exc)
-        raise HTTPException(
-            status_code=503,
-            detail=(
-                f"Could not reach ROM broker at {url}. "
-                "Check that broker.py is running inside the emulator container "
-                "and that port 8000 is reachable from the ZockArchive host."
-            ),
-        ) from exc
-
-
-def _save_and_exit_broker(
-    container: dict[str, Any], slot: int = 0, wait: bool = True
-) -> bool:
-    """
-    POST /save-and-exit to the broker. Best-effort, logs but never raises.
-    With wait=True the call blocks until save+kill completes (use for button press).
-    With wait=False the broker fires save+kill in the background (use for navigation away).
-    Returns True if the broker reported a successful save.
-    """
-    # Waiting brokers can legitimately block for a while: rpcs3 polls the
-    # savestate write for up to SAVE_WAIT (30s default) and xemu's QMP
-    # save + reset path can approach that too. Time out past the slowest
-    # broker so a slow-but-successful save is not reported as saved=False.
-    # Overridable for operators who raise SAVE_WAIT on a broker.
-    body = _broker_request_safe(
-        container,
-        "/save-and-exit",
-        "save-and-exit",
-        body={"slot": slot, "wait": wait},
-        timeout=STREAMING_SAVE_TIMEOUT if wait else 5,
-    )
-    saved = bool(body and body.get("saved", False))
-    log.info("broker save-and-exit, saved=%s slot=%d wait=%s", saved, slot, wait)
-    return saved
-
-
-def _volume_broker(container: dict[str, Any], level: int) -> bool:
-    """POST /volume to the broker. Best-effort, logs but never raises."""
-    body = _broker_request_safe(
-        container, "/volume", "volume", body={"level": level}, timeout=5
-    )
-    return bool(body and body.get("status") == "ok")
-
-
-def _mute_broker(container: dict[str, Any], mute: bool | None) -> bool | None:
-    """POST /mute to the broker. Returns confirmed mute state, or None on error."""
-    body = _broker_request_safe(
-        container,
-        "/mute",
-        "mute",
-        body={} if mute is None else {"mute": mute},
-        timeout=5,
-    )
-    return body.get("mute") if body is not None else None
-
-
-def _save_state_broker(container: dict[str, Any], slot: int) -> bool:
-    """POST /save-state to the broker. Returns True if the request was accepted."""
-    body = _broker_request_safe(
-        container, "/save-state", "save-state", body={"slot": slot}, timeout=5
-    )
-    return bool(body and body.get("status") == "saving")
-
-
-def _load_state_broker(container: dict[str, Any], slot: int) -> bool:
-    """POST /load-state to the broker. Returns True if broker confirmed success."""
-    # Timeout covers the worst case: 9 slot cycles x ~5s xdotool timeout.
-    body = _broker_request_safe(
-        container, "/load-state", "load-state", body={"slot": slot}, timeout=60
-    )
-    return bool(body and body.get("loaded", False))
-
-
-def _stop_broker(container: dict[str, Any]) -> None:
-    """Tell the broker to stop emulator. Best-effort, don't raise on failure."""
-    _broker_request_safe(container, "/launch", "stop", method="DELETE", timeout=5)
-
-
-# ── Routes ────────────────────────────────────────────────────────────────────
-#
-# Reads gate on ROMS_READ; anything that creates, controls or releases a session
-# gates on ROMS_USER_WRITE, matching the play-session routes. ROMS_USER_WRITE is
-# always-on for authenticated users, so this costs no real user anything, but it
-# is absent from READ_SCOPES -- which is all KIOSK_MODE hands an anonymous
-# visitor. Without it, kiosk visitors (who all share one synthetic user, so
-# session ownership cannot separate them) could claim sessions and overwrite
-# each other's save states.
+# Session mutations require ROMS_USER_WRITE so anonymous kiosk users, who
+# share one synthetic user, cannot control each other's sessions.
 
 
 @protected_route(router.get, "/config", [Scope.ROMS_READ])
@@ -645,13 +293,8 @@ async def save_and_exit_session(
         # Broker confirmed the save+kill is done, the key can go now.
         await async_cache.delete(_session_redis_key(session_key))
     else:
-        # Broker is still killing the emulator in the background. Drop the
-        # key to a short drain TTL instead of deleting it outright: a
-        # concurrent new claim is briefly blocked so it can't /launch on
-        # top of a not-yet-dead emulator (which would lose the in-flight
-        # save). The marker is JSON so _get_session leaves it in place
-        # (a bare string would parse as corrupt and be deleted, ending
-        # the drain early). The key expires on its own once the window passes.
+        # Keep a JSON drain marker until the broker finishes stopping, so a
+        # concurrent claim cannot launch over an in-flight save.
         await async_cache.set(
             _session_redis_key(session_key),
             json.dumps({"draining": True}),

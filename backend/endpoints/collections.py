@@ -2,12 +2,16 @@ import json
 from datetime import datetime
 from importlib import import_module
 from io import BytesIO
-from typing import Annotated, TypeVar
+from typing import Annotated
 
 from fastapi import File, Form, HTTPException, Query, Request, UploadFile, status
 
 from decorators.auth import protected_route
 from endpoints.collection_router import router as router
+from endpoints.collection_visibility import (
+    _hide_collection_roms,
+    _virtual_visibility_options,
+)
 from endpoints.responses.collection import (
     CollectionSchema,
     SmartCollectionSchema,
@@ -20,9 +24,7 @@ from exceptions.endpoint_exceptions import (
     CollectionPermissionError,
 )
 from handler.auth.constants import Scope
-from handler.auth.dependencies import get_permissions
-from handler.database import db_collection_handler, db_rom_handler
-from handler.database.catalog_visibility import is_public_catalog_rom
+from handler.database import db_collection_handler
 from handler.filesystem import fs_resource_handler, storage_composition
 from handler.filesystem.assets_handler import validate_image_upload
 from handler.filesystem.storage_policy import OwnedStorageKind, StorageOperation
@@ -35,62 +37,6 @@ from models.collection import (
 from utils.validation import ValidationError
 
 COLLECTION_ARTWORK_FILE = File(default=None, description="Collection artwork file.")
-
-CollectionSchemaT = TypeVar(
-    "CollectionSchemaT",
-    CollectionSchema,
-    VirtualCollectionSchema,
-    SmartCollectionSchema,
-)
-
-
-def _hide_collection_roms(
-    schemas: list[CollectionSchemaT], request: Request
-) -> list[CollectionSchemaT]:
-    """Drop hidden roms from each collection's `rom_ids`/`rom_count` for the caller.
-
-    Without this a collection leaks the ids (and inflated count) of roms hidden
-    from the user via the opt-out visibility model.
-    """
-    if not schemas:
-        return schemas
-    all_ids = {rid for s in schemas for rid in s.rom_ids}
-    catalog_hidden = {rid for rid in all_ids if not is_public_catalog_rom(rid)}
-    hidden = set(catalog_hidden)
-    if request.user.is_authenticated:
-        perms = get_permissions(request)
-        if not perms.is_admin and (perms.hidden_platform_ids or perms.hidden_rom_ids):
-            hidden.update(
-                db_rom_handler.get_hidden_rom_ids_among(
-                    list(all_ids),
-                    list(perms.hidden_platform_ids),
-                    list(perms.hidden_rom_ids),
-                )
-            )
-    if not hidden:
-        return schemas
-    for s in schemas:
-        visible = set(s.rom_ids) - hidden
-        if len(visible) != len(s.rom_ids):
-            if set(s.rom_ids) & catalog_hidden:
-                s.path_covers_small = []
-                s.path_covers_large = []
-            s.rom_ids = visible
-            s.rom_count = len(visible)
-    return schemas
-
-
-def _virtual_visibility_options(request: Request) -> dict:
-    """Apply caller visibility before virtual groups and covers are built."""
-    if not request.user.is_authenticated:
-        return {}
-    permissions = get_permissions(request)
-    if permissions.is_admin:
-        return {}
-    return {
-        "hidden_platform_ids": list(permissions.hidden_platform_ids),
-        "hidden_rom_ids": list(permissions.hidden_rom_ids),
-    }
 
 
 @protected_route(router.post, "", [Scope.COLLECTIONS_WRITE])

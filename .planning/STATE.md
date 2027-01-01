@@ -2666,6 +2666,7 @@ Recent decisions affecting current work:
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
 | --- | --- | --- | --- | --- |
+| 270101-p22 | Split collection and streaming endpoint responsibilities | 2027-01-01 | this commit | [Quick task](./quick/270101-p22-split-collection-and-streaming-endpoints/) |
 | 270101-0h8 | Prevent stale folder conflicts | 2027-01-01 | cb2c9324c | [Quick task](./quick/270101-0h8-scan-conflict-current-reads-under-repeat/) |
 | 270101-14i | Fence user cascades and save relations | 2027-01-01 | 0c76f29fb | [Quick task](./quick/270101-14i-nutzerl-schung-und-save-backups-mit-rom-/) |
 | 270101-161 | Align legacy migration lock order | 2027-01-01 | c50ecde6a | [Quick task](./quick/270101-161-legacy-rollback-und-erstnutzung-sperrrei/) |
