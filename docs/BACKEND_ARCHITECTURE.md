@@ -100,6 +100,8 @@ bypasses catalog sidecar caches. The predicate currently admits every ROM.
 Other collections, assets, downloads and cached resources still require
 complete coverage and verification. The suppression guard rejects activation;
 it does not add a permission or change current catalog visibility.
+The scope and remaining protection packages for the reader and cache work are
+recorded in [Catalog reader protection handoff](CATALOG_READER_PROTECTION_HANDOFF.md).
 
 The filter values, character index and ROM ID index share the
 `filter_values:ver` generation. Their entries and key registry are versioned;
