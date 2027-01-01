@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: milestone
 status: in_progress
-stopped_at: Phase 93 Wave 6 accepted; central regression and final approval pending
-last_updated: "2026-12-31"
-last_activity: 2026-12-31 - Phase 93 Saturn inventory restart accepted in Dev
+stopped_at: Phase 94 scoped Dev UAT accepted; central regression and final approval pending
+last_updated: "2027-01-01"
+last_activity: 2027-01-01 - Phase 94 scoped Dev UAT accepted
 progress:
   total_phases: 90
   completed_phases: 79
@@ -3873,3 +3873,7 @@ Added direct accepted-flow regressions: 13 backend and 4 frontend cases passed o
 ### Quick 261231-gmn regression corrections
 
 The reported frontend and MariaDB regressions were addressed without reopening legacy promotion admission. Focused frontend tests (54), real MariaDB/RQ worker cases and affected media, inventory and authorization cases passed in disposable resources; see `quick/261231-gmn-regressionsbefunde/SUMMARY.md` for non-additive run counts. The mapped soundtrack cover source path was corrected without changing the accepted interface. ki-run owns the next central gate.
+
+### Phase 94 accepted scoped Dev UAT
+
+The human reports the scoped Dev UAT passed on `4d1b811029322f53f34bea5a5057d2be738ba172`, whose runtime matches independently reviewed `468377d110e2233fc1670c3c593b02e0a5c576fc`. The reported isolated scan, collection, competing save/state uploads, rollback and media results and their limits are recorded in `94-UAT.md`; earlier passed evidence remains valid. Central regression and final human approval remain pending. The future correction workflow is a separate assignment; no merge or release is authorized.
