@@ -1,21 +1,25 @@
-import os
-import re
-from collections.abc import Sequence
 from datetime import datetime, timezone
+from importlib import import_module
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Any
 
-from fastapi import Body, File, HTTPException, Request, UploadFile, status
-from fastapi.responses import FileResponse
+from fastapi import File, HTTPException, Request, UploadFile, status
 
 from config import MAX_AUTOCLEANUP_LIMIT
 from decorators.auth import protected_route
-from endpoints.responses.assets import SaveSchema, SaveSummarySchema, SlotSummarySchema
-from endpoints.responses.device import DeviceSyncSchema
+from endpoints.responses.assets import SaveSchema
 from endpoints.roms import refresh_affected_smart_collections
+from endpoints.save_helpers import DATETIME_TAG_PATTERN as DATETIME_TAG_PATTERN
+from endpoints.save_helpers import _apply_datetime_tag as _apply_datetime_tag
+from endpoints.save_helpers import _build_save_schema as _build_save_schema
+from endpoints.save_helpers import (
+    _increment_session_counter as _increment_session_counter,
+)
+from endpoints.save_helpers import _resolve_device as _resolve_device
+from endpoints.save_helpers import _syncs_for_save as _syncs_for_save
+from endpoints.save_router import router as router
 from endpoints.storage_policy import (
     authorize_api_storage_operation,
-    locked_owned_api_asset_update,
     locked_owned_api_rom_upload,
 )
 from exceptions.endpoint_exceptions import RomNotFoundInDatabaseException
@@ -28,9 +32,7 @@ from handler.database import (
     db_rom_handler,
     db_save_handler,
     db_screenshot_handler,
-    db_sync_session_handler,
 )
-from handler.database.catalog_visibility import is_public_catalog_rom
 from handler.database.owned_asset_write_scope import require_private_asset_target
 from handler.filesystem import (
     fs_asset_handler,
@@ -47,119 +49,10 @@ from logger.formatter import BLUE
 from logger.formatter import highlight as hl
 from logger.logger import log
 from models.assets import Save
-from models.device import Device
-from models.device_save_sync import DeviceSaveSync
 from models.platform import Platform
 from utils.datetime import to_utc
 from utils.filesystem import sanitize_filename
-from utils.router import APIRouter
 from utils.uploads import check_asset_upload_size
-
-
-def _build_save_schema(
-    save: Save,
-    syncs: Sequence[tuple[DeviceSaveSync, str | None]] = (),
-    device: Device | None = None,
-) -> SaveSchema:
-    """Attach one ``DeviceSyncSchema`` per device that has synced this save.
-
-    ``syncs`` is the full list of sync rows (paired with device name) for this
-    save across every device, so clients can attribute the save to its creator.
-    ``device`` is the caller's device, when supplied: its entry is emitted first
-    for stable ordering and old-client compatibility, and a placeholder entry is
-    synthesized when the caller has not yet synced this save.
-    """
-    save_schema = SaveSchema.model_validate(save)
-
-    save_updated = to_utc(save.updated_at)
-    caller_present = False
-    entries: list[DeviceSyncSchema] = []
-    for sync, device_name in syncs:
-        if device and sync.device_id == device.id:
-            caller_present = True
-        entries.append(
-            DeviceSyncSchema(
-                device_id=sync.device_id,
-                device_name=device_name,
-                last_synced_at=sync.last_synced_at,
-                is_untracked=sync.is_untracked,
-                is_current=to_utc(sync.last_synced_at) >= save_updated,
-            )
-        )
-
-    if device and not caller_present:
-        entries.append(
-            DeviceSyncSchema(
-                device_id=device.id,
-                device_name=device.name,
-                last_synced_at=save.updated_at,
-                is_untracked=False,
-                is_current=False,
-            )
-        )
-
-    if device:
-        entries.sort(key=lambda entry: entry.device_id != device.id)
-
-    save_schema.device_syncs = entries
-    return save_schema
-
-
-def _syncs_for_save(
-    save_id: int, device: Device | None
-) -> list[tuple[DeviceSaveSync, str | None]]:
-    """Fetch every device sync for a single save when a device is in context.
-
-    Device attribution is only meaningful to a device-scoped caller, so callers
-    without a device get an empty list and no query is issued.
-    """
-    if not device:
-        return []
-    return db_device_save_sync_handler.get_syncs_for_saves([save_id]).get(save_id, [])
-
-
-DATETIME_TAG_PATTERN = re.compile(r" \[\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}\]")
-
-
-def _apply_datetime_tag(filename: str) -> str:
-    name, ext = os.path.splitext(filename)
-    timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d_%H-%M-%S")
-
-    if DATETIME_TAG_PATTERN.search(name):
-        name = DATETIME_TAG_PATTERN.sub("", name)
-
-    return f"{name} [{timestamp}]{ext}"
-
-
-def _resolve_device(
-    device_id: str | None,
-    user_id: int,
-    scopes: set[str] | None = None,
-    required_scope: Scope | None = None,
-) -> Device | None:
-    if not device_id:
-        return None
-
-    if required_scope and scopes and required_scope not in scopes:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden")
-
-    device = db_device_handler.get_device(device_id=device_id, user_id=user_id)
-    if not device:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Device with ID {device_id} not found",
-        )
-    return device
-
-
-def _increment_session_counter(session_id: int, user_id: int) -> None:
-    try:
-        db_sync_session_handler.increment_operations_completed(
-            session_id=session_id,
-            user_id=user_id,
-        )
-    except Exception:
-        log.warning(f"Failed to update sync session {session_id}", exc_info=True)
 
 
 def _resolve_save_platform(
@@ -187,11 +80,6 @@ def _resolve_save_platform(
     assert_platform_visible(request, platform, not_found_detail=not_found_detail)
     return platform
 
-
-router = APIRouter(
-    prefix="/saves",
-    tags=["saves"],
-)
 
 SAVE_FILE_UPLOAD = File(..., description="Save file to upload.")
 SAVE_SCREENSHOT_UPLOAD = File(
@@ -533,498 +421,17 @@ async def add_save(
     return _build_save_schema(db_save, _syncs_for_save(db_save.id, device), device)
 
 
-@protected_route(router.get, "", [Scope.ASSETS_READ])
-def get_saves(
-    request: Request,
-    rom_id: int | None = None,
-    platform_id: int | None = None,
-    device_id: str | None = None,
-    slot: str | None = None,
-) -> list[SaveSchema]:
-    """Retrieve saves for the current user."""
-    device = _resolve_device(
-        device_id, request.user.id, request.auth.scopes, Scope.DEVICES_READ
-    )
-
-    saves = db_save_handler.get_saves(
-        user_id=request.user.id, rom_id=rom_id, platform_id=platform_id, slot=slot
-    )
-    saves = [
-        save
-        for save in saves
-        if save.rom_id is None or is_public_catalog_rom(save.rom_id)
-    ]
-
-    if not device:
-        return [_build_save_schema(save) for save in saves]
-
-    syncs_by_save_id = db_device_save_sync_handler.get_syncs_for_saves(
-        [s.id for s in saves]
-    )
-
-    return [
-        _build_save_schema(save, syncs_by_save_id.get(save.id, []), device)
-        for save in saves
-    ]
-
-
-@protected_route(router.get, "/identifiers", [Scope.ASSETS_READ])
-def get_save_identifiers(request: Request) -> list[int]:
-    """Retrieve save identifiers."""
-    saves = db_save_handler.get_saves(
-        user_id=request.user.id,
-        only_fields=[Save.id, Save.rom_id],
-    )
-
-    return [
-        save.id
-        for save in saves
-        if save.rom_id is None or is_public_catalog_rom(save.rom_id)
-    ]
-
-
-@protected_route(router.get, "/summary", [Scope.ASSETS_READ])
-def get_saves_summary(request: Request, rom_id: int) -> SaveSummarySchema:
-    """Retrieve saves summary grouped by slot."""
-    if not is_public_catalog_rom(rom_id):
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="ROM not found"
-        )
-    summary_data = db_save_handler.get_saves_summary(
-        user_id=request.user.id, rom_id=rom_id
-    )
-
-    slots = [
-        SlotSummarySchema(
-            slot=slot_data["slot"],
-            count=slot_data["count"],
-            latest=_build_save_schema(slot_data["latest"]),
-        )
-        for slot_data in summary_data["slots"]
-    ]
-
-    return SaveSummarySchema(total_count=summary_data["total_count"], slots=slots)
-
-
-@protected_route(router.get, "/{id}", [Scope.ASSETS_READ])
-def get_save(request: Request, id: int, device_id: str | None = None) -> SaveSchema:
-    """Retrieve a save by ID."""
-    device = _resolve_device(
-        device_id, request.user.id, request.auth.scopes, Scope.DEVICES_READ
-    )
-
-    save = db_save_handler.get_save(user_id=request.user.id, id=id)
-    if not save:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Save with ID {id} not found",
-        )
-
-    _resolve_save_platform(
-        request, save, not_found_detail=f"Save with ID {id} not found"
-    )
-    return _build_save_schema(save, _syncs_for_save(save.id, device), device)
-
-
-@protected_route(router.get, "/{id}/content", [Scope.ASSETS_READ])
-def download_save(
-    request: Request,
-    id: int,
-    device_id: str | None = None,
-    session_id: int | None = None,
-    optimistic: bool = True,
-) -> FileResponse:
-    """Download a save file."""
-    device = _resolve_device(
-        device_id, request.user.id, request.auth.scopes, Scope.DEVICES_READ
-    )
-
-    # Owner can download any of their saves; everyone else only public ones.
-    save = db_save_handler.get_save_by_id(id)
-    if not save or (save.user_id != request.user.id and not save.is_public):
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Save with ID {id} not found",
-        )
-
-    # Sharing must not override hidden live-ROM or retained-platform policy.
-    _resolve_save_platform(
-        request, save, not_found_detail=f"Save with ID {id} not found"
-    )
-
-    is_owner = save.user_id == request.user.id
-
-    try:
-        _, file_path = _resolve_save_file(save)
-    except FileNotFoundError:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Save file not found",
-        ) from None
-
-    # Sync bookkeeping only makes sense for the owner's own saves.
-    if device and optimistic and is_owner:
-        db_device_save_sync_handler.upsert_sync(
-            device_id=device.id,
-            save_id=save.id,
-            synced_at=save.updated_at,
-        )
-        db_device_handler.update_last_seen(device_id=device.id, user_id=request.user.id)
-
-    if session_id:
-        _increment_session_counter(session_id, request.user.id)
-
-    return FileResponse(path=str(file_path), filename=save.file_name)
-
-
-@protected_route(router.post, "/{id}/downloaded", [Scope.DEVICES_WRITE])
-def confirm_download(
-    request: Request,
-    id: int,
-    device_id: str = Body(..., embed=True),
-) -> SaveSchema:
-    """Confirm a save was downloaded successfully."""
-    save = db_save_handler.get_save(user_id=request.user.id, id=id)
-    if not save:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Save with ID {id} not found",
-        )
-
-    device = _resolve_device(device_id, request.user.id)
-    db_device_save_sync_handler.upsert_sync(
-        device_id=device_id,
-        save_id=save.id,
-        synced_at=save.updated_at,
-    )
-    db_device_handler.update_last_seen(device_id=device_id, user_id=request.user.id)
-
-    return _build_save_schema(save, _syncs_for_save(save.id, device), device)
-
-
-@protected_route(router.put, "/{id}", [Scope.ASSETS_WRITE])
-async def update_save(
-    request: Request,
-    id: int,
-    device_id: str | None = None,
-    saveFile: UploadFile | None = SAVE_FILE_UPDATE,
-    screenshotFile: UploadFile | None = SAVE_SCREENSHOT_UPDATE,
-) -> SaveSchema:
-    authorize_api_storage_operation(
-        StorageOperation.OVERWRITE, storage_composition.owned[OwnedStorageKind.ASSETS]
-    )
-
-    """Update a save file."""
-
-    check_asset_upload_size(saveFile, "Save file")
-    check_asset_upload_size(screenshotFile, "Screenshot file")
-
-    device = _resolve_device(
-        device_id, request.user.id, request.auth.scopes, Scope.DEVICES_WRITE
-    )
-
-    db_save = db_save_handler.get_save(user_id=request.user.id, id=id)
-    if not db_save:
-        error = f"Save with ID {id} not found"
-        log.error(error)
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=error)
-
-    platform = _resolve_save_platform(
-        request, db_save, not_found_detail=f"Save with ID {id} not found"
-    )
-    if db_save.rom is None and screenshotFile is not None and screenshotFile.filename:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="A detached save cannot update a ROM-owned screenshot",
-        )
-
-    if saveFile:
-        update_handler: Any
-        if db_save.rom is not None:
-            authorize_api_storage_operation(
-                StorageOperation.OVERWRITE,
-                storage_composition.owned[OwnedStorageKind.RESOURCES],
-            )
-            update_path = fs_resource_handler.get_pc_save_path(
-                db_save.rom, db_save.emulator
-            )
-            update_handler = fs_resource_handler
-            resource_path = update_path
-        else:
-            update_path = db_save.file_path
-            update_handler = fs_asset_handler
-            resource_path = None
-        async with locked_owned_api_asset_update(
-            Save,
-            db_save,
-            request.user.id,
-            update_handler.storage,
-            f"{update_path}/{db_save.file_name}",
-        ) as (session, rollback):
-            if db_save.rom is not None:
-                require_private_asset_target(
-                    session,
-                    Save,
-                    db_save.rom,
-                    request.user.id,
-                    db_save.file_name,
-                    f"{update_path}/{db_save.file_name}",
-                    fs_resource_handler.get_pc_save_file_path,
-                )
-            await update_handler.write_file(
-                file=saveFile, path=update_path, filename=db_save.file_name
-            )
-            rollback.published()
-            scanned_save = await scan_save(
-                file_name=db_save.file_name,
-                user=request.user,
-                platform_fs_slug=platform.fs_slug,
-                rom_id=(
-                    db_save.rom_id
-                    if db_save.rom_id is not None
-                    else db_save.retained_catalog.detached_rom_id
-                ),
-                emulator=db_save.emulator,
-                resource_path=resource_path,
-                storage_handler=update_handler,
-            )
-            db_save = db_save_handler.update_save(
-                db_save.id,
-                {
-                    "file_size_bytes": scanned_save.file_size_bytes,
-                    "content_hash": scanned_save.content_hash,
-                    "file_path": update_path,
-                },
-                session=session,
-            )
-
-    if screenshotFile and screenshotFile.filename:
-        try:
-            sanitized_screenshot_filename = sanitize_filename(screenshotFile.filename)
-        except ValueError as exc:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Invalid screenshot filename: {str(exc)}",
-            ) from exc
-
-        screenshots_path = fs_asset_handler.build_screenshots_file_path(
-            user=request.user,
-            platform_fs_slug=db_save.rom.platform_slug,
-            rom_id=db_save.rom.id,
-        )
-
-        async with locked_owned_api_asset_update(
-            Save,
-            db_save,
-            request.user.id,
-            fs_asset_handler.storage,
-            f"{screenshots_path}/{sanitized_screenshot_filename}",
-        ) as (session, rollback):
-            await fs_asset_handler.write_file(
-                file=screenshotFile,
-                path=screenshots_path,
-                filename=sanitized_screenshot_filename,
-            )
-            rollback.published()
-
-            # Scan or update screenshot
-            scanned_screenshot = await scan_screenshot(
-                file_name=sanitized_screenshot_filename,
-                user=request.user,
-                platform_fs_slug=db_save.rom.platform_slug,
-                rom_id=db_save.rom.id,
-            )
-            db_screenshot = db_screenshot_handler.get_screenshot(
-                file_name=sanitized_screenshot_filename,
-                rom_id=db_save.rom.id,
-                user_id=request.user.id,
-                session=session,
-            )
-            if db_screenshot:
-                db_screenshot = db_screenshot_handler.update_screenshot(
-                    db_screenshot.id,
-                    {"file_size_bytes": scanned_screenshot.file_size_bytes},
-                    session=session,
-                )
-            else:
-                scanned_screenshot.rom_id = db_save.rom.id
-                scanned_screenshot.user_id = request.user.id
-                db_screenshot_handler.add_screenshot(
-                    screenshot=scanned_screenshot, session=session
-                )
-
-    # Detached saves have no live RomUser row to update.
-    if db_save.rom_id is not None:
-        rom_user = db_rom_handler.get_rom_user(db_save.rom_id, request.user.id)
-        if not rom_user:
-            rom_user = db_rom_handler.add_rom_user(db_save.rom_id, request.user.id)
-        db_rom_handler.update_rom_user(
-            rom_user.id, {"last_played": datetime.now(timezone.utc)}
-        )
-
-    if device:
-        db_device_save_sync_handler.upsert_sync(
-            device_id=device.id, save_id=db_save.id, synced_at=db_save.updated_at
-        )
-        db_device_handler.update_last_seen(device_id=device.id, user_id=request.user.id)
-
-    return _build_save_schema(db_save, _syncs_for_save(db_save.id, device), device)
-
-
-@protected_route(
-    router.put,
-    "/{id}/visibility",
-    [Scope.ASSETS_WRITE],
-    responses={status.HTTP_404_NOT_FOUND: {}},
-)
-def update_save_visibility(
-    request: Request,
-    id: int,
-    is_public: Annotated[bool, Body(embed=True)],
-) -> SaveSchema:
-    """Toggle a save's public/private visibility (owner only)."""
-    save = db_save_handler.get_save_by_id(id)
-    if not save or save.user_id != request.user.id:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Save with ID {id} not found",
-        )
-
-    _resolve_save_platform(
-        request, save, not_found_detail=f"Save with ID {id} not found"
-    )
-    updated = db_save_handler.update_save(id, {"is_public": is_public})
-
-    # Keep the auto-captured thumbnail's visibility in sync so a shared save
-    # still renders its preview for other users.
-    if save.screenshot:
-        db_screenshot_handler.update_screenshot(
-            save.screenshot.id, {"is_public": is_public}
-        )
-
-    # Sharing a save exposes it to every other user's `has_saves` filter.
-    if save.rom_id is not None:
-        refresh_affected_smart_collections([save.rom_id], membership_only=True)
-
-    return _build_save_schema(updated)
-
-
-@protected_route(
-    router.post,
-    "/delete",
-    [Scope.ASSETS_WRITE],
-    responses={
-        status.HTTP_400_BAD_REQUEST: {},
-        status.HTTP_404_NOT_FOUND: {},
-    },
-)
-async def delete_saves(
-    request: Request,
-    saves: Annotated[
-        list[int],
-        Body(
-            description="List of save ids to delete from database.",
-            embed=True,
-        ),
-    ],
-) -> list[int]:
-    authorize_api_storage_operation(
-        StorageOperation.DELETE, storage_composition.owned[OwnedStorageKind.ASSETS]
-    )
-
-    """Delete saves."""
-    if not saves:
-        error = "No saves were provided"
-        log.error(error)
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=error)
-
-    affected_rom_ids: set[int] = set()
-
-    for save_id in saves:
-        save = db_save_handler.get_save(user_id=request.user.id, id=save_id)
-        if not save:
-            error = f"Save with ID {save_id} not found"
-            log.error(error)
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=error)
-
-        platform = _resolve_save_platform(
-            request,
-            save,
-            not_found_detail=f"Save with ID {save_id} not found",
-        )
-        if save.rom_id is not None:
-            affected_rom_ids.add(save.rom_id)
-            authorize_api_storage_operation(
-                StorageOperation.DELETE,
-                storage_composition.owned[OwnedStorageKind.RESOURCES],
-            )
-        db_save_handler.delete_save(save_id)
-
-        log.info(
-            f"Deleting save {hl(save.file_name)} [{platform.fs_slug}] from filesystem"
-        )
-        try:
-            file_path = save.full_path
-            await _save_reference_handler(save).remove_file(file_path=file_path)
-        except FileNotFoundError:
-            error = f"Save file {hl(save.file_name)} not found for platform {hl(platform.name, color=BLUE)}[{hl(platform.fs_slug)}]"
-            log.error(error)
-
-        if save.screenshot:
-            db_screenshot_handler.delete_screenshot(save.screenshot.id)
-
-            try:
-                file_path = f"{save.screenshot.file_path}/{save.screenshot.file_name}"
-                await fs_asset_handler.remove_file(file_path=file_path)
-            except FileNotFoundError:
-                error = f"Screenshot file {hl(save.screenshot.file_name)} not found for save {hl(save.file_name)}[{hl(platform.fs_slug)}]"
-                log.error(error)
-
-    if affected_rom_ids:
-        refresh_affected_smart_collections(list(affected_rom_ids), membership_only=True)
-
-    return saves
-
-
-@protected_route(router.post, "/{id}/track", [Scope.DEVICES_WRITE])
-def track_save(
-    request: Request,
-    id: int,
-    device_id: str = Body(..., embed=True),
-) -> SaveSchema:
-    """Re-enable sync tracking for a save on a device."""
-    save = db_save_handler.get_save(user_id=request.user.id, id=id)
-    if not save:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Save with ID {id} not found",
-        )
-
-    device = _resolve_device(device_id, request.user.id)
-    db_device_save_sync_handler.set_untracked(
-        device_id=device_id, save_id=id, untracked=False
-    )
-
-    return _build_save_schema(save, _syncs_for_save(save.id, device), device)
-
-
-@protected_route(router.post, "/{id}/untrack", [Scope.DEVICES_WRITE])
-def untrack_save(
-    request: Request,
-    id: int,
-    device_id: str = Body(..., embed=True),
-) -> SaveSchema:
-    """Disable sync tracking for a save on a device."""
-    save = db_save_handler.get_save(user_id=request.user.id, id=id)
-    if not save:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Save with ID {id} not found",
-        )
-
-    device = _resolve_device(device_id, request.user.id)
-    db_device_save_sync_handler.set_untracked(
-        device_id=device_id, save_id=id, untracked=True
-    )
-
-    return _build_save_schema(save, _syncs_for_save(save.id, device), device)
+# Register the original route groups in their established order.
+_read = import_module("endpoints.saves_read")
+_manage = import_module("endpoints.saves_manage")
+get_saves = _read.get_saves
+get_save_identifiers = _read.get_save_identifiers
+get_saves_summary = _read.get_saves_summary
+get_save = _read.get_save
+download_save = _read.download_save
+confirm_download = _read.confirm_download
+update_save = _manage.update_save
+update_save_visibility = _manage.update_save_visibility
+delete_saves = _manage.delete_saves
+track_save = _manage.track_save
+untrack_save = _manage.untrack_save

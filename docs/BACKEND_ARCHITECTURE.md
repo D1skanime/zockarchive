@@ -54,6 +54,24 @@ current catalog lifecycle deletion is not such a reversible correction.
 
 `handler/database/catalog_cleanup_intents.py` creates retained-catalog cleanup intents; the lifecycle handler owns the transaction and passes its session to the intent builder.
 
+The collection, save and state endpoint facades register their route groups in
+the original order. The corresponding `*_manage.py` modules own mutation routes;
+`saves_read.py` owns save reads, while shared routers and `save_helpers.py` keep
+request registration and save presentation consistent. `sync_payloads.py` owns
+the synchronization request models. These modules retain the existing API and
+permission boundaries.
+
+`DBCollectionsHandler` composes smart-collection persistence and membership
+refresh from `smart_collections_handler.py`. The legacy migration facade composes
+detection, impact analysis, migration and rollback mixins; their shared value
+types are in `legacy_migration_common.py`. The caller still owns each transaction
+and the existing lock order remains in the migrated methods.
+
+Filesystem naming values live in `base_constants.py`; `FSHandler` composes its
+owned-file operations and the external read-only adapter from focused mixins.
+`scan_media_recovery_inventory.py` discovers bounded terminal receipts and
+`scan_media_references.py` traverses prior references for publication.
+
 `handler/database/catalog_visibility.py` defines a dormant SQL visibility
 boundary. List and detail readers apply the public predicate to ROMs and their
 loaded sibling relationships; the list's separate sibling projection applies

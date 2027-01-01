@@ -37,6 +37,9 @@ from handler.filesystem.scan_media_manifest import (
 from handler.filesystem.scan_media_manifest import (
     validate_manifest as validate_manifest,
 )
+from handler.filesystem.scan_media_references import (
+    _prior_paths,
+)
 from handler.filesystem.scan_media_references import merge_scan_rom as merge_scan_rom
 from handler.filesystem.scan_media_references import (
     preserve_current_scan_media as preserve_current_scan_media,
@@ -71,19 +74,6 @@ def ensure_directory(storage, relative):
                 ):
                     raise
         # Opening the next capability checks an existing directory without following links.
-
-
-def _prior_paths(value, root, depth=0):
-    if depth > 64:
-        raise ValueError("scan_media_reference_limit")
-    if isinstance(value, str) and value.startswith(root + "/"):
-        yield value
-    elif isinstance(value, dict):
-        for child in value.values():
-            yield from _prior_paths(child, root, depth + 1)
-    elif isinstance(value, (list, tuple)):
-        for child in value:
-            yield from _prior_paths(child, root, depth + 1)
 
 
 @dataclass

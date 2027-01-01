@@ -31,3 +31,7 @@ Der Mensch meldet die gezielte Phase-94-Dev-UAT als **bestanden** auf Revision `
 - Screenshot-Upload und authentifizierter Abruf lieferten HTTP 200; die Vorschau wurde mit natürlicher Breite von 12 px dargestellt. Navigation zu Save, State, Notiz und Medien nach Neuladen sowie die mobile Ansicht bei 390 px wurden geprüft. Ein anfängliches HTTP 401 auf `127.0.0.1` wurde durch eine getrennte Testsitzung auf `localhost` am selben Port behoben; Endpunkt und Vorschau wurden dort bestätigt.
 
 Geprüft wurden ausgewählte Live-Pfade und expliziter Rollback, nicht Prozessabsturz-Wiederaufnahme, MySQL oder eine zukünftige Korrekturpublikation. Frühere bestandene technische Nachweise bleiben gültig. Die gezielte UAT ist weder zentrale Vollregression noch abschließende Freigabe; kein Vollscan, Merge oder Release wurde vorgenommen. Vorschau, bestätigte Korrektur und Rücknahme gehören zum separaten Folgeauftrag.
+
+## Stand after file-size gate correction
+
+Quick `270101-3hi` subsequently refactored route and persistence module boundaries. The passed human UAT above remains tied to `4d1b811029322f53f34bea5a5057d2be738ba172`; no human UAT on the refactored revision is claimed. The Quick summary records route, OpenAPI, method-structure and isolated filesystem/scan evidence. The orchestrator should include collection membership, save/state upload and retrieval, and normal catalog visibility in its current-revision Dev recheck before final approval.

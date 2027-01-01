@@ -1,11 +1,9 @@
 """Exact, reference-safe reconciliation through the existing cleanup scheduler."""
 
 import errno
-import itertools
 import os
 import re
 from datetime import datetime, timedelta, timezone
-from uuid import UUID
 
 from sqlalchemy import select
 
@@ -27,10 +25,13 @@ from handler.filesystem.owned_publication import _private_metadata
 from handler.filesystem.owned_writer_domain import owned_writer_domain
 from handler.filesystem.scan_media_publication import (
     MAX_MANIFEST_BYTES,
-    RESERVED,
     parse_manifest,
 )
-from handler.filesystem.scan_media_traversal import RecoveryWalk, open_directory
+from handler.filesystem.scan_media_recovery_inventory import (
+    _children,
+    _recent_terminal_attempt_directories,
+)
+from handler.filesystem.scan_media_traversal import RecoveryWalk
 from handler.filesystem.storage_access import (
     OwnedDelete,
     OwnedDirectory,
@@ -38,47 +39,9 @@ from handler.filesystem.storage_access import (
     open_owned_access,
 )
 from handler.filesystem.storage_policy import StorageOperation
-from handler.scan_operation_state import TERMINAL
 from logger.logger import log
 from models.owned_media_cleanup import OwnedMediaCleanupIntent, OwnedMediaCleanupState
 from models.scan_operation import ScanExecutionSlot, ScanOperation
-
-
-def _children(storage, relative, limit=512):
-    try:
-        descriptor = open_directory(storage, relative)
-    except MissingStorageTargetError:
-        return []
-    try:
-        with os.scandir(descriptor) as entries:
-            children = list(itertools.islice(entries, limit + 1))
-        if len(children) > limit:
-            raise ValueError("scan_media_recovery_receipt_limit")
-        return children
-    finally:
-        os.close(descriptor)
-
-
-@begin_session
-def _recent_terminal_attempt_directories(limit, *, session=None):
-    rows = session.execute(
-        select(ScanOperation.id, ScanOperation.attempt_id)
-        .where(
-            ScanOperation.state.in_(TERMINAL),
-            ScanOperation.attempt_id.is_not(None),
-        )
-        .order_by(ScanOperation.updated_at.desc())
-        .limit(limit)
-    ).all()
-    directories = []
-    for operation, attempt in rows:
-        try:
-            if str(UUID(operation)) != operation or str(UUID(attempt)) != attempt:
-                continue
-        except (TypeError, ValueError, AttributeError):
-            continue
-        directories.append(f"{RESERVED}/{operation}/{attempt}")
-    return directories
 
 
 def _lock_attempt(session, identity):

@@ -101,3 +101,16 @@ def merge_scan_rom(scanned, *, session=None):
                 session=session,
             )
     return db_rom_handler.add_rom(scanned, session=session)
+
+
+def _prior_paths(value, root, depth=0):
+    if depth > 64:
+        raise ValueError("scan_media_reference_limit")
+    if isinstance(value, str) and value.startswith(root + "/"):
+        yield value
+    elif isinstance(value, dict):
+        for child in value.values():
+            yield from _prior_paths(child, root, depth + 1)
+    elif isinstance(value, (list, tuple)):
+        for child in value:
+            yield from _prior_paths(child, root, depth + 1)
