@@ -67,7 +67,7 @@ def cleanup_owned_saves(
                 for save in saves[limit:]:
                     paths.add(resolve_target(save))
                     db_save_handler.delete_save(save.id, session=session)
-            for storage, path in sorted(
+            for storage, _path in sorted(
                 paths, key=lambda target: (target[0].storage_id, target[1])
             ):
                 StoragePolicy.authorize(StorageOperation.DELETE, storage)
