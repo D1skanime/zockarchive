@@ -12,10 +12,15 @@ from fastapi.responses import FileResponse
 from decorators.auth import protected_route
 from endpoints.responses.save_backups import SaveBackupSchema
 from endpoints.storage_policy import authorize_api_storage_operation
+from exceptions.storage_exceptions import MissingStorageTargetError
 from handler.auth.constants import Scope
 from handler.auth.dependencies import assert_rom_visible
 from handler.database import db_rom_handler, db_save_backup_handler
+from handler.database.base_handler import sync_session
+from handler.database.save_backup_write_fence import lock_backup_write
 from handler.filesystem import fs_asset_handler, storage_composition
+from handler.filesystem.owned_writer_domain import owned_writer_domain
+from handler.filesystem.storage_access import OwnedDelete, open_owned_access
 from handler.filesystem.storage_policy import OwnedStorageKind, StorageOperation
 from handler.save_backups import archive_sha256, check_upload_size, inspect_archive
 from logger.logger import log
@@ -194,12 +199,27 @@ async def delete_backup(request: Request, backup_id: int) -> None:
     authorize_api_storage_operation(
         StorageOperation.DELETE, storage_composition.owned[OwnedStorageKind.ASSETS]
     )
-    backup = db_save_backup_handler.get_backup(backup_id, request.user.id)
-    if not backup:
-        raise HTTPException(status_code=404, detail="Backup not found")
-    assert_rom_visible(request, backup.rom)
-    try:
-        await fs_asset_handler.remove_file(backup.storage_path)
-    except FileNotFoundError:
-        pass
-    db_save_backup_handler.delete_backup(backup_id, request.user.id)
+    storage = storage_composition.owned[OwnedStorageKind.ASSETS]
+    # Keep the same owned-writer reservation through SQL acknowledgement and
+    # cleanup. A failed SQL transaction must never remove a referenced archive.
+    with owned_writer_domain():
+        with sync_session.begin() as session:
+            lock_backup_write(session, backup_id=backup_id)
+            backup = db_save_backup_handler.get_backup(
+                backup_id, request.user.id, session=session
+            )
+            if not backup:
+                raise HTTPException(status_code=404, detail="Backup not found")
+            assert_rom_visible(request, backup.rom)
+            storage_path = backup.storage_path
+            db_save_backup_handler.delete_backup(
+                backup_id, request.user.id, session=session
+            )
+        try:
+            with open_owned_access(
+                storage, StorageOperation.DELETE, storage_path
+            ) as target:
+                assert isinstance(target, OwnedDelete)
+                target.delete()
+        except MissingStorageTargetError:
+            pass
