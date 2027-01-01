@@ -1,6 +1,11 @@
 # mypy: disable-error-code="name-defined, attr-defined, var-annotated"
 # ruff: noqa: F403, F405
-from .catalog_rom_fence import lock_catalog_writer_rom
+from .catalog_rom_fence import (
+    CatalogFenceUnavailable,
+    lock_catalog_writer_relation,
+    lock_catalog_writer_rom,
+    lock_catalog_writer_roms,
+)
 from .roms_shared import *
 from .roms_shared import _copy_scanned_columns
 
@@ -289,8 +294,35 @@ class RomQueryIndexesMixin:
         rom_file: RomFile,
         session: Session = None,  # type: ignore
     ) -> RomFile:
-        if rom_file.id is None and rom_file.rom_id is not None:
-            lock_catalog_writer_rom(session, rom_file.rom_id)
+        from sqlalchemy import inspect
+        from sqlalchemy.orm.attributes import NO_VALUE
+
+        from handler.scan_folder_write_guard import check_folder_write
+
+        check_folder_write(session)
+        owners = set()
+        if rom_file.rom_id is not None:
+            owners.add(rom_file.rom_id)
+        related = inspect(rom_file).attrs.rom.loaded_value
+        if related is not NO_VALUE and related is not None:
+            if related.id is None:
+                raise CatalogFenceUnavailable(
+                    "ROM relationship has no persistent owner"
+                )
+            owners.add(related.id)
+        if rom_file.id is None:
+            lock_catalog_writer_roms(session, owners)
+        else:
+            old_owner = lock_catalog_writer_relation(
+                session,
+                relation_table=RomFile.__table__,
+                key_column=RomFile.__table__.c.id,
+                owner_column=RomFile.__table__.c.rom_id,
+                relation_key=rom_file.id,
+                new_owner_ids=owners,
+            )
+            if old_owner is None:
+                raise CatalogFenceUnavailable("ROM file identity is absent")
         merged = session.merge(rom_file)
         session.flush()
         return merged
