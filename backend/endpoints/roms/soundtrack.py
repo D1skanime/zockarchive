@@ -39,6 +39,16 @@ router = APIRouter()
 SOUNDTRACK_FOLDER = "soundtrack"
 
 
+def _authorize_soundtrack_write(operation: StorageOperation) -> None:
+    authorize_api_storage_operation(operation, legacy_external_storage)
+    # The legacy file path below is not coordinated with the ROM transaction.
+    # Keep it unavailable if a future storage policy admits this operation.
+    raise HTTPException(
+        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        detail="Soundtrack writing is not available for this storage",
+    )
+
+
 @protected_route(
     router.get,
     "/{id}/soundtracks/metadata",
@@ -99,9 +109,7 @@ async def add_rom_soundtracks(
         raise RomNotFoundInDatabaseException(id)
 
     assert_rom_visible(request, rom)
-    authorize_api_storage_operation(
-        StorageOperation.SIDECAR_WRITE, legacy_external_storage
-    )
+    _authorize_soundtrack_write(StorageOperation.SIDECAR_WRITE)
 
     if rom.has_simple_single_file:
         try:
@@ -240,7 +248,7 @@ async def delete_rom_soundtrack(
         raise RomNotFoundInDatabaseException(id)
 
     assert_rom_visible(request, rom)
-    authorize_api_storage_operation(StorageOperation.DELETE, legacy_external_storage)
+    _authorize_soundtrack_write(StorageOperation.DELETE)
 
     rom_file = db_rom_handler.get_rom_file_by_id(file_id)
     if (

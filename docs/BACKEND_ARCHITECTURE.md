@@ -1746,7 +1746,7 @@ Classifier version changes invalidate old inventory runs and baselines. Local
 decisions remain stored but their evidence is not reusable across versions;
 operators must refresh the inventory and confirm affected folders again.
 The implementation uses the storage read context and never modifies archive files.
-Embedded soundtrack cover reads resolve persisted logical paths relative to the active mapped handler root before opening the read-only source. Paths outside that root are rejected.
+Embedded soundtrack cover reads resolve persisted logical paths relative to the active mapped handler root before opening the read-only source. Paths outside that root are rejected. Soundtrack uploads and deletes remain denied by the external read-only policy; if a future descriptor is writable, their legacy file path still fails closed until ROM locking, filesystem publication and rollback are coordinated.
 Inventory checks performed inside a scan transaction pass that transaction to
 the storage read context, including first-use marks. This retains the attempt
 fence on the same database connection while mapping revision, root health and
