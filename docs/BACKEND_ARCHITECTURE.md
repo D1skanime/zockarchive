@@ -90,7 +90,11 @@ or retries its caller's transaction. Existing-ID file merges also recheck their 
 owner after taking ordered old/new ROM locks; a supplied ID that is not found
 is rejected. Descriptor identity rebind resolves a candidate ROM first, locks
 it, and rechecks the descriptor identity under a current lock. The scan and
-mapping scope of source publication still requires separate coordination.
+mapping scope of source publication still requires separate coordination. A folder-guarded scan
+transaction obtains scan operation, platform, active storage roots and mapping
+locks in that order before folder revalidation and ROM writes. Its transaction
+owns those locks, and conflicting mapping revisions fail the scan. Other source
+writers and previously established snapshots need separate coordination.
 
 Component note mutations lock the explicitly supplied ROM before resolving the
 component. New screenshots with an explicit ROM ID and missing-screenshot marking

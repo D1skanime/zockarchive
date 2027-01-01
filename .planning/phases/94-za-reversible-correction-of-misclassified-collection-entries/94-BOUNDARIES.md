@@ -316,3 +316,26 @@ identity-owner change rejected during rebind, and insertion rollback for
 persistence. The downstream ROM update in the rebind probe was substituted;
 scan/mapping hooks, cross-platform identity creation, platform scope locks and
 repeatable-read evidence were not proven. These still block correction.
+
+
+## Guarded scan mapping scope
+
+Mapping lifecycle changes lock platform, active roots, then mappings. A
+PostgreSQL synthetic two-session probe invoked the actual `get_mapping(lock=True)`
+and lifecycle loader in the old opposing order: mapping-first waited for the
+platform while lifecycle held that platform and waited for the mapping.
+
+For a bound folder guard, `checked_scan_write` now takes the scan operation
+locks, platform, active roots, and mapping before folder revalidation or later
+ROM writes. The mapping platform and revision are rechecked under its lock.
+Nested validation is reentrant and the scope marker is cleared at transaction
+end. Pending ORM changes before scope acquisition are rejected. Existing SQL
+locks held by a caller before entering the scan cannot be inferred here.
+
+Synthetic PostgreSQL 16 and MariaDB 11.3.2 probes invoked actual
+`checked_scan_write` and mapping lifecycle loader: the scan waited for platform
+before taking mapping, and scope markers cleared after commit and rollback.
+The scan-operation check and folder revalidation were substituted; this is not
+an end-to-end scan, NAS or application-schema proof. Existing snapshot-based
+conflict queries under REPEATABLE READ, non-scan writers, earlier SQL locks and
+source identity root scope remain unverified and block correction activation.

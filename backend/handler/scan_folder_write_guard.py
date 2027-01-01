@@ -48,6 +48,67 @@ def bind_folder_write_guard(snapshot, entry):
         _CURRENT.reset(token)
 
 
+def prepare_folder_write_scope(session):
+    """Lock the mapping scope before any ROMs in a guarded scan transaction."""
+    guard = _CURRENT.get()
+    if guard is None:
+        return
+    scope_key = "folder_scan_lock_scope"
+    scope = (guard.snapshot.mapping_id, guard.snapshot.revision)
+    previous = session.info.get(scope_key)
+    if previous == scope or previous == "acquiring":
+        return
+    if previous is not None:
+        raise ScanWriteRejected("scan_transaction_scope_conflict")
+    if session.new or session.dirty or session.deleted:
+        raise ScanWriteRejected("scan_scope_after_pending_changes")
+
+    from sqlalchemy import select
+
+    from models.platform import Platform
+    from models.storage import PlatformStorageMapping, StorageRoot
+
+    session.info[scope_key] = "acquiring"
+    try:
+        with session.no_autoflush:
+            mapping_id, revision = scope
+            platform_id = session.scalar(
+                select(PlatformStorageMapping.platform_id).where(
+                    PlatformStorageMapping.id == mapping_id
+                )
+            )
+            if (
+                platform_id is None
+                or session.scalar(
+                    select(Platform.id)
+                    .where(Platform.id == platform_id)
+                    .with_for_update()
+                )
+                is None
+            ):
+                raise ScanWriteRejected("inventory_refresh_required")
+            session.scalars(
+                select(StorageRoot.id)
+                .where(StorageRoot.active.is_(True))
+                .order_by(StorageRoot.id)
+                .with_for_update()
+            ).all()
+            mapping = session.execute(
+                select(
+                    PlatformStorageMapping.platform_id, PlatformStorageMapping.version
+                )
+                .where(PlatformStorageMapping.id == mapping_id)
+                .with_for_update()
+            ).one_or_none()
+            if mapping is None or mapping != (platform_id, revision):
+                raise ScanWriteRejected("inventory_refresh_required")
+            check_folder_write(session)
+        session.info[scope_key] = scope
+    except Exception:
+        session.info.pop(scope_key, None)
+        raise
+
+
 def check_folder_write(session):
     guard = _CURRENT.get()
     if guard is None:

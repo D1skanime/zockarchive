@@ -99,8 +99,12 @@ def _before_commit(session):
     context = session.info.get(_SESSION_KEY)
     if context is not None:
         _check(session, context)
-        from handler.scan_folder_write_guard import check_folder_write
+        from handler.scan_folder_write_guard import (
+            check_folder_write,
+            prepare_folder_write_scope,
+        )
 
+        prepare_folder_write_scope(session)
         check_folder_write(session)
 
 
@@ -115,6 +119,7 @@ def _transaction_ended(session, transaction):
     if transaction.parent is None:
         session.info.pop(_SESSION_KEY, None)
         session.info.pop("folder_scan_pending_roms", None)
+        session.info.pop("folder_scan_lock_scope", None)
 
 
 def _enlist(session, context):
@@ -137,6 +142,9 @@ def checked_scan_write(session, *, expected_version=None):
     context = require_scan_write_context()
     _enlist(session, context)
     row = _check(session, context, expected_version)
+    from handler.scan_folder_write_guard import prepare_folder_write_scope
+
+    prepare_folder_write_scope(session)
     yield row
 
 
