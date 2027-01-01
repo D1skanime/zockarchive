@@ -74,7 +74,11 @@ still need separate coverage before correction can be enabled. File update and
 deletion resolve the persisted owner, take ordered old/new ROM locks, and
 recheck the file with a current locking read. A changed owner or pending ORM
 changes raise a conflict for the caller to roll back; no nested handler commits
-or retries its caller's transaction.
+or retries its caller's transaction. Existing-ID file merges also recheck their old
+owner after taking ordered old/new ROM locks; a supplied ID that is not found
+is rejected. Descriptor identity rebind resolves a candidate ROM first, locks
+it, and rechecks the descriptor identity under a current lock. The scan and
+mapping scope of source publication still requires separate coordination.
 
 Component note mutations lock the explicitly supplied ROM before resolving the
 component. New screenshots with an explicit ROM ID and missing-screenshot marking

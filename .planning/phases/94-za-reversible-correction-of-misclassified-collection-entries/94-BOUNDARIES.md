@@ -266,3 +266,34 @@ no note row was changed. The synthetic schema is not the application schema.
 Component note creation, populated component changes, screenshot marking,
 deletion, filesystem effects, MariaDB and MySQL remain unverified. The temporary
 probe does not establish safety for correction or cover other writers.
+
+
+## File owner and source identity rechecks
+
+The blocking writer helper takes existing ROM IDs in sorted order without
+changing isolation. Direct file update, delete and existing-ID merge read the
+candidate owner, lock the old and proposed owners, then re-read the file using
+a current locking read. A changed owner raises `CatalogFenceUnavailable`; the
+caller must roll back its transaction. Pending ORM changes are rejected, not
+flushed. A merge with a supplied but absent file ID is rejected; all inventoried
+non-test add-file callers supply new objects without IDs. A loaded ROM
+relationship must name a persisted ID. Track metadata and concurrent file
+creation with explicit IDs remain separate cases.
+
+On isolated PostgreSQL 16 READ COMMITTED with populated synthetic ROM and file
+tables, the actual decorated update, delete and merge paths blocked on the
+held old or new owner, then succeeded after holder commit and rollback. Writer
+rollback restored data. In a concurrent owner-change probe, delete detected
+the changed owner and aborted. ORM relationship state, full application schema,
+MySQL, MariaDB, prior snapshots and caller-owned locks are not established by
+these probes.
+
+Source rebind reads a candidate owner, takes the ROM lock, then rechecks the
+identity using a current locking read. This removes the local identity-to-ROM
+ordering inversion with completed-identity persistence. Both precheck a bound
+folder scan before ROM locking and reject pending changes. PostgreSQL 16
+synthetic probes observed contention, holder commit/rollback release, an
+identity-owner change rejected during rebind, and insertion rollback for
+persistence. The downstream ROM update in the rebind probe was substituted;
+scan/mapping hooks, cross-platform identity creation, platform scope locks and
+repeatable-read evidence were not proven. These still block correction.
