@@ -125,6 +125,11 @@ outer transaction remain reusable inside nested work. Caller transactions must
 follow the same order; unrelated entry points and already-held caller locks
 still require explicit coverage.
 
+Gallery uploads and deletes share the owned-writer reservation. Deletion checks
+the screenshot owner before taking its ROM lock, commits the row deletion,
+and then removes the owned image; failure after commit may leave an orphaned
+image because this path has no persistent cleanup intent.
+
 Music favorite track selection applies the public ROM predicate to each
 selected file before permission and track checks. Internal file lookups retain
 their physical default; missing and non-public tracks share the same error.
