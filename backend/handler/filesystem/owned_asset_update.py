@@ -30,6 +30,8 @@ async def locked_owned_rom_upload(rom, storage, path):
     """Protect a new or existing ROM-owned file through its database commit."""
     with owned_writer_domain(), sync_session() as session:
         session.begin()
+        if session.get_bind().dialect.name in {"postgresql", "mysql", "mariadb"}:
+            session.connection(execution_options={"isolation_level": "READ COMMITTED"})
         platform_id = lock_catalog_rom_platform(session, rom.id)
         if platform_id is None:
             raise CatalogFenceUnavailable("ROM disappeared before upload")
@@ -71,6 +73,8 @@ async def locked_owned_asset_update(model, original, user_id, storage, path):
     query = select(*columns).where(model.id == original.id, model.user_id == user_id)
     with owned_writer_domain(), sync_session() as session:
         session.begin()
+        if session.get_bind().dialect.name in {"postgresql", "mysql", "mariadb"}:
+            session.connection(execution_options={"isolation_level": "READ COMMITTED"})
         before = session.execute(query).one_or_none()
         if before is None or tuple(before) != expected:
             raise CatalogFenceUnavailable("Asset changed before write")
@@ -104,8 +108,13 @@ async def locked_owned_asset_update(model, original, user_id, storage, path):
 
 async def replace_synced_save(save, user_id, file_data, size, content_hash):
     """Publish a synced save and acknowledge its matching metadata atomically."""
-    from endpoints.saves import _resolve_save_file, _save_reference_handler
+    from endpoints.saves import (
+        _resolve_save_file,
+        _save_reference_handler,
+        fs_resource_handler,
+    )
     from handler.database import db_save_handler
+    from handler.database.owned_asset_write_scope import require_private_asset_target
     from models.assets import Save
 
     with owned_writer_domain():
@@ -119,6 +128,16 @@ async def replace_synced_save(save, user_id, file_data, size, content_hash):
         async with locked_owned_asset_update(
             Save, save, user_id, handler.storage, path
         ) as (session, rollback):
+            if save.rom is not None and handler is fs_resource_handler:
+                require_private_asset_target(
+                    session,
+                    Save,
+                    save.rom,
+                    user_id,
+                    filename,
+                    path,
+                    fs_resource_handler.get_pc_save_file_path,
+                )
             await handler.write_file(file=file_data, path=directory, filename=filename)
             rollback.published()
             db_save_handler.update_save(

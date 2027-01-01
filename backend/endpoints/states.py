@@ -22,7 +22,9 @@ from handler.database import (
     db_screenshot_handler,
     db_state_handler,
 )
+from handler.database.catalog_rom_fence import CatalogFenceUnavailable
 from handler.database.catalog_visibility import is_public_catalog_rom
+from handler.database.owned_asset_write_scope import require_private_asset_target
 from handler.filesystem import (
     fs_asset_handler,
     fs_resource_handler,
@@ -171,6 +173,29 @@ async def add_state(
     async with locked_owned_api_rom_upload(
         rom, fs_resource_handler.storage, f"{states_path}/{sanitized_state_filename}"
     ) as (session, rollback):
+        require_private_asset_target(
+            session,
+            State,
+            rom,
+            request.user.id,
+            sanitized_state_filename,
+            f"{states_path}/{sanitized_state_filename}",
+            fs_resource_handler.get_pc_state_file_path,
+        )
+        db_state = db_state_handler.get_state_by_filename(
+            user_id=request.user.id,
+            rom_id=rom.id,
+            file_name=sanitized_state_filename,
+            session=session,
+        )
+        if (
+            db_state
+            and fs_resource_handler.get_pc_state_path(rom, db_state.emulator)
+            != states_path
+        ):
+            raise CatalogFenceUnavailable(
+                "State filename belongs to a different emulator"
+            )
         await fs_resource_handler.write_file(
             file=stateFile, path=states_path, filename=sanitized_state_filename
         )
@@ -184,12 +209,6 @@ async def add_state(
             rom_id=rom_id,
             emulator=emulator,
             resource_path=states_path,
-        )
-        db_state = db_state_handler.get_state_by_filename(
-            user_id=request.user.id,
-            rom_id=rom.id,
-            file_name=sanitized_state_filename,
-            session=session,
         )
         if db_state:
             db_state = db_state_handler.update_state(
@@ -403,6 +422,16 @@ async def update_state(
             update_handler.storage,
             f"{update_path}/{db_state.file_name}",
         ) as (session, rollback):
+            if db_state.rom is not None:
+                require_private_asset_target(
+                    session,
+                    State,
+                    db_state.rom,
+                    request.user.id,
+                    db_state.file_name,
+                    f"{update_path}/{db_state.file_name}",
+                    fs_resource_handler.get_pc_state_file_path,
+                )
             await update_handler.write_file(
                 file=stateFile, path=update_path, filename=db_state.file_name
             )

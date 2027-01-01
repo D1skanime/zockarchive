@@ -31,6 +31,7 @@ from handler.database import (
     db_sync_session_handler,
 )
 from handler.database.catalog_visibility import is_public_catalog_rom
+from handler.database.owned_asset_write_scope import require_private_asset_target
 from handler.filesystem import (
     fs_asset_handler,
     fs_resource_handler,
@@ -311,6 +312,15 @@ async def add_save(
     async with locked_owned_api_rom_upload(
         rom, fs_resource_handler.storage, f"{saves_path}/{actual_filename}"
     ) as (session, rollback):
+        require_private_asset_target(
+            session,
+            Save,
+            rom,
+            request.user.id,
+            actual_filename,
+            f"{saves_path}/{actual_filename}",
+            fs_resource_handler.get_pc_save_file_path,
+        )
         db_save = db_save_handler.get_save_by_filename(
             user_id=request.user.id,
             rom_id=rom.id,
@@ -751,6 +761,16 @@ async def update_save(
             update_handler.storage,
             f"{update_path}/{db_save.file_name}",
         ) as (session, rollback):
+            if db_save.rom is not None:
+                require_private_asset_target(
+                    session,
+                    Save,
+                    db_save.rom,
+                    request.user.id,
+                    db_save.file_name,
+                    f"{update_path}/{db_save.file_name}",
+                    fs_resource_handler.get_pc_save_file_path,
+                )
             await update_handler.write_file(
                 file=saveFile, path=update_path, filename=db_save.file_name
             )

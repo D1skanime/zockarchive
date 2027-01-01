@@ -12,7 +12,11 @@ from handler.database.catalog_rom_fence import CatalogFenceUnavailable
 from handler.filesystem.gallery_upload_rollback import _version
 from handler.filesystem.owned_writer_domain import owned_writer_domain
 from handler.filesystem.storage_access import OwnedDelete, OwnedRead, open_owned_access
-from handler.filesystem.storage_policy import StorageOperation, StoragePolicy
+from handler.filesystem.storage_policy import (
+    OwnedStorageKind,
+    StorageOperation,
+    StoragePolicy,
+)
 from models.assets import Save
 
 
@@ -63,40 +67,68 @@ def cleanup_owned_saves(
                 for save in saves[limit:]:
                     paths.add(resolve_target(save))
                     db_save_handler.delete_save(save.id, session=session)
-            unreferenced = []
             for storage, path in sorted(
                 paths, key=lambda target: (target[0].storage_id, target[1])
             ):
                 StoragePolicy.authorize(StorageOperation.DELETE, storage)
-                _, filename = path.rsplit("/", 1)
-                references = (
-                    session.scalars(select(Save).where(Save.file_name == filename))
-                    .unique()
-                    .all()
-                )
-                ambiguous = stale_target == (storage, path) and any(
-                    row.id != stale_owner_id
-                    and f"{row.file_path}/{row.file_name}" == path
-                    for row in references
-                )
-                if not ambiguous and not any(
-                    resolve_target(row) == (storage, path) for row in references
-                ):
-                    unreferenced.append((storage, path))
-        # Retain the reservation through deletion so another writer cannot reuse a path.
-        for storage, path in unreferenced:
+        # A fresh DB transaction holds the same cross-host owner locks through unlink.
+        # Legacy asset paths can be claimed by arbitrary or detached ROMs, whose
+        # inserts do not share this ROM lock. Keep them until a path fence exists.
+        with sync_session() as session:
             try:
-                if stale_target == (storage, path):
-                    with open_owned_access(
-                        storage, StorageOperation.READ, path
-                    ) as source:
-                        assert isinstance(source, OwnedRead)
-                        if _version(os.fstat(source.fileno())) != stale_evidence[2]:
-                            continue
-                with open_owned_access(
-                    storage, StorageOperation.DELETE, path
-                ) as target:
-                    assert isinstance(target, OwnedDelete)
-                    target.delete()
-            except MissingStorageTargetError:
-                pass
+                session.begin()
+                if session.get_bind().dialect.name in {
+                    "postgresql",
+                    "mysql",
+                    "mariadb",
+                }:
+                    session.connection(
+                        execution_options={"isolation_level": "READ COMMITTED"}
+                    )
+                platform_id = lock_catalog_rom_platform(session, rom_id)
+                if platform_id is None:
+                    raise CatalogFenceUnavailable("ROM disappeared before save cleanup")
+                prefix = f"roms/{platform_id}/{rom_id}/pc-saves/"
+                for storage, path in sorted(
+                    paths, key=lambda target: (target[0].storage_id, target[1])
+                ):
+                    if (
+                        storage.kind != OwnedStorageKind.RESOURCES
+                        or not path.startswith(prefix)
+                    ):
+                        continue
+                    _, filename = path.rsplit("/", 1)
+                    references = (
+                        session.scalars(select(Save).where(Save.file_name == filename))
+                        .unique()
+                        .all()
+                    )
+                    ambiguous = stale_target == (storage, path) and any(
+                        row.id != stale_owner_id
+                        and f"{row.file_path}/{row.file_name}" == path
+                        for row in references
+                    )
+                    if ambiguous or any(
+                        resolve_target(row) == (storage, path) for row in references
+                    ):
+                        continue
+                    try:
+                        if stale_target == (storage, path):
+                            with open_owned_access(
+                                storage, StorageOperation.READ, path
+                            ) as source:
+                                assert isinstance(source, OwnedRead)
+                                if (
+                                    _version(os.fstat(source.fileno()))
+                                    != stale_evidence[2]
+                                ):
+                                    continue
+                        with open_owned_access(
+                            storage, StorageOperation.DELETE, path
+                        ) as target:
+                            assert isinstance(target, OwnedDelete)
+                            target.delete()
+                    except MissingStorageTargetError:
+                        pass
+            finally:
+                session.rollback()
