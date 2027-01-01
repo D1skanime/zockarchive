@@ -6,6 +6,7 @@ from .catalog_rom_fence import (
     lock_catalog_writer_rom,
     lock_catalog_writer_roms,
 )
+from .rom_user_fence import lock_rom_user_update
 from .roms_shared import *
 from .roms_shared import _copy_scanned_columns
 
@@ -257,6 +258,11 @@ class RomQueryIndexesMixin:
         data: dict,
         session: Session = None,  # type: ignore
     ) -> RomUser | None:
+        if not data.get("is_main_sibling", False):
+            resolved = lock_rom_user_update(session, id, data)
+            if resolved is None:
+                return None
+
         session.execute(
             update(RomUser)
             .where(RomUser.id == id)
