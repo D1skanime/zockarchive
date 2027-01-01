@@ -20,7 +20,11 @@ from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Any, TypedDict
 
 from endpoints.responses.activity import ActivityClearSchema
-from handler.activity_handler import ActivityEntry, activity_handler
+from handler.activity_handler import (
+    ActivityEntry,
+    activity_handler,
+    activity_rom_visible,
+)
 from handler.database import (
     db_device_handler,
     db_rom_handler,
@@ -174,7 +178,8 @@ async def activity_start(sid: str, data: ActivityEventPayload) -> None:
 
     await activity_handler.set_active(entry)
     await _store_session(sid, user_id, device_id)
-    await socket_handler.socket_server.emit("activity:update", dict(entry))
+    if activity_rom_visible(entry["rom_id"]):
+        await socket_handler.socket_server.emit("activity:update", dict(entry))
 
 
 @socket_handler.socket_server.on("activity:heartbeat")  # type: ignore
@@ -195,7 +200,8 @@ async def activity_heartbeat(sid: str, data: ActivityEventPayload) -> None:
 
     await activity_handler.set_active(entry)
     await _store_session(sid, user_id, device_id)
-    await socket_handler.socket_server.emit("activity:update", dict(entry))
+    if activity_rom_visible(entry["rom_id"]):
+        await socket_handler.socket_server.emit("activity:update", dict(entry))
 
 
 @socket_handler.socket_server.on("activity:stop")  # type: ignore
@@ -214,7 +220,7 @@ async def activity_stop(sid: str, data: ActivityEventPayload | None = None) -> N
         return
 
     rom_id = await activity_handler.clear_active(int(user_id), device_id)
-    if rom_id is None:
+    if rom_id is None or not activity_rom_visible(rom_id):
         return
 
     await socket_handler.socket_server.emit(
@@ -235,7 +241,7 @@ async def activity_on_disconnect(sid: str) -> None:
         return
 
     rom_id = await activity_handler.clear_active(int(user_id), device_id)
-    if rom_id is None:
+    if rom_id is None or not activity_rom_visible(rom_id):
         return
 
     await socket_handler.socket_server.emit(

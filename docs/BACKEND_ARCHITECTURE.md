@@ -1607,6 +1607,16 @@ detection writes or infers focus today.
 
 ### Background work, WebSockets and deployment
 
+Activity uses `activity:user:{user_id}:{device_id}` with a 90-second TTL and
+`activity:rom:{rom_id}` membership indices with a 120-second TTL. REST activity
+projections and activity update/clear broadcasts recheck the current public ROM
+lookup, including existence, before disclosing cached identities. The socket
+namespace still broadcasts unrestricted activity to all connected clients,
+including unauthenticated connections; it does not apply per-recipient hidden
+ROM permissions. A visibility lookup and a broadcast are not atomic, so future
+suppression requires a publication fence or equivalent coordination. Both
+catalog correction and suppression guards remain closed.
+
 RQ tasks are defined under backend/tasks/ and initialized by backend/startup.py, including scans, cleanup, provider updates, media cleanup, save-hash backfill and sync push/pull. /ws uses Socket.IO with Redis coordination for scan, activity, sync and admin log events; /netplay provides room, WebRTC and input relay events.
 
 Netplay rooms are stored in the Redis hash `netplay:rooms`. Under a restricted

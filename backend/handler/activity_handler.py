@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 from typing import TypedDict
 
+from handler.database import db_rom_handler
 from handler.redis_handler import async_cache
 from logger.logger import log
 
@@ -28,6 +29,11 @@ class ActivityEntry(TypedDict):
     device_id: str
     device_type: str  # "web", "grout", "argosy-launcher", etc.
     started_at: str  # ISO 8601 timestamp
+
+
+def activity_rom_visible(rom_id: int) -> bool:
+    """Recheck cached activity against the current public catalog and existence."""
+    return db_rom_handler.get_rom_simple(rom_id) is not None
 
 
 class ActivityHandler:
