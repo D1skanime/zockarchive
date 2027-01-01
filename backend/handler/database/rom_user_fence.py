@@ -77,14 +77,16 @@ def lock_main_sibling_update(session: Session, user_row_id: int, data: dict):
         )
         if current_platforms != platform_rows:
             raise CatalogFenceUnavailable("ROM platform changed during locking")
-        siblings = set(
-            session.scalars(
-                select(SiblingRom.sibling_rom_id).where(SiblingRom.rom_id == new_owner)
-            ).all()
+        sibling_query = select(SiblingRom.sibling_rom_id).where(
+            SiblingRom.rom_id == new_owner
         )
+        siblings = set(session.scalars(sibling_query).all())
         requested = owner_ids | siblings
         if set(lock_catalog_writer_roms(session, requested)) != requested:
             raise CatalogFenceUnavailable("Sibling owner is missing")
+        current_siblings = set(session.scalars(sibling_query.with_for_update()).all())
+        if current_siblings != siblings:
+            raise CatalogFenceUnavailable("Sibling membership changed during locking")
         current = session.execute(owner_query.with_for_update()).one_or_none()
         current_platforms = dict(
             session.execute(

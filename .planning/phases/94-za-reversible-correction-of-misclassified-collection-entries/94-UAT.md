@@ -35,3 +35,7 @@ Geprüft wurden ausgewählte Live-Pfade und expliziter Rollback, nicht Prozessab
 ## Stand after file-size gate correction
 
 Quick `270101-3hi` subsequently refactored route and persistence module boundaries. The passed human UAT above remains tied to `4d1b811029322f53f34bea5a5057d2be738ba172`; no human UAT on the refactored revision is claimed. The Quick summary records route, OpenAPI, method-structure and isolated filesystem/scan evidence. The orchestrator should include collection membership, save/state upload and retrieval, and normal catalog visibility in its current-revision Dev recheck before final approval.
+
+## Sibling fence review correction
+
+Quick `270101-49f` changes the main-sibling fence after the previously accepted UAT. With isolated example ROMs sharing an identified game, the operator should select one main sibling, change the selection to the other, reload and confirm only the selected entry remains main. Technical race and rollback evidence is recorded in the Quick summary; no browser UAT on this revision is claimed.

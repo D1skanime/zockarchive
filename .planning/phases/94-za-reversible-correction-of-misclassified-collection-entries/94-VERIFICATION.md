@@ -9,6 +9,12 @@ reviewed_commit: 468377d110e2233fc1670c3c593b02e0a5c576fc
 
 **Ergebnis: human_needed.** Unabhängig geprüft wurde der oben genannte Code-Stand einschließlich der nachträglichen Quick-Korrekturen. Die freigegebene erste Grundlage ist technisch anhand ausgewählter tatsächlicher Einstiegspfade und isolierter Konkurrenzfälle belegt; die gezielte Dev-UAT wurde vom Menschen bestanden gemeldet. Die zentrale Abschlussregression und endgültige Freigabe stehen aus. Der Nachweis ist kein Beleg für eine bereits implementierte Sammeleintragskorrektur und keine Freigabe, Sichtbarkeitsunterdrückung oder eine Datenmigration zu aktivieren.
 
+## Auftragsumfang und Revieweinordnung
+
+Der ursprüngliche Auftrag verlangte eine vollständige Sammeleintragskorrektur. Der Mensch hat ihn anschließend ausdrücklich in zwei aufeinander aufbauende Aufträge geteilt und `261231-021c` auf die Katalog- und Transaktionsgrundlage begrenzt. Vorschau, bestätigte Ausführung und Rücknahme sind daher nicht implementiert und nicht Gegenstand der bestandenen Grundlagen-UAT. Der gesperrte Promotionspfad und HTTP 409 sind kein Nachweis dieser zukünftigen Funktion. Der zweite Auftrag wurde nicht begonnen; sein Vertrag steht in `94-FOLLOWUP-CONTRACT.md`.
+
+Der spätere Review zu Geschwisterspielen führte zu Quick `270101-49f`: Nach den Plattform- und ROM-Sperren wird die View erneut sperrend gelesen und eine veränderte Menge verworfen. Der neue Beleg ersetzt nicht die frühere UAT auf ihrer dort genannten Revision. Direkte fremde SQL-Schreiber ohne Plattformzaun bleiben außerhalb des Schutzvertrags.
+
 ## Vier zuvor offene Kriterien
 
 | Kriterium | Bewertung und Nachweis | Grenze |

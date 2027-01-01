@@ -82,6 +82,13 @@ Other collections, assets, downloads and cached resources still require
 complete coverage and verification. The suppression guard rejects activation;
 it does not add a permission or change current catalog visibility.
 
+The main-sibling user update locks platform scopes before its sorted ROM owners
+and rechecks the current sibling view under row locks before changing user
+relationships. A changed sibling set aborts the transaction. Siblings are
+derived from ROM metadata, not independent association rows; cooperating ROM
+creation and metadata writers take the same platform scope. Direct foreign SQL
+that bypasses that scope is outside this serialization contract.
+
 `handler/database/catalog_rom_fence.py` provides a dormant cooperating-writer
 primitive. An active transaction with no pending ORM changes locks existing ROM
 rows individually in ascending ID order using `FOR UPDATE NOWAIT`; locks last
