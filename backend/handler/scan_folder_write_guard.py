@@ -48,6 +48,11 @@ def bind_folder_write_guard(snapshot, entry):
         _CURRENT.reset(token)
 
 
+def has_folder_write_guard() -> bool:
+    """Whether the current scan is bound to an inventoried folder."""
+    return _CURRENT.get() is not None
+
+
 def prepare_folder_write_scope(session):
     """Lock the mapping scope before any ROMs in a guarded scan transaction."""
     guard = _CURRENT.get()
@@ -62,6 +67,12 @@ def prepare_folder_write_scope(session):
         raise ScanWriteRejected("scan_transaction_scope_conflict")
     if session.new or session.dirty or session.deleted:
         raise ScanWriteRejected("scan_scope_after_pending_changes")
+    connection = session.connection()
+    if (
+        connection.dialect.name in {"postgresql", "mysql", "mariadb"}
+        and connection.get_isolation_level() != "READ COMMITTED"
+    ):
+        raise ScanWriteRejected("scan_scope_requires_read_committed")
 
     from sqlalchemy import select
 

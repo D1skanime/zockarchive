@@ -8,6 +8,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from handler.database.base_handler import sync_session
 from handler.database.scan_write_fence import (
     checked_scan_write,
+    configure_owned_scan_session,
     current_scan_write_context,
 )
 from handler.filesystem.owned_content_proof import content_proof_scope
@@ -35,6 +36,7 @@ def publish_scan_output(storage, relative_path, content):
             from handler.filesystem.scan_media_publication import ensure_directory
 
             with owned_writer_domain(), sync_session.begin() as session:
+                configure_owned_scan_session(session)
                 with checked_scan_write(session):
                     ensure_directory(storage, parent)
         return _publish_prepared_output(storage, relative_path, content)
@@ -67,6 +69,7 @@ def _publish_prepared_output(storage, relative_path, content):
                 raise
             try:
                 with owned_writer_domain(), sync_session.begin() as session:
+                    configure_owned_scan_session(session)
                     with checked_scan_write(session):
                         prepared.publish(
                             final_authority_check=lambda: _assert_current(session)

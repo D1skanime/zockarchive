@@ -35,6 +35,20 @@ def current_scan_operation_id() -> str | None:
     return context.operation_id if context is not None else None
 
 
+def configure_owned_scan_session(session):
+    """Set isolation before SQL on a session owned by a folder scan entry point."""
+    if current_scan_write_context() is None:
+        return
+    from handler.scan_folder_write_guard import has_folder_write_guard
+
+    if has_folder_write_guard() and session.get_bind().dialect.name in {
+        "postgresql",
+        "mysql",
+        "mariadb",
+    }:
+        session.connection(execution_options={"isolation_level": "READ COMMITTED"})
+
+
 def require_scan_write_context() -> ScanWriteContext:
     context = current_scan_write_context()
     if context is None:

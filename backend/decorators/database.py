@@ -60,6 +60,11 @@ def begin_session(func):
 
             with owned_writer_domain() if serialize else nullcontext():
                 with sync_session.begin() as s:
+                    from handler.database.scan_write_fence import (
+                        configure_owned_scan_session,
+                    )
+
+                    configure_owned_scan_session(s)
                     kwargs["session"] = s
                     with fence(s):
                         return func(*args, **kwargs)

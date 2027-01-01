@@ -94,7 +94,12 @@ mapping scope of source publication still requires separate coordination. A fold
 transaction obtains scan operation, platform, active storage roots and mapping
 locks in that order before folder revalidation and ROM writes. Its transaction
 owns those locks, and conflicting mapping revisions fail the scan. Other source
-writers and previously established snapshots need separate coordination.
+writers and previously established snapshots need separate coordination. Owned
+folder-scan transactions set READ COMMITTED before their first statement; a
+caller-owned transaction at a different isolation is rejected without changing
+or ending it. Other application transactions retain their configured isolation.
+Track metadata writes lock and recheck both file and track ownership before
+mutation, and reject inconsistent or reassigned ownership.
 
 Component note mutations lock the explicitly supplied ROM before resolving the
 component. New screenshots with an explicit ROM ID and missing-screenshot marking
