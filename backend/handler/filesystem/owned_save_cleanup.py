@@ -14,14 +14,13 @@ from models.assets import Save
 
 
 def cleanup_owned_saves(
-    rom_id, user_id, storage, *, stale_path=None, slot=None, limit=None
+    rom_id, user_id, resolve_target, *, stale_target=None, slot=None, limit=None
 ):
     """Delete obsolete rows first, then unreferenced owned files under one reservation.
 
     A failed or indeterminate database commit never deletes the corresponding file.
     A process failure after commit may leave an orphan for later reconciliation.
     """
-    StoragePolicy.authorize(StorageOperation.DELETE, storage)
     with owned_writer_domain():
         with sync_session.begin() as session:
             if session.get_bind().dialect.name in {"postgresql", "mysql", "mariadb"}:
@@ -30,7 +29,7 @@ def cleanup_owned_saves(
                 )
             if lock_catalog_rom_platform(session, rom_id) is None:
                 raise CatalogFenceUnavailable("ROM disappeared before save cleanup")
-            paths = {stale_path} if stale_path else set()
+            paths = {stale_target} if stale_target else set()
             if slot and limit is not None:
                 saves = db_save_handler.get_saves(
                     user_id=user_id,
@@ -40,20 +39,25 @@ def cleanup_owned_saves(
                     session=session,
                 )
                 for save in saves[limit:]:
-                    paths.add(f"{save.file_path}/{save.file_name}")
+                    paths.add(resolve_target(save))
                     db_save_handler.delete_save(save.id, session=session)
             unreferenced = []
-            for path in sorted(paths):
-                directory, filename = path.rsplit("/", 1)
-                reference = session.scalar(
-                    select(Save.id)
-                    .where(Save.file_path == directory, Save.file_name == filename)
-                    .limit(1)
+            for storage, path in sorted(
+                paths, key=lambda target: (target[0].storage_id, target[1])
+            ):
+                StoragePolicy.authorize(StorageOperation.DELETE, storage)
+                _, filename = path.rsplit("/", 1)
+                references = (
+                    session.scalars(select(Save).where(Save.file_name == filename))
+                    .unique()
+                    .all()
                 )
-                if reference is None:
-                    unreferenced.append(path)
+                if not any(
+                    resolve_target(row) == (storage, path) for row in references
+                ):
+                    unreferenced.append((storage, path))
         # Retain the reservation through deletion so another writer cannot reuse a path.
-        for path in unreferenced:
+        for storage, path in unreferenced:
             try:
                 with open_owned_access(
                     storage, StorageOperation.DELETE, path

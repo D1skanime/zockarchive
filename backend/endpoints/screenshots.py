@@ -8,7 +8,10 @@ from sqlalchemy import event, select
 
 from decorators.auth import protected_route
 from endpoints.responses.assets import ScreenshotSchema
-from endpoints.storage_policy import authorize_api_storage_operation
+from endpoints.storage_policy import (
+    api_owned_writer_domain,
+    authorize_api_storage_operation,
+)
 from exceptions.endpoint_exceptions import RomNotFoundInDatabaseException
 from exceptions.storage_exceptions import MissingStorageTargetError
 from handler.auth.constants import Scope
@@ -25,7 +28,6 @@ from handler.filesystem.gallery_upload_rollback import (
     GalleryCommitIndeterminateError,
     protect_gallery_upload,
 )
-from handler.filesystem.owned_writer_domain import owned_writer_domain
 from handler.filesystem.storage_access import OwnedDelete, open_owned_access
 from handler.filesystem.storage_policy import (
     OwnedStorageKind,
@@ -99,7 +101,7 @@ async def add_screenshot(
             ),
         )
 
-    with owned_writer_domain():
+    with api_owned_writer_domain():
         # The ROM may have changed while the upload name was being validated.
         rom = db_rom_handler.get_rom(id=rom_id)
         if not rom:
@@ -249,7 +251,7 @@ async def delete_screenshot(
         storage_composition.owned[OwnedStorageKind.ASSETS],
     )
     storage = storage_composition.owned[OwnedStorageKind.ASSETS]
-    with owned_writer_domain():
+    with api_owned_writer_domain():
         with sync_session.begin() as session:
             owner = session.scalar(
                 select(Screenshot.rom_id).where(

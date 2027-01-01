@@ -232,6 +232,16 @@ def _save_reference_handler(save: Save) -> Any:
     return fs_asset_handler
 
 
+def _save_cleanup_target(save: Save) -> tuple[Any, str]:
+    """Use the same canonical-first, legacy-fallback location as save reads."""
+    try:
+        handler, path = _resolve_save_file(save)
+        return handler.storage, path.relative_to(handler.base_path).as_posix()
+    except FileNotFoundError:
+        handler = _save_reference_handler(save)
+        return handler.storage, f"{save.file_path}/{save.file_name}"
+
+
 SAVE_FILE_UPDATE = File(default=None, description="Updated save file content.")
 SAVE_SCREENSHOT_UPDATE = File(default=None, description="Updated screenshot file.")
 
@@ -294,6 +304,7 @@ async def add_save(
     saves_path = fs_resource_handler.get_pc_save_path(rom, emulator)
 
     stale_full_path = None
+    stale_target = None
     async with locked_owned_api_rom_upload(
         rom, fs_resource_handler.storage, f"{saves_path}/{actual_filename}"
     ) as (session, rollback):
@@ -388,6 +399,7 @@ async def add_save(
         if db_save:
             # Track file path and emulator to prevent hash-content drift.
             stale_full_path = db_save.full_path
+            stale_target = _save_cleanup_target(db_save)
             update_data: dict = {
                 "file_size_bytes": scanned_save.file_size_bytes,
                 "content_hash": scanned_save.content_hash,
@@ -419,15 +431,23 @@ async def add_save(
 
     if stale_full_path == f"{db_save.file_path}/{db_save.file_name}":
         stale_full_path = None
+        stale_target = None
     if stale_full_path or (slot and autocleanup):
-        cleanup_owned_saves(
-            rom.id,
-            request.user.id,
-            fs_asset_handler.storage,
-            stale_path=stale_full_path,
-            slot=slot if autocleanup else None,
-            limit=autocleanup_limit if autocleanup else None,
-        )
+        try:
+            cleanup_owned_saves(
+                rom.id,
+                request.user.id,
+                _save_cleanup_target,
+                stale_target=stale_target,
+                slot=slot if autocleanup else None,
+                limit=autocleanup_limit if autocleanup else None,
+            )
+        except Exception as exc:
+            log.error("Save uploaded, but cleanup failed", exc_info=True)
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Save was uploaded, but cleanup failed; reload before retrying",
+            ) from exc
 
     if screenshotFile and screenshotFile.filename:
         try:

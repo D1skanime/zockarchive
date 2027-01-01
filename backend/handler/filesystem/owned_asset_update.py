@@ -102,21 +102,27 @@ async def locked_owned_asset_update(model, original, user_id, storage, path):
             session.commit()
 
 
-async def replace_synced_save(save, user_id, handler, file_data, size, content_hash):
+async def replace_synced_save(save, user_id, file_data, size, content_hash):
     """Publish a synced save and acknowledge its matching metadata atomically."""
+    from endpoints.saves import _resolve_save_file, _save_reference_handler
     from handler.database import db_save_handler
     from models.assets import Save
 
-    path = f"{save.file_path}/{save.file_name}"
-    async with locked_owned_asset_update(
-        Save, save, user_id, handler.storage, path
-    ) as (session, rollback):
-        await handler.write_file(
-            file=file_data, path=save.file_path, filename=save.file_name
-        )
-        rollback.published()
-        db_save_handler.update_save(
-            save.id,
-            {"file_size_bytes": size, "content_hash": content_hash},
-            session=session,
-        )
+    with owned_writer_domain():
+        try:
+            handler, resolved = _resolve_save_file(save)
+            path = resolved.relative_to(handler.base_path).as_posix()
+        except FileNotFoundError:
+            handler = _save_reference_handler(save)
+            path = f"{save.file_path}/{save.file_name}"
+        directory, filename = path.rsplit("/", 1)
+        async with locked_owned_asset_update(
+            Save, save, user_id, handler.storage, path
+        ) as (session, rollback):
+            await handler.write_file(file=file_data, path=directory, filename=filename)
+            rollback.published()
+            db_save_handler.update_save(
+                save.id,
+                {"file_size_bytes": size, "content_hash": content_hash},
+                session=session,
+            )
