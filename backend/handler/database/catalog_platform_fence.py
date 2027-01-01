@@ -1,0 +1,108 @@
+"""Transaction-owned platform scope for catalog membership changes."""
+
+from collections.abc import Iterable
+
+from sqlalchemy import event, select
+from sqlalchemy.orm import Session
+
+from handler.database.catalog_rom_fence import CatalogFenceUnavailable
+from models.platform import Platform
+from models.rom import Rom
+
+
+def lock_catalog_platforms(
+    session: Session, platform_ids: Iterable[int]
+) -> tuple[int, ...]:
+    """Lock existing platform scopes in ascending order until transaction end."""
+    ids = tuple(sorted(set(platform_ids)))
+    if any(type(platform_id) is not int or platform_id <= 0 for platform_id in ids):
+        raise CatalogFenceUnavailable("Invalid platform scope")
+    found = []
+    with session.no_autoflush:
+        for platform_id in ids:
+            if (
+                session.scalar(
+                    select(Platform.id)
+                    .where(Platform.id == platform_id)
+                    .with_for_update()
+                )
+                is not None
+            ):
+                found.append(platform_id)
+    if found:
+        session.info.setdefault("catalog_locked_platforms", set()).update(found)
+        if not session.info.get("catalog_platform_listener"):
+            event.listen(session, "after_transaction_end", _release_platform_scope)
+            session.info["catalog_platform_listener"] = True
+    return tuple(found)
+
+
+def _release_platform_scope(session, transaction):
+    if transaction.parent is None:
+        session.info.pop("catalog_locked_platforms", None)
+
+
+def lock_catalog_rom_platform(
+    session: Session, rom_id: int, new_platform_ids: Iterable[int] = ()
+) -> int | None:
+    """Lock candidate and proposed scopes, then ROM, and recheck membership."""
+    statement = select(Rom.platform_id).where(Rom.id == rom_id)
+    with session.no_autoflush:
+        before = session.scalar(statement)
+        ids = (*new_platform_ids, *((before,) if before is not None else ()))
+        dirty_rom = any(
+            isinstance(row, Rom) and row.id == rom_id
+            for row in session.dirty.union(session.deleted)
+        )
+        held = session.info.get("catalog_locked_platforms", set())
+        if dirty_rom or (
+            (session.new or session.dirty or session.deleted)
+            and not set(ids).issubset(held)
+        ):
+            raise CatalogFenceUnavailable(
+                "Pending changes precede platform scope locks"
+            )
+        lock_catalog_platforms(session, ids)
+        current = session.scalar(statement.with_for_update())
+        if current != before:
+            raise CatalogFenceUnavailable("ROM platform changed during locking")
+    return current
+
+
+def lock_catalog_roms_platforms(
+    session: Session, rom_ids: Iterable[int], new_platform_ids: Iterable[int] = ()
+) -> dict[int, int]:
+    """Lock platform scopes, then ROMs in order and recheck their membership."""
+    ids = tuple(sorted(set(rom_ids)))
+    if any(type(rom_id) is not int or rom_id <= 0 for rom_id in ids):
+        raise CatalogFenceUnavailable("Invalid ROM owner")
+    with session.no_autoflush:
+        before = dict(
+            session.execute(
+                select(Rom.id, Rom.platform_id).where(Rom.id.in_(ids))
+            ).all()
+        )
+        platforms = set(before.values()) | set(new_platform_ids)
+        held = session.info.get("catalog_locked_platforms", set())
+        dirty_rom = any(
+            isinstance(row, Rom) and row.id in ids
+            for row in session.dirty.union(session.deleted)
+        )
+        if dirty_rom or (
+            (session.new or session.dirty or session.deleted)
+            and not platforms.issubset(held)
+        ):
+            raise CatalogFenceUnavailable(
+                "Pending changes precede platform scope locks"
+            )
+        lock_catalog_platforms(session, platforms)
+        after = {}
+        for rom_id in ids:
+            platform_id = session.scalar(
+                select(Rom.platform_id).where(Rom.id == rom_id).with_for_update()
+            )
+            if platform_id is not None:
+                after[rom_id] = platform_id
+        if after != before:
+            raise CatalogFenceUnavailable("ROM platform changed during locking")
+        return after
