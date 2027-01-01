@@ -5,6 +5,8 @@ from sqlalchemy import select
 from models.assets import Save
 from models.device import Device
 from models.device_save_sync import DeviceSaveSync
+from models.play_session import PlaySession
+from models.sync_session import SyncSession
 
 from .catalog_rom_fence import CatalogFenceUnavailable, lock_catalog_writer_roms
 
@@ -27,11 +29,36 @@ def lock_device_sync_write(session, device_id, save_id=None):
             )
         else:
             statement = select(Save.id, Save.rom_id).where(Save.id == save_id)
-        before = session.execute(statement).all()
-        lock_catalog_writer_roms(session, (row.rom_id for row in before if row.rom_id))
+        statements = [statement]
+        if save_id is None:
+            statements.extend(
+                (
+                    select(Save.id, Save.rom_id)
+                    .where(Save.origin_device_id == device_id)
+                    .order_by(Save.id),
+                    select(PlaySession.id, PlaySession.rom_id)
+                    .where(PlaySession.device_id == device_id)
+                    .order_by(PlaySession.id),
+                    select(PlaySession.id, PlaySession.rom_id)
+                    .join(SyncSession, PlaySession.sync_session_id == SyncSession.id)
+                    .where(SyncSession.device_id == device_id)
+                    .order_by(PlaySession.id),
+                )
+            )
+        before = [session.execute(query).all() for query in statements]
+        lock_catalog_writer_roms(
+            session, (row.rom_id for rows in before for row in rows if row.rom_id)
+        )
         session.scalar(
             select(Device.id).where(Device.id == device_id).with_for_update()
         )
-        after = session.execute(statement.with_for_update()).all()
+        if save_id is None:
+            session.scalars(
+                select(SyncSession.id)
+                .where(SyncSession.device_id == device_id)
+                .order_by(SyncSession.id)
+                .with_for_update()
+            ).all()
+        after = [session.execute(query.with_for_update()).all() for query in statements]
         if before != after:
             raise CatalogFenceUnavailable("Device sync owners changed during locking")

@@ -1,6 +1,6 @@
 """Resolve ROMs affected by user-owned rows and cascading user deletion."""
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 
 from models.assets import Save, Screenshot, State
 from models.collection import Collection, CollectionRom, SmartCollection
@@ -13,6 +13,7 @@ from models.permission import HiddenEntity, PermEntity
 from models.play_session import PlaySession
 from models.rom import RomComponent, RomComponentNote, RomFile, RomNote, RomUser
 from models.save_backup import SaveBackup
+from models.sync_session import SyncSession
 from models.user import User
 
 from .catalog_rom_fence import CatalogFenceUnavailable, lock_catalog_writer_roms
@@ -46,6 +47,19 @@ def _owners(session, user_id, *, current=False):
             .join(DeviceSaveSync)
             .join(Device)
             .where(Device.user_id == user_id),
+            select(Save.rom_id)
+            .join(Device, Save.origin_device_id == Device.id)
+            .where(Device.user_id == user_id),
+            select(PlaySession.rom_id)
+            .join(Device, PlaySession.device_id == Device.id)
+            .where(Device.user_id == user_id),
+            select(PlaySession.rom_id)
+            .join(SyncSession, PlaySession.sync_session_id == SyncSession.id)
+            .join(Device, SyncSession.device_id == Device.id)
+            .where(Device.user_id == user_id),
+            select(PlaySession.rom_id)
+            .join(SyncSession, PlaySession.sync_session_id == SyncSession.id)
+            .where(SyncSession.user_id == user_id),
             select(SaveBackup.rom_id)
             .join(RomNote, SaveBackup.note_id == RomNote.id)
             .where(RomNote.user_id == user_id),
@@ -105,6 +119,19 @@ def lock_user_delete(session, user_id):
             select(MusicPlaylist.id)
             .where(MusicPlaylist.user_id == user_id)
             .order_by(MusicPlaylist.id)
+            .with_for_update()
+        ).all()
+        session.scalars(
+            select(SyncSession.id)
+            .where(
+                or_(
+                    SyncSession.user_id == user_id,
+                    SyncSession.device_id.in_(
+                        select(Device.id).where(Device.user_id == user_id)
+                    ),
+                )
+            )
+            .order_by(SyncSession.id)
             .with_for_update()
         ).all()
         if _owners(session, user_id, current=True) != before:
