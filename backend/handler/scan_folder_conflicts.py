@@ -81,6 +81,11 @@ def inspect_folder_conflicts(
         for b in paths[index + 1 :]
     ):
         raise ValueError("inventory_candidate_limit")
+    # A platform lock cannot refresh a repeatable-read transaction's snapshot.
+    if session.info.get("folder_scan_lock_scope") is not None:
+        connection = session.connection()
+        if connection.get_isolation_level() != "READ COMMITTED":
+            raise ValueError("inventory_conflict_isolation_unsupported")
     context = MappingReadContext(mapping_id, revision, session=session)
     mapping = context.validate()
     roots = list(
