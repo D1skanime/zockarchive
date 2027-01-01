@@ -4,7 +4,7 @@ from fastapi import Request
 
 from decorators.auth import protected_route
 from handler.auth.constants import Scope
-from handler.netplay_handler import NetplayRoom, netplay_handler
+from handler.netplay_handler import NetplayRoom, netplay_handler, room_catalog_visible
 from utils.router import APIRouter
 
 router = APIRouter(
@@ -58,7 +58,7 @@ async def get_rooms(request: Request, game_id: str) -> Dict[str, RoomsResponse]:
             hasPassword=bool(room["password"]),
         )
         for session_id, room in netplay_rooms.items()
-        if _is_room_open(room, game_id)
+        if _is_room_open(room, game_id) and room_catalog_visible(room["game_id"])
     }
 
     return open_rooms

@@ -1609,6 +1609,15 @@ detection writes or infers focus today.
 
 RQ tasks are defined under backend/tasks/ and initialized by backend/startup.py, including scans, cleanup, provider updates, media cleanup, save-hash backfill and sync push/pull. /ws uses Socket.IO with Redis coordination for scan, activity, sync and admin log events; /netplay provides room, WebRTC and input relay events.
 
+Netplay rooms are stored in the Redis hash `netplay:rooms`. Under a restricted
+catalog policy, room listing, creation and joining check parseable positive game
+IDs against the public ROM policy. The ID is supplied by the client, not bound
+to a trusted ROM identity; default, malformed, missing and forged IDs cannot
+establish visibility. Existing rooms and connections are retained. Suppression
+must remain disabled until trusted binding, legacy rooms and in-flight policy
+transitions are addressed. The ordinary unrestricted policy preserves existing
+room behavior.
+
 The retained Git-source Portainer contract is `examples/portainer-stack.yml`. It builds `docker/Dockerfile`, persists MariaDB, resources and Redis data, mounts `/romm/library` read-only, and mounts operator-owned assets and config as writable paths. Required Portainer secrets include `PGDP_DB_PASSWORD`, `PGDP_DB_ROOT_PASSWORD` and `PGDP_AUTH_SECRET_KEY`. The exact host paths are deployment-specific.
 
 The independent image-only Portainer contract is `examples/portainer-release.yml`. It pulls a reviewed GHCR release image instead of building source and uses separate `ZA_*` variables. MariaDB, `za_resources`, Valkey, assets and configuration have named volumes by default. Only `ZA_LIBRARY_PATH` is required and mounted at `/romm/library:ro`; advanced operators may replace the assets or configuration volume with an explicit writable host path. The stack does not mount the Docker socket. These boundaries keep catalog, cache, managed resources, configuration, assets, and the source library under distinct ownership.
