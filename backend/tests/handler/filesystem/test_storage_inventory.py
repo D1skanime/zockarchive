@@ -227,7 +227,7 @@ def test_archive_extraction_mutations_keep_the_owned_storage_boundary() -> None:
         assert row.destination_class == "romm_owned"
         assert row.operations == ("CREATE",)
         assert row.disposition is InventoryDisposition.POLICY_GOVERNED
-        assert row.enforcement == "handler.filesystem.storage_access:OwnedCreate"
+        assert row.enforcement == "handler.filesystem.storage_owned_access:OwnedCreate"
 
 
 def test_phase6_external_mutations_remain_absent_or_policy_governed() -> None:

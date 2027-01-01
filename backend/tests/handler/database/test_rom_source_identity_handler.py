@@ -11,6 +11,7 @@ from handler.database.rom_source_identity_handler import (
 )
 from models.platform import Platform
 from models.rom import Rom, RomSourceDirectoryIdentity
+from models.storage import StorageRoot
 
 
 def _missing_rom_with_identity(
@@ -18,6 +19,11 @@ def _missing_rom_with_identity(
 ) -> tuple[int, SourceDirectoryIdentity]:
     """Create a missing mapped folder whose prior descriptor fact is trusted."""
     with sync_session.begin() as session:
+        root = StorageRoot(
+            name="source identity fixture", container_path="/synthetic/source-identity"
+        )
+        session.add(root)
+        session.flush()
         platform = Platform(
             name="PS3 source identity", slug="ps3-source-identity", fs_slug="ps3"
         )
@@ -36,7 +42,7 @@ def _missing_rom_with_identity(
         session.add(rom)
         session.flush()
         identity = SourceDirectoryIdentity(
-            storage_root_id=24, device=device, inode=inode
+            storage_root_id=root.id, device=device, inode=inode
         )
         assert (
             persist_completed_identity(rom.id, identity, session=session).state

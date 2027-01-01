@@ -2679,6 +2679,7 @@ Recent decisions affecting current work:
 | 270101-3gi | Identify job explicitly in Phase 94 context | 2027-01-01 | this commit | [Quick task](./quick/270101-3gi-quality-gate-gsd-auftragszuordnung-in-ph/) |
 | 270101-3hi | Split oversized backend modules | 2027-01-01 | this commit | [Quick task](./quick/270101-3hi-zeilenlimit-befunde-durch-fachliche-ausl/) |
 | 270101-49f | Recheck locked sibling membership and clarify scope | 2027-01-01 | this commit | [Quick task](./quick/270101-49f-sibling-mengen-nach-sperre-pr-fen-und-re/) |
+| 270101-fba | Fix post-UAT MariaDB regressions | 2027-01-01 | this commit | [Quick task](./quick/270101-fba-regressionen-nach-phase-94-beheben/) |
 | 261231-16o | Restore storage facade startup import | 2026-12-31 | this commit | [Startup import repair](./quick/261231-16o-backend-startup-und-storage-importvertra/) |
 | 261231-0q0 | Repair mapped folder file publication and incomplete scan recovery | 2026-12-31 | this commit | [Switch folder recovery](./quick/261231-0q0-fear-effect-2-ordner-scan-nach-rom-anlag/) |
 | 261231-0js | Correct folder identity, leaf revocation and stale platform state | 2026-12-31 | previous commit | [Review corrections](./quick/261231-0js-review-kollision-widerruf-plattformwechs/) |

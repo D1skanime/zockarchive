@@ -731,7 +731,7 @@ def test_scan_media_families_soundtrack_real_source(
         track = RomFile(
             rom_id=rom.id,
             file_name=source.name,
-            file_path="soundtracks",
+            file_path="PC/soundtracks",
             file_size_bytes=source.stat().st_size,
             category=RomFileCategory.SOUNDTRACK,
         )
@@ -1037,7 +1037,7 @@ async def test_scan_media_families_soundtrack_removal_and_orphan_cleanup(
         track = RomFile(
             rom_id=rom.id,
             file_name=source.name,
-            file_path="soundtracks",
+            file_path="PC/soundtracks",
             file_size_bytes=source.stat().st_size,
             category=RomFileCategory.SOUNDTRACK,
         )

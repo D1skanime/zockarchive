@@ -106,7 +106,7 @@ async def test_non_inventory_description_revalidates_binding_without_files(
     bound = binding()
     rom = SimpleNamespace(incarnation_token=bound.rom_incarnation, platform_slug="win")
     monkeypatch.setattr(execution, "check_worker_boundary", lambda: None)
-    monkeypatch.setattr(execution.db_rom_handler, "get_rom", lambda _: rom)
+    monkeypatch.setattr(execution.db_rom_handler, "get_physical_rom", lambda _: rom)
     monkeypatch.setattr(MappingReadContext, "validate", lambda _: object())
     authority = Mock(return_value=current)
     monkeypatch.setattr(descriptions, "description_binding_current", authority)

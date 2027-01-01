@@ -105,7 +105,9 @@ async def test_scan_total_counts_only_requested_rom_ids(mapped, monkeypatch):
         listed_platform_ids.append(platform_ids)
         return [SimpleNamespace(id=selected_id), SimpleNamespace(id=99)]
 
-    monkeypatch.setattr(execution.db_rom_handler, "get_roms_scalar", get_roms_scalar)
+    monkeypatch.setattr(
+        execution.db_rom_handler, "get_physical_roms_scalar", get_roms_scalar
+    )
 
     async def identify(**kwargs):
         return kwargs["scan_stats"]

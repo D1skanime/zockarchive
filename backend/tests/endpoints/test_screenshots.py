@@ -103,7 +103,8 @@ def test_screenshot_schema_rejects_missing_or_null_rom_owner(
 
 
 @mock.patch(
-    "endpoints.screenshots.fs_asset_handler.write_file", new_callable=mock.AsyncMock
+    "endpoints.screenshots.fs_asset_handler.write_file",
+    wraps=fs_asset_handler.write_file,
 )
 @mock.patch("endpoints.screenshots.scan_screenshot", new_callable=mock.AsyncMock)
 def test_upload_gallery_screenshot_sets_flags(

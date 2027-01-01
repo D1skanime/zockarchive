@@ -246,10 +246,6 @@ async def delete_screenshot(
     id: Annotated[int, PathVar(description="Screenshot internal id.", ge=1)],
 ) -> Response:
     """Delete a gallery screenshot — its file and DB row (owner only)."""
-    authorize_api_storage_operation(
-        StorageOperation.DELETE,
-        storage_composition.owned[OwnedStorageKind.ASSETS],
-    )
     storage = storage_composition.owned[OwnedStorageKind.ASSETS]
     with api_owned_writer_domain():
         with sync_session.begin() as session:
@@ -274,6 +270,10 @@ async def delete_screenshot(
                 raise CatalogFenceUnavailable("Screenshot owner changed during locking")
             assert_rom_visible(
                 request, screenshot.rom, not_found_detail="Screenshot not found"
+            )
+            authorize_api_storage_operation(
+                StorageOperation.DELETE,
+                storage_composition.owned[OwnedStorageKind.ASSETS],
             )
             file_path, file_name = screenshot.full_path, screenshot.file_name
             db_screenshot_handler.delete_screenshot(id, session=session)

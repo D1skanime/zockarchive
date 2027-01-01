@@ -189,9 +189,7 @@ class TestNullSlotLeakInProcessRemoteSave:
 
         with patch(
             "tasks.sync_push_pull_task.get_ssh_sync_handler", return_value=ssh
-        ), patch("tasks.sync_push_pull_task.fs_asset_handler"), patch(
-            "tasks.sync_push_pull_task.compare_save_state"
-        ) as mock_cmp, patch(
+        ), patch("tasks.sync_push_pull_task.compare_save_state") as mock_cmp, patch(
             "tasks.sync_push_pull_task.AnyioPath"
         ) as mock_anyio_path:
             mock_cmp.return_value = MagicMock(action="no_op", reason=None)
@@ -251,8 +249,8 @@ class TestNullSlotLeakInPushMissingSaves:
         # Empty remote_saves means every server save would be considered "missing".
         with patch(
             "tasks.sync_push_pull_task.get_ssh_sync_handler", return_value=ssh
-        ), patch("tasks.sync_push_pull_task.fs_asset_handler") as mock_assets:
-            mock_assets.validate_path.side_effect = lambda p: f"/server/{p}"
+        ), patch("endpoints.saves._resolve_save_file") as resolve:
+            resolve.side_effect = lambda save: (None, f"/server/{save.file_name}")
             pushed = await _push_missing_saves(
                 device,
                 conn=MagicMock(),
