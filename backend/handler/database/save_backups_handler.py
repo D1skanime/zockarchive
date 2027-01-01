@@ -52,7 +52,7 @@ class DBSaveBackupsHandler(DBBaseHandler):
         note_content: str | None = None,
         session: Session = None,  # type: ignore
     ) -> SaveBackup | None:
-        lock_backup_write(session, backup_id=backup_id)
+        lock_backup_write(session, backup_id=backup_id, backup_user_id=user_id)
         backup = session.scalar(
             select(SaveBackup).where(
                 SaveBackup.id == backup_id, SaveBackup.user_id == user_id
@@ -78,7 +78,9 @@ class DBSaveBackupsHandler(DBBaseHandler):
     def attach_note(
         self, backup_id: int, user_id: int, note_id: int, session: Session = None  # type: ignore
     ) -> None:
-        lock_backup_write(session, backup_id=backup_id, note_id=note_id)
+        lock_backup_write(
+            session, backup_id=backup_id, note_id=note_id, backup_user_id=user_id
+        )
         session.execute(
             update(SaveBackup)
             .where(SaveBackup.id == backup_id, SaveBackup.user_id == user_id)
@@ -89,7 +91,7 @@ class DBSaveBackupsHandler(DBBaseHandler):
     def delete_backup(
         self, backup_id: int, user_id: int, session: Session = None  # type: ignore
     ) -> bool:
-        lock_backup_write(session, backup_id=backup_id)
+        lock_backup_write(session, backup_id=backup_id, backup_user_id=user_id)
         backup = session.scalar(
             select(SaveBackup).where(
                 SaveBackup.id == backup_id, SaveBackup.user_id == user_id

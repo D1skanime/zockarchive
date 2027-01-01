@@ -204,7 +204,9 @@ async def delete_backup(request: Request, backup_id: int) -> None:
     # cleanup. A failed SQL transaction must never remove a referenced archive.
     with owned_writer_domain():
         with sync_session.begin() as session:
-            lock_backup_write(session, backup_id=backup_id)
+            lock_backup_write(
+                session, backup_id=backup_id, backup_user_id=request.user.id
+            )
             backup = db_save_backup_handler.get_backup(
                 backup_id, request.user.id, session=session
             )

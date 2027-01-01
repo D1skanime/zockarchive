@@ -678,7 +678,7 @@ conflicts.
 
 ### Saves, States and Downloads
 
-- Save and State are user-owned ROM assets with retained catalog identity, device linkage and visibility. Handlers are backend/handler/database/saves_handler.py and states_handler.py. SaveBackup is a separate owner-scoped ZIP aggregate; it validates archive topology without extraction and treats Windows restore paths as metadata only. Backup deletion commits its ROM-fenced database transaction before deleting the owned ZIP under the same writer reservation, so a database rollback cannot remove a referenced archive. A subsequent filesystem failure can leave an orphaned ZIP; no persistent cleanup intent exists for this path.
+- Save and State are user-owned ROM assets with retained catalog identity, device linkage and visibility. Handlers are backend/handler/database/saves_handler.py and states_handler.py. SaveBackup is a separate owner-scoped ZIP aggregate; it validates archive topology without extraction and treats Windows restore paths as metadata only. Backup and note mutation lock resolution first checks the requesting user, and note deletion also checks the ROM; the owner chain is rechecked after locking. Backup deletion commits its ROM-fenced database transaction before deleting the owned ZIP under the same writer reservation, so a database rollback cannot remove a referenced archive. A subsequent filesystem failure can leave an orphaned ZIP; no persistent cleanup intent exists for this path.
 - Device save synchronization uses backend/models/device_save_sync.py and backend/models/sync_session.py.
 - Shared Game Download selection snapshots immutable evidence from persisted,
   scanner-created manifest members in backend/models/download_manifest.py. A
@@ -732,6 +732,12 @@ conflicts.
   scan-owned background work, not a queued transfer, polling workflow, second
   downloader, or ZIP cache. Read, mapping, identity, or evidence failures reject
   the manifest rather than exposing a partial ready archive.
+
+  Source-version claim, publication and failure transactions lock their ROM
+  before component/member/version rows. Publication and failure recheck the
+  version's current owner chain after acquiring that lock and abort if it
+  changed. The filesystem capture occurs between these short transactions; it
+  is not an atomic database/filesystem snapshot.
 
   The persisted layout and block index define a verified logical download
   version, not an atomic mutable-storage snapshot. Capture-time SHA-256, CRC32,

@@ -334,7 +334,14 @@ class RomFileSyncMixin:
         rom_id: int,
         session: Session = None,  # type: ignore
     ) -> bool:
-        lock_backup_write(session, owner_id=rom_id, note_id=note_id)
+        if not lock_backup_write(
+            session,
+            owner_id=rom_id,
+            note_id=note_id,
+            note_user_id=user_id,
+            note_rom_id=rom_id,
+        ):
+            return False
         result = session.execute(
             delete(RomNote).where(
                 and_(
