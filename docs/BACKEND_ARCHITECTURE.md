@@ -1612,6 +1612,8 @@ Activity uses `activity:user:{user_id}:{device_id}` with a 90-second TTL and
 `activity:rom:{rom_id}` membership indices with a 120-second TTL. REST activity
 projections and activity update/clear broadcasts recheck the current public ROM
 lookup, including existence, before disclosing cached identities. The socket
+clear path sends an identity-free `activity:invalidate` for a non-public or
+deleted ROM; clients reload their authorized REST projection in response. The socket
 namespace still broadcasts unrestricted activity to all connected clients,
 including unauthenticated connections; it does not apply per-recipient hidden
 ROM permissions. A visibility lookup and a broadcast are not atomic, so future

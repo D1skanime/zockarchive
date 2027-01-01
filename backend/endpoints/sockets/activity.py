@@ -19,7 +19,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Any, TypedDict
 
-from endpoints.responses.activity import ActivityClearSchema
+from endpoints.activity_events import emit_activity_clear
 from handler.activity_handler import (
     ActivityEntry,
     activity_handler,
@@ -220,15 +220,10 @@ async def activity_stop(sid: str, data: ActivityEventPayload | None = None) -> N
         return
 
     rom_id = await activity_handler.clear_active(int(user_id), device_id)
-    if rom_id is None or not activity_rom_visible(rom_id):
+    if rom_id is None:
         return
 
-    await socket_handler.socket_server.emit(
-        "activity:clear",
-        ActivityClearSchema(
-            user_id=int(user_id), device_id=device_id, rom_id=rom_id
-        ).model_dump(),
-    )
+    await emit_activity_clear(int(user_id), device_id, rom_id)
 
 
 @socket_handler.socket_server.on("disconnect")  # type: ignore
@@ -241,12 +236,7 @@ async def activity_on_disconnect(sid: str) -> None:
         return
 
     rom_id = await activity_handler.clear_active(int(user_id), device_id)
-    if rom_id is None or not activity_rom_visible(rom_id):
+    if rom_id is None:
         return
 
-    await socket_handler.socket_server.emit(
-        "activity:clear",
-        ActivityClearSchema(
-            user_id=int(user_id), device_id=device_id, rom_id=rom_id
-        ).model_dump(),
-    )
+    await emit_activity_clear(int(user_id), device_id, rom_id)

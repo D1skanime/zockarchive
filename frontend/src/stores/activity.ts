@@ -70,6 +70,9 @@ export default defineStore("activity", {
       socket.on("activity:clear", (data: ActivityClearEvent) => {
         this.handleClear(data);
       });
+      socket.on("activity:invalidate", () => {
+        void this.fetchAll();
+      });
 
       this.socketBound = true;
     },

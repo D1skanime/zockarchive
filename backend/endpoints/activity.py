@@ -4,7 +4,8 @@ from fastapi import HTTPException, Request, status
 from pydantic import BaseModel, Field
 
 from decorators.auth import protected_route
-from endpoints.responses.activity import ActivityClearSchema, ActivityEntrySchema
+from endpoints.activity_events import emit_activity_clear
+from endpoints.responses.activity import ActivityEntrySchema
 from handler.activity_handler import (
     ActivityEntry,
     activity_handler,
@@ -149,18 +150,11 @@ async def device_heartbeat(
 async def clear_device_activity(request: Request, device_id: str) -> None:
     """Immediately clear an active session for a device (e.g. on graceful exit)."""
     rom_id = await activity_handler.clear_active(request.user.id, device_id)
-    if rom_id is None or not activity_rom_visible(rom_id):
+    if rom_id is None:
         return None
 
     try:
-        await socket_handler.socket_server.emit(
-            "activity:clear",
-            ActivityClearSchema(
-                user_id=request.user.id,
-                device_id=device_id,
-                rom_id=rom_id,
-            ).model_dump(),
-        )
+        await emit_activity_clear(request.user.id, device_id, rom_id)
     except Exception as e:  # noqa: BLE001
         log.warning(
             f"Failed to broadcast activity:clear for user {request.user.id}: {e}"
