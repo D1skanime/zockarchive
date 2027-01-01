@@ -115,7 +115,7 @@ def negotiate_sync(
     server_saves = [
         save
         for save in server_saves
-        if save.rom_id is None or is_public_catalog_rom(save.rom_id)
+        if save.rom_id is not None and is_public_catalog_rom(save.rom_id)
     ]
     server_save_map: dict[tuple[int, str | None], Save] = {}
     for save in server_saves:

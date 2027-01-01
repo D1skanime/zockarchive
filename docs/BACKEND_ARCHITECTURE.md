@@ -9,6 +9,9 @@ filename, and conflict events are suppressed because their strings lack a
 verified ROM binding. These projections do not alter persisted sessions. The
 push-pull file transfer paths still require a separate visibility and write-fence
 audit before catalog suppression can be enabled.
+Sync negotiation skips retained saves without a live ROM ID because its
+operation contract requires a ROM ID; those saves remain available through
+their authorized asset readers.
 
 **Analysis Date:** 2026-10-15
 
