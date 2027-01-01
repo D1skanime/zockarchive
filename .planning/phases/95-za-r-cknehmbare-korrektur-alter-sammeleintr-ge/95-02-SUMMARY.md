@@ -26,7 +26,7 @@ An isolated two-ROM SQLite/FakeRedis probe exercised the real query builder and 
 
 ## Deviations and limitations
 
-The minimal synthetic schema substitutes facet extraction and narrows count to an ID projection. Full list, detail, search, physical ORM readers, actual endpoint transaction interleavings and supported engines remain open, as detailed in WAVE-2-CHECKS.md. No claim is made that the full plan acceptance criteria are met. The parent orchestrator must arrange the remaining targeted coverage and independently assess the follow-on before completing the phase. The observed pre-commit invalidation counterexample is reserved for the explicitly excluded writer/integration packages; neither guard is opened.
+The first minimal synthetic schema substitutes facet extraction and narrows count to an ID projection. A second generated-column SQLite schema exercises actual public and physical list/detail readers, search and real facet collection; it omits production constraints and uses a SQLite-compatible search branch. Actual endpoint transaction interleavings and supported engines remain open, as detailed in WAVE-2-CHECKS.md. The observed pre-commit invalidation counterexample is reserved for the explicitly excluded writer/integration packages; neither guard is opened. No global cache or writer safety is claimed.
 
 ## Self-Check: PASSED
 
