@@ -10,6 +10,7 @@ from decorators.database import begin_session
 from handler.database.catalog_rom_fence import lock_catalog_writer_rom
 from models.assets import Screenshot
 
+from .asset_write_fence import lock_asset_merge, lock_asset_write
 from .base_handler import DBBaseHandler
 
 
@@ -50,8 +51,7 @@ class DBScreenshotsHandler(DBBaseHandler):
         screenshot: Screenshot,
         session: Session = None,  # type: ignore
     ) -> Screenshot:
-        if screenshot.id is None and screenshot.rom_id is not None:
-            lock_catalog_writer_rom(session, screenshot.rom_id)
+        lock_asset_merge(session, screenshot)
         return session.merge(screenshot)
 
     @begin_session
@@ -119,6 +119,7 @@ class DBScreenshotsHandler(DBBaseHandler):
         data: dict,
         session: Session = None,  # type: ignore
     ) -> Screenshot:
+        lock_asset_write(session, Screenshot, id, data.get("rom_id"))
         session.execute(
             update(Screenshot)
             .where(Screenshot.id == id)
@@ -133,6 +134,7 @@ class DBScreenshotsHandler(DBBaseHandler):
         id: int,
         session: Session = None,  # type: ignore
     ) -> None:
+        lock_asset_write(session, Screenshot, id)
         session.execute(
             delete(Screenshot)
             .where(Screenshot.id == id)

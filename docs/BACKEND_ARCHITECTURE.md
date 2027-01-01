@@ -25,6 +25,12 @@ the same owner fence. Collection/user deletion cascades outside these handlers
 and other catalog writers require separate coverage before correction can be
 enabled.
 
+Save, state and screenshot writes acquire the owning ROM transaction lock.
+For existing assets, the database owner is rechecked after locking it together
+with any proposed new owner; a concurrent owner change aborts the transaction.
+Nullable owners remain supported. This does not make filesystem publication
+atomic with the database or establish coverage for other media writers.
+
 Catalog ROMs have independent file, user, collection, asset, component and media
 relationships. List queries, direct ID access, downloads, collection covers and
 statistics do not all share one visibility query. A ROM revision does not cover

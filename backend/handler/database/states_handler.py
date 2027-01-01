@@ -8,7 +8,9 @@ from models.assets import State
 from models.catalog_lifecycle import RetainedCatalogIdentity
 from models.rom import Rom
 
+from .asset_write_fence import lock_asset_merge, lock_asset_write
 from .base_handler import DBBaseHandler
+from .catalog_rom_fence import lock_catalog_writer_rom
 
 
 class DBStatesHandler(DBBaseHandler):
@@ -18,6 +20,7 @@ class DBStatesHandler(DBBaseHandler):
         state: State,
         session: Session = None,  # type: ignore
     ) -> State:
+        lock_asset_merge(session, state)
         return session.merge(state)
 
     @begin_session
@@ -128,6 +131,7 @@ class DBStatesHandler(DBBaseHandler):
         data: dict,
         session: Session = None,  # type: ignore
     ) -> State:
+        lock_asset_write(session, State, id, data.get("rom_id"))
         session.execute(
             update(State)
             .where(State.id == id)
@@ -144,6 +148,7 @@ class DBStatesHandler(DBBaseHandler):
         id: int,
         session: Session = None,  # type: ignore
     ) -> None:
+        lock_asset_write(session, State, id)
         session.execute(
             delete(State)
             .where(State.id == id)
@@ -158,6 +163,7 @@ class DBStatesHandler(DBBaseHandler):
         states_to_keep: list[str],
         session: Session = None,  # type: ignore
     ) -> Sequence[State]:
+        lock_catalog_writer_rom(session, rom_id)
         missing_states = session.scalars(
             select(State).filter(
                 and_(

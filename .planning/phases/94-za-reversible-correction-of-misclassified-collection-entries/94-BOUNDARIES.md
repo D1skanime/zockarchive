@@ -238,7 +238,17 @@ remains blocked by the unverified paths and database cases identified above.
 
 ## Media, asset and component writer assessment
 
-Component note create, update and delete acquire the explicit ROM lock before
+Save, state and screenshot merge, update and delete paths now lock persisted
+and proposed ROM owners and recheck the relation under the same transaction;
+missing-mark operations lock their explicit owner. The PostgreSQL 16 synthetic
+two-session probe invoked actual populated delete and owner-change handlers.
+Holding either old or new owner caused a timeout; after holder commit or
+rollback the mutation succeeded and committed. Update response hydration was
+substituted, and the schema was minimal. Merge, null-owner races, full schema,
+filesystem publication, MySQL and MariaDB remain unverified. These results do
+not establish component or owned-media coverage.
+
+Before the asset owner fence above, component note create, update and delete acquired the explicit ROM lock before
 resolving the component, then filter the component by the supplied ROM. New
 screenshots with an explicit ROM ID acquire that lock before merge; existing-ID
 merge is excluded because its old owner can differ. Missing-screenshot marking
@@ -252,8 +262,8 @@ with the same parent-first order. These existing helpers are not independently
 proven here. Component notes acquire ROM before component, but other component
 writers (`roms_components`, `roms_components_media`,
 `roms_components_provider_media`, and `pc_component_media_mutations`) require
-an ordering audit before relying on this protocol. Screenshot update, delete and
-existing-ID merge, Save and State merge/update/delete, backup, asset filesystem
+an ordering audit before relying on this protocol. Before the asset fence above,
+Screenshot update, delete and existing-ID merge, Save and State merge/update/delete, backup, asset filesystem
 publication, owned-media cleanup and Steam reconciliation remain unsupported.
 Caller-owned transactions with earlier locks, stale snapshots or pending changes
 also require examination; correction remains closed by its coverage guard.
