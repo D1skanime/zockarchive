@@ -15,6 +15,10 @@ from exceptions.storage_exceptions import (
     StorageResolutionError,
 )
 from handler.database import db_rom_handler
+from handler.database.catalog_rom_fence import (
+    CatalogFenceUnavailable,
+    lock_catalog_writer_roms,
+)
 from handler.filesystem.owned_content_proof import (
     content_proof_scope,
     verify_owned_content,
@@ -389,14 +393,26 @@ def reconcile_scan_media(storage, limit=32):
 
 @begin_session
 def reconcile_cleanup_intent(storage, intent_id, *, session=None):
+    if session.new or session.dirty or session.deleted:
+        raise CatalogFenceUnavailable("Pending changes precede cleanup locks")
     session.scalar(
         select(ScanExecutionSlot).where(ScanExecutionSlot.id == 1).with_for_update()
     )
+    owner = session.scalar(
+        select(OwnedMediaCleanupIntent.rom_id).where(
+            OwnedMediaCleanupIntent.id == intent_id
+        )
+    )
+    if owner is None or owner not in lock_catalog_writer_roms(session, [owner]):
+        return False
     intent = session.scalar(
         select(OwnedMediaCleanupIntent)
         .where(OwnedMediaCleanupIntent.id == intent_id)
         .with_for_update()
+        .execution_options(populate_existing=True)
     )
+    if intent is not None and intent.rom_id != owner:
+        raise CatalogFenceUnavailable("Cleanup intent owner changed during locking")
     if intent is None or intent.state not in {
         OwnedMediaCleanupState.PENDING,
         OwnedMediaCleanupState.PROCESSING,
