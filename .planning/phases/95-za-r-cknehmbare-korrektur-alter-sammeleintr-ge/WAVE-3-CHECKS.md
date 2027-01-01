@@ -37,3 +37,5 @@
 ## Bausteine und Storybook
 
 nichts Sichtbares: Backend-only. The orchestrator runs the required wave counter.
+
+- Storybook wave counter: `ki-storybook-check za --base main --job 270101-ac35 --wave 3` passed; no visible components.
