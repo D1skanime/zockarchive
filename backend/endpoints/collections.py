@@ -80,6 +80,19 @@ def _hide_collection_roms(
     return schemas
 
 
+def _virtual_visibility_options(request: Request) -> dict:
+    """Apply caller visibility before virtual groups and covers are built."""
+    if not request.user.is_authenticated:
+        return {}
+    permissions = get_permissions(request)
+    if permissions.is_admin:
+        return {}
+    return {
+        "hidden_platform_ids": list(permissions.hidden_platform_ids),
+        "hidden_rom_ids": list(permissions.hidden_rom_ids),
+    }
+
+
 @protected_route(router.post, "", [Scope.COLLECTIONS_WRITE])
 async def add_collection(
     request: Request,
@@ -281,7 +294,7 @@ def get_virtual_collections(
     """
 
     virtual_collections = db_collection_handler.get_virtual_collections(
-        type=type, limit=limit
+        type=type, limit=limit, **_virtual_visibility_options(request)
     )
 
     return _hide_collection_roms(
@@ -306,6 +319,7 @@ def get_virtual_collection_identifiers(
     virtual_collections = db_collection_handler.get_virtual_collections(
         type="all",
         only_fields=[VirtualCollection.name, VirtualCollection.type],
+        **_virtual_visibility_options(request),
     )
 
     return [s.id for s in virtual_collections]
@@ -397,7 +411,9 @@ def get_virtual_collection(request: Request, id: str) -> VirtualCollectionSchema
         VirtualCollectionSchema: Virtual collection
     """
 
-    virtual_collection = db_collection_handler.get_virtual_collection(id)
+    virtual_collection = db_collection_handler.get_virtual_collection(
+        id, **_virtual_visibility_options(request)
+    )
     if not virtual_collection:
         raise CollectionNotFoundInDatabaseException(id)
 

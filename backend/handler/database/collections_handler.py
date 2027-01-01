@@ -4,12 +4,15 @@ from datetime import datetime, timezone
 
 from sqlalchemy import (
     Select,
+    and_,
     delete,
+    func,
     insert,
     inspect,
     literal,
     or_,
     select,
+    tuple_,
     union_all,
     update,
 )
@@ -22,7 +25,7 @@ from sqlalchemy.orm import (
     noload,
     selectinload,
 )
-from sqlalchemy.orm.attributes import NO_VALUE
+from sqlalchemy.orm.attributes import NO_VALUE, set_committed_value
 
 from decorators.database import begin_session
 from models.collection import (
@@ -267,6 +270,7 @@ class DBCollectionsHandler(SmartCollectionMixin):
         self,
         session: Session,
         collections: Sequence[VirtualCollection],
+        visibility=None,
     ) -> None:
         """Fill in each collection's covers from its membership rows.
 
@@ -289,10 +293,12 @@ class DBCollectionsHandler(SmartCollectionMixin):
                     VirtualCollectionRom.path_cover_s,
                     VirtualCollectionRom.path_cover_l,
                 )
-                .outerjoin(Rom, Rom.id == VirtualCollectionRom.rom_id)
+                .join(Rom, Rom.id == VirtualCollectionRom.rom_id)
                 .where(
-                    or_(
-                        Rom.id.is_(None), catalog_visibility.public_catalog_predicate()
+                    (
+                        visibility
+                        if visibility is not None
+                        else catalog_visibility.public_catalog_predicate()
                     ),
                     VirtualCollectionRom.type == collection.type,
                     VirtualCollectionRom.name == collection.name,
@@ -323,18 +329,66 @@ class DBCollectionsHandler(SmartCollectionMixin):
             collection.path_covers_s = small
             collection.path_covers_l = large
 
+    def _virtual_visibility(self, hidden_platform_ids, hidden_rom_ids):
+        return and_(
+            catalog_visibility.public_catalog_predicate(),
+            Rom.platform_id.not_in(hidden_platform_ids),
+            Rom.id.not_in(hidden_rom_ids),
+        )
+
+    def _visible_virtual_groups(self, visibility) -> Select:
+        """Only expose groups with three publicly visible members."""
+        return (
+            select(VirtualCollectionRom.type, VirtualCollectionRom.name)
+            .join(Rom, Rom.id == VirtualCollectionRom.rom_id)
+            .where(visibility)
+            .group_by(VirtualCollectionRom.type, VirtualCollectionRom.name)
+            .having(func.count(func.distinct(VirtualCollectionRom.rom_id)) > 2)
+        )
+
+    def _restrict_virtual_members(
+        self, session: Session, collections: Sequence[VirtualCollection], visibility
+    ) -> None:
+        for collection in collections:
+            visible_ids = set(
+                session.scalars(
+                    select(VirtualCollectionRom.rom_id)
+                    .join(Rom, Rom.id == VirtualCollectionRom.rom_id)
+                    .where(
+                        VirtualCollectionRom.type == collection.type,
+                        VirtualCollectionRom.name == collection.name,
+                        visibility,
+                    )
+                ).all()
+            )
+            set_committed_value(collection, "rom_ids", visible_ids)
+
     @begin_session
     def get_virtual_collection(
         self,
         id: str,
+        hidden_platform_ids: Sequence[int] = (),
+        hidden_rom_ids: Sequence[int] = (),
         session: Session = None,  # type: ignore
     ) -> VirtualCollection | None:
         name, type = VirtualCollection.from_id(id)
-        collection = session.scalar(
-            select(VirtualCollection).filter_by(name=name, type=type).limit(1)
+        query = select(VirtualCollection).filter_by(name=name, type=type).limit(1)
+        visibility = self._virtual_visibility(hidden_platform_ids, hidden_rom_ids)
+        restricted = (
+            bool(hidden_platform_ids or hidden_rom_ids)
+            or not catalog_visibility.public_catalog_is_unrestricted()
         )
+        if restricted:
+            query = query.where(
+                tuple_(VirtualCollection.type, VirtualCollection.name).in_(
+                    self._visible_virtual_groups(visibility)
+                )
+            ).execution_options(populate_existing=True)
+        collection = session.scalar(query)
         if collection:
-            self._attach_covers(session, [collection])
+            if restricted:
+                self._restrict_virtual_members(session, [collection], visibility)
+            self._attach_covers(session, [collection], visibility)
 
         return collection
 
@@ -344,6 +398,8 @@ class DBCollectionsHandler(SmartCollectionMixin):
         type: str,
         limit: int | None = None,
         only_fields: Sequence[QueryableAttribute] | None = None,
+        hidden_platform_ids: Sequence[int] = (),
+        hidden_rom_ids: Sequence[int] = (),
         session: Session = None,  # type: ignore
     ) -> Sequence[VirtualCollection]:
         query = (
@@ -353,13 +409,27 @@ class DBCollectionsHandler(SmartCollectionMixin):
             .order_by(VirtualCollection.name.asc())
         )
 
+        visibility = self._virtual_visibility(hidden_platform_ids, hidden_rom_ids)
+        restricted = (
+            bool(hidden_platform_ids or hidden_rom_ids)
+            or not catalog_visibility.public_catalog_is_unrestricted()
+        )
+        if restricted:
+            query = query.where(
+                tuple_(VirtualCollection.type, VirtualCollection.name).in_(
+                    self._visible_virtual_groups(visibility)
+                )
+            ).execution_options(populate_existing=True)
+
         if only_fields:
             # Identifier-only callers never render covers.
             query = query.options(load_only(*only_fields))
             return session.scalars(query).unique().all()
 
         collections = session.scalars(query).unique().all()
-        self._attach_covers(session, collections)
+        if restricted:
+            self._restrict_virtual_members(session, collections, visibility)
+        self._attach_covers(session, collections, visibility)
 
         return collections
 
@@ -368,9 +438,9 @@ class DBCollectionsHandler(SmartCollectionMixin):
         name, type = VirtualCollection.from_id(id)
         return (
             select(VirtualCollectionRom.rom_id)
-            .outerjoin(Rom, Rom.id == VirtualCollectionRom.rom_id)
+            .join(Rom, Rom.id == VirtualCollectionRom.rom_id)
             .where(
-                or_(Rom.id.is_(None), catalog_visibility.public_catalog_predicate()),
+                catalog_visibility.public_catalog_predicate(),
                 VirtualCollectionRom.type == type,
                 VirtualCollectionRom.name == name,
             )
