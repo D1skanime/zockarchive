@@ -3,21 +3,13 @@ import fnmatch
 import os
 import re
 import shutil
-import stat
 import tempfile
 from contextlib import asynccontextmanager
-from enum import Enum
-from io import BytesIO
 from pathlib import Path
-from tempfile import SpooledTemporaryFile
-from typing import BinaryIO
 
 from anyio import Path as AnyioPath
-from anyio import open_file
-from starlette.datastructures import UploadFile
 
 from config.config_manager import config_manager as cm
-from exceptions.storage_exceptions import StorageResolutionError
 from models.base import (
     FILE_NAME_MAX_LENGTH,
     compute_file_extension,
@@ -26,11 +18,25 @@ from models.base import (
 )
 from utils.filesystem import iter_directories, iter_files, link_or_copy_file
 
+from .base_constants import LANGUAGES as LANGUAGES
+from .base_constants import LANGUAGES_BY_SHORTCODE as LANGUAGES_BY_SHORTCODE
+from .base_constants import LANGUAGES_NAME_KEYS as LANGUAGES_NAME_KEYS
+from .base_constants import (
+    REGION_NAME_TO_PROVIDER_SHORTCODE as REGION_NAME_TO_PROVIDER_SHORTCODE,
+)
+from .base_constants import REGIONS as REGIONS
+from .base_constants import REGIONS_BY_SHORTCODE as REGIONS_BY_SHORTCODE
+from .base_constants import REGIONS_NAME_KEYS as REGIONS_NAME_KEYS
+from .base_constants import Asset as Asset
+from .base_constants import CoverSize as CoverSize
+from .base_constants import LibraryStructure as LibraryStructure
+from .base_constants import (
+    region_name_to_provider_shortcode as region_name_to_provider_shortcode,
+)
+from .external_fs_mixin import ExternalFSMixin
+from .owned_fs_write_mixin import OwnedFSWriteMixin
 from .storage_policy import (
-    ExternalStorageDescriptor,
     OwnedStorageDescriptor,
-    StorageOperation,
-    StoragePolicy,
 )
 
 UUID_V4_REGEX = re.compile(
@@ -39,127 +45,7 @@ UUID_V4_REGEX = re.compile(
 )
 
 
-class LibraryStructure(Enum):
-    A = "struct_a"
-    B = "struct_b"
-
-
-LANGUAGES = (
-    ("Ar", "Arabic"),
-    ("Da", "Danish"),
-    ("De", "German"),
-    ("El", "Greek"),
-    ("En", "English"),
-    ("Es", "Spanish"),
-    ("Fi", "Finnish"),
-    ("Fr", "French"),
-    ("It", "Italian"),
-    ("Ja", "Japanese"),
-    ("Ko", "Korean"),
-    ("Nl", "Dutch"),
-    ("No", "Norwegian"),
-    ("Pl", "Polish"),
-    ("Pt", "Portuguese"),
-    ("Ru", "Russian"),
-    ("Sr", "Serbian"),
-    ("Sv", "Swedish"),
-    ("Zh", "Chinese"),
-    ("nolang", "No Language"),
-)
-
-REGIONS = (
-    ("A", "Australia"),
-    ("AS", "Asia"),
-    ("B", "Brazil"),
-    ("C", "Canada"),
-    ("CH", "China"),
-    ("E", "Europe"),
-    ("F", "France"),
-    ("FN", "Finland"),
-    ("G", "Germany"),
-    ("GR", "Greece"),
-    ("H", "Holland"),
-    ("HK", "Hong Kong"),
-    ("I", "Italy"),
-    ("J", "Japan"),
-    ("K", "Korea"),
-    ("NL", "Netherlands"),
-    ("NO", "Norway"),
-    ("PD", "Public Domain"),
-    ("R", "Russia"),
-    ("S", "Spain"),
-    ("SW", "Sweden"),
-    ("T", "Taiwan"),
-    ("U", "USA"),
-    ("UK", "England"),
-    ("UNK", "Unknown"),
-    ("UNL", "Unlicensed"),
-    ("W", "World"),
-)
-
-REGIONS_BY_SHORTCODE = {region[0]: region[1] for region in REGIONS}
-REGIONS_NAME_KEYS = frozenset(region[1].lower() for region in REGIONS)
-
-# Maps full REGIONS names to lowercase shortcodes used by metadata providers
-REGION_NAME_TO_PROVIDER_SHORTCODE: dict[str, str] = {
-    "Australia": "au",
-    "Asia": "asi",
-    "Brazil": "br",
-    "Canada": "ca",
-    "China": "cn",
-    "England": "uk",
-    "Europe": "eu",
-    "Finland": "fi",
-    "France": "fr",
-    "Germany": "de",
-    "Greece": "gr",
-    "Holland": "nl",
-    "Hong Kong": "hk",
-    "Italy": "it",
-    "Japan": "jp",
-    "Korea": "kr",
-    "Netherlands": "nl",
-    "Norway": "no",
-    "Russia": "ru",
-    "Spain": "sp",
-    "Sweden": "se",
-    "Taiwan": "tw",
-    "USA": "us",
-    "World": "wor",
-}
-
-_REGION_NAME_TO_PROVIDER_SHORTCODE_CI = {
-    k.lower(): v for k, v in REGION_NAME_TO_PROVIDER_SHORTCODE.items()
-}
-
-
-def region_name_to_provider_shortcode(region_name: str | None) -> str | None:
-    """Look up a provider shortcode for a region name (case-insensitive).
-
-    ROM filename parsing can leave region names in their raw casing
-    (e.g. "europe", "EUROPE"), so callers must normalize before lookup.
-    """
-    if not region_name:
-        return None
-    return _REGION_NAME_TO_PROVIDER_SHORTCODE_CI.get(region_name.lower())
-
-
-LANGUAGES_BY_SHORTCODE = {lang[0]: lang[1] for lang in LANGUAGES}
-LANGUAGES_NAME_KEYS = frozenset(lang[1].lower() for lang in LANGUAGES)
-
-
-class CoverSize(Enum):
-    SMALL = "small"
-    BIG = "big"
-
-
-class Asset(Enum):
-    SAVES = "saves"
-    STATES = "states"
-    SCREENSHOTS = "screenshots"
-
-
-class FSHandler:
+class FSHandler(OwnedFSWriteMixin):
     def __init__(
         self,
         base_path: str | Path,
@@ -266,10 +152,13 @@ class FSHandler:
             os.chmod(temp_path, 0o644)
             os.replace(str(temp_path), str(target_path))
 
-        except Exception:
-            async_temp = AnyioPath(temp_path)
-            if await async_temp.exists():
-                await async_temp.unlink()
+        except BaseException:
+            # Cancellation is a BaseException; cleanup must not depend on an
+            # await that can itself be interrupted by another cancellation.
+            try:
+                os.unlink(temp_path)
+            except FileNotFoundError:
+                pass
             raise
 
     def get_file_name_with_no_extension(self, file_name: str) -> str:
@@ -378,146 +267,6 @@ class FSHandler:
                 )
 
             shutil.rmtree(target_directory, ignore_errors=False)
-
-    async def write_file(
-        self,
-        file: UploadFile | BinaryIO | BytesIO | bytes | SpooledTemporaryFile,
-        path: str,
-        filename: str | None = None,
-    ) -> None:
-        """
-        Securely write file to filesystem.
-
-        Args:
-            file: File-like object to write
-            path: Relative path within base directory
-            filename: Optional filename override
-
-        Returns:
-            Dictionary with operation result and file info
-        """
-
-        original_filename = filename or getattr(file, "filename", None)
-        if not original_filename:
-            raise ValueError("Filename cannot be empty")
-
-        # Validate and sanitize inputs
-        sanitized_filename = self._sanitize_filename(original_filename)
-        target_directory = self.validate_path(path)
-
-        final_file_path = target_directory / sanitized_filename
-
-        # Async thread-safe file operations
-        lock = await self._get_file_lock(str(final_file_path))
-        async with lock:
-            # Ensure target directory exists
-            target_directory.mkdir(parents=True, exist_ok=True)
-
-            # Write file atomically
-            async with self._atomic_write(final_file_path) as temp_path:
-                async with await open_file(temp_path, "wb") as temp_file:
-                    if isinstance(file, UploadFile):
-                        while chunk := file.file.read(8192):
-                            await temp_file.write(chunk)
-                    elif isinstance(file, BinaryIO) or isinstance(
-                        file, SpooledTemporaryFile
-                    ):
-                        file.seek(0)
-                        while chunk := file.read(8192):
-                            await temp_file.write(chunk)
-                    elif isinstance(file, BytesIO):
-                        await temp_file.write(file.getvalue())
-                    elif isinstance(file, bytes):
-                        await temp_file.write(file)
-                    else:
-                        raise ValueError("Unsupported file type for writing")
-
-    async def write_file_streamed(self, path: str, filename: str):
-        """
-        Write file to filesystem using a streamed approach.
-
-        Args:
-            path: Relative path within base directory
-            filename: Name of the file to write
-
-        Returns:
-            File object for writing
-
-        Raises:
-            ValueError: If path or filename is invalid
-        """
-        if not path or not filename:
-            raise ValueError("Path and filename cannot be empty")
-
-        # Validate and sanitize inputs
-        sanitized_filename = self._sanitize_filename(filename)
-        target_directory = self.validate_path(path)
-
-        final_file_path = target_directory / sanitized_filename
-
-        # Async thread-safe file operations
-        lock = await self._get_file_lock(str(final_file_path))
-        async with lock:
-            # Ensure target directory exists
-            target_directory.mkdir(parents=True, exist_ok=True)
-
-            # Open file for writing
-            return await open_file(final_file_path, "wb")
-
-    async def read_file(self, file_path: str) -> bytes:
-        """
-        Read file from filesystem.
-
-        Args:
-            file_path: Relative path to the file
-
-        Returns:
-            File content as bytes
-
-        Raises:
-            FileNotFoundError: If file does not exist
-        """
-        if not file_path:
-            raise ValueError("File path cannot be empty")
-
-        # Validate and normalize path
-        full_path = self.validate_path(file_path)
-
-        # Async thread-safe file read
-        lock = await self._get_file_lock(str(full_path))
-        async with lock:
-            if not full_path.is_file():
-                raise FileNotFoundError(f"File not found: {full_path}")
-
-            async with await open_file(full_path, "rb") as f:
-                return await f.read()
-
-    async def stream_file(self, file_path: str):
-        """
-        Stream file from filesystem.
-
-        Args:
-            file_path: Relative path to the file
-
-        Returns:
-            File content as a stream
-
-        Raises:
-            FileNotFoundError: If file does not exist
-        """
-        if not file_path:
-            raise ValueError("File path cannot be empty")
-
-        # Validate and normalize path
-        full_path = self.validate_path(file_path)
-
-        # Async thread-safe file stream
-        lock = await self._get_file_lock(str(full_path))
-        async with lock:
-            if not full_path.is_file():
-                raise FileNotFoundError(f"File not found: {full_path}")
-
-            return await open_file(full_path, "rb")
 
     async def copy_file(
         self,
@@ -697,107 +446,5 @@ class FSHandler:
             return full_path.stat().st_size
 
 
-class ExternalFSHandler(FSHandler):
-    """Legacy read adapter that cannot acquire mutation authority."""
-
-    def __init__(
-        self,
-        base_path: str | Path,
-        storage: ExternalStorageDescriptor,
-    ) -> None:
-        if not isinstance(storage, ExternalStorageDescriptor):
-            raise TypeError("external handler requires an external storage descriptor")
-        if Path(base_path).resolve() != Path(storage._root_path).resolve():
-            raise ValueError("external storage descriptor does not match base path")
-        self.storage = storage
-        self.base_path = Path(base_path).resolve()
-        self._locks: dict[str, asyncio.Lock] = {}
-        self._lock_mutex = asyncio.Lock()
-
-    def _deny_mutation(self, operation: StorageOperation) -> None:
-        StoragePolicy.authorize(operation, self.storage)
-
-    def open_access(self, operation: StorageOperation, relative_path: str):
-        from .storage_access import open_storage_access
-
-        return open_storage_access(self.storage, operation, relative_path)
-
-    async def list_directories(self, path: str) -> list[str]:
-        with self.open_access(StorageOperation.LIST, path) as listing:
-            entries = listing.list()
-        directories = []
-        for entry in entries:
-            relative = f"{path}/{entry}" if path else entry
-            try:
-                with self.open_access(StorageOperation.STAT, relative) as metadata:
-                    if stat.S_ISDIR(metadata.stat().st_mode):
-                        directories.append(entry)
-            except StorageResolutionError:
-                continue
-        return directories
-
-    async def list_files(self, path: str) -> list[str]:
-        with self.open_access(StorageOperation.LIST, path) as listing:
-            entries = listing.list()
-        files = []
-        for entry in entries:
-            relative = f"{path}/{entry}" if path else entry
-            try:
-                with self.open_access(StorageOperation.STAT, relative) as metadata:
-                    if stat.S_ISREG(metadata.stat().st_mode):
-                        files.append(entry)
-            except StorageResolutionError:
-                continue
-        return files
-
-    async def read_file(self, file_path: str) -> bytes:
-        with self.open_access(StorageOperation.READ, file_path) as reader:
-            return reader.read()
-
-    async def file_exists(self, file_path: str) -> bool:
-        try:
-            with self.open_access(StorageOperation.STAT, file_path) as metadata:
-                metadata.stat()
-            return True
-        except StorageResolutionError:
-            return False
-
-    async def get_file_size(self, file_path: str) -> int:
-        with self.open_access(StorageOperation.STAT, file_path) as metadata:
-            return metadata.stat().st_size
-
-    async def make_directory(self, path: str) -> None:
-        self._deny_mutation(StorageOperation.MKDIR)
-
-    async def remove_directory(self, path: str) -> None:
-        self._deny_mutation(StorageOperation.DELETE)
-
-    async def write_file(
-        self,
-        file: UploadFile | BinaryIO | bytes,
-        path: str,
-        filename: str | None = None,
-        overwrite: bool = False,
-    ) -> None:
-        self._deny_mutation(
-            StorageOperation.OVERWRITE if overwrite else StorageOperation.WRITE
-        )
-
-    async def write_file_streamed(self, path: str, filename: str):
-        self._deny_mutation(StorageOperation.WRITE)
-
-    async def copy_file(
-        self,
-        source_file: str | Path,
-        dest_file: str,
-        overwrite: bool = False,
-        *,
-        allow_link: bool = False,
-    ) -> None:
-        self._deny_mutation(StorageOperation.COPY)
-
-    async def move_file_or_folder(self, source_path: str, dest_path: str) -> None:
-        self._deny_mutation(StorageOperation.MOVE)
-
-    async def remove_file(self, file_path: str) -> None:
-        self._deny_mutation(StorageOperation.DELETE)
+class ExternalFSHandler(ExternalFSMixin, FSHandler):  # type: ignore[misc]
+    """Legacy external storage adapter without mutation authority."""

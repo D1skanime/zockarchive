@@ -1,0 +1,5 @@
+# Phase 94 scope and independent review
+
+The five drafts are not executable. Independent review found that ROM access bypasses the shared list filter through roms_core, roms_query_indexes, roms_query_results, roms_mutations, manual_handler, download_manifest_creation and metadata_catalog_handler. The plan does not identify a complete visibility boundary or a concurrency contract covering new user, media and association rows. A parent lock and revision hash alone do not prevent concurrent relation inserts. Publication, recovery and rollback cannot be claimed safe without these contracts.
+
+The requested scope cannot currently be responsibly planned within eight bounded plans. Proposed split: first establish and verify centrally enforced catalog visibility and transactional ROM and relationship mutation boundaries, including an inventory of callers and supported database behavior. Then implement the revision-bound correction preview, publication, recovery, reversal, API and UI on that verified foundation. No catalog mutation or implementation was performed.

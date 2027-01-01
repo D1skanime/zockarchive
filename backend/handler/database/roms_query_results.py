@@ -1,17 +1,25 @@
 # mypy: disable-error-code="name-defined, attr-defined, var-annotated"
 # ruff: noqa: F403, F405
+from . import catalog_visibility
 from .roms_shared import *
 from .roms_shared import _filter_values_cache_version, _store_versioned_cache
 
 
 class RomQueryResultsMixin:
+    def get_physical_roms_scalar(self, **kwargs) -> Sequence[Rom]:
+        """List physical scan inputs without applying public visibility."""
+        return self.get_roms_scalar(_physical=True, **kwargs)
+
     @begin_session
     def get_rom_filesystem_paths(
         self, platform_id: int, *, session: Session = None  # type: ignore
     ):
         """Project known source identities without generic catalog filters."""
         return session.execute(
-            select(Rom.fs_name, Rom.fs_path).where(Rom.platform_id == platform_id)
+            select(Rom.fs_name, Rom.fs_path).where(
+                Rom.platform_id == platform_id,
+                catalog_visibility.physical_catalog_predicate(),
+            )
         ).all()
 
     @serialized_owned_write
@@ -20,6 +28,7 @@ class RomQueryResultsMixin:
         self,
         *,
         only_fields: Sequence[QueryableAttribute] | None = None,
+        _physical: bool = False,
         session: Session = None,  # type: ignore
         **kwargs,
     ) -> Sequence[Rom]:
@@ -28,6 +37,7 @@ class RomQueryResultsMixin:
             order_dir=kwargs.get("order_dir", "asc"),
             search_term=kwargs.get("search_term", None),
             user_id=kwargs.get("user_id", None),
+            _physical=_physical,
             session=session,
         )
 
@@ -82,6 +92,7 @@ class RomQueryResultsMixin:
             include_files=kwargs.get("include_files", False),
             hidden_platform_ids=kwargs.get("hidden_platform_ids", None),
             hidden_rom_ids=kwargs.get("hidden_rom_ids", None),
+            _physical=_physical,
             session=session,
         )
         return session.scalars(roms).all()
@@ -119,7 +130,7 @@ class RomQueryResultsMixin:
     ) -> list[tuple[str, int]]:
         redis_key: str | None = None
         version: str | None = None
-        if cache_key:
+        if cache_key and catalog_visibility.public_catalog_is_unrestricted():
             version = _filter_values_cache_version()
             redis_key = f"char_index:{cache_key}:v{version}"
             cached = sync_cache.get(redis_key)
@@ -178,7 +189,7 @@ class RomQueryResultsMixin:
         """
         redis_key: str | None = None
         version: str | None = None
-        if cache_key:
+        if cache_key and catalog_visibility.public_catalog_is_unrestricted():
             version = _filter_values_cache_version()
             redis_key = f"rom_id_index:{cache_key}:v{version}"
             cached = sync_cache.get(redis_key)
@@ -233,6 +244,7 @@ class RomQueryResultsMixin:
                 )
                 .where(
                     and_(
+                        catalog_visibility.physical_catalog_predicate(),
                         Rom.platform_id == platform_id,
                         Rom.fs_name.in_(fs_names),
                     )
@@ -262,6 +274,7 @@ class RomQueryResultsMixin:
                 select(Rom)
                 .options(selectinload(Rom.platform))
                 .where(
+                    catalog_visibility.physical_catalog_predicate(),
                     Rom.platform_id == platform_id,
                     tuple_(Rom.fs_path, Rom.fs_name).in_(identities),
                 )
@@ -280,11 +293,14 @@ class RomQueryResultsMixin:
         *,
         expected_updated_at: datetime | None = None,
     ) -> Rom | None:
+        from handler.database.catalog_platform_fence import lock_catalog_rom_platform
         from handler.database.rom_version_tracking import (
             update_rom_with_scan_version_tracking,
         )
         from handler.scan_collection_policy import guard_scan_rom_publication
 
+        platforms = (data["platform_id"],) if "platform_id" in data else ()
+        lock_catalog_rom_platform(session, id, platforms)
         current = session.scalar(
             select(Rom)
             .where(Rom.id == id)

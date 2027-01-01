@@ -8,6 +8,7 @@ from fastapi import status
 from endpoints.responses.assets import ScreenshotSchema, StateSchema, UserStateSchema
 from handler.database import db_screenshot_handler, db_state_handler
 from handler.database.base_handler import sync_session
+from handler.filesystem import fs_asset_handler, fs_resource_handler
 from models.assets import Screenshot, State
 from models.permission import HiddenEntity, PermEntity
 from models.platform import Platform
@@ -122,7 +123,8 @@ class TestDetachedStateLifecycle:
         "endpoints.states.fs_asset_handler.remove_file", new_callable=mock.AsyncMock
     )
     @mock.patch(
-        "endpoints.states.fs_asset_handler.write_file", new_callable=mock.AsyncMock
+        "endpoints.states.fs_asset_handler.write_file",
+        wraps=fs_asset_handler.write_file,
     )
     def test_detached_state_updates_owned_content_conflicts_on_screenshot_and_deletes(
         self,
@@ -352,7 +354,10 @@ def _kiosk_mode():
 
 
 @mock.patch("endpoints.states.scan_state")
-@mock.patch("endpoints.states.fs_resource_handler.write_file")
+@mock.patch(
+    "endpoints.states.fs_resource_handler.write_file",
+    wraps=fs_resource_handler.write_file,
+)
 def test_kiosk_mode_lets_logged_in_user_upload_state(
     mock_write_file,
     mock_scan_state,

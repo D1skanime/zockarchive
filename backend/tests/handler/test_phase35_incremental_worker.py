@@ -178,7 +178,7 @@ async def test_post_scan_observation_rehydrates_files_after_automation(monkeypat
             raise RuntimeError("expired relationship")
 
     current = SimpleNamespace(id=1, fs_name="Synthetic", steam_id=42, files=[])
-    monkeypatch.setattr(db_rom_handler, "get_rom", lambda _: current)
+    monkeypatch.setattr(db_rom_handler, "get_physical_rom", lambda _: current)
     recorded = Mock()
     monkeypatch.setattr(scan_metadata_result, "record_provider_result", recorded)
 
@@ -200,7 +200,7 @@ async def test_post_scan_unselected_provider_does_not_publish_item(monkeypatch):
     from handler.scan_pc_automation_observation import observe_pc_automation
 
     current = SimpleNamespace(id=1, fs_name="Synthetic", steam_id=None)
-    monkeypatch.setattr(db_rom_handler, "get_rom", lambda _: current)
+    monkeypatch.setattr(db_rom_handler, "get_physical_rom", lambda _: current)
     recorded = Mock()
     monkeypatch.setattr(scan_metadata_result, "record_provider_result", recorded)
 

@@ -9,7 +9,9 @@ from models.assets import Save
 from models.catalog_lifecycle import RetainedCatalogIdentity
 from models.rom import Rom
 
+from .asset_write_fence import lock_asset_merge, lock_asset_write
 from .base_handler import DBBaseHandler
+from .catalog_rom_fence import lock_catalog_writer_rom
 
 
 class DBSavesHandler(DBBaseHandler):
@@ -19,6 +21,7 @@ class DBSavesHandler(DBBaseHandler):
         save: Save,
         session: Session = None,  # type: ignore
     ) -> Save:
+        lock_asset_merge(session, save)
         return session.merge(save)
 
     @begin_session
@@ -208,6 +211,7 @@ class DBSavesHandler(DBBaseHandler):
         data: dict,
         session: Session = None,  # type: ignore
     ) -> Save:
+        lock_asset_write(session, Save, id, data.get("rom_id"))
         session.execute(
             update(Save)
             .where(Save.id == id)
@@ -224,6 +228,7 @@ class DBSavesHandler(DBBaseHandler):
         id: int,
         session: Session = None,  # type: ignore
     ) -> None:
+        lock_asset_write(session, Save, id)
         session.execute(
             delete(Save)
             .where(Save.id == id)
@@ -238,6 +243,7 @@ class DBSavesHandler(DBBaseHandler):
         saves_to_keep: list[str],
         session: Session = None,  # type: ignore
     ) -> Sequence[Save]:
+        lock_catalog_writer_rom(session, rom_id)
         missing_saves = session.scalars(
             select(Save).filter(
                 and_(

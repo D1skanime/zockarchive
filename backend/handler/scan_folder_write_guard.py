@@ -48,6 +48,78 @@ def bind_folder_write_guard(snapshot, entry):
         _CURRENT.reset(token)
 
 
+def has_folder_write_guard() -> bool:
+    """Whether the current scan is bound to an inventoried folder."""
+    return _CURRENT.get() is not None
+
+
+def prepare_folder_write_scope(session):
+    """Lock the mapping scope before any ROMs in a guarded scan transaction."""
+    guard = _CURRENT.get()
+    if guard is None:
+        return
+    scope_key = "folder_scan_lock_scope"
+    scope = (guard.snapshot.mapping_id, guard.snapshot.revision)
+    previous = session.info.get(scope_key)
+    if previous == scope or previous == "acquiring":
+        return
+    if previous is not None:
+        raise ScanWriteRejected("scan_transaction_scope_conflict")
+    if session.in_nested_transaction():
+        raise ScanWriteRejected("scan_scope_cannot_start_in_savepoint")
+    if session.new or session.dirty or session.deleted:
+        raise ScanWriteRejected("scan_scope_after_pending_changes")
+    connection = session.connection()
+    if (
+        connection.dialect.name in {"postgresql", "mysql", "mariadb"}
+        and connection.get_isolation_level() != "READ COMMITTED"
+    ):
+        raise ScanWriteRejected("scan_scope_requires_read_committed")
+
+    from sqlalchemy import select
+
+    from handler.database.catalog_platform_fence import (
+        lock_catalog_platforms,
+        lock_catalog_storage_roots,
+    )
+    from models.storage import PlatformStorageMapping, StorageRoot
+
+    session.info[scope_key] = "acquiring"
+    try:
+        with session.no_autoflush:
+            mapping_id, revision = scope
+            platform_id = session.scalar(
+                select(PlatformStorageMapping.platform_id).where(
+                    PlatformStorageMapping.id == mapping_id
+                )
+            )
+            if platform_id is None or not lock_catalog_platforms(
+                session, (platform_id,)
+            ):
+                raise ScanWriteRejected("inventory_refresh_required")
+            roots = session.scalars(
+                select(StorageRoot.id)
+                .where(StorageRoot.active.is_(True))
+                .order_by(StorageRoot.id)
+                .with_for_update()
+            ).all()
+            lock_catalog_storage_roots(session, roots)
+            mapping = session.execute(
+                select(
+                    PlatformStorageMapping.platform_id, PlatformStorageMapping.version
+                )
+                .where(PlatformStorageMapping.id == mapping_id)
+                .with_for_update()
+            ).one_or_none()
+            if mapping is None or mapping != (platform_id, revision):
+                raise ScanWriteRejected("inventory_refresh_required")
+            check_folder_write(session)
+        session.info[scope_key] = scope
+    except Exception:
+        session.info.pop(scope_key, None)
+        raise
+
+
 def check_folder_write(session):
     guard = _CURRENT.get()
     if guard is None:

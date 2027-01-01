@@ -341,7 +341,7 @@ async def _scan_steam_patch(
         ),
         patch("handler.scan_metadata_finalize.reconcile_steam_patch_media", reconcile),
         patch(
-            "handler.scan_metadata_finalize.db_rom_handler.get_rom",
+            "handler.scan_metadata_finalize.db_rom_handler.get_physical_rom",
             return_value=hydrated_rom,
         ),
         patch(
@@ -501,7 +501,7 @@ async def test_steam_media_reconciliation_uses_the_persisted_rom_timestamp():
             return_value=persisted,
         ),
         patch(
-            "handler.scan_metadata_finalize.db_rom_handler.get_rom",
+            "handler.scan_metadata_finalize.db_rom_handler.get_physical_rom",
             return_value=refreshed,
         ),
         patch(
@@ -678,7 +678,7 @@ async def test_steam_scan_defers_automation_until_the_final_scan_write():
             return_value=persisted,
         ) as add_rom,
         patch(
-            "handler.scan_metadata_finalize.db_rom_handler.get_rom",
+            "handler.scan_metadata_finalize.db_rom_handler.get_physical_rom",
             side_effect=[
                 after_structured_overlay,
                 after_structured_overlay,

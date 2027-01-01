@@ -193,7 +193,7 @@ async def scan_rom(
                 db_download_manifest_handler,
                 _added_rom.id,
             )
-            if (rom := db_rom_handler.get_rom(rom.id)) is None:
+            if (rom := db_rom_handler.get_physical_rom(rom.id)) is None:
                 raise ValueError("scan_media_catalog_missing")
         except (OSError, ValueError) as exc:
             log.warning(
@@ -398,7 +398,7 @@ async def scan_rom(
     db_metadata_catalog_handler.link_scanned_rom_if_unique(
         scanned_rom.id, platform.slug
     )
-    refreshed_rom = db_rom_handler.get_rom(scanned_rom.id)
+    refreshed_rom = db_rom_handler.get_physical_rom(scanned_rom.id)
     if refreshed_rom is not None:
         for component in refreshed_rom.components:
             db_metadata_catalog_handler.link_scanned_component_if_unique(

@@ -129,12 +129,12 @@ async def process_pc_automation_after_scan(
     if platform.slug != UPS.WIN:
         return
 
-    refreshed_rom = db_rom_handler.get_rom(durable_rom.id)
+    refreshed_rom = db_rom_handler.get_physical_rom(durable_rom.id)
     if refreshed_rom is None:
         return
 
     await pc_automation_handler.process_parent(refreshed_rom)
-    refreshed_rom = db_rom_handler.get_rom(durable_rom.id)
+    refreshed_rom = db_rom_handler.get_physical_rom(durable_rom.id)
     if refreshed_rom is None or not refreshed_rom.steam_id:
         return
 

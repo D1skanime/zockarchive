@@ -2146,3 +2146,21 @@ Plans:
 - [x] `93-05-PLAN.md` - Protected review API.
 - [x] `93-06-PLAN.md` - Structural review component and stories.
 - [x] `93-07-PLAN.md` - Scan integration, page story and documentation.
+
+### Phase 94: ZA reversible correction of misclassified collection entries
+
+**Goal:** Establish bounded catalog visibility and transactional protection for ROMs and affected user, media and file relationships needed by a later reversible correction, without changing existing behavior or user data.
+**Requirements**: Job 261231-021c
+**Depends on:** Phase 93
+**Plans:** 7 plans with technical evidence; scoped human Dev UAT passed; central regression and final approval pending
+
+Plans:
+- [ ] 94-01: Inventory boundaries.
+- [ ] 94-02: Dormant visibility boundary.
+- [ ] 94-03: Transaction fence and isolation.
+- [ ] 94-04: ROM and scan writers.
+- [ ] 94-05: User, collection and file writers.
+- [ ] 94-06: Media and component writers.
+- [ ] 94-07: Isolated concurrency evidence and follow-up contract.
+
+**Status:** Scoped human Dev UAT passed on 4d1b811029322f53f34bea5a5057d2be738ba172, with runtime matching independently verified code revision 468377d110e2233fc1670c3c593b02e0a5c576fc. Central regression and final approval remain pending. Future correction activation remains blocked until its own complete coverage is verified.

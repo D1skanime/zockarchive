@@ -4,16 +4,31 @@ from fastapi import Body, File, HTTPException
 from fastapi import Path as PathVar
 from fastapi import Request, UploadFile, status
 from fastapi.responses import FileResponse, Response
+from sqlalchemy import event, select
 
 from decorators.auth import protected_route
 from endpoints.responses.assets import ScreenshotSchema
-from endpoints.storage_policy import authorize_api_storage_operation
+from endpoints.storage_policy import (
+    api_owned_writer_domain,
+    authorize_api_storage_operation,
+)
 from exceptions.endpoint_exceptions import RomNotFoundInDatabaseException
+from exceptions.storage_exceptions import MissingStorageTargetError
 from handler.auth.constants import Scope
 from handler.auth.dependencies import assert_rom_visible
 from handler.database import db_rom_handler, db_screenshot_handler
+from handler.database.base_handler import sync_session
+from handler.database.catalog_rom_fence import (
+    CatalogFenceUnavailable,
+    lock_catalog_writer_roms,
+)
 from handler.filesystem import fs_asset_handler, storage_composition
 from handler.filesystem.assets_handler import build_asset_file_response
+from handler.filesystem.gallery_upload_rollback import (
+    GalleryCommitIndeterminateError,
+    protect_gallery_upload,
+)
+from handler.filesystem.storage_access import OwnedDelete, open_owned_access
 from handler.filesystem.storage_policy import (
     OwnedStorageKind,
     StorageOperation,
@@ -22,6 +37,7 @@ from handler.scan_handler import scan_screenshot
 from logger.formatter import BLUE
 from logger.formatter import highlight as hl
 from logger.logger import log
+from models.assets import Screenshot
 from utils.filesystem import sanitize_filename
 from utils.media_types import (
     ALLOWED_IMAGE_EXTENSIONS,
@@ -61,10 +77,6 @@ async def add_screenshot(
     current_user = request.user
     log.info(f"Uploading screenshot to {hl(str(rom.name), color=BLUE)}")
 
-    screenshots_path = fs_asset_handler.build_screenshots_file_path(
-        user=request.user, platform_fs_slug=rom.platform_slug, rom_id=rom.id
-    )
-
     if not screenshotFile.filename:
         log.error("Screenshot file has no filename")
         raise HTTPException(
@@ -89,40 +101,69 @@ async def add_screenshot(
             ),
         )
 
-    await fs_asset_handler.write_file(
-        file=screenshotFile,
-        path=screenshots_path,
-        filename=sanitized_screenshot_filename,
-    )
+    with api_owned_writer_domain():
+        # The ROM may have changed while the upload name was being validated.
+        rom = db_rom_handler.get_rom(id=rom_id)
+        if not rom:
+            raise RomNotFoundInDatabaseException(rom_id)
+        assert_rom_visible(request, rom, not_found_detail="ROM not found")
+        screenshots_path = fs_asset_handler.build_screenshots_file_path(
+            user=request.user, platform_fs_slug=rom.platform_slug, rom_id=rom.id
+        )
+        storage = storage_composition.owned[OwnedStorageKind.ASSETS]
+        relative_path = f"{screenshots_path}/{sanitized_screenshot_filename}"
+        try:
+            with protect_gallery_upload(storage, relative_path) as rollback:
+                await fs_asset_handler.write_file(
+                    file=screenshotFile,
+                    path=screenshots_path,
+                    filename=sanitized_screenshot_filename,
+                )
+                rollback.published()
 
-    # Scan or update screenshot
-    scanned_screenshot = await scan_screenshot(
-        file_name=sanitized_screenshot_filename,
-        user=request.user,
-        platform_fs_slug=rom.platform_slug,
-        rom_id=rom.id,
-    )
-    db_screenshot = db_screenshot_handler.get_screenshot(
-        file_name=sanitized_screenshot_filename,
-        rom_id=rom.id,
-        user_id=current_user.id,
-    )
-    if db_screenshot:
-        db_screenshot = db_screenshot_handler.update_screenshot(
-            db_screenshot.id,
-            {
-                "file_size_bytes": scanned_screenshot.file_size_bytes,
-                "is_gallery": True,
-                "missing_from_fs": False,
-            },
-        )
-    else:
-        scanned_screenshot.rom_id = rom.id
-        scanned_screenshot.user_id = current_user.id
-        scanned_screenshot.is_gallery = True
-        db_screenshot = db_screenshot_handler.add_screenshot(
-            screenshot=scanned_screenshot
-        )
+                # Scan or update screenshot
+                scanned_screenshot = await scan_screenshot(
+                    file_name=sanitized_screenshot_filename,
+                    user=request.user,
+                    platform_fs_slug=rom.platform_slug,
+                    rom_id=rom.id,
+                )
+                with sync_session.begin() as session:
+                    event.listen(
+                        session.connection(),
+                        "commit",
+                        lambda _connection: rollback.commit_started(),
+                    )
+                    db_screenshot = db_screenshot_handler.get_screenshot(
+                        file_name=sanitized_screenshot_filename,
+                        rom_id=rom.id,
+                        user_id=current_user.id,
+                        session=session,
+                    )
+                    if db_screenshot:
+                        db_screenshot = db_screenshot_handler.update_screenshot(
+                            db_screenshot.id,
+                            {
+                                "file_size_bytes": scanned_screenshot.file_size_bytes,
+                                "is_gallery": True,
+                                "missing_from_fs": False,
+                            },
+                            session=session,
+                        )
+                    else:
+                        scanned_screenshot.rom_id = rom.id
+                        scanned_screenshot.user_id = current_user.id
+                        scanned_screenshot.is_gallery = True
+                        db_screenshot = db_screenshot_handler.add_screenshot(
+                            screenshot=scanned_screenshot, session=session
+                        )
+
+        except GalleryCommitIndeterminateError as error:
+            log.error("Screenshot upload commit outcome is unknown")
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Screenshot upload status is unknown; reload before retrying",
+            ) from error
 
     return ScreenshotSchema.model_validate(db_screenshot)
 
@@ -205,29 +246,48 @@ async def delete_screenshot(
     id: Annotated[int, PathVar(description="Screenshot internal id.", ge=1)],
 ) -> Response:
     """Delete a gallery screenshot — its file and DB row (owner only)."""
-    screenshot = db_screenshot_handler.get_screenshot_by_id(id)
-    if not screenshot or screenshot.user_id != request.user.id:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Screenshot not found",
-        )
-
-    assert_rom_visible(request, screenshot.rom, not_found_detail="Screenshot not found")
-
-    authorize_api_storage_operation(
-        StorageOperation.DELETE,
-        storage_composition.owned[OwnedStorageKind.ASSETS],
-    )
-
-    try:
-        await fs_asset_handler.remove_file(file_path=screenshot.full_path)
-    except FileNotFoundError:
-        log.warning(
-            f"Screenshot file {hl(screenshot.full_path)} not found on disk; "
-            f"removing DB row anyway"
-        )
-
-    db_screenshot_handler.delete_screenshot(screenshot.id)
-    log.info(f"Deleted screenshot {hl(screenshot.file_name)}")
+    storage = storage_composition.owned[OwnedStorageKind.ASSETS]
+    with api_owned_writer_domain():
+        with sync_session.begin() as session:
+            owner = session.scalar(
+                select(Screenshot.rom_id).where(
+                    Screenshot.id == id, Screenshot.user_id == request.user.id
+                )
+            )
+            if owner is None:
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail="Screenshot not found",
+                )
+            lock_catalog_writer_roms(session, [owner])
+            screenshot = session.scalar(
+                select(Screenshot)
+                .where(Screenshot.id == id, Screenshot.user_id == request.user.id)
+                .with_for_update(of=Screenshot)
+                .execution_options(populate_existing=True)
+            )
+            if screenshot is None or screenshot.rom_id != owner:
+                raise CatalogFenceUnavailable("Screenshot owner changed during locking")
+            assert_rom_visible(
+                request, screenshot.rom, not_found_detail="Screenshot not found"
+            )
+            authorize_api_storage_operation(
+                StorageOperation.DELETE,
+                storage_composition.owned[OwnedStorageKind.ASSETS],
+            )
+            file_path, file_name = screenshot.full_path, screenshot.file_name
+            db_screenshot_handler.delete_screenshot(id, session=session)
+        try:
+            with open_owned_access(
+                storage, StorageOperation.DELETE, file_path
+            ) as target:
+                assert isinstance(target, OwnedDelete)
+                target.delete()
+        except MissingStorageTargetError:
+            log.warning(
+                f"Screenshot file {hl(file_path)} not found on disk; "
+                "removed DB row anyway"
+            )
+    log.info(f"Deleted screenshot {hl(file_name)}")
 
     return Response()

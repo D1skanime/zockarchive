@@ -10,6 +10,10 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from decorators.database import begin_session
+from handler.database.catalog_rom_fence import (
+    CatalogFenceUnavailable,
+    lock_catalog_writer_roms,
+)
 from handler.filesystem.download_manifest_evidence import source_version_binding
 from models.base import utc_now
 from models.download_source_version import (
@@ -20,6 +24,29 @@ from models.download_source_version import (
 from models.rom import Rom, RomComponent, RomComponentKind, RomComponentManifestMember
 
 PREPARATION_LEASE = timedelta(minutes=15)
+
+
+def _lock_version_owner(session: Session, version_id: str) -> bool:
+    """Lock the ROM before the source version and recheck its owner chain."""
+    if session.new or session.dirty or session.deleted:
+        raise CatalogFenceUnavailable("Pending changes precede source-version locks")
+    owner_query = (
+        select(RomComponent.rom_id)
+        .select_from(DownloadSourceVersion)
+        .join(RomComponentManifestMember)
+        .join(RomComponent)
+        .where(DownloadSourceVersion.id == version_id)
+    )
+    with session.no_autoflush:
+        owner = session.scalar(owner_query)
+        if owner is None:
+            return False
+        if owner not in lock_catalog_writer_roms(session, [owner]):
+            raise CatalogFenceUnavailable("Source-version ROM is missing")
+        current = session.scalar(owner_query.with_for_update())
+        if current != owner:
+            raise CatalogFenceUnavailable("Source-version owner changed during locking")
+        return True
 
 
 def prepare_source_evidence(owner: Any, rom_id: int) -> None:
@@ -64,7 +91,16 @@ def prepare_scanned_source_evidence(owner: Any, rom_id: int) -> None:
 def _claim_source_versions(
     rom_id: int, session: Session = None  # type: ignore
 ) -> list[tuple[str, str, Rom, RomComponentManifestMember]]:
-    rom = session.scalar(select(Rom).where(Rom.id == rom_id))
+    if session.new or session.dirty or session.deleted:
+        raise CatalogFenceUnavailable("Pending changes precede source-version locks")
+    if rom_id not in lock_catalog_writer_roms(session, [rom_id]):
+        raise ValueError("manifest ROM is unavailable")
+    rom = session.scalar(
+        select(Rom)
+        .where(Rom.id == rom_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
     if rom is None:
         raise ValueError("manifest ROM is unavailable")
     members = list(
@@ -76,6 +112,7 @@ def _claim_source_versions(
                 RomComponentManifestMember.missing_from_fs.is_(False),
             )
             .with_for_update(of=RomComponentManifestMember)
+            .execution_options(populate_existing=True)
         )
     )
     claims = []
@@ -88,6 +125,7 @@ def _claim_source_versions(
                 DownloadSourceVersion.source_binding == binding,
             )
             .with_for_update(of=DownloadSourceVersion)
+            .execution_options(populate_existing=True)
         )
         if version is None:
             token = str(uuid4())
@@ -210,6 +248,8 @@ def reusable_component_member_hashes(
 def _publish_source_version(
     version_id: str, token: str, evidence: Any, session: Session = None  # type: ignore
 ) -> None:
+    if not _lock_version_owner(session, version_id):
+        return
     version = session.scalar(
         select(DownloadSourceVersion)
         .where(
@@ -218,6 +258,7 @@ def _publish_source_version(
             DownloadSourceVersion.claim_token == token,
         )
         .with_for_update(of=DownloadSourceVersion)
+        .execution_options(populate_existing=True)
     )
     if version is None:
         return
@@ -257,6 +298,8 @@ def _publish_source_version(
 def _fail_source_version(
     version_id: str, token: str, reason: str, session: Session = None  # type: ignore
 ) -> None:
+    if not _lock_version_owner(session, version_id):
+        return
     session.execute(
         update(DownloadSourceVersion)
         .where(

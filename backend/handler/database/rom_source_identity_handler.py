@@ -9,6 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import MultipleResultsFound
 
 from decorators.database import begin_session
+from handler.database.catalog_rom_fence import CatalogFenceUnavailable
 from models.rom import Rom, RomSourceDirectoryIdentity
 
 SourceIdentityState = Literal[
@@ -56,6 +57,34 @@ def _identity_query(identity: SourceDirectoryIdentity):
     )
 
 
+def _lock_source_owner(session, rom_id: int, root_id: int) -> Rom | None:
+    """Lock the platform and shared root before the source owner ROM."""
+    from handler.database.catalog_platform_fence import (
+        lock_catalog_platforms,
+        lock_catalog_storage_roots,
+    )
+
+    with session.no_autoflush:
+        platform_id = session.scalar(select(Rom.platform_id).where(Rom.id == rom_id))
+        if platform_id is None:
+            return None
+        if not lock_catalog_platforms(session, (platform_id,)):
+            raise CatalogFenceUnavailable("Source platform is missing")
+        if not lock_catalog_storage_roots(session, (root_id,)):
+            raise CatalogFenceUnavailable("Source storage root is missing")
+        owner = session.scalar(
+            select(Rom)
+            .where(Rom.id == rom_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        if owner is None or owner.platform_id != platform_id:
+            raise CatalogFenceUnavailable(
+                "Source owner platform changed during locking"
+            )
+        return owner
+
+
 def _outcome(record: RomSourceDirectoryIdentity | None) -> SourceIdentityOutcome:
     if record is None:
         return SourceIdentityOutcome("historical_unproven")
@@ -90,21 +119,33 @@ def rebind_missing_source_identity(
     """Move one still-missing descriptor owner in the identity lock transaction."""
     if identity is None:
         return None
-    try:
-        record = session.scalar(_identity_query(identity))
-    except MultipleResultsFound:
-        return None
-    if record is None:
-        return None
-    owner = session.scalar(
-        select(Rom)
-        .where(Rom.id == record.rom_id)
-        .with_for_update()
-        .execution_options(populate_existing=True)
-    )
+    from handler.scan_folder_write_guard import check_folder_write
+
+    check_folder_write(session)
+    if session.new or session.dirty or session.deleted:
+        raise CatalogFenceUnavailable("Pending changes precede source identity locks")
+    with session.no_autoflush:
+        candidate = session.scalar(
+            select(RomSourceDirectoryIdentity.rom_id).where(
+                RomSourceDirectoryIdentity.storage_root_id == identity.storage_root_id,
+                RomSourceDirectoryIdentity.device == identity.device,
+                RomSourceDirectoryIdentity.inode == identity.inode,
+            )
+        )
+        if candidate is None:
+            return None
+        owner = _lock_source_owner(session, candidate, identity.storage_root_id)
+        try:
+            record = session.scalar(
+                _identity_query(identity).execution_options(populate_existing=True)
+            )
+        except MultipleResultsFound:
+            return None
     if (
         owner is None
         or not owner.missing_from_fs
+        or record is None
+        or record.rom_id != candidate
         or (record.storage_root_id, record.device, record.inode)
         != (identity.storage_root_id, identity.device, identity.inode)
     ):
@@ -130,7 +171,12 @@ def persist_completed_identity(
     if identity is None:
         return SourceIdentityOutcome("ambiguous_or_absent")
 
-    current = session.scalar(select(Rom).where(Rom.id == rom_id).with_for_update())
+    from handler.scan_folder_write_guard import check_folder_write
+
+    check_folder_write(session)
+    if session.new or session.dirty or session.deleted:
+        raise CatalogFenceUnavailable("Pending changes precede source identity locks")
+    current = _lock_source_owner(session, rom_id, identity.storage_root_id)
     if current is None or current.missing_from_fs:
         return SourceIdentityOutcome("ambiguous_or_absent")
 

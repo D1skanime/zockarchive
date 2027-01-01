@@ -15,6 +15,7 @@ from handler.database import (
     db_save_handler,
 )
 from handler.database.base_handler import sync_session
+from handler.filesystem import fs_asset_handler, fs_resource_handler
 from models.assets import Save
 from models.device import Device
 from models.permission import HiddenEntity, PermEntity
@@ -130,7 +131,7 @@ class TestDetachedSaveLifecycle:
         "endpoints.saves.fs_asset_handler.remove_file", new_callable=mock.AsyncMock
     )
     @mock.patch(
-        "endpoints.saves.fs_asset_handler.write_file", new_callable=mock.AsyncMock
+        "endpoints.saves.fs_asset_handler.write_file", wraps=fs_asset_handler.write_file
     )
     @mock.patch("endpoints.saves.scan_save", new_callable=mock.AsyncMock)
     def test_detached_save_updates_owned_content_conflicts_on_screenshot_and_deletes(
@@ -590,18 +591,10 @@ class TestSaveUploadWithSync:
         assert data["device_syncs"] == []
         assert data["origin_device_id"] is None
 
-    @mock.patch(
-        "endpoints.saves.fs_asset_handler.remove_file", new_callable=mock.AsyncMock
-    )
-    @mock.patch(
-        "endpoints.saves.fs_asset_handler.write_file", new_callable=mock.AsyncMock
-    )
     @mock.patch("endpoints.saves.scan_save", new_callable=mock.AsyncMock)
     def test_reupload_updates_file_path_and_emulator(
         self,
         mock_scan,
-        _mock_write,
-        mock_remove,
         client,
         access_token: str,
         rom: Rom,
@@ -611,13 +604,17 @@ class TestSaveUploadWithSync:
         """Re-uploading the same filename under a different emulator must move
         the row's file_path/emulator to where the new bytes landed, so the
         stored hash never disagrees with the served content."""
+        old_path = fs_resource_handler.get_pc_save_path(rom, "old_emu")
+        old_file = fs_resource_handler.validate_path(f"{old_path}/test.sav")
+        old_file.parent.mkdir(parents=True, exist_ok=True)
+        old_file.write_bytes(b"old save data")
         existing = db_save_handler.add_save(
             Save(
                 file_name="test.sav",
                 file_name_no_tags="test",
                 file_name_no_ext="test",
                 file_extension="sav",
-                file_path=f"{platform.slug}/saves/old_emu",
+                file_path=old_path,
                 file_size_bytes=100,
                 content_hash="0" * 32,
                 emulator="old_emu",
@@ -626,7 +623,7 @@ class TestSaveUploadWithSync:
             )
         )
 
-        new_path = f"{platform.slug}/saves/new_emu"
+        new_path = fs_resource_handler.get_pc_save_path(rom, "new_emu")
         mock_scan.return_value = Save(
             file_name="test.sav",
             file_name_no_tags="test",
@@ -662,7 +659,11 @@ class TestSaveUploadWithSync:
         # full_path now points at the freshly written bytes, not the stale ones.
         assert updated.full_path == f"{new_path}/test.sav"
         # The orphaned bytes at the old location are cleaned up.
-        mock_remove.assert_awaited_once_with(f"{platform.slug}/saves/old_emu/test.sav")
+        assert not old_file.exists()
+        assert (
+            fs_resource_handler.validate_path(updated.full_path).read_bytes()
+            == b"new save data"
+        )
 
     @mock.patch(
         "endpoints.saves.fs_asset_handler.write_file", new_callable=mock.AsyncMock
@@ -1643,7 +1644,8 @@ class TestSlotFiltering:
 
 class TestDatetimeTagging:
     @mock.patch(
-        "endpoints.saves.fs_resource_handler.write_file", new_callable=mock.AsyncMock
+        "endpoints.saves.fs_resource_handler.write_file",
+        wraps=fs_resource_handler.write_file,
     )
     @mock.patch("endpoints.saves.scan_save", new_callable=mock.AsyncMock)
     def test_upload_with_slot_applies_datetime_tag(
@@ -1685,7 +1687,8 @@ class TestDatetimeTagging:
         assert re.search(r" \[\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}\]", written_filename)
 
     @mock.patch(
-        "endpoints.saves.fs_resource_handler.write_file", new_callable=mock.AsyncMock
+        "endpoints.saves.fs_resource_handler.write_file",
+        wraps=fs_resource_handler.write_file,
     )
     @mock.patch("endpoints.saves.scan_save", new_callable=mock.AsyncMock)
     def test_upload_without_slot_no_datetime_tag(
@@ -1724,7 +1727,8 @@ class TestDatetimeTagging:
         assert written_filename == "test.sav"
 
     @mock.patch(
-        "endpoints.saves.fs_resource_handler.write_file", new_callable=mock.AsyncMock
+        "endpoints.saves.fs_resource_handler.write_file",
+        wraps=fs_resource_handler.write_file,
     )
     @mock.patch("endpoints.saves.scan_save", new_callable=mock.AsyncMock)
     def test_upload_with_existing_datetime_tag_replaces_it(
@@ -1804,18 +1808,10 @@ class TestAutocleanup:
             saves.append(created)
         return saves
 
-    @mock.patch(
-        "endpoints.saves.fs_asset_handler.write_file", new_callable=mock.AsyncMock
-    )
-    @mock.patch(
-        "endpoints.saves.fs_asset_handler.remove_file", new_callable=mock.AsyncMock
-    )
     @mock.patch("endpoints.saves.scan_save", new_callable=mock.AsyncMock)
     def test_autocleanup_deletes_old_saves(
         self,
         mock_scan,
-        mock_remove,
-        mock_write,
         client,
         access_token: str,
         rom: Rom,
@@ -1824,6 +1820,18 @@ class TestAutocleanup:
         slot_saves: list[Save],
     ):
         from handler.database import db_save_handler
+
+        paths = {}
+        for old in slot_saves:
+            directory = fs_resource_handler.get_pc_save_path(rom, old.emulator)
+            path = fs_resource_handler.validate_path(f"{directory}/{old.file_name}")
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b"old save")
+            persisted = db_save_handler.get_save(user_id=admin_user.id, id=old.id)
+            db_save_handler.update_save(
+                old.id, {"file_path": directory, "updated_at": persisted.updated_at}
+            )
+            paths[old.id] = path
 
         initial_saves = db_save_handler.get_saves(
             user_id=admin_user.id, rom_id=rom.id, slot="autosave"
@@ -1857,7 +1865,18 @@ class TestAutocleanup:
         )
 
         assert response.status_code == status.HTTP_200_OK
-        assert mock_remove.call_count == 6
+        remaining = db_save_handler.get_saves(
+            user_id=admin_user.id, rom_id=rom.id, slot="autosave"
+        )
+        assert len(remaining) == 10
+        remaining_ids = {save.id for save in remaining}
+        removed_ids = set(paths) - remaining_ids
+        assert len(removed_ids) == 6
+        assert all(not paths[save_id].exists() for save_id in removed_ids)
+        assert all(
+            paths[save_id].read_bytes() == b"old save"
+            for save_id in set(paths) & remaining_ids
+        )
 
     @mock.patch(
         "endpoints.saves.fs_asset_handler.write_file", new_callable=mock.AsyncMock
@@ -2601,16 +2620,13 @@ class TestContentHashDeduplication:
         assert data["content_hash"] == "abc123def456789012345678901234ab"
 
     @mock.patch(
-        "endpoints.saves.fs_resource_handler.write_file", new_callable=mock.AsyncMock
-    )
-    @mock.patch(
-        "endpoints.saves.fs_resource_handler.remove_file", new_callable=mock.AsyncMock
+        "endpoints.saves.fs_resource_handler.write_file",
+        wraps=fs_resource_handler.write_file,
     )
     @mock.patch("endpoints.saves.scan_save")
     def test_duplicate_hash_returns_existing_save(
         self,
         mock_scan_save,
-        mock_remove_file,
         mock_write_file,
         client,
         access_token: str,
@@ -2659,10 +2675,15 @@ class TestContentHashDeduplication:
         data = response.json()
         assert data["id"] == save.id
         assert data["content_hash"] == "duplicate_hash_12345678901234"
-        mock_remove_file.assert_called_once()
+        written = mock_write_file.call_args.kwargs
+        published = fs_resource_handler.validate_path(
+            f"{written['path']}/{written['filename']}"
+        )
+        assert not published.exists()
 
     @mock.patch(
-        "endpoints.saves.fs_resource_handler.write_file", new_callable=mock.AsyncMock
+        "endpoints.saves.fs_resource_handler.write_file",
+        wraps=fs_resource_handler.write_file,
     )
     @mock.patch("endpoints.saves.scan_save")
     def test_duplicate_hash_with_overwrite_succeeds(

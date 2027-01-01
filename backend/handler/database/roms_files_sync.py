@@ -1,6 +1,8 @@
 # mypy: disable-error-code="name-defined, attr-defined, var-annotated"
 # ruff: noqa: F403, F405
+from .catalog_rom_fence import lock_catalog_writer_relation, lock_catalog_writer_rom
 from .roms_shared import *
+from .save_backup_write_fence import lock_backup_write
 
 
 class RomFileSyncMixin:
@@ -191,6 +193,18 @@ class RomFileSyncMixin:
         id: int,
         session: Session = None,  # type: ignore
     ) -> None:
+        from handler.scan_folder_write_guard import check_folder_write
+
+        check_folder_write(session)
+        owner = lock_catalog_writer_relation(
+            session,
+            relation_table=RomFile.__table__,
+            key_column=RomFile.__table__.c.id,
+            owner_column=RomFile.__table__.c.rom_id,
+            relation_key=id,
+        )
+        if owner is None:
+            return
         session.execute(
             delete(RomFile)
             .where(RomFile.id == id)
@@ -244,6 +258,7 @@ class RomFileSyncMixin:
         tags: list[str] | None = None,
         session: Session = None,  # type: ignore
     ) -> dict:
+        lock_catalog_writer_rom(session, rom_id)
         note = RomNote(
             rom_id=rom_id,
             user_id=user_id,
@@ -277,6 +292,8 @@ class RomFileSyncMixin:
         session: Session = None,  # type: ignore
         **fields,
     ) -> dict | None:
+        if fields.keys() <= {"title", "content", "is_public", "tags"}:
+            lock_catalog_writer_rom(session, rom_id)
         note = (
             session.query(RomNote)
             .filter(
@@ -317,6 +334,14 @@ class RomFileSyncMixin:
         rom_id: int,
         session: Session = None,  # type: ignore
     ) -> bool:
+        if not lock_backup_write(
+            session,
+            owner_id=rom_id,
+            note_id=note_id,
+            note_user_id=user_id,
+            note_rom_id=rom_id,
+        ):
+            return False
         result = session.execute(
             delete(RomNote).where(
                 and_(

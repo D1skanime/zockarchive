@@ -16,6 +16,162 @@ Storage     -> SQLAlchemy/Alembic | provider APIs | read-only library | Redis/RQ
 
 The backend owns catalog state and API shapes. The Vue frontend never accesses the database or library directly. Pydantic response schemas in backend/endpoints/responses/ generate frontend/src/**generated**/.
 
+Collection membership mutations lock their candidate ROM owners in ascending
+order before locking the collection and re-reading membership with a current
+locking read. A changed owner set aborts the transaction. Handler-owned calls
+retry that conflict at most twice with a new transaction; caller-owned sessions
+must roll back and retry their complete unit of work. Relationship merges use
+the same owner fence. Collection/user deletion cascades outside these handlers
+and other catalog writers require separate coverage before correction can be
+enabled.
+
+Save, state and screenshot writes acquire the owning ROM transaction lock.
+For existing assets, the database owner is rechecked after locking it together
+with any proposed new owner; a concurrent owner change aborts the transaction.
+Nullable owners remain supported. This does not make filesystem publication
+atomic with the database or establish coverage for other media writers.
+
+User and device deletion, save-device sync, backups and note deletion resolve
+affected ROM owners before their cascade or relationship changes. They lock
+owners in order and recheck the relationships; a changed owner aborts the
+transaction rather than ending a caller-owned session.
+
+Component manifest classification, metadata and local or owned-media mutations
+take the parent ROM lock before resolving the component. Manual, placement and
+provider-media mutations use the same ordering. A writer may still hold an
+older database snapshot, so the lock alone is not fresh evidence for a future
+catalog correction; the correction guard remains closed.
+
+Catalog ROMs have independent file, user, collection, asset, component and media
+relationships. List queries, direct ID access, downloads, collection covers and
+statistics do not all share one visibility query. A ROM revision does not cover
+all related writes, and the local owned-media writer lock only coordinates
+cooperating processes on that host. Consequently neither is a cross-host catalog
+transaction fence. A reversible catalog correction must cover every relevant
+reader and writer, serialize relationship inserts as well as updates, and refuse
+operations whose ownership or concurrency protection is not established. The
+current catalog lifecycle deletion is not such a reversible correction.
+
+`handler/database/catalog_cleanup_intents.py` creates retained-catalog cleanup intents; the lifecycle handler owns the transaction and passes its session to the intent builder.
+
+The collection, save and state endpoint facades register their route groups in
+the original order. The corresponding `*_manage.py` modules own mutation routes;
+`saves_read.py` owns save reads, while shared routers and `save_helpers.py` keep
+request registration and save presentation consistent. `sync_payloads.py` owns
+the synchronization request models. These modules retain the existing API and
+permission boundaries.
+
+`DBCollectionsHandler` composes smart-collection persistence and membership
+refresh from `smart_collections_handler.py`. The legacy migration facade composes
+detection, impact analysis, migration and rollback mixins; their shared value
+types are in `legacy_migration_common.py`. The caller still owns each transaction
+and the existing lock order remains in the migrated methods.
+
+Filesystem naming values live in `base_constants.py`; `FSHandler` composes its
+owned-file operations and the external read-only adapter from focused mixins.
+`scan_media_recovery_inventory.py` discovers bounded terminal receipts and
+`scan_media_references.py` traverses prior references for publication.
+
+`handler/database/catalog_visibility.py` defines a dormant SQL visibility
+boundary. List and detail readers apply the public predicate to ROMs and their
+loaded sibling relationships; the list's separate sibling projection applies
+it as well. Physical scan readers retain access to the underlying ROMs and
+siblings. A restricted policy refreshes previously loaded relationships and
+bypasses catalog sidecar caches. The predicate currently admits every ROM.
+Other collections, assets, downloads and cached resources still require
+complete coverage and verification. The suppression guard rejects activation;
+it does not add a permission or change current catalog visibility.
+
+The main-sibling user update locks platform scopes before its sorted ROM owners
+and rechecks the current sibling view under row locks before changing user
+relationships. A changed sibling set aborts the transaction. Siblings are
+derived from ROM metadata, not independent association rows; cooperating ROM
+creation and metadata writers take the same platform scope. Direct foreign SQL
+that bypasses that scope is outside this serialization contract.
+
+`handler/database/catalog_rom_fence.py` provides a dormant cooperating-writer
+primitive. An active transaction with no pending ORM changes locks existing ROM
+rows individually in ascending ID order using `FOR UPDATE NOWAIT`; locks last
+until commit or rollback. Direct relation owners can be read, locked and
+rechecked, including both endpoints and newly assigned owners. Indirect chains,
+nullable owners, absent rows and uncovered writers require domain-specific
+handling. A conflict or failure requires transaction rollback; bounded retries
+must restart the entire transaction. The primitive permits READ COMMITTED only:
+current locking reads of scalar columns after locking provide evidence, while ORM
+identity-map objects and earlier snapshots are not evidence. MySQL, PostgreSQL
+and MariaDB versions outside its declared range and other isolation levels are
+rejected. MySQL remains unverified. The correction coverage guard always rejects
+activation; individual locks do not protect against writers that ignore them.
+Any future correction must explicitly invoke the coverage guards and establish
+complete reader, writer, isolation and recovery coverage before replacing them.
+Visibility of indirect resources and previously created download manifests must
+be checked as well as direct ROM reads; source filesystem evidence is not an
+atomic database snapshot. The required preview, confirmation and safe reversal
+contract is documented in the catalog correction follow-up handoff.
+
+Scan file and component reconciliation, creation of a ROM user relation, and
+creation of a ROM file with an explicit owner ID, and ROM note creation and
+deletion with an explicit owner, and updates limited to note content fields acquire a blocking parent ROM lock before
+reading or writing their dependent rows. They retain the caller's database isolation and transaction lifetime.
+This serializes these entry points with a cooperating catalog transaction, but
+an earlier snapshot, indirect writers, scan publication and multi-owner changes
+still need separate coverage before correction can be enabled. File update and
+deletion resolve the persisted owner, take ordered old/new ROM locks, and
+recheck the file with a current locking read. A changed owner or pending ORM
+changes raise a conflict for the caller to roll back; no nested handler commits
+or retries its caller's transaction. Existing-ID file merges also recheck their old
+owner after taking ordered old/new ROM locks; a supplied ID that is not found
+is rejected. Descriptor identity rebind resolves a candidate ROM first, locks
+it, and rechecks the descriptor identity under a current lock. The scan and
+mapping scope of source publication still requires separate coordination. A folder-guarded scan
+transaction obtains scan operation, platform, active storage roots and mapping
+locks in that order before folder revalidation and ROM writes. Its transaction
+owns those locks, and conflicting mapping revisions fail the scan. Other source
+writers and previously established snapshots need separate coordination. Owned
+folder-scan transactions set READ COMMITTED before their first statement; a
+caller-owned transaction at a different isolation is rejected without changing
+or ending it. Other application transactions retain their configured isolation.
+Track metadata writes lock and recheck both file and track ownership before
+mutation, and reject inconsistent or reassigned ownership. Catalog ROM merge,
+update, removal and source identity mutations also lock their platform scopes
+before ROM rows and recheck platform membership. Scan media batches acquire
+platforms and all known ROM owners in order before reading media references.
+Source identity persistence and rebind also lock the shared storage root before
+the ROM and recheck its platform. This serializes identities across platforms
+sharing that root. Platform deletion takes platform, active roots, mapping and
+ROM locks before its existing cascade; missing-platform reconciliation locks
+the selected platform scopes, rechecks their current values and locks ROMs.
+Legacy migration rollback takes platform and active root scopes before its
+mapping rows, then rechecks and locks its migration. First use locks mapping
+before migration, matching mapped reads and avoiding an inverse lock order.
+Newly acquired platform and root scopes must be ordered;
+transaction completion releases their bookkeeping. New platform, root or
+folder scan scopes cannot start inside a savepoint, where rollback could
+release locks while leaving outer-session markers. Scopes acquired by the
+outer transaction remain reusable inside nested work. Caller transactions must
+follow the same order; unrelated entry points and already-held caller locks
+still require explicit coverage.
+
+Atomic owned file writes remove their staging file when an asynchronous upload is cancelled. Gallery uploads and deletes share the owned-writer reservation. Uploads preserve
+prior image bytes in temporary storage for compensation before a confirmed
+commit attempt. After a commit attempt, an error is reported as an unknown
+outcome without blindly replacing the published image; crash recovery has no
+persistent journal. Deletion checks
+the screenshot owner before taking its ROM lock, commits the row deletion,
+and then removes the owned image; failure after commit may leave an orphaned
+image because this path has no persistent cleanup intent.
+
+Music favorite track selection applies the public ROM predicate to each
+selected file before permission and track checks. Internal file lookups retain
+their physical default; missing and non-public tracks share the same error.
+
+Component note mutations lock the explicitly supplied ROM before resolving the
+component. New screenshots with an explicit ROM ID and missing-screenshot marking
+also lock that ROM first. Existing screenshot updates, deletes and owner changes,
+save and state writers, and indirect media and cleanup paths are not covered by
+these locks. Parent-owned media helpers already lock their ROM, but filesystem
+publication and other writers still need an independently verified contract.
+
 ## Component Responsibilities
 
 | Component     | Responsibility                                                     | File                                                                                                                   |
@@ -558,7 +714,7 @@ conflicts.
 
 ### Saves, States and Downloads
 
-- Save and State are user-owned ROM assets with retained catalog identity, device linkage and visibility. Handlers are backend/handler/database/saves_handler.py and states_handler.py. SaveBackup is a separate owner-scoped ZIP aggregate; it validates archive topology without extraction and treats Windows restore paths as metadata only.
+- Save and State are user-owned ROM assets with retained catalog identity, device linkage and visibility. Handlers are backend/handler/database/saves_handler.py and states_handler.py. SaveBackup is a separate owner-scoped ZIP aggregate; it validates archive topology without extraction and treats Windows restore paths as metadata only. Backup and note mutation lock resolution first checks the requesting user, and note deletion also checks the ROM; the owner chain is rechecked after locking. Backup deletion commits its ROM-fenced database transaction before deleting the owned ZIP under the same writer reservation, so a database rollback cannot remove a referenced archive. A subsequent filesystem failure can leave an orphaned ZIP; no persistent cleanup intent exists for this path.
 - Device save synchronization uses backend/models/device_save_sync.py and backend/models/sync_session.py.
 - Shared Game Download selection snapshots immutable evidence from persisted,
   scanner-created manifest members in backend/models/download_manifest.py. A
@@ -612,6 +768,12 @@ conflicts.
   scan-owned background work, not a queued transfer, polling workflow, second
   downloader, or ZIP cache. Read, mapping, identity, or evidence failures reject
   the manifest rather than exposing a partial ready archive.
+
+  Source-version claim, publication and failure transactions lock their ROM
+  before component/member/version rows. Publication and failure recheck the
+  version's current owner chain after acquiring that lock and abort if it
+  changed. The filesystem capture occurs between these short transactions; it
+  is not an atomic database/filesystem snapshot.
 
   The persisted layout and block index define a verified logical download
   version, not an atomic mutable-storage snapshot. Capture-time SHA-256, CRC32,
@@ -1380,6 +1542,13 @@ project's file-size gate:
   (Steam scan-time inventory reconciliation), `RomMediaCleanupMixin` in
   `roms_media_cleanup.py` (locked reference reads and the owned-media
   cleanup intent lifecycle).
+  Cleanup recovery commits a retryable processing intent before touching a
+  file. It then locks the scan slot, candidate ROM and intent, rechecks the
+  current owner and references and removes the file while those locks remain
+  held. That lock-only transaction is rolled back; a separate transaction
+  records completion. An interrupted or failed completion retains the intent
+  for an idempotent retry. Caller-owned sessions cannot run this multi-step
+  cleanup; a changed intent owner aborts it before file access.
 - PC component mutation: `RomComponentMutationMixin` in
   `roms_components.py` (metadata-candidate application, locally-reviewed
   media, component lookup), `RomComponentMediaMutationMixin` in
@@ -1631,7 +1800,7 @@ Classifier version changes invalidate old inventory runs and baselines. Local
 decisions remain stored but their evidence is not reusable across versions;
 operators must refresh the inventory and confirm affected folders again.
 The implementation uses the storage read context and never modifies archive files.
-Embedded soundtrack cover reads resolve persisted logical paths relative to the active mapped handler root before opening the read-only source. Paths outside that root are rejected.
+Embedded soundtrack cover reads resolve persisted logical paths relative to the active mapped handler root before opening the read-only source. Paths outside that root are rejected. Soundtrack uploads and deletes remain denied by the external read-only policy; if a future descriptor is writable, their legacy file path still fails closed until ROM locking, filesystem publication and rollback are coordinated.
 Inventory checks performed inside a scan transaction pass that transaction to
 the storage read context, including first-use marks. This retains the attempt
 fence on the same database connection while mapping revision, root health and
@@ -1770,3 +1939,13 @@ this version are reconsidered for automatic retry after their sources are
 revalidated; older result records do not carry that retry marker.
 
 **Scan execution boundaries:** Platform inventory and per-ROM task orchestration live in `scan_platform_inventory.py` and `scan_platform_rom_task.py`. Folder preparation recovery and worker lease, socket and completion handling live in `scan_operation_preparation_recovery.py` and `scan_operation_worker_lifecycle.py`; the existing checkpoint and worker modules retain their entry points.
+
+**Save/state owned file updates:** Save and state creation and replacement, their screenshot updates, and the watcher and push-pull save uploads hold the owned-writer reservation, lock the platform before the ROM and recheck platform identity and asset ownership, then couple file publication with the database transaction. A known rollback restores the previous owned bytes (or removes a newly published file); an uncertain commit retains the published bytes and API callers receive an explicit unknown-outcome response. Sync-tracking updates remain a separate subsequent transaction. This is compensation, not a crash-recovery journal: process or host failure between file publication and database acknowledgement requires reconciliation. External writers that do not participate in the owned-writer reservation are outside this coordination.
+
+Save/state content and the optional screenshot commit separately. Save upload cleanup of obsolete paths and slot-autocleanup files uses a subsequent transaction: it holds the owned-writer reservation, rechecks references across users, commits row deletions first and rechecks canonical resource files in a fresh transaction, holding platform and ROM locks through deletion. An uncertain commit or crash can leave orphaned files for reconciliation.
+
+Save cleanup and both sync directions resolve each file using the existing canonical-resource-first, legacy-asset-fallback rule; cleanup compares references in the same resolved storage root. A save upload followed by failed cleanup reports that the upload was already committed. Concurrent owned API writes return a retryable busy response.
+
+When a save upload replaces a legacy asset at the same relative path as its new resource file, cleanup records the prior storage root and file identity before publication. It preserves the old bytes if another save has the same stored path or the file has changed before cleanup.
+
+Canonical save/state writes reject another user targeting the same ROM, emulator and filename; state uploads reject an existing same-name row for a different emulator. Legacy asset paths have no cross-host path fence and are retained during automatic cleanup; reconciliation may be required. The generic save handler accepts arbitrary ROM/path pairs, so global path uniqueness is not established.

@@ -409,7 +409,7 @@ async def _identify_platform(
                 f"{hl(restored_rom.fs_name)} is back in the filesystem, "
                 f"no longer {hl('missing', color=LIGHTYELLOW)}"
             )
-            hydrated_rom = db_rom_handler.get_rom(restored_rom.id)
+            hydrated_rom = db_rom_handler.get_physical_rom(restored_rom.id)
             if hydrated_rom is None:
                 continue
 

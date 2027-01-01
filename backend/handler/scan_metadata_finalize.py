@@ -189,7 +189,7 @@ async def finalize_metadata_scan(
         durable_rom = merge_scan_rom(scanned_rom)
         # MariaDB rounds the optimistic-lock timestamp at persistence. Reload it
         # before the owned-media transaction so its compare-and-swap can succeed.
-        refreshed_rom = db_rom_handler.get_rom(durable_rom.id)
+        refreshed_rom = db_rom_handler.get_physical_rom(durable_rom.id)
         if refreshed_rom is not None:
             durable_rom = refreshed_rom
         if has_steam_metadata:
@@ -214,7 +214,7 @@ async def finalize_metadata_scan(
                 durable_rom, steam_updates, force=scan_type == ScanType.COMPLETE
             )
         if has_steam_metadata:
-            refreshed_rom = db_rom_handler.get_rom(durable_rom.id)
+            refreshed_rom = db_rom_handler.get_physical_rom(durable_rom.id)
             if refreshed_rom is not None:
                 components = getattr(refreshed_rom, "components", [])
                 if not metadata_only:

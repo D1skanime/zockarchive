@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, joinedload
 
 from models.download_manifest import (
@@ -19,6 +19,8 @@ from models.download_manifest import (
 from models.download_source_version import DownloadSourceVersion
 from models.rom import RomComponent
 from utils.datetime import to_utc
+
+from .catalog_visibility import public_catalog_predicate
 
 
 def transfer_manifest_member(
@@ -44,6 +46,10 @@ def transfer_manifest_member(
         .where(
             DownloadManifest.id == manifest_id,
             DownloadManifest.user_id == user_id,
+            or_(
+                ~DownloadManifest.rom.has(),
+                DownloadManifest.rom.has(public_catalog_predicate()),
+            ),
             DownloadManifestMember.public_id == public_id,
         )
     )
@@ -90,6 +96,10 @@ def transfer_manifest_plan_entry(
         .where(
             DownloadManifest.id == manifest_id,
             DownloadManifest.user_id == user_id,
+            or_(
+                ~DownloadManifest.rom.has(),
+                DownloadManifest.rom.has(public_catalog_predicate()),
+            ),
             DownloadManifestPlanEntry.public_id == public_id,
             DownloadManifestPlanEntry.kind.in_(
                 (

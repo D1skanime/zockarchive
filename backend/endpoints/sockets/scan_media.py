@@ -205,7 +205,7 @@ def _refresh_rom_for_scan_emit(rom: Rom) -> Rom:
     """Load the fields required by the scan event before its session closes."""
     if not isinstance(rom, Rom):
         return rom
-    return db_rom_handler.get_rom_simple(rom.id) or rom
+    return db_rom_handler.get_physical_rom_simple(rom.id) or rom
 
 
 async def _emit_scanning_rom(socket_manager: Any, rom: Rom) -> None:

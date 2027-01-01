@@ -1,9 +1,11 @@
 # mypy: disable-error-code="name-defined, attr-defined, var-annotated"
 # ruff: noqa: F403, F405
+from . import catalog_visibility
+from .roms_core_search import RomCoreSearchMixin
 from .roms_shared import *
 
 
-class RomCoreMixin:
+class RomCoreMixin(RomCoreSearchMixin):
     @staticmethod
     def _get_locked_owned_media_rom(
         session: Session, rom_id: int, expected_updated_at: datetime | None = None
@@ -86,11 +88,30 @@ class RomCoreMixin:
         query: Query = None,  # type: ignore
         session: Session = None,  # type: ignore
     ) -> Rom:
+        from sqlalchemy import inspect
+        from sqlalchemy.orm.attributes import NO_VALUE
+
+        from handler.database.catalog_platform_fence import (
+            lock_catalog_platforms,
+            lock_catalog_rom_platform,
+        )
         from handler.database.rom_version_tracking import (
             merge_rom_with_scan_version_tracking,
         )
         from handler.scan_collection_policy import guard_scan_rom_publication
 
+        platforms = set()
+        if rom.platform_id is not None:
+            platforms.add(rom.platform_id)
+        related = inspect(rom).attrs.platform.loaded_value
+        if related is not NO_VALUE and related is not None:
+            if related.id is None:
+                raise ValueError("ROM platform is not persistent")
+            platforms.add(related.id)
+        if rom.id is None:
+            lock_catalog_platforms(session, platforms)
+        else:
+            lock_catalog_rom_platform(session, rom.id, platforms)
         guard_scan_rom_publication(session, rom)
         rom = merge_rom_with_scan_version_tracking(session, rom)
 
@@ -105,7 +126,27 @@ class RomCoreMixin:
         query: Query = None,  # type: ignore
         session: Session = None,  # type: ignore
     ) -> Rom | None:
-        return session.scalar(query.filter_by(id=id).limit(1))
+        return session.scalar(
+            query.where(catalog_visibility.public_catalog_predicate())
+            .filter_by(id=id)
+            .limit(1)
+        )
+
+    @begin_session
+    @with_details
+    def get_physical_rom(
+        self,
+        id: int,
+        *,
+        query: Query = None,  # type: ignore
+        session: Session = None,  # type: ignore
+    ) -> Rom | None:
+        """Read scan evidence independently of public catalog visibility."""
+        return session.scalar(
+            query.where(catalog_visibility.physical_catalog_predicate())
+            .filter_by(id=id)
+            .limit(1)
+        )
 
     @begin_session
     @with_simple_details
@@ -117,7 +158,27 @@ class RomCoreMixin:
         session: Session = None,  # type: ignore
     ) -> Rom | None:
         """Get a rom by ID with only the loads `SimpleRomSchema` needs."""
-        return session.scalar(query.filter_by(id=id).limit(1))
+        return session.scalar(
+            query.where(catalog_visibility.public_catalog_predicate())
+            .filter_by(id=id)
+            .limit(1)
+        )
+
+    @begin_session
+    @with_simple_details
+    def get_physical_rom_simple(
+        self,
+        id: int,
+        *,
+        query: Query = None,  # type: ignore
+        session: Session = None,  # type: ignore
+    ) -> Rom | None:
+        """Read the minimal physical ROM projection for scan processing."""
+        return session.scalar(
+            query.where(catalog_visibility.physical_catalog_predicate())
+            .filter_by(id=id)
+            .limit(1)
+        )
 
     @begin_session
     @with_details
@@ -131,7 +192,11 @@ class RomCoreMixin:
         """Get multiple ROMs by their IDs."""
         if not ids:
             return []
-        return session.scalars(query.filter(Rom.id.in_(ids))).all()
+        return session.scalars(
+            query.where(catalog_visibility.public_catalog_predicate()).filter(
+                Rom.id.in_(ids)
+            )
+        ).all()
 
     def get_files_for_roms(
         self,
@@ -193,7 +258,10 @@ class RomCoreMixin:
                     RomUser.user_id == user_id,
                 ),
             )
-            .where(SiblingRom.rom_id.in_(rom_ids))
+            .where(
+                SiblingRom.rom_id.in_(rom_ids),
+                catalog_visibility.public_catalog_predicate(),
+            )
             .options(
                 load_only(
                     Rom.name,
@@ -315,78 +383,3 @@ class RomCoreMixin:
                 )
             )
         )
-
-    def _build_fulltext_boolean_query(self, term: str) -> str | None:
-        words = FULLTEXT_BOOLEAN_OPERATORS_REGEX.sub(" ", term).split()
-        if not words or any(len(word) < FULLTEXT_MIN_TOKEN_SIZE for word in words):
-            return None
-        return " ".join(f"+{word}*" for word in words)
-
-    def _build_fulltext_relevance(self, search_term: str) -> str | None:
-        parts: list[str] = []
-        for term in search_term.split("|"):
-            words = FULLTEXT_BOOLEAN_OPERATORS_REGEX.sub(" ", term).split()
-            if len(words) > 1:
-                parts.append('"' + " ".join(words) + '"')
-        return " ".join(parts) if parts else None
-
-    def _build_name_conditions(self, terms: Sequence[str]) -> list[Any]:
-        """Match the term against the ROM's name and filename."""
-        if ROMM_DB_DRIVER in ("mariadb", "mysql"):
-            match_clauses: list[Any] = []
-            for idx, term in enumerate(terms):
-                boolean_query = self._build_fulltext_boolean_query(term)
-                if boolean_query is None:
-                    match_clauses = []
-                    break
-
-                digest = hashlib.blake2s(term.encode(), digest_size=4).hexdigest()
-                param = f"fulltext_search_{digest}_{idx}"
-                match_clauses.append(
-                    text(
-                        f"MATCH(roms.name, roms.fs_name) "
-                        f"AGAINST(:{param} IN BOOLEAN MODE)"
-                    ).bindparams(**{param: boolean_query})
-                )
-            if match_clauses:
-                return match_clauses
-
-        # psql and full-text fallback
-        term_conditions = []
-        for term in terms:
-            word_conditions = [
-                or_(Rom.fs_name.ilike(f"%{word}%"), Rom.name.ilike(f"%{word}%"))
-                for word in term.split()
-            ]
-            if word_conditions:
-                term_conditions.append(and_(*word_conditions))
-        return term_conditions
-
-    def _build_hash_selects(self, terms: Iterable[str]) -> list[Select]:
-        """Id-yielding selects for terms shaped like a hash digest.
-
-        A ROM's own hashes and its files' are queried separately so each side
-        keeps its own index. Returns nothing when no term looks like a digest,
-        which is the case for every ordinary name search.
-        """
-        rom_predicates: list[ColumnElement[bool]] = []
-        file_predicates: list[ColumnElement[bool]] = []
-
-        for term in terms:
-            rom_columns = ROM_HASH_COLUMNS_BY_DIGEST_LENGTH.get(len(term))
-            if rom_columns is None or not HEX_DIGEST_REGEX.fullmatch(term):
-                continue
-            digest = term.lower()
-            rom_predicates.extend(column == digest for column in rom_columns)
-            file_predicates.extend(
-                column == digest
-                for column in ROM_FILE_HASH_COLUMNS_BY_DIGEST_LENGTH[len(term)]
-            )
-
-        if not rom_predicates:
-            return []
-
-        return [
-            select(Rom.id).where(or_(*rom_predicates)),
-            select(RomFile.rom_id.label("id")).where(or_(*file_predicates)),
-        ]

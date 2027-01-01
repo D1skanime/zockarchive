@@ -115,7 +115,7 @@ async def reconcile_scanned_shared_download_inventory(
     ):
         return
     if platform_slug == UPS.WIN:
-        rom = db_rom_handler.get_rom(rom.id) or rom
+        rom = db_rom_handler.get_physical_rom(rom.id) or rom
     await reconcile_shared_download_inventory(rom, resource_storage)
 
 

@@ -33,6 +33,7 @@ from models.download_source_version import (
 from models.rom import Rom, RomComponent, RomComponentKind, RomComponentManifestMember
 
 from .base_handler import DBBaseHandler
+from .catalog_visibility import public_catalog_predicate
 from .download_manifest_access_handler import DownloadManifestAccessMixin
 from .download_manifest_archive_evidence import persist_archive_representation
 from .download_manifest_preflight import (
@@ -139,7 +140,9 @@ class DBDownloadManifestsHandler(DownloadManifestAccessMixin, DBBaseHandler):
             raise ValueError("whole folder selection cannot include other selections")
 
         rom = session.scalar(
-            select(Rom).where(Rom.id == rom_id).with_for_update(of=Rom)
+            select(Rom)
+            .where(Rom.id == rom_id, public_catalog_predicate())
+            .with_for_update(of=Rom)
         )
         if rom is None:
             raise ValueError("manifest ROM is unavailable")

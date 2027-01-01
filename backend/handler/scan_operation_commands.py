@@ -55,7 +55,7 @@ def normalize_scan_request(
     selected_roms = []
     source_mapping_ids: set[int] = set()
     for identity in body.roms_ids:
-        rom = db_rom_handler.get_rom(identity)
+        rom = db_rom_handler.get_physical_rom(identity)
         if rom is None:
             raise ValueError("rom_outside_scan_scope")
         selected_roms.append(rom)

@@ -60,6 +60,18 @@ def begin_session(func):
 
             with owned_writer_domain() if serialize else nullcontext():
                 with sync_session.begin() as s:
+                    from handler.database.scan_write_fence import (
+                        configure_owned_scan_session,
+                    )
+
+                    configure_owned_scan_session(s)
+                    isolation_selector = getattr(func, "_read_committed_when", None)
+                    if isolation_selector is not None and isolation_selector(
+                        args, kwargs
+                    ):
+                        s.connection(
+                            execution_options={"isolation_level": "READ COMMITTED"}
+                        )
                     kwargs["session"] = s
                     with fence(s):
                         return func(*args, **kwargs)

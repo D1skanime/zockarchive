@@ -1,11 +1,19 @@
 # mypy: disable-error-code="name-defined, attr-defined, var-annotated"
 # ruff: noqa: F403, F405
+from . import catalog_visibility
+from .catalog_rom_fence import (
+    CatalogFenceUnavailable,
+    lock_catalog_writer_relation,
+    lock_catalog_writer_rom,
+)
+from .catalog_track_fence import lock_track_owners
+from .roms_music_filter import RomMusicFilterMixin
 from .roms_shared import *
 from .roms_shared import _rom_file_content_key
 from .roms_source_file_paths import previous_relative_path
 
 
-class RomMutationMixin:
+class RomMutationMixin(RomMusicFilterMixin):
     @begin_session
     def sync_rom_files(
         self,
@@ -24,6 +32,7 @@ class RomMutationMixin:
         Returns the persisted rows in scan order, plus the soundtrack covers
         left behind by dropped track metadata for the caller to unlink.
         """
+        lock_catalog_writer_rom(session, rom_id)
         existing = (
             session.scalars(
                 select(RomFile)
@@ -110,6 +119,7 @@ class RomMutationMixin:
         session: Session = None,  # type: ignore
     ) -> SyncedRomComponents:
         """Reconcile read-only PC component manifests without replacing stable rows."""
+        lock_catalog_writer_rom(session, rom_id)
         existing = (
             session.scalars(
                 select(RomComponent)
@@ -279,21 +289,24 @@ class RomMutationMixin:
         self,
         ids: Sequence[int],
         session: Session = None,  # type: ignore
+        *,
+        public_only: bool = False,
     ) -> Sequence[RomFile]:
         if not ids:
             return []
-        return (
-            session.scalars(
-                select(RomFile)
-                .options(
-                    selectinload(RomFile.track_meta),
-                    joinedload(RomFile.rom).load_only(Rom.platform_id),
-                )
-                .where(RomFile.id.in_(ids))
+        query = (
+            select(RomFile)
+            .options(
+                selectinload(RomFile.track_meta),
+                joinedload(RomFile.rom).load_only(Rom.platform_id),
             )
-            .unique()
-            .all()
+            .where(RomFile.id.in_(ids))
         )
+        if public_only:
+            query = query.where(
+                RomFile.rom.has(catalog_visibility.public_catalog_predicate())
+            )
+        return session.scalars(query).unique().all()
 
     @begin_session
     def get_rom_file_by_path(
@@ -353,6 +366,20 @@ class RomMutationMixin:
         data: dict,
         session: Session = None,  # type: ignore
     ) -> RomFile | None:
+        from handler.scan_folder_write_guard import check_folder_write
+
+        check_folder_write(session)
+        owners = (data["rom_id"],) if "rom_id" in data else ()
+        owner = lock_catalog_writer_relation(
+            session,
+            relation_table=RomFile.__table__,
+            key_column=RomFile.__table__.c.id,
+            owner_column=RomFile.__table__.c.rom_id,
+            relation_key=id,
+            new_owner_ids=owners,
+        )
+        if owner is None:
+            return None
         session.execute(
             update(RomFile)
             .where(RomFile.id == id)
@@ -370,7 +397,16 @@ class RomMutationMixin:
         values: dict,
         session: Session = None,  # type: ignore
     ) -> TrackMeta:
-        existing = session.get(TrackMeta, rom_file_id)
+        from handler.scan_folder_write_guard import check_folder_write
+
+        check_folder_write(session)
+        if {"rom_id", "rom_file_id"} & values.keys():
+            raise CatalogFenceUnavailable(
+                "Track ownership cannot be changed by metadata"
+            )
+        if lock_track_owners(session, rom_file_id, rom_id) is None:
+            raise CatalogFenceUnavailable("Track file is missing")
+        existing = session.get(TrackMeta, rom_file_id, populate_existing=True)
         if existing:
             for key, val in values.items():
                 setattr(existing, key, val)
@@ -388,54 +424,9 @@ class RomMutationMixin:
         rom_file_id: int,
         session: Session = None,  # type: ignore
     ) -> None:
+        from handler.scan_folder_write_guard import check_folder_write
+
+        check_folder_write(session)
+        if lock_track_owners(session, rom_file_id) is None:
+            return
         session.execute(delete(TrackMeta).where(TrackMeta.rom_file_id == rom_file_id))
-
-    # ----------------------------------------------------------------- music
-
-    def _music_where(
-        self,
-        *,
-        hidden_platform_ids: Sequence[int] | None,
-        hidden_rom_ids: Sequence[int] | None,
-        search: str | None = None,
-        artist: str | None = None,
-        album: str | None = None,
-        genre: str | None = None,
-        platform_ids: Sequence[int] | None = None,
-        rom_id: int | None = None,
-        year: int | None = None,
-        min_duration: float | None = None,
-        max_duration: float | None = None,
-        exclude_field: str | None = None,
-    ) -> list[Any]:
-        clauses: list[Any] = []
-        if hidden_platform_ids:
-            clauses.append(Rom.platform_id.not_in(hidden_platform_ids))
-        if hidden_rom_ids:
-            clauses.append(Rom.id.not_in(hidden_rom_ids))
-        if rom_id is not None:
-            clauses.append(Rom.id == rom_id)
-        if search:
-            like = f"%{escape_like(search.lower())}%"
-            clauses.append(
-                or_(
-                    func.lower(TrackMeta.title).like(like, escape=LIKE_ESCAPE_CHAR),
-                    func.lower(TrackMeta.artist).like(like, escape=LIKE_ESCAPE_CHAR),
-                    func.lower(TrackMeta.album).like(like, escape=LIKE_ESCAPE_CHAR),
-                )
-            )
-        if artist and exclude_field != "artist":
-            clauses.append(func.lower(TrackMeta.artist) == artist.lower())
-        if album and exclude_field != "album":
-            clauses.append(func.lower(TrackMeta.album) == album.lower())
-        if genre and exclude_field != "genre":
-            clauses.append(func.lower(TrackMeta.genre) == genre.lower())
-        if platform_ids:
-            clauses.append(Rom.platform_id.in_(platform_ids))
-        if year is not None and exclude_field != "year":
-            clauses.append(TrackMeta.year == year)
-        if min_duration is not None:
-            clauses.append(TrackMeta.duration_seconds >= min_duration)
-        if max_duration is not None:
-            clauses.append(TrackMeta.duration_seconds <= max_duration)
-        return clauses

@@ -35,6 +35,20 @@ def current_scan_operation_id() -> str | None:
     return context.operation_id if context is not None else None
 
 
+def configure_owned_scan_session(session):
+    """Set isolation before SQL on a session owned by a folder scan entry point."""
+    if current_scan_write_context() is None:
+        return
+    from handler.scan_folder_write_guard import has_folder_write_guard
+
+    if has_folder_write_guard() and session.get_bind().dialect.name in {
+        "postgresql",
+        "mysql",
+        "mariadb",
+    }:
+        session.connection(execution_options={"isolation_level": "READ COMMITTED"})
+
+
 def require_scan_write_context() -> ScanWriteContext:
     context = current_scan_write_context()
     if context is None:
@@ -99,8 +113,12 @@ def _before_commit(session):
     context = session.info.get(_SESSION_KEY)
     if context is not None:
         _check(session, context)
-        from handler.scan_folder_write_guard import check_folder_write
+        from handler.scan_folder_write_guard import (
+            check_folder_write,
+            prepare_folder_write_scope,
+        )
 
+        prepare_folder_write_scope(session)
         check_folder_write(session)
 
 
@@ -115,6 +133,7 @@ def _transaction_ended(session, transaction):
     if transaction.parent is None:
         session.info.pop(_SESSION_KEY, None)
         session.info.pop("folder_scan_pending_roms", None)
+        session.info.pop("folder_scan_lock_scope", None)
 
 
 def _enlist(session, context):
@@ -137,6 +156,9 @@ def checked_scan_write(session, *, expected_version=None):
     context = require_scan_write_context()
     _enlist(session, context)
     row = _check(session, context, expected_version)
+    from handler.scan_folder_write_guard import prepare_folder_write_scope
+
+    prepare_folder_write_scope(session)
     yield row
 
 

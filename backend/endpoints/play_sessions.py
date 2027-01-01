@@ -114,6 +114,7 @@ def get_play_sessions(
         end_before=end_before,
         limit=limit if start_after is None and end_before is None else None,
         offset=offset,
+        public_only=True,
     )
     return [PlaySessionSchema.model_validate(s) for s in sessions]
 

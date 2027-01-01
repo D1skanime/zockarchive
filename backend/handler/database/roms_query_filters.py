@@ -1,5 +1,6 @@
 # mypy: disable-error-code="name-defined, attr-defined, var-annotated"
 # ruff: noqa: F403, F405
+from . import catalog_visibility
 from .roms_shared import *
 from .roms_shared import _create_metadata_id_case
 
@@ -58,6 +59,7 @@ class RomQueryFiltersMixin:
         include_related: bool = True,
         hidden_platform_ids: Sequence[int] | None = None,
         hidden_rom_ids: Sequence[int] | None = None,
+        _physical: bool = False,
         session: Session = None,  # type: ignore
     ) -> Query[Rom]:
         from handler.scan_handler import MetadataSource
@@ -65,6 +67,10 @@ class RomQueryFiltersMixin:
         # Callers that select bare columns (a membership subquery) pass
         # include_related=False: loader options can't apply without an entity.
         if include_related:
+            if not _physical:
+                query = catalog_visibility.apply_public_rom_loading(query)
+            elif not catalog_visibility.public_catalog_is_unrestricted():
+                query = query.execution_options(populate_existing=True)
             query = query.options(
                 # Ensure platform is loaded for main ROM objects
                 selectinload(Rom.platform),
@@ -354,9 +360,17 @@ class RomQueryFiltersMixin:
         order_dir: str = "asc",
         search_term: str | None = None,
         user_id: int | None = None,
+        _physical: bool = False,
         session: Session = None,  # type: ignore
     ) -> tuple[Query[Rom], Any]:
-        query = self._join_rom_user(select(Rom), user_id)
+        query = self._join_rom_user(
+            select(Rom).where(
+                catalog_visibility.physical_catalog_predicate()
+                if _physical
+                else catalog_visibility.public_catalog_predicate()
+            ),
+            user_id,
+        )
 
         if user_id and hasattr(RomUser, order_by) and not hasattr(Rom, order_by):
             order_attr = getattr(RomUser, order_by)

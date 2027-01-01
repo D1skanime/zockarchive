@@ -1,5 +1,6 @@
 # mypy: disable-error-code="name-defined, attr-defined, var-annotated"
 # ruff: noqa: F403, F405
+from . import catalog_visibility
 from .roms_shared import *
 from .roms_shared import (
     _FILTER_VALUES_SELECT,
@@ -249,7 +250,7 @@ class RomFileMediaMixin:
         """
         redis_key: str | None = None
         version: str | None = None
-        if cache_key:
+        if cache_key and catalog_visibility.public_catalog_is_unrestricted():
             version = _filter_values_cache_version()
             redis_key = _filter_values_redis_key(cache_key, version)
             cached = sync_cache.get(redis_key)
@@ -276,5 +277,8 @@ class RomFileMediaMixin:
         Returns all filter values across all ROM metadata
         """
         return self._collect_filter_values(
-            session, _FILTER_VALUES_SELECT.join(Rom, Rom.id == RomFacets.rom_id)
+            session,
+            _FILTER_VALUES_SELECT.join(Rom, Rom.id == RomFacets.rom_id).where(
+                catalog_visibility.public_catalog_predicate()
+            ),
         )

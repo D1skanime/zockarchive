@@ -138,7 +138,14 @@ def test_real_rom_mutation_routes_use_trusted_policy_provider(
     expected = (
         f"authorize_api_storage_operation(StorageOperation.{operation}, {provider})"
     )
-    assert expected in calls
+    if relative_file == "roms/soundtrack.py":
+        assert f"_authorize_soundtrack_write(StorageOperation.{operation})" in calls
+        assert (
+            "authorize_api_storage_operation(operation, legacy_external_storage)"
+            in _function_calls(relative_file, "_authorize_soundtrack_write")
+        )
+    else:
+        assert expected in calls
 
 
 def test_external_api_denial_is_bounded_and_precedes_io(monkeypatch) -> None:
@@ -267,17 +274,19 @@ TASK_2_ROUTE_MATRIX = (
         "WRITE",
         "storage_composition.owned[OwnedStorageKind.ASSETS]",
     ),
-    (
-        "saves.py",
+    pytest.param(
+        "saves_manage.py",
         "update_save",
         "OVERWRITE",
         "storage_composition.owned[OwnedStorageKind.ASSETS]",
+        id="saves.py-update_save-OVERWRITE-storage_composition.owned[OwnedStorageKind.ASSETS]",
     ),
-    (
-        "saves.py",
+    pytest.param(
+        "saves_manage.py",
         "delete_saves",
         "DELETE",
         "storage_composition.owned[OwnedStorageKind.ASSETS]",
+        id="saves.py-delete_saves-DELETE-storage_composition.owned[OwnedStorageKind.ASSETS]",
     ),
     (
         "states.py",
@@ -285,17 +294,19 @@ TASK_2_ROUTE_MATRIX = (
         "WRITE",
         "storage_composition.owned[OwnedStorageKind.ASSETS]",
     ),
-    (
-        "states.py",
+    pytest.param(
+        "states_manage.py",
         "update_state",
         "OVERWRITE",
         "storage_composition.owned[OwnedStorageKind.ASSETS]",
+        id="states.py-update_state-OVERWRITE-storage_composition.owned[OwnedStorageKind.ASSETS]",
     ),
-    (
-        "states.py",
+    pytest.param(
+        "states_manage.py",
         "delete_states",
         "DELETE",
         "storage_composition.owned[OwnedStorageKind.ASSETS]",
+        id="states.py-delete_states-DELETE-storage_composition.owned[OwnedStorageKind.ASSETS]",
     ),
     (
         "collections.py",
@@ -303,17 +314,19 @@ TASK_2_ROUTE_MATRIX = (
         "COVER_WRITE",
         "storage_composition.owned[OwnedStorageKind.RESOURCES]",
     ),
-    (
-        "collections.py",
+    pytest.param(
+        "collections_manage.py",
         "update_collection",
         "COVER_WRITE",
         "storage_composition.owned[OwnedStorageKind.RESOURCES]",
+        id="collections.py-update_collection-COVER_WRITE-storage_composition.owned[OwnedStorageKind.RESOURCES]",
     ),
-    (
-        "collections.py",
+    pytest.param(
+        "collections_manage.py",
         "delete_collection",
         "DELETE",
         "storage_composition.owned[OwnedStorageKind.RESOURCES]",
+        id="collections.py-delete_collection-DELETE-storage_composition.owned[OwnedStorageKind.RESOURCES]",
     ),
     ("firmware.py", "add_firmware", "UPLOAD", "legacy_external_storage"),
     ("firmware.py", "delete_firmware", "DELETE", "legacy_external_storage"),
@@ -332,6 +345,9 @@ def test_remaining_real_mutation_routes_use_trusted_policy_provider(
     expected = (
         f"authorize_api_storage_operation(StorageOperation.{operation}, {provider})"
     )
+    if relative_file in {"saves_manage.py", "states_manage.py"}:
+        facade = "save_facade" if relative_file.startswith("saves") else "state_facade"
+        expected = f"{facade}.{expected}"
     assert expected in calls
 
 

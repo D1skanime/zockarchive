@@ -28,7 +28,8 @@ from handler.database import (
     db_save_handler,
     db_sync_session_handler,
 )
-from handler.filesystem import fs_asset_handler, get_fs_sync_handler
+from handler.filesystem import get_fs_sync_handler
+from handler.filesystem.owned_asset_update import replace_synced_save
 from handler.sync.comparison import compare_save_state
 from logger.formatter import highlight as hl
 from logger.logger import log
@@ -267,18 +268,13 @@ def _process_incoming_file(
             with open(full_path, "rb") as f:
                 file_data = f.read()
             asyncio.run(
-                fs_asset_handler.write_file(
-                    file=file_data,
-                    path=matched_save.file_path,
-                    filename=matched_save.file_name,
+                replace_synced_save(
+                    matched_save,
+                    device.user_id,
+                    file_data,
+                    file_size,
+                    file_hash,
                 )
-            )
-            db_save_handler.update_save(
-                matched_save.id,
-                {
-                    "file_size_bytes": file_size,
-                    "content_hash": file_hash,
-                },
             )
             db_device_save_sync_handler.upsert_sync(
                 device_id=device.id,
@@ -316,8 +312,9 @@ def _process_incoming_file(
                 f"Sync watcher: server save is newer for {filename}, "
                 f"writing to outgoing"
             )
-            server_file_path = f"{matched_save.file_path}/{matched_save.file_name}"
-            server_full_path = fs_asset_handler.validate_path(server_file_path)
+            from endpoints.saves import _resolve_save_file
+
+            _, server_full_path = _resolve_save_file(matched_save)
             with open(str(server_full_path), "rb") as f:
                 server_data = f.read()
             fs_sync_handler.write_outgoing_file(

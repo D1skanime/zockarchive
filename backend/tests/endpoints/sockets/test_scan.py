@@ -198,7 +198,7 @@ async def test_media_only_refreshes_existing_roms_without_filesystem_identificat
         url_screenshots=[],
     )
     db = mocker.patch.object(scan_module, "db_rom_handler")
-    db.get_roms_scalar.return_value = [rom]
+    db.get_physical_roms_scalar.return_value = [rom]
     mocker.patch.object(
         scan_module, "_hydrate_media_urls", AsyncMock(return_value=(rom, {}))
     )
@@ -220,7 +220,7 @@ async def test_media_only_refreshes_existing_roms_without_filesystem_identificat
 
     stats = await scan_platforms(platform_ids=[7], metadata_sources=[], media_only=True)
 
-    db.get_roms_scalar.assert_called_once_with(platform_ids=[7])
+    db.get_physical_roms_scalar.assert_called_once_with(platform_ids=[7])
     refresh.assert_awaited_once_with(rom, rom.updated_at, {})
     fs_platforms.assert_not_awaited()
     assert stats.scanned_roms == 1
@@ -249,7 +249,7 @@ async def test_media_only_filters_selected_existing_rom_ids(mocker):
         url_screenshots=[],
     )
     db = mocker.patch.object(scan_module, "db_rom_handler")
-    db.get_roms_scalar.return_value = [first, second]
+    db.get_physical_roms_scalar.return_value = [first, second]
     mocker.patch.object(
         scan_module, "_hydrate_media_urls", AsyncMock(return_value=(second, {}))
     )
@@ -270,7 +270,7 @@ async def test_media_only_filters_selected_existing_rom_ids(mocker):
         platform_ids=[7], roms_ids=[42], metadata_sources=[], media_only=True
     )
 
-    db.get_roms_scalar.assert_called_once_with(platform_ids=[7])
+    db.get_physical_roms_scalar.assert_called_once_with(platform_ids=[7])
     refresh.assert_awaited_once_with(second, second.updated_at, {})
     assert stats.scanned_roms == 1
 
@@ -310,7 +310,7 @@ def test_scan_emit_refreshes_the_detached_rom_with_simple_details(mocker):
     refreshed_rom = Rom(id=5)
     get_rom_simple = mocker.patch.object(
         scan_module.db_rom_handler,
-        "get_rom_simple",
+        "get_physical_rom_simple",
         return_value=refreshed_rom,
     )
 
@@ -1461,7 +1461,7 @@ class TestIdentifyRomReassociation:
         )
 
         publish = mocker.patch.object(scan_module, "publish_rom_resources", AsyncMock())
-        db.get_rom.return_value = durable_rom
+        db.get_physical_rom.return_value = durable_rom
         db.update_rom.side_effect = retain_media_snapshot
 
         await _identify_rom(
@@ -1489,7 +1489,7 @@ class TestIdentifyRomReassociation:
         publish.assert_awaited_once_with(
             scan_module.fs_resource_handler, durable_rom, durable_rom, complete=False
         )
-        db.get_rom.assert_called_with(99)
+        db.get_physical_rom.assert_called_with(99)
         assert events == [
             ("metadata-write", 99, {"igdb_metadata": {}}),
             ("automation", final_rom),
@@ -2089,7 +2089,7 @@ class TestIdentifyPlatformEmitsRestoredRoms:
         db_rom = mocker.patch.object(scan_module, "db_rom_handler")
         db_rom.get_roms_by_fs_name.return_value = {"Game.zip": rom}
         db_rom.mark_missing_roms.return_value = []
-        db_rom.get_rom.return_value = rom
+        db_rom.get_physical_rom.return_value = rom
 
         db_firmware = mocker.patch.object(scan_module, "db_firmware_handler")
         db_firmware.mark_missing_firmware.return_value = []
@@ -2122,7 +2122,7 @@ class TestIdentifyPlatformEmitsRestoredRoms:
         await self._run(socket_manager)
 
         patched.bulk_mark_present.assert_called_once_with(1, [42])
-        patched.get_rom.assert_called_once_with(42)
+        patched.get_physical_rom.assert_called_once_with(42)
         assert any(
             call.args[0] == "scan:scanning_rom"
             for call in socket_manager.emit.call_args_list
@@ -2134,7 +2134,7 @@ class TestIdentifyPlatformEmitsRestoredRoms:
 
         await self._run(socket_manager)
 
-        patched.get_rom.assert_not_called()
+        patched.get_physical_rom.assert_not_called()
         assert not any(
             call.args[0] == "scan:scanning_rom"
             for call in socket_manager.emit.call_args_list

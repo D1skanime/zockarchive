@@ -22,6 +22,7 @@ from endpoints.responses.download_transfer import (
 from handler.auth.constants import Scope
 from handler.auth.dependencies import assert_rom_visible, get_permissions
 from handler.database import db_download_manifest_handler, db_download_transfer_handler
+from handler.database.catalog_visibility import is_public_catalog_rom
 from models.download_transfer import DownloadOrderAttemptStatus, DownloadTransferMode
 from utils.router import APIRouter
 
@@ -139,6 +140,7 @@ async def list_download_orders(request: Request) -> list[DownloadOrderResponse]:
         for order in db_download_transfer_handler.get_orders(request.user.id)
         if order.rom.id not in permissions.hidden_rom_ids
         and order.rom.platform_id not in permissions.hidden_platform_ids
+        and is_public_catalog_rom(order.rom.id)
     ]
 
 
@@ -304,6 +306,7 @@ async def list_download_transfers(
             hidden_platform_ids=permissions.hidden_platform_ids,
             hidden_rom_ids=permissions.hidden_rom_ids,
         )
+        if is_public_catalog_rom(item.rom_id)
     ]
 
 

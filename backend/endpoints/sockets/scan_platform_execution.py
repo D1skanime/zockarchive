@@ -10,6 +10,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from config import SCAN_WORKERS
 from config.config_manager import config_manager as cm
 from endpoints.sockets.scan_media import _emit_scanning_rom, _hydrate_media_urls
+from endpoints.sockets.scan_platform_counts import count_target_roms
 from endpoints.sockets.scan_platform_identification import _identify_platform
 from endpoints.sockets.scan_runtime import (
     STOP_SCAN_FLAG,
@@ -116,7 +117,7 @@ async def scan_platforms(
         if metadata_only:
             raise ValueError("media_only and metadata_only cannot be combined")
         existing_roms = list(
-            db_rom_handler.get_roms_scalar(
+            db_rom_handler.get_physical_roms_scalar(
                 platform_ids=platform_ids or None,
             )
         )
@@ -325,18 +326,13 @@ async def scan_platforms(
         )
         # A targeted metadata operation reports the same bounded ROM set that
         # its scan loop can inspect and persist, not the platform inventory.
-        for platform_slug in platforms_to_scan:
-            platform = db_platforms_by_slug.get(platform_slug)
-            if platform is None:
-                continue
-            total_roms += sum(
-                rom.id in requested_rom_ids
-                and (
-                    page_identities is None
-                    or (rom.fs_path, rom.fs_name) in page_identities
-                )
-                for rom in db_rom_handler.get_roms_scalar(platform_ids=[platform.id])
-            )
+        total_roms = count_target_roms(
+            platforms_to_scan,
+            db_platforms_by_slug,
+            requested_rom_ids,
+            page_identities,
+            db_rom_handler,
+        )
     else:
         for platform_slug in platforms_to_scan:
             try:

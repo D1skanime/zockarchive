@@ -1,5 +1,17 @@
 # mypy: disable-error-code="name-defined, attr-defined, var-annotated"
 # ruff: noqa: F403, F405
+from .catalog_platform_fence import lock_catalog_rom_platform
+from .catalog_rom_fence import (
+    CatalogFenceUnavailable,
+    lock_catalog_writer_relation,
+    lock_catalog_writer_rom,
+    lock_catalog_writer_roms,
+)
+from .rom_user_fence import (
+    lock_main_sibling_update,
+    lock_rom_user_update,
+    sibling_read_committed,
+)
 from .roms_shared import *
 from .roms_shared import _copy_scanned_columns
 
@@ -16,6 +28,9 @@ class RomQueryIndexesMixin:
         """Apply a reviewed PC metadata candidate only at the expected version."""
         if {"fs_path", "fs_name", "fs_source_key"} & data.keys():
             raise ValueError("metadata_cannot_change_source_identity")
+        new_platforms = (data["platform_id"],) if "platform_id" in data else ()
+        if lock_catalog_rom_platform(session, id, new_platforms) is None:
+            return None
         metadata_values = data.get("metadata")
         rom_values = {key: value for key, value in data.items() if key != "metadata"}
         if isinstance(metadata_values, dict):
@@ -77,6 +92,8 @@ class RomQueryIndexesMixin:
     ) -> None:
         from utils.rom_source_key import rom_source_key
 
+        if lock_catalog_rom_platform(session, id) is None:
+            return
         parts = compute_file_name_parts(folder)
         current = session.scalar(select(Rom).where(Rom.id == id).with_for_update())
         if current is None:
@@ -102,6 +119,8 @@ class RomQueryIndexesMixin:
         id: int,
         session: Session = None,  # type: ignore
     ) -> None:
+        if lock_catalog_rom_platform(session, id) is None:
+            return
         session.execute(
             delete(Rom)
             .where(Rom.id == id)
@@ -220,6 +239,7 @@ class RomQueryIndexesMixin:
         user_id: int,
         session: Session = None,  # type: ignore
     ) -> RomUser:
+        lock_catalog_writer_rom(session, rom_id)
         rom_user = session.merge(RomUser(rom_id=rom_id, user_id=user_id))
         session.flush()
         return rom_user
@@ -244,12 +264,23 @@ class RomQueryIndexesMixin:
         return session.scalar(select(RomUser).filter_by(id=id).limit(1))
 
     @begin_session
+    @sibling_read_committed
     def update_rom_user(
         self,
         id: int,
         data: dict,
         session: Session = None,  # type: ignore
     ) -> RomUser | None:
+        is_main = data.get("is_main_sibling", False)
+        if is_main:
+            sibling_scope = lock_main_sibling_update(session, id, data)
+            if sibling_scope is None:
+                return None
+        else:
+            resolved = lock_rom_user_update(session, id, data)
+            if resolved is None:
+                return None
+
         session.execute(
             update(RomUser)
             .where(RomUser.id == id)
@@ -264,16 +295,14 @@ class RomQueryIndexesMixin:
         if not data.get("is_main_sibling", False):
             return rom_user
 
-        rom = self.get_rom(rom_user.rom_id)
-        if not rom:
-            return rom_user
+        user_id, sibling_ids = sibling_scope
 
         session.execute(
             update(RomUser)
             .where(
                 and_(
-                    RomUser.rom_id.in_(r.id for r in rom.sibling_roms),
-                    RomUser.user_id == rom_user.user_id,
+                    RomUser.rom_id.in_(sibling_ids),
+                    RomUser.user_id == user_id,
                 )
             )
             .values(is_main_sibling=False)
@@ -287,6 +316,35 @@ class RomQueryIndexesMixin:
         rom_file: RomFile,
         session: Session = None,  # type: ignore
     ) -> RomFile:
+        from sqlalchemy import inspect
+        from sqlalchemy.orm.attributes import NO_VALUE
+
+        from handler.scan_folder_write_guard import check_folder_write
+
+        check_folder_write(session)
+        owners = set()
+        if rom_file.rom_id is not None:
+            owners.add(rom_file.rom_id)
+        related = inspect(rom_file).attrs.rom.loaded_value
+        if related is not NO_VALUE and related is not None:
+            if related.id is None:
+                raise CatalogFenceUnavailable(
+                    "ROM relationship has no persistent owner"
+                )
+            owners.add(related.id)
+        if rom_file.id is None:
+            lock_catalog_writer_roms(session, owners)
+        else:
+            old_owner = lock_catalog_writer_relation(
+                session,
+                relation_table=RomFile.__table__,
+                key_column=RomFile.__table__.c.id,
+                owner_column=RomFile.__table__.c.rom_id,
+                relation_key=rom_file.id,
+                new_owner_ids=owners,
+            )
+            if old_owner is None:
+                raise CatalogFenceUnavailable("ROM file identity is absent")
         merged = session.merge(rom_file)
         session.flush()
         return merged

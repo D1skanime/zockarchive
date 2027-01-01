@@ -21,6 +21,8 @@ from models.rom import (
     RomUser,
 )
 
+from . import catalog_visibility
+
 
 def with_details(func):
     @functools.wraps(func)
@@ -68,6 +70,15 @@ def with_details(func):
             undefer(Rom.top_level_file_count),
             undefer(Rom.has_soundtrack),
         )
+        if func.__name__ not in {"add_rom", "get_physical_rom"}:
+            kwargs["query"] = catalog_visibility.apply_public_rom_loading(
+                kwargs["query"]
+            )
+        elif (
+            func.__name__ == "get_physical_rom"
+            and not catalog_visibility.public_catalog_is_unrestricted()
+        ):
+            kwargs["query"] = kwargs["query"].execution_options(populate_existing=True)
         return func(*args, **kwargs)
 
     return wrapper
@@ -115,6 +126,12 @@ def with_simple_details(func):
             undefer(Rom.top_level_file_count),
             undefer(Rom.has_soundtrack),
         )
+        if func.__name__ != "get_physical_rom_simple":
+            kwargs["query"] = catalog_visibility.apply_public_rom_loading(
+                kwargs["query"]
+            )
+        elif not catalog_visibility.public_catalog_is_unrestricted():
+            kwargs["query"] = kwargs["query"].execution_options(populate_existing=True)
         return func(*args, **kwargs)
 
     return wrapper
