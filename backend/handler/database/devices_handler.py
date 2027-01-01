@@ -9,6 +9,7 @@ from models.device import Device, SyncMode
 from utils.datetime import to_utc
 
 from .base_handler import DBBaseHandler
+from .device_sync_write_fence import lock_device_sync_write
 
 LAST_SEEN_DEBOUNCE = timedelta(minutes=5)
 
@@ -178,6 +179,7 @@ class DBDevicesHandler(DBBaseHandler):
         user_id: int,
         session: Session = None,  # type: ignore
     ) -> None:
+        lock_device_sync_write(session, device_id)
         session.execute(
             delete(Device)
             .where(Device.id == device_id, Device.user_id == user_id)

@@ -8,6 +8,7 @@ from decorators.database import begin_session
 from models.user import Role, User
 
 from .base_handler import DBBaseHandler
+from .user_delete_fence import lock_user_delete
 
 
 class DBUsersHandler(DBBaseHandler):
@@ -116,6 +117,7 @@ class DBUsersHandler(DBBaseHandler):
         id: int,
         session: Session = None,  # type: ignore
     ):
+        lock_user_delete(session, id)
         return session.execute(
             delete(User)
             .where(User.id == id)

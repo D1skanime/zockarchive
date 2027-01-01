@@ -2,6 +2,7 @@
 # ruff: noqa: F403, F405
 from .catalog_rom_fence import lock_catalog_writer_relation, lock_catalog_writer_rom
 from .roms_shared import *
+from .save_backup_write_fence import lock_backup_write
 
 
 class RomFileSyncMixin:
@@ -333,7 +334,7 @@ class RomFileSyncMixin:
         rom_id: int,
         session: Session = None,  # type: ignore
     ) -> bool:
-        lock_catalog_writer_rom(session, rom_id)
+        lock_backup_write(session, owner_id=rom_id, note_id=note_id)
         result = session.execute(
             delete(RomNote).where(
                 and_(

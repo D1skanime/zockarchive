@@ -9,6 +9,7 @@ from models.device import Device
 from models.device_save_sync import DeviceSaveSync
 
 from .base_handler import DBBaseHandler
+from .device_sync_write_fence import lock_device_sync_write
 
 
 class DBDeviceSaveSyncHandler(DBBaseHandler):
@@ -74,6 +75,7 @@ class DBDeviceSaveSyncHandler(DBBaseHandler):
         synced_at: datetime | None = None,
         session: Session = None,  # type: ignore
     ) -> DeviceSaveSync:
+        lock_device_sync_write(session, device_id, save_id)
         now = synced_at or datetime.now(timezone.utc)
         existing = session.scalar(
             select(DeviceSaveSync)
@@ -112,6 +114,7 @@ class DBDeviceSaveSyncHandler(DBBaseHandler):
         untracked: bool,
         session: Session = None,  # type: ignore
     ) -> DeviceSaveSync | None:
+        lock_device_sync_write(session, device_id, save_id)
         existing = session.scalar(
             select(DeviceSaveSync)
             .filter_by(device_id=device_id, save_id=save_id)
@@ -148,6 +151,7 @@ class DBDeviceSaveSyncHandler(DBBaseHandler):
         device_id: str,
         session: Session = None,  # type: ignore
     ) -> None:
+        lock_device_sync_write(session, device_id)
         session.execute(
             delete(DeviceSaveSync)
             .where(DeviceSaveSync.device_id == device_id)

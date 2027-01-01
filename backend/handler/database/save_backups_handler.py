@@ -8,6 +8,7 @@ from models.rom import RomNote
 from models.save_backup import SaveBackup
 
 from .base_handler import DBBaseHandler
+from .save_backup_write_fence import lock_backup_write, lock_new_backup
 
 
 class DBSaveBackupsHandler(DBBaseHandler):
@@ -17,6 +18,7 @@ class DBSaveBackupsHandler(DBBaseHandler):
     def add_backup(
         self, backup: SaveBackup, session: Session = None  # type: ignore
     ) -> SaveBackup:
+        lock_new_backup(session, backup)
         session.add(backup)
         session.flush()
         return backup
@@ -50,6 +52,7 @@ class DBSaveBackupsHandler(DBBaseHandler):
         note_content: str | None = None,
         session: Session = None,  # type: ignore
     ) -> SaveBackup | None:
+        lock_backup_write(session, backup_id=backup_id)
         backup = session.scalar(
             select(SaveBackup).where(
                 SaveBackup.id == backup_id, SaveBackup.user_id == user_id
@@ -75,6 +78,7 @@ class DBSaveBackupsHandler(DBBaseHandler):
     def attach_note(
         self, backup_id: int, user_id: int, note_id: int, session: Session = None  # type: ignore
     ) -> None:
+        lock_backup_write(session, backup_id=backup_id, note_id=note_id)
         session.execute(
             update(SaveBackup)
             .where(SaveBackup.id == backup_id, SaveBackup.user_id == user_id)
@@ -85,6 +89,7 @@ class DBSaveBackupsHandler(DBBaseHandler):
     def delete_backup(
         self, backup_id: int, user_id: int, session: Session = None  # type: ignore
     ) -> bool:
+        lock_backup_write(session, backup_id=backup_id)
         backup = session.scalar(
             select(SaveBackup).where(
                 SaveBackup.id == backup_id, SaveBackup.user_id == user_id
