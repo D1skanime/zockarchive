@@ -2170,16 +2170,16 @@ Plans:
 **Goal:** Die für spätere reversible Korrektur benötigten Leser und Caches auf Grundlage von Phase 94 erfassen, abdecken und mit kleinen isolierten Daten nachweisen. Reguläre Sichtbarkeit bleibt erhalten, beide Guards bleiben geschlossen; Bestand und Quelldateien bleiben unverändert.
 **Requirements**: 270101-ac35-FOUNDATION
 **Depends on:** Phase 94
-**Plans:** 8 plans, subject to independent review.
+**Plans:** 8 plans executed and independently verified for the bounded reader/cache package; central regression and human approval remain pending.
 
 Plans:
-- [ ] 95-01-PLAN.md: Reader and cache inventory and evidence mapping
-- [ ] 95-02-PLAN.md: Core catalog and cache boundary
-- [ ] 95-03-PLAN.md: Collection and statistics readers
-- [ ] 95-04-PLAN.md: Asset reads and permission boundary
-- [ ] 95-05-PLAN.md: Manifest, transfer, media and streaming session reads
-- [ ] 95-06-PLAN.md: Detailed loading, play history and netplay rooms
-- [ ] 95-07-PLAN.md: Redis activity, REST and socket visibility
-- [ ] 95-08-PLAN.md: Cross-path evidence and handoff
+- [x] 95-01-PLAN.md: Reader and cache inventory and evidence mapping
+- [x] 95-02-PLAN.md: Core catalog and cache boundary
+- [x] 95-03-PLAN.md: Collection and statistics readers
+- [x] 95-04-PLAN.md: Asset reads and permission boundary
+- [x] 95-05-PLAN.md: Manifest, transfer, media and streaming session reads
+- [x] 95-06-PLAN.md: Detailed loading, play history and netplay rooms
+- [x] 95-07-PLAN.md: Redis activity, REST and socket visibility
+- [x] 95-08-PLAN.md: Cross-path evidence and handoff
 
 **Follow-up protection packages:** (2) ROM/scan/source/insert fences, (3) collections/user relationships, (4) files/components/media, (5) assets/operational history, (6) cross-database integration/handoff. Then separate assignments implement revision-bound correction API and v2 interface with isolated UAT. None is started here.

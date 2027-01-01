@@ -80,7 +80,10 @@ and the existing lock order remains in the migrated methods.
 Collection membership loads apply the public ROM predicate; when it is
 restricted, they refresh an already-loaded collection in the current session.
 Virtual membership and related statistics retain records with missing ROM owners
-while filtering existing owners. Physical ROM readers remain unrestricted.
+while filtering existing owners. Virtual collection grouping applies catalog visibility before its membership
+threshold. User exclusions filter resulting members afterward without changing
+the group threshold.
+Physical ROM readers remain unrestricted.
 
 Filesystem naming values live in `base_constants.py`; `FSHandler` composes its
 owned-file operations and the external read-only adapter from focused mixins.

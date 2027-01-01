@@ -3897,4 +3897,8 @@ Quick `270101-3hi` extracted responsibilities from the thirteen reported files. 
 Quick `270101-49f` records the human's narrowed foundation scope and revalidates sibling membership after platform and ROM locks. Isolated MariaDB and PostgreSQL transactions covered changed membership, rollback, competing platform locks and the actual seven-key view shape. Earlier UAT applies to its original revision; current-revision browser review and central regression remain pending. Preview, correction and undo belong to the separate follow-up.
 
 - Phase 95 added: ZA rücknehmbare Korrektur alter Sammeleinträge (job 270101-ac35).
-- Phase 95 planning is blocked: the narrowed protection scope needs bounded inventories and executable plan cuts; independent review rejected the six revision drafts. Both coverage guards remain closed. No implementation was performed.
+- Phase 95 package 1: eight reader/cache plans executed and independently verified within documented isolated evidence limits. Both guards remain closed; packages 2–6, central regression and human approval remain outstanding. See 95-VERIFICATION.md and 95-READER-HANDOFF.md.
+
+### Phase 95 reader and cache package
+
+Quick corrections `270101-opu`, `270101-otb`, `270101-ouv` and `270101-otq` address music visibility, activity invalidation, download attempt checks and virtual collection projections. Wave and quick evidence is bounded to its documented synthetic fixtures; cache publication, session identities and cross-database concurrency remain activation blockers. No suppression, real catalog mutation, deployment, merge or release was performed.
