@@ -7,8 +7,10 @@ status: complete
 # Virtual collection visibility
 
 Virtual groups require three members visible under the catalog predicate.
-Caller-specific ROM and platform exclusions filter membership and covers after
-this threshold, preserving group existence and identifiers in normal operation.
+Caller-specific ROM and platform exclusions filter membership after this
+threshold, preserving group existence and identifiers in normal operation.
+Covers follow the catalog predicate only. As on main, a personally hidden ROM
+may still contribute a cover: personal visibility does not protect cover paths.
 Restricted ORM memberships are marked committed to
 avoid writing to the view. No guard has been opened.
 
@@ -25,5 +27,5 @@ passed. No persistent tests or real data were created. Cross-database and
 concurrent-change proof remains necessary before suppression can be enabled;
 catalog suppression remains blocked by its existing guard. A resumed isolated
 probe additionally verifies that a three-member group remains present when one
-member is personally hidden, with two visible IDs and no hidden cover, while a
-catalog restriction reducing the group below three suppresses it.
+member is personally hidden, with two visible IDs and the original covers,
+while a catalog restriction reducing the group below three suppresses it.

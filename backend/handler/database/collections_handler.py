@@ -270,7 +270,6 @@ class DBCollectionsHandler(SmartCollectionMixin):
         self,
         session: Session,
         collections: Sequence[VirtualCollection],
-        visibility=None,
     ) -> None:
         """Fill in each collection's covers from its membership rows.
 
@@ -295,11 +294,7 @@ class DBCollectionsHandler(SmartCollectionMixin):
                 )
                 .join(Rom, Rom.id == VirtualCollectionRom.rom_id)
                 .where(
-                    (
-                        visibility
-                        if visibility is not None
-                        else catalog_visibility.public_catalog_predicate()
-                    ),
+                    catalog_visibility.public_catalog_predicate(),
                     VirtualCollectionRom.type == collection.type,
                     VirtualCollectionRom.name == collection.name,
                     or_(
@@ -390,7 +385,7 @@ class DBCollectionsHandler(SmartCollectionMixin):
         if collection:
             if restricted:
                 self._restrict_virtual_members(session, [collection], visibility)
-            self._attach_covers(session, [collection], visibility)
+            self._attach_covers(session, [collection])
 
         return collection
 
@@ -433,7 +428,7 @@ class DBCollectionsHandler(SmartCollectionMixin):
         collections = session.scalars(query).unique().all()
         if restricted:
             self._restrict_virtual_members(session, collections, visibility)
-        self._attach_covers(session, collections, visibility)
+        self._attach_covers(session, collections)
 
         return collections
 
