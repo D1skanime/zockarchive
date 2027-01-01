@@ -50,7 +50,7 @@ def with_roms(func):
     @functools.wraps(func)
     def wrapper(*args, **kwargs):
         kwargs["query"] = select(Collection).options(
-            selectinload(Collection.roms)
+            selectinload(Collection.roms.and_(public_catalog_predicate()))
             .load_only(
                 Rom.id,
                 Rom.path_cover_s,
@@ -275,9 +275,9 @@ class DBCollectionsHandler(DBBaseHandler):
                     VirtualCollectionRom.path_cover_s,
                     VirtualCollectionRom.path_cover_l,
                 )
-                .join(Rom, Rom.id == VirtualCollectionRom.rom_id)
+                .outerjoin(Rom, Rom.id == VirtualCollectionRom.rom_id)
                 .where(
-                    public_catalog_predicate(),
+                    or_(Rom.id.is_(None), public_catalog_predicate()),
                     VirtualCollectionRom.type == collection.type,
                     VirtualCollectionRom.name == collection.name,
                     or_(
@@ -352,9 +352,9 @@ class DBCollectionsHandler(DBBaseHandler):
         name, type = VirtualCollection.from_id(id)
         return (
             select(VirtualCollectionRom.rom_id)
-            .join(Rom, Rom.id == VirtualCollectionRom.rom_id)
+            .outerjoin(Rom, Rom.id == VirtualCollectionRom.rom_id)
             .where(
-                public_catalog_predicate(),
+                or_(Rom.id.is_(None), public_catalog_predicate()),
                 VirtualCollectionRom.type == type,
                 VirtualCollectionRom.name == name,
             )
