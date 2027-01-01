@@ -2,6 +2,18 @@
 
 ## Approved scope change, 2027-01-01
 
+The operator subsequently approved six sequential protection packages. This job
+now implements only package 1: identify, cover and demonstrate the public and
+physical readers and caches needed for a future reversible correction, while
+preserving normal visibility and keeping both guards closed. Packages 2 through
+6 are expressly excluded: (2) ROM, scan, source and insert fences; (3)
+collections and user relationships; (4) files, components and media writes;
+(5) assets and operational history writes; (6) cross-database integration and
+handoff. They precede the separate correction API and interface assignments.
+The older scope text below is historical wherever it conflicts with this limit.
+No production catalog, real user data or NAS access is allowed. Small isolated
+synthetic reader/cache probes are allowed; no new permanent tests or browser.
+
 The operator approved splitting the original assignment into three consecutive
 assignments. Phase 95 now covers only the reader, writer, insert and database
 coverage actually needed by reversible correction. It builds on Phase 94,

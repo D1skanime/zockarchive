@@ -16,6 +16,11 @@ progress:
 
 # Project State
 
+Phase 95: the operator approved the six-package split. Job 270101-ac35 is
+restricted to package 1, public/physical reader and cache coverage with closed
+guards and isolated evidence. Packages 2-6 and the correction API and UI are
+separate follow-ups. The new plans require independent review before execution.
+
 ## Accumulated Context
 
 ### Quick task 261229-wnf (2026-12-29)
