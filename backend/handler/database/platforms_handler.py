@@ -8,10 +8,12 @@ from sqlalchemy.orm import Query, QueryableAttribute, Session, load_only, select
 from decorators.database import begin_session
 from models.platform import Platform
 from models.rom import Rom
-from models.storage import PlatformStorageMapping
+from models.storage import PlatformStorageMapping, StorageRoot
 from utils.platform_slugs import canonicalize_filesystem_slug
 
 from .base_handler import DBBaseHandler
+from .catalog_platform_fence import lock_catalog_platforms, lock_catalog_storage_roots
+from .catalog_rom_fence import lock_catalog_writer_roms
 
 
 def with_firmware(func):
@@ -161,6 +163,26 @@ class DBPlatformsHandler(DBBaseHandler):
         id: int,
         session: Session = None,  # type: ignore
     ) -> None:
+        # Match mapping lifecycle: platform, roots, mappings, then ROMs.
+        lock_catalog_platforms(session, (id,))
+        root_ids = session.scalars(
+            select(StorageRoot.id)
+            .where(StorageRoot.active.is_(True))
+            .order_by(StorageRoot.id)
+        ).all()
+        lock_catalog_storage_roots(session, root_ids)
+        session.scalars(
+            select(PlatformStorageMapping.id)
+            .order_by(PlatformStorageMapping.id)
+            .with_for_update()
+        ).all()
+        rom_ids = session.scalars(
+            select(Rom.id)
+            .where(Rom.platform_id == id)
+            .order_by(Rom.id)
+            .with_for_update()
+        ).all()
+        lock_catalog_writer_roms(session, rom_ids)
         # Remove all roms from that platforms first
         session.execute(
             delete(Rom)
@@ -190,6 +212,20 @@ class DBPlatformsHandler(DBBaseHandler):
             scope = scope.where(Platform.id.in_(platform_ids))
 
         scoped_platforms = session.scalars(scope).unique().all()
+        scoped_ids = [platform.id for platform in scoped_platforms]
+        lock_catalog_platforms(session, scoped_ids)
+        # Re-read current values after waiting for concurrent platform writers.
+        scoped_platforms = (
+            session.scalars(
+                select(Platform)
+                .where(Platform.id.in_(scoped_ids))
+                .order_by(Platform.name.asc())
+                .with_for_update()
+                .execution_options(populate_existing=True)
+            )
+            .unique()
+            .all()
+        )
         missing_platforms = [
             platform
             for platform in scoped_platforms
@@ -198,6 +234,13 @@ class DBPlatformsHandler(DBBaseHandler):
         ]
         missing_platform_ids = [platform.id for platform in missing_platforms]
         if missing_platform_ids:
+            rom_ids = session.scalars(
+                select(Rom.id)
+                .where(Rom.platform_id.in_(missing_platform_ids))
+                .order_by(Rom.id)
+                .with_for_update()
+            ).all()
+            lock_catalog_writer_roms(session, rom_ids)
             session.execute(
                 update(Platform)
                 .where(Platform.id.in_(missing_platform_ids))

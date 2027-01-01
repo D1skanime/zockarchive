@@ -445,3 +445,24 @@ was repeated successfully with the root registration in place.
 Full application schema, actual NAS/inventory/media, MySQL, arbitrary previously
 held caller locks and remaining uncoordinated writers remain unverified. The
 correction-coverage guard must remain closed.
+
+
+## Platform bulk writers
+
+Platform deletion coordinates with mapping lifecycle in platform, active
+root, mapping and ROM order before its existing delete. Missing-platform
+reconciliation locks selected platforms, reads their current values again and
+locks affected ROMs before marking them missing. Its candidate platform set
+is still the original scoped query, not a global insertion census.
+
+Populated isolated PostgreSQL 16 and MariaDB 11.3.2 probes invoked both real
+decorated handlers. Each waited for a platform holder that then committed or
+rolled back, completed its existing operation, and separately restored its
+rows on writer rollback. The process-level writer domain was substituted to
+observe database contention, and these schemas contained only the exercised
+platform, root, mapping and ROM columns. Commands: `PYTHONWARNINGS=ignore
+PYTHONPYCACHEPREFIX=/tmp/za-94-pycache .venv/bin/python
+/tmp/za94-platform-bulk-probe.py <isolated-database-url>`. Full cascade graphs
+and unrelated caller-held locks were not covered. SQL ordering within a bulk
+current read remains dependent on the database query plan; correction stays
+disabled until the complete lock contract is verified.

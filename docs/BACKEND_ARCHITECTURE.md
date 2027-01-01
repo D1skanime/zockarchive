@@ -106,7 +106,10 @@ before ROM rows and recheck platform membership. Scan media batches acquire
 platforms and all known ROM owners in order before reading media references.
 Source identity persistence and rebind also lock the shared storage root before
 the ROM and recheck its platform. This serializes identities across platforms
-sharing that root. Newly acquired platform and root scopes must be ordered;
+sharing that root. Platform deletion takes platform, active roots, mapping and
+ROM locks before its existing cascade; missing-platform reconciliation locks
+the selected platform scopes, rechecks their current values and locks ROMs.
+Newly acquired platform and root scopes must be ordered;
 transaction completion releases their bookkeeping. Caller transactions must
 follow the same order; unrelated entry points and already-held caller locks
 still require explicit coverage.
