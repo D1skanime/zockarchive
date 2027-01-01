@@ -8,8 +8,7 @@ from decorators.database import begin_session
 from models.play_session import PlaySession
 
 from .base_handler import DBBaseHandler
-from .catalog_rom_fence import lock_catalog_writer_relation
-from .play_session_write_fence import lock_play_session_batch
+from .play_session_write_fence import lock_play_session_batch, lock_play_session_delete
 
 
 class DBPlaySessionsHandler(DBBaseHandler):
@@ -119,13 +118,8 @@ class DBPlaySessionsHandler(DBBaseHandler):
         user_id: int,
         session: Session = None,  # type: ignore
     ) -> bool:
-        lock_catalog_writer_relation(
-            session,
-            relation_table=PlaySession.__table__,
-            key_column=PlaySession.__table__.c.id,
-            owner_column=PlaySession.__table__.c.rom_id,
-            relation_key=session_id,
-        )
+        if not lock_play_session_delete(session, session_id, user_id):
+            return False
         result = session.execute(
             delete(PlaySession)
             .where(PlaySession.id == session_id, PlaySession.user_id == user_id)

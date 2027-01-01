@@ -8,6 +8,24 @@ from models.play_session import PlaySession
 from .catalog_rom_fence import CatalogFenceUnavailable, lock_catalog_writer_roms
 
 
+def lock_play_session_delete(session, session_id, user_id):
+    """Lock only a session visible to its owner, then recheck that binding."""
+    if session.new or session.dirty or session.deleted:
+        raise CatalogFenceUnavailable("Pending changes precede play locks")
+    statement = select(PlaySession.rom_id).where(
+        PlaySession.id == session_id, PlaySession.user_id == user_id
+    )
+    with session.no_autoflush:
+        before = session.execute(statement).one_or_none()
+        lock_catalog_writer_roms(
+            session, () if before is None or before.rom_id is None else (before.rom_id,)
+        )
+        after = session.execute(statement.with_for_update()).one_or_none()
+        if before != after:
+            raise CatalogFenceUnavailable("Play session owner changed during locking")
+        return after is not None
+
+
 def lock_play_session_batch(session, play_sessions):
     """Lock the complete batch in ROM order and recheck persisted owners."""
     submitted = set(play_sessions)
