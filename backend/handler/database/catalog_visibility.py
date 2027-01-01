@@ -5,7 +5,7 @@ until all independent readers and cached resources are covered and verified.
 The internal predicate is reserved for physical scan evidence.
 """
 
-from sqlalchemy import select, true
+from sqlalchemy import or_, select, true
 from sqlalchemy.sql.elements import ColumnElement
 
 from decorators.database import begin_session
@@ -19,6 +19,17 @@ def public_catalog_predicate() -> ColumnElement[bool]:
 def physical_catalog_predicate() -> ColumnElement[bool]:
     """Select physical rows for internal source identity reconciliation."""
     return true()
+
+
+def related_rom_visible(rom_id) -> ColumnElement[bool]:
+    """Keep retained or orphaned records while filtering existing ROM owners."""
+    from models.rom import Rom
+
+    predicate = public_catalog_predicate()
+    if predicate is true():
+        return true()
+    owner = select(Rom.id).where(Rom.id == rom_id).correlate_except(Rom)
+    return or_(~owner.exists(), owner.where(predicate).exists())
 
 
 def is_public_catalog_rom(rom_id: int) -> bool:

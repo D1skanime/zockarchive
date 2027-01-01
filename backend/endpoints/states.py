@@ -18,6 +18,7 @@ from handler.database import (
     db_screenshot_handler,
     db_state_handler,
 )
+from handler.database.catalog_visibility import is_public_catalog_rom
 from handler.filesystem import (
     fs_asset_handler,
     fs_resource_handler,
@@ -258,7 +259,11 @@ def get_states(
         user_id=request.user.id, rom_id=rom_id, platform_id=platform_id
     )
 
-    return [StateSchema.model_validate(state) for state in states]
+    return [
+        StateSchema.model_validate(state)
+        for state in states
+        if state.rom_id is None or is_public_catalog_rom(state.rom_id)
+    ]
 
 
 @protected_route(router.get, "/identifiers", [Scope.ASSETS_READ])
@@ -275,10 +280,14 @@ def get_state_identifiers(
     """
     states = db_state_handler.get_states(
         user_id=request.user.id,
-        only_fields=[State.id],
+        only_fields=[State.id, State.rom_id],
     )
 
-    return [state.id for state in states]
+    return [
+        state.id
+        for state in states
+        if state.rom_id is None or is_public_catalog_rom(state.rom_id)
+    ]
 
 
 @protected_route(router.get, "/{id}", [Scope.ASSETS_READ])

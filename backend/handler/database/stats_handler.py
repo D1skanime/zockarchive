@@ -11,6 +11,7 @@ from endpoints.responses.stats import MetadataCoverageItem, RegionBreakdownItem
 from models.assets import Save, Screenshot, State
 from models.rom import METADATA_SOURCE_FACET_COLUMNS, Rom, RomFacets, RomFile
 
+from . import catalog_visibility
 from .base_handler import DBBaseHandler
 
 
@@ -44,7 +45,9 @@ class DBStatsHandler(DBBaseHandler):
     ) -> int:
         """Get the number of platforms with any roms."""
         query = _exclude_hidden(
-            select(func.count(distinct(Rom.platform_id))).select_from(Rom),
+            select(func.count(distinct(Rom.platform_id)))
+            .select_from(Rom)
+            .where(catalog_visibility.public_catalog_predicate()),
             hidden_platform_ids,
             hidden_rom_ids,
         )
@@ -58,7 +61,9 @@ class DBStatsHandler(DBBaseHandler):
         session: Session = None,  # type: ignore
     ) -> int:
         query = _exclude_hidden(
-            select(func.count()).select_from(Rom),
+            select(func.count())
+            .select_from(Rom)
+            .where(catalog_visibility.public_catalog_predicate()),
             hidden_platform_ids,
             hidden_rom_ids,
         )
@@ -69,21 +74,42 @@ class DBStatsHandler(DBBaseHandler):
         self,
         session: Session = None,  # type: ignore
     ) -> int:
-        return session.scalar(select(func.count()).select_from(Save)) or 0
+        return (
+            session.scalar(
+                select(func.count())
+                .select_from(Save)
+                .where(catalog_visibility.related_rom_visible(Save.rom_id))
+            )
+            or 0
+        )
 
     @begin_session
     def get_states_count(
         self,
         session: Session = None,  # type: ignore
     ) -> int:
-        return session.scalar(select(func.count()).select_from(State)) or 0
+        return (
+            session.scalar(
+                select(func.count())
+                .select_from(State)
+                .where(catalog_visibility.related_rom_visible(State.rom_id))
+            )
+            or 0
+        )
 
     @begin_session
     def get_screenshots_count(
         self,
         session: Session = None,  # type: ignore
     ) -> int:
-        return session.scalar(select(func.count()).select_from(Screenshot)) or 0
+        return (
+            session.scalar(
+                select(func.count())
+                .select_from(Screenshot)
+                .where(catalog_visibility.related_rom_visible(Screenshot.rom_id))
+            )
+            or 0
+        )
 
     @begin_session
     def get_total_filesize(
@@ -93,7 +119,11 @@ class DBStatsHandler(DBBaseHandler):
         session: Session = None,  # type: ignore
     ) -> int:
         """Get the total filesize of all roms in the database, in bytes."""
-        query = select(func.sum(RomFile.file_size_bytes)).select_from(RomFile)
+        query = (
+            select(func.sum(RomFile.file_size_bytes))
+            .select_from(RomFile)
+            .where(catalog_visibility.related_rom_visible(RomFile.rom_id))
+        )
         if hidden_platform_ids or hidden_rom_ids:
             query = _exclude_hidden(
                 query.join(Rom), hidden_platform_ids, hidden_rom_ids
@@ -112,7 +142,10 @@ class DBStatsHandler(DBBaseHandler):
                 select(func.sum(RomFile.file_size_bytes))
                 .select_from(RomFile)
                 .join(Rom)
-                .filter(Rom.platform_id == platform_id)
+                .filter(
+                    Rom.platform_id == platform_id,
+                    catalog_visibility.public_catalog_predicate(),
+                )
             )
             or 0
         )
@@ -137,7 +170,9 @@ class DBStatsHandler(DBBaseHandler):
                         func.count(col).label(key)
                         for key, col in METADATA_SOURCE_FACET_COLUMNS.items()
                     ),
-                ).select_from(RomFacets),
+                )
+                .select_from(RomFacets)
+                .where(catalog_visibility.related_rom_visible(RomFacets.rom_id)),
                 hidden_platform_ids,
                 hidden_rom_ids,
                 platform_id_col=RomFacets.platform_id,
@@ -169,7 +204,8 @@ class DBStatsHandler(DBBaseHandler):
         rows = session.execute(
             _exclude_hidden(
                 select(RomFacets.platform_id, RomFacets.regions).where(
-                    RomFacets.regions.is_not(None)
+                    RomFacets.regions.is_not(None),
+                    catalog_visibility.related_rom_visible(RomFacets.rom_id),
                 ),
                 hidden_platform_ids,
                 hidden_rom_ids,

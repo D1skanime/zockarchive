@@ -116,7 +116,7 @@ async def scan_platforms(
         if metadata_only:
             raise ValueError("media_only and metadata_only cannot be combined")
         existing_roms = list(
-            db_rom_handler.get_roms_scalar(
+            db_rom_handler.get_physical_roms_scalar(
                 platform_ids=platform_ids or None,
             )
         )
@@ -335,7 +335,9 @@ async def scan_platforms(
                     page_identities is None
                     or (rom.fs_path, rom.fs_name) in page_identities
                 )
-                for rom in db_rom_handler.get_roms_scalar(platform_ids=[platform.id])
+                for rom in db_rom_handler.get_physical_roms_scalar(
+                    platform_ids=[platform.id]
+                )
             )
     else:
         for platform_slug in platforms_to_scan:

@@ -6,6 +6,10 @@ from .roms_shared import _filter_values_cache_version, _store_versioned_cache
 
 
 class RomQueryResultsMixin:
+    def get_physical_roms_scalar(self, **kwargs) -> Sequence[Rom]:
+        """List physical scan inputs without applying public visibility."""
+        return self.get_roms_scalar(_physical=True, **kwargs)
+
     @begin_session
     def get_rom_filesystem_paths(
         self, platform_id: int, *, session: Session = None  # type: ignore
@@ -21,6 +25,7 @@ class RomQueryResultsMixin:
         self,
         *,
         only_fields: Sequence[QueryableAttribute] | None = None,
+        _physical: bool = False,
         session: Session = None,  # type: ignore
         **kwargs,
     ) -> Sequence[Rom]:
@@ -29,6 +34,7 @@ class RomQueryResultsMixin:
             order_dir=kwargs.get("order_dir", "asc"),
             search_term=kwargs.get("search_term", None),
             user_id=kwargs.get("user_id", None),
+            _physical=_physical,
             session=session,
         )
 

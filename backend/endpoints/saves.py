@@ -26,6 +26,7 @@ from handler.database import (
     db_screenshot_handler,
     db_sync_session_handler,
 )
+from handler.database.catalog_visibility import is_public_catalog_rom
 from handler.filesystem import (
     fs_asset_handler,
     fs_resource_handler,
@@ -490,6 +491,11 @@ def get_saves(
     saves = db_save_handler.get_saves(
         user_id=request.user.id, rom_id=rom_id, platform_id=platform_id, slot=slot
     )
+    saves = [
+        save
+        for save in saves
+        if save.rom_id is None or is_public_catalog_rom(save.rom_id)
+    ]
 
     if not device:
         return [_build_save_schema(save) for save in saves]
@@ -509,15 +515,23 @@ def get_save_identifiers(request: Request) -> list[int]:
     """Retrieve save identifiers."""
     saves = db_save_handler.get_saves(
         user_id=request.user.id,
-        only_fields=[Save.id],
+        only_fields=[Save.id, Save.rom_id],
     )
 
-    return [save.id for save in saves]
+    return [
+        save.id
+        for save in saves
+        if save.rom_id is None or is_public_catalog_rom(save.rom_id)
+    ]
 
 
 @protected_route(router.get, "/summary", [Scope.ASSETS_READ])
 def get_saves_summary(request: Request, rom_id: int) -> SaveSummarySchema:
     """Retrieve saves summary grouped by slot."""
+    if not is_public_catalog_rom(rom_id):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="ROM not found"
+        )
     summary_data = db_save_handler.get_saves_summary(
         user_id=request.user.id, rom_id=rom_id
     )

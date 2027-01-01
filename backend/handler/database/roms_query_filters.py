@@ -355,10 +355,16 @@ class RomQueryFiltersMixin:
         order_dir: str = "asc",
         search_term: str | None = None,
         user_id: int | None = None,
+        _physical: bool = False,
         session: Session = None,  # type: ignore
     ) -> tuple[Query[Rom], Any]:
         query = self._join_rom_user(
-            select(Rom).where(catalog_visibility.public_catalog_predicate()), user_id
+            select(Rom).where(
+                catalog_visibility.physical_catalog_predicate()
+                if _physical
+                else catalog_visibility.public_catalog_predicate()
+            ),
+            user_id,
         )
 
         if user_id and hasattr(RomUser, order_by) and not hasattr(Rom, order_by):
