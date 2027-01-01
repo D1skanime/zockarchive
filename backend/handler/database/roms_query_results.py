@@ -16,7 +16,10 @@ class RomQueryResultsMixin:
     ):
         """Project known source identities without generic catalog filters."""
         return session.execute(
-            select(Rom.fs_name, Rom.fs_path).where(Rom.platform_id == platform_id)
+            select(Rom.fs_name, Rom.fs_path).where(
+                Rom.platform_id == platform_id,
+                catalog_visibility.physical_catalog_predicate(),
+            )
         ).all()
 
     @serialized_owned_write
@@ -126,7 +129,7 @@ class RomQueryResultsMixin:
     ) -> list[tuple[str, int]]:
         redis_key: str | None = None
         version: str | None = None
-        if cache_key:
+        if cache_key and catalog_visibility.public_catalog_is_unrestricted():
             version = _filter_values_cache_version()
             redis_key = f"char_index:{cache_key}:v{version}"
             cached = sync_cache.get(redis_key)
@@ -185,7 +188,7 @@ class RomQueryResultsMixin:
         """
         redis_key: str | None = None
         version: str | None = None
-        if cache_key:
+        if cache_key and catalog_visibility.public_catalog_is_unrestricted():
             version = _filter_values_cache_version()
             redis_key = f"rom_id_index:{cache_key}:v{version}"
             cached = sync_cache.get(redis_key)

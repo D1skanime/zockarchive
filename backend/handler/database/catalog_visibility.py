@@ -16,6 +16,11 @@ def public_catalog_predicate() -> ColumnElement[bool]:
     return true()
 
 
+def public_catalog_is_unrestricted() -> bool:
+    """Allow legacy caches only while the catalog policy admits every ROM."""
+    return public_catalog_predicate() is true()
+
+
 def physical_catalog_predicate() -> ColumnElement[bool]:
     """Select physical rows for internal source identity reconciliation."""
     return true()

@@ -23,6 +23,7 @@ from handler.database import (
     db_save_handler,
     db_sync_session_handler,
 )
+from handler.database.catalog_visibility import is_public_catalog_rom
 from handler.play_session_handler import ingest_play_sessions
 from handler.redis_handler import high_prio_queue
 from handler.sync.comparison import compare_save_state
@@ -164,6 +165,11 @@ def negotiate_sync(
     server_saves = db_save_handler.get_saves(
         user_id=request.user.id, slot_not_null=True
     )
+    server_saves = [
+        save
+        for save in server_saves
+        if save.rom_id is None or is_public_catalog_rom(save.rom_id)
+    ]
     server_save_map: dict[tuple[int, str | None], Save] = {}
     for save in server_saves:
         key = (save.rom_id, save.slot)
@@ -183,6 +189,8 @@ def negotiate_sync(
 
     # Process each client save
     for client_save in payload.saves:
+        if not is_public_catalog_rom(client_save.rom_id):
+            continue
         key = (client_save.rom_id, client_save.slot)
         server_save = server_save_map.get(key)
 
