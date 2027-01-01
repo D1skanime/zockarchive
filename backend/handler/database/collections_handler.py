@@ -337,7 +337,7 @@ class DBCollectionsHandler(SmartCollectionMixin):
         )
 
     def _visible_virtual_groups(self, visibility) -> Select:
-        """Only expose groups with three publicly visible members."""
+        """Apply the catalog threshold before caller-specific exclusions."""
         return (
             select(VirtualCollectionRom.type, VirtualCollectionRom.name)
             .join(Rom, Rom.id == VirtualCollectionRom.rom_id)
@@ -381,7 +381,9 @@ class DBCollectionsHandler(SmartCollectionMixin):
         if restricted:
             query = query.where(
                 tuple_(VirtualCollection.type, VirtualCollection.name).in_(
-                    self._visible_virtual_groups(visibility)
+                    self._visible_virtual_groups(
+                        catalog_visibility.public_catalog_predicate()
+                    )
                 )
             ).execution_options(populate_existing=True)
         collection = session.scalar(query)
@@ -417,7 +419,9 @@ class DBCollectionsHandler(SmartCollectionMixin):
         if restricted:
             query = query.where(
                 tuple_(VirtualCollection.type, VirtualCollection.name).in_(
-                    self._visible_virtual_groups(visibility)
+                    self._visible_virtual_groups(
+                        catalog_visibility.public_catalog_predicate()
+                    )
                 )
             ).execution_options(populate_existing=True)
 

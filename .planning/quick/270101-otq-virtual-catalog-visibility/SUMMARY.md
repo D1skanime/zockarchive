@@ -6,10 +6,10 @@ status: complete
 
 # Virtual collection visibility
 
-Virtual groups now require three members visible under the catalog predicate
-and caller's ROM and platform exclusions. List, identifiers, detail, membership
-and covers use the same visible membership; the unrestricted catalog keeps the
-existing view-based path. Restricted ORM memberships are marked committed to
+Virtual groups require three members visible under the catalog predicate.
+Caller-specific ROM and platform exclusions filter membership and covers after
+this threshold, preserving group existence and identifiers in normal operation.
+Restricted ORM memberships are marked committed to
 avoid writing to the view. No guard has been opened.
 
 The three public virtual-collection endpoints were the production callers of
@@ -23,4 +23,7 @@ absence of ORM writes. It passed. `trunk check` passed for both modified Python
 files after an initial internal Trunk error; direct Ruff and Black checks also
 passed. No persistent tests or real data were created. Cross-database and
 concurrent-change proof remains necessary before suppression can be enabled;
-catalog suppression remains blocked by its existing guard.
+catalog suppression remains blocked by its existing guard. A resumed isolated
+probe additionally verifies that a three-member group remains present when one
+member is personally hidden, with two visible IDs and no hidden cover, while a
+catalog restriction reducing the group below three suppresses it.
