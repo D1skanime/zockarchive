@@ -66,6 +66,10 @@ refresh from `smart_collections_handler.py`. The legacy migration facade compose
 detection, impact analysis, migration and rollback mixins; their shared value
 types are in `legacy_migration_common.py`. The caller still owns each transaction
 and the existing lock order remains in the migrated methods.
+Collection membership loads apply the public ROM predicate; when it is
+restricted, they refresh an already-loaded collection in the current session.
+Virtual membership and related statistics retain records with missing ROM owners
+while filtering existing owners. Physical ROM readers remain unrestricted.
 
 Filesystem naming values live in `base_constants.py`; `FSHandler` composes its
 owned-file operations and the external read-only adapter from focused mixins.

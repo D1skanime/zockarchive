@@ -33,7 +33,7 @@ from models.collection import (
 )
 from models.rom import Rom
 
-from .catalog_visibility import public_catalog_predicate
+from . import catalog_visibility
 from .collection_write_fence import (
     lock_collection_membership,
     lock_new_collection_members,
@@ -51,7 +51,9 @@ def with_roms(func):
     @functools.wraps(func)
     def wrapper(*args, **kwargs):
         kwargs["query"] = select(Collection).options(
-            selectinload(Collection.roms.and_(public_catalog_predicate()))
+            selectinload(
+                Collection.roms.and_(catalog_visibility.public_catalog_predicate())
+            )
             .load_only(
                 Rom.id,
                 Rom.path_cover_s,
@@ -59,6 +61,9 @@ def with_roms(func):
             )
             .options(noload(Rom.platform), noload(Rom.metadatum))
         )
+        if not catalog_visibility.public_catalog_is_unrestricted():
+            # Replace membership already loaded through a physical session.
+            kwargs["query"] = kwargs["query"].execution_options(populate_existing=True)
         return func(*args, **kwargs)
 
     return wrapper
@@ -286,7 +291,9 @@ class DBCollectionsHandler(SmartCollectionMixin):
                 )
                 .outerjoin(Rom, Rom.id == VirtualCollectionRom.rom_id)
                 .where(
-                    or_(Rom.id.is_(None), public_catalog_predicate()),
+                    or_(
+                        Rom.id.is_(None), catalog_visibility.public_catalog_predicate()
+                    ),
                     VirtualCollectionRom.type == collection.type,
                     VirtualCollectionRom.name == collection.name,
                     or_(
@@ -363,7 +370,7 @@ class DBCollectionsHandler(SmartCollectionMixin):
             select(VirtualCollectionRom.rom_id)
             .outerjoin(Rom, Rom.id == VirtualCollectionRom.rom_id)
             .where(
-                or_(Rom.id.is_(None), public_catalog_predicate()),
+                or_(Rom.id.is_(None), catalog_visibility.public_catalog_predicate()),
                 VirtualCollectionRom.type == type,
                 VirtualCollectionRom.name == name,
             )
