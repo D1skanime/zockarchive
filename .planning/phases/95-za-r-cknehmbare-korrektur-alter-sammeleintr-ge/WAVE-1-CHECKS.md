@@ -14,3 +14,5 @@
 ## Bausteine und Storybook
 
 nichts Sichtbares: Backend-only, inventory documentation only. The central orchestrator runs the required wave counter and records its actual outcome before the next wave.
+
+- Storybook wave counter: `ki-storybook-check za --base main --job 270101-ac35 --wave 1` passed, no visible components.
