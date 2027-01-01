@@ -2676,6 +2676,7 @@ Recent decisions affecting current work:
 | 270101-2m4 | Filter public play history | 2027-01-01 | 0e3e4caed | [Quick task](./quick/270101-2m4-spielhistorie-in-ffentlicher-katalogsich/) |
 | 270101-2vh | Fix cleanup lint | 2027-01-01 | 468377d11 | [Quick task](./quick/270101-2vh-unused-cleanup-loop-variable/) |
 | 270101-0tv | Filter public sibling ROMs while preserving physical scan reads | 2027-01-01 | this commit | [Public sibling visibility](./quick/270101-0tv-geschwister-in-ffentlicher-rom-ausgabe-n/) |
+| 270101-3gi | Identify job explicitly in Phase 94 context | 2027-01-01 | this commit | [Quick task](./quick/270101-3gi-quality-gate-gsd-auftragszuordnung-in-ph/) |
 | 261231-16o | Restore storage facade startup import | 2026-12-31 | this commit | [Startup import repair](./quick/261231-16o-backend-startup-und-storage-importvertra/) |
 | 261231-0q0 | Repair mapped folder file publication and incomplete scan recovery | 2026-12-31 | this commit | [Switch folder recovery](./quick/261231-0q0-fear-effect-2-ordner-scan-nach-rom-anlag/) |
 | 261231-0js | Correct folder identity, leaf revocation and stale platform state | 2026-12-31 | previous commit | [Review corrections](./quick/261231-0js-review-kollision-widerruf-plattformwechs/) |

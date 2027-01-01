@@ -1,5 +1,7 @@
 # Phase 94: Catalog safety foundation for later correction
 
+**Job:** 261231-021c. This phase is assigned to this job in `.planning/ki-run/261231-021c.json`.
+
 ## Decisions
 
 - D-01: Scope is only the narrowly necessary catalog visibility and transactional protection for affected ROM, user, media and file relationships. Preserve all present behavior and do not change real data. Do not implement correction, preview, rollback or activate suppression.
