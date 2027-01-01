@@ -1,6 +1,11 @@
 # mypy: disable-error-code="name-defined, attr-defined, var-annotated"
 # ruff: noqa: F403, F405
-from .catalog_rom_fence import lock_catalog_writer_relation, lock_catalog_writer_rom
+from .catalog_rom_fence import (
+    CatalogFenceUnavailable,
+    lock_catalog_writer_relation,
+    lock_catalog_writer_rom,
+)
+from .catalog_track_fence import lock_track_owners
 from .roms_shared import *
 from .roms_shared import _rom_file_content_key
 from .roms_source_file_paths import previous_relative_path
@@ -387,7 +392,16 @@ class RomMutationMixin:
         values: dict,
         session: Session = None,  # type: ignore
     ) -> TrackMeta:
-        existing = session.get(TrackMeta, rom_file_id)
+        from handler.scan_folder_write_guard import check_folder_write
+
+        check_folder_write(session)
+        if {"rom_id", "rom_file_id"} & values.keys():
+            raise CatalogFenceUnavailable(
+                "Track ownership cannot be changed by metadata"
+            )
+        if lock_track_owners(session, rom_file_id, rom_id) is None:
+            raise CatalogFenceUnavailable("Track file is missing")
+        existing = session.get(TrackMeta, rom_file_id, populate_existing=True)
         if existing:
             for key, val in values.items():
                 setattr(existing, key, val)
@@ -405,6 +419,11 @@ class RomMutationMixin:
         rom_file_id: int,
         session: Session = None,  # type: ignore
     ) -> None:
+        from handler.scan_folder_write_guard import check_folder_write
+
+        check_folder_write(session)
+        if lock_track_owners(session, rom_file_id) is None:
+            return
         session.execute(delete(TrackMeta).where(TrackMeta.rom_file_id == rom_file_id))
 
     # ----------------------------------------------------------------- music
