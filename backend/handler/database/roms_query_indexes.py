@@ -1,12 +1,17 @@
 # mypy: disable-error-code="name-defined, attr-defined, var-annotated"
 # ruff: noqa: F403, F405
+from .catalog_platform_fence import lock_catalog_rom_platform
 from .catalog_rom_fence import (
     CatalogFenceUnavailable,
     lock_catalog_writer_relation,
     lock_catalog_writer_rom,
     lock_catalog_writer_roms,
 )
-from .rom_user_fence import lock_rom_user_update
+from .rom_user_fence import (
+    lock_main_sibling_update,
+    lock_rom_user_update,
+    sibling_read_committed,
+)
 from .roms_shared import *
 from .roms_shared import _copy_scanned_columns
 
@@ -23,6 +28,9 @@ class RomQueryIndexesMixin:
         """Apply a reviewed PC metadata candidate only at the expected version."""
         if {"fs_path", "fs_name", "fs_source_key"} & data.keys():
             raise ValueError("metadata_cannot_change_source_identity")
+        new_platforms = (data["platform_id"],) if "platform_id" in data else ()
+        if lock_catalog_rom_platform(session, id, new_platforms) is None:
+            return None
         metadata_values = data.get("metadata")
         rom_values = {key: value for key, value in data.items() if key != "metadata"}
         if isinstance(metadata_values, dict):
@@ -84,6 +92,8 @@ class RomQueryIndexesMixin:
     ) -> None:
         from utils.rom_source_key import rom_source_key
 
+        if lock_catalog_rom_platform(session, id) is None:
+            return
         parts = compute_file_name_parts(folder)
         current = session.scalar(select(Rom).where(Rom.id == id).with_for_update())
         if current is None:
@@ -109,6 +119,8 @@ class RomQueryIndexesMixin:
         id: int,
         session: Session = None,  # type: ignore
     ) -> None:
+        if lock_catalog_rom_platform(session, id) is None:
+            return
         session.execute(
             delete(Rom)
             .where(Rom.id == id)
@@ -252,13 +264,19 @@ class RomQueryIndexesMixin:
         return session.scalar(select(RomUser).filter_by(id=id).limit(1))
 
     @begin_session
+    @sibling_read_committed
     def update_rom_user(
         self,
         id: int,
         data: dict,
         session: Session = None,  # type: ignore
     ) -> RomUser | None:
-        if not data.get("is_main_sibling", False):
+        is_main = data.get("is_main_sibling", False)
+        if is_main:
+            sibling_scope = lock_main_sibling_update(session, id, data)
+            if sibling_scope is None:
+                return None
+        else:
             resolved = lock_rom_user_update(session, id, data)
             if resolved is None:
                 return None
@@ -277,16 +295,14 @@ class RomQueryIndexesMixin:
         if not data.get("is_main_sibling", False):
             return rom_user
 
-        rom = self.get_rom(rom_user.rom_id)
-        if not rom:
-            return rom_user
+        user_id, sibling_ids = sibling_scope
 
         session.execute(
             update(RomUser)
             .where(
                 and_(
-                    RomUser.rom_id.in_(r.id for r in rom.sibling_roms),
-                    RomUser.user_id == rom_user.user_id,
+                    RomUser.rom_id.in_(sibling_ids),
+                    RomUser.user_id == user_id,
                 )
             )
             .values(is_main_sibling=False)
