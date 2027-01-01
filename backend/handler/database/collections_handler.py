@@ -7,6 +7,7 @@ from sqlalchemy import (
     Select,
     delete,
     insert,
+    inspect,
     literal,
     or_,
     select,
@@ -23,6 +24,7 @@ from sqlalchemy.orm import (
     noload,
     selectinload,
 )
+from sqlalchemy.orm.attributes import NO_VALUE
 
 from config import FRONTEND_RESOURCES_PATH
 from decorators.database import begin_session
@@ -39,6 +41,11 @@ from utils.database import json_array_contains_value
 
 from .base_handler import DBBaseHandler
 from .catalog_visibility import public_catalog_predicate
+from .collection_write_fence import (
+    lock_collection_membership,
+    lock_new_collection_members,
+    retry_collection_conflict,
+)
 
 MAX_VIRTUAL_COLLECTION_COVERS = 5
 
@@ -64,6 +71,7 @@ def with_roms(func):
 
 
 class DBCollectionsHandler(DBBaseHandler):
+    @retry_collection_conflict
     @begin_session
     @with_roms
     def add_collection(
@@ -72,6 +80,15 @@ class DBCollectionsHandler(DBBaseHandler):
         query: Query = None,  # type: ignore
         session: Session = None,  # type: ignore
     ) -> Collection:
+        loaded_roms = inspect(collection).attrs.roms.loaded_value
+        if loaded_roms is not NO_VALUE:
+            if any(rom.id is None for rom in loaded_roms):
+                raise ValueError("Collection members must already exist")
+            requested = [rom.id for rom in loaded_roms if rom.id is not None]
+            if collection.id is None:
+                lock_new_collection_members(session, requested)
+            else:
+                lock_collection_membership(session, collection.id, requested)
         collection = session.merge(collection)
         session.flush()
 
@@ -127,6 +144,7 @@ class DBCollectionsHandler(DBBaseHandler):
 
         return session.scalars(query.order_by(Collection.name.asc())).unique().all()
 
+    @retry_collection_conflict
     @begin_session
     @with_roms
     def update_collection(
@@ -137,6 +155,8 @@ class DBCollectionsHandler(DBBaseHandler):
         query: Query = None,  # type: ignore
         session: Session = None,  # type: ignore
     ) -> Collection:
+        if rom_ids is not None:
+            _, locked_ids = lock_collection_membership(session, id, rom_ids)
         session.execute(
             update(Collection)
             .where(Collection.id == id)
@@ -153,9 +173,7 @@ class DBCollectionsHandler(DBBaseHandler):
             if rom_ids:
                 # Filter out rom_ids that no longer exist in the roms table to
                 # avoid foreign key constraint violations (e.g. after a rescan)
-                valid_rom_ids = set(
-                    session.scalars(select(Rom.id).where(Rom.id.in_(rom_ids))).all()
-                )
+                valid_rom_ids = locked_ids.intersection(rom_ids)
                 if valid_rom_ids:
                     session.execute(
                         insert(CollectionRom),
@@ -167,6 +185,7 @@ class DBCollectionsHandler(DBBaseHandler):
 
         return session.scalar(query.filter_by(id=id).limit(1))
 
+    @retry_collection_conflict
     @begin_session
     @with_roms
     def add_roms_to_collection(
@@ -177,16 +196,8 @@ class DBCollectionsHandler(DBBaseHandler):
         session: Session = None,  # type: ignore
     ) -> Collection:
         if rom_ids:
-            valid_rom_ids = set(
-                session.scalars(select(Rom.id).where(Rom.id.in_(rom_ids))).all()
-            )
-            existing_ids = set(
-                session.scalars(
-                    select(CollectionRom.rom_id).where(
-                        CollectionRom.collection_id == id
-                    )
-                ).all()
-            )
+            existing_ids, locked_ids = lock_collection_membership(session, id, rom_ids)
+            valid_rom_ids = locked_ids.intersection(rom_ids)
             new_ids = valid_rom_ids - existing_ids
             if new_ids:
                 try:
@@ -210,6 +221,7 @@ class DBCollectionsHandler(DBBaseHandler):
 
         return session.scalar(query.filter_by(id=id).limit(1))
 
+    @retry_collection_conflict
     @begin_session
     @with_roms
     def remove_roms_from_collection(
@@ -220,6 +232,7 @@ class DBCollectionsHandler(DBBaseHandler):
         session: Session = None,  # type: ignore
     ) -> Collection:
         if rom_ids:
+            lock_collection_membership(session, id, rom_ids)
             result = session.execute(
                 delete(CollectionRom).where(
                     CollectionRom.collection_id == id,
@@ -236,12 +249,14 @@ class DBCollectionsHandler(DBBaseHandler):
 
         return session.scalar(query.filter_by(id=id).limit(1))
 
+    @retry_collection_conflict
     @begin_session
     def delete_collection(
         self,
         id: int,
         session: Session = None,  # type: ignore
     ) -> None:
+        lock_collection_membership(session, id)
         session.execute(
             delete(Collection)
             .where(Collection.id == id)

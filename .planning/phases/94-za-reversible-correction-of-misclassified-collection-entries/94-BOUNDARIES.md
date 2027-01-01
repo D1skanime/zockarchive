@@ -183,7 +183,7 @@ Collection-wide mutation, RomUser sibling updates, existing file merge/delete,
 TrackMeta alternate writers, bulk operations and indirect cascades remain
 uncovered. None may be relied upon for correction; the guard remains closed.
 
-Collection add/remove takes a collection timestamp write after membership SQL,
+Before the collection fence was introduced, add/remove took a collection timestamp write after membership SQL,
 while replacement takes the collection row first. Locking only the ROM IDs in
 one path would introduce a different lock order without covering replacement,
 deletion, cascades, or new members; collection fencing needs one coordinated
@@ -193,7 +193,27 @@ old/new locks. These remain blockers, not implied coverage.
 
 ### Collection mutation ordering assessment
 
-The collection endpoints call `update_collection`, `add_roms_to_collection`,
+The collection handler now acquires candidate ROM locks in ascending order,
+then the collection lock, and rechecks the current membership before add,
+remove, replacement or deletion. Relationship merges take the same owner fence.
+A changed set raises a typed conflict. Handler-owned calls restart the whole
+transaction at most twice; supplied sessions are never committed or retried by
+the handler and must be rolled back by their owner. Pending ORM changes prevent
+the membership fence. Unrelated user-deletion cascades, externally acquired
+locks and other catalog writers remain unverified.
+
+An isolated PostgreSQL 16 READ COMMITTED probe used the actual decorated add,
+remove, replacement and delete methods with populated synthetic membership.
+Each waited for an owner lock, timed out, and then succeeded after both commit
+and rollback by the holder; successful mutations were committed. The probe
+replaced final response hydration and used a minimal schema. It did not prove
+MySQL, MariaDB, full schema or user cascades. A separate interleaving inserted
+another member between candidate discovery and locking: replacement raised the
+typed conflict and the caller-owned session retained transaction ownership
+until explicit rollback. Automatic handler-owned retry is not independently
+verified by this probe.
+
+Before the collection fence was introduced, the collection endpoints called `update_collection`, `add_roms_to_collection`,
 `remove_roms_from_collection` and `delete_collection` in separate handler-owned
 transactions. The same handlers also accept caller-owned sessions. Replacement
 updates the collection row before deleting memberships; add and remove mutate
@@ -213,7 +233,8 @@ holding the global lock can wait for that ROM while the caller waits for the
 global lock. Safe use would require every affected transaction entry point and
 cascade to take a portable transaction-owned global lock before any ROM lock.
 No such portable lock or complete entry-point coverage has been established.
-No collection writer was changed on this basis; correction remains blocked.
+The handler integration above addresses the collection-side ordering. Correction
+remains blocked by the unverified paths and database cases identified above.
 
 ## Media, asset and component writer assessment
 

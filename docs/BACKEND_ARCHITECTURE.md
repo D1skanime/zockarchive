@@ -16,6 +16,15 @@ Storage     -> SQLAlchemy/Alembic | provider APIs | read-only library | Redis/RQ
 
 The backend owns catalog state and API shapes. The Vue frontend never accesses the database or library directly. Pydantic response schemas in backend/endpoints/responses/ generate frontend/src/**generated**/.
 
+Collection membership mutations lock their candidate ROM owners in ascending
+order before locking the collection and re-reading membership with a current
+locking read. A changed owner set aborts the transaction. Handler-owned calls
+retry that conflict at most twice with a new transaction; caller-owned sessions
+must roll back and retry their complete unit of work. Relationship merges use
+the same owner fence. Collection/user deletion cascades outside these handlers
+and other catalog writers require separate coverage before correction can be
+enabled.
+
 Catalog ROMs have independent file, user, collection, asset, component and media
 relationships. List queries, direct ID access, downloads, collection covers and
 statistics do not all share one visibility query. A ROM revision does not cover
