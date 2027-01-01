@@ -179,7 +179,8 @@ class DBDevicesHandler(DBBaseHandler):
         user_id: int,
         session: Session = None,  # type: ignore
     ) -> None:
-        lock_device_sync_write(session, device_id)
+        if not lock_device_sync_write(session, device_id, user_id=user_id):
+            return
         session.execute(
             delete(Device)
             .where(Device.id == device_id, Device.user_id == user_id)

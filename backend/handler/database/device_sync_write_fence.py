@@ -11,7 +11,7 @@ from models.sync_session import SyncSession
 from .catalog_rom_fence import CatalogFenceUnavailable, lock_catalog_writer_roms
 
 
-def lock_device_sync_write(session, device_id, save_id=None):
+def lock_device_sync_write(session, device_id, save_id=None, *, user_id=None):
     """Lock owners first, then the device and current save relations.
 
     For a device-wide delete the device row serializes the cooperating writers
@@ -20,6 +20,11 @@ def lock_device_sync_write(session, device_id, save_id=None):
     if session.new or session.dirty or session.deleted:
         raise CatalogFenceUnavailable("Pending changes precede device sync locks")
     with session.no_autoflush:
+        owner_statement = select(Device.id).where(
+            Device.id == device_id, Device.user_id == user_id
+        )
+        if user_id is not None and session.scalar(owner_statement) is None:
+            return False
         if save_id is None:
             statement = (
                 select(DeviceSaveSync.save_id, Save.rom_id)
@@ -49,9 +54,14 @@ def lock_device_sync_write(session, device_id, save_id=None):
         lock_catalog_writer_roms(
             session, (row.rom_id for rows in before for row in rows if row.rom_id)
         )
-        session.scalar(
+        locked_device = session.scalar(
             select(Device.id).where(Device.id == device_id).with_for_update()
         )
+        if user_id is not None and (
+            locked_device is None
+            or session.scalar(owner_statement.with_for_update()) is None
+        ):
+            raise CatalogFenceUnavailable("Device owner changed during locking")
         if save_id is None:
             session.scalars(
                 select(SyncSession.id)
@@ -62,3 +72,4 @@ def lock_device_sync_write(session, device_id, save_id=None):
         after = [session.execute(query.with_for_update()).all() for query in statements]
         if before != after:
             raise CatalogFenceUnavailable("Device sync owners changed during locking")
+        return True
