@@ -126,6 +126,7 @@ claims. Compilation, scoped Trunk and direct offline execution passed; Root
 retains interpretation UAT.
 
 ### Roadmap Evolution
+- Phase 94 foundation independently reviewed at code revision 468377d110e2233fc1670c3c593b02e0a5c576fc; human Dev UAT pending, correction activation remains blocked.
 - Phase 94 verification found remaining catalog visibility and transaction coverage gaps; collection lock ordering needs a cross-entry transaction contract.
 - Phase 94 added: reversible correction of misclassified collection entries.
 - Phase 93 added: ZA Schnellscan: hierarchische Sammlungserkennung und kontextbasiertes Lernen (job 261230-4d35)
@@ -2660,6 +2661,20 @@ Recent decisions affecting current work:
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
 | --- | --- | --- | --- | --- |
+| 270101-0h8 | Prevent stale folder conflicts | 2027-01-01 | cb2c9324c | [Quick task](./quick/270101-0h8-scan-conflict-current-reads-under-repeat/) |
+| 270101-14i | Fence user cascades and save relations | 2027-01-01 | 0c76f29fb | [Quick task](./quick/270101-14i-nutzerl-schung-und-save-backups-mit-rom-/) |
+| 270101-161 | Align legacy migration lock order | 2027-01-01 | c50ecde6a | [Quick task](./quick/270101-161-legacy-rollback-und-erstnutzung-sperrrei/) |
+| 270101-16x | Guard scope savepoints | 2027-01-01 | 70461e086 | [Quick task](./quick/270101-16x-savepoint-sperrmarker-gegen-teilrollback/) |
+| 270101-18f | Filter public music tracks | 2027-01-01 | 61a491b5e | [Quick task](./quick/270101-18f-musiktitelauswahl-respektiert-katalogsic/) |
+| 270101-1am | Close unsafe soundtrack writes | 2027-01-01 | 3c93ee758 | [Quick task](./quick/270101-1am-soundtrack-dateioperationen-vor-rom-fenc/) |
+| 270101-1eq | Fence download source evidence | 2027-01-01 | f751ef5ed | [Quick task](./quick/270101-1eq-download-quellenevidenz-rom-sperre/) |
+| 270101-1f3 | Coordinate backup file deletion | 2027-01-01 | e153371d2 | [Quick task](./quick/270101-1f3-save-backup-zip-nach-gesicherter-datenba/) |
+| 270101-1i4 | Fence play sessions | 2027-01-01 | bbb4b3c24 | [Quick task](./quick/270101-1i4-spielhistorie-gegen-gleichzeitige-katalo/) |
+| 270101-1ov | Coordinate cleanup recovery | 2027-01-01 | 59b114433 | [Quick task](./quick/270101-1ov-cleanup-recovery-sperrfolge-und-rom-casc/) |
+| 270101-1p4 | Coordinate gallery file operations | 2027-01-01 | f97ebb966 | [Quick task](./quick/270101-1p4-gallery-screenshot-datei-und-datenbanklo/) |
+| 270101-20z | Coordinate save state and sync files | 2027-01-01 | eec6f312e | [Quick task](./quick/270101-20z-save-state-und-sync-owned-dateischreibgr/) |
+| 270101-2m4 | Filter public play history | 2027-01-01 | 0e3e4caed | [Quick task](./quick/270101-2m4-spielhistorie-in-ffentlicher-katalogsich/) |
+| 270101-2vh | Fix cleanup lint | 2027-01-01 | 468377d11 | [Quick task](./quick/270101-2vh-unused-cleanup-loop-variable/) |
 | 270101-0tv | Filter public sibling ROMs while preserving physical scan reads | 2027-01-01 | this commit | [Public sibling visibility](./quick/270101-0tv-geschwister-in-ffentlicher-rom-ausgabe-n/) |
 | 261231-16o | Restore storage facade startup import | 2026-12-31 | this commit | [Startup import repair](./quick/261231-16o-backend-startup-und-storage-importvertra/) |
 | 261231-0q0 | Repair mapped folder file publication and incomplete scan recovery | 2026-12-31 | this commit | [Switch folder recovery](./quick/261231-0q0-fear-effect-2-ordner-scan-nach-rom-anlag/) |

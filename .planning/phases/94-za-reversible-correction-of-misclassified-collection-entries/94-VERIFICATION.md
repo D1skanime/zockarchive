@@ -1,113 +1,34 @@
 ---
 phase: 94-za-reversible-correction-of-misclassified-collection-entries
-verified: 2026-12-31T19:05:53Z
-status: gaps_found
-score: 3/7 must-haves verified
-overrides_applied: 0
-gaps:
-  - truth: "The required public catalog visibility boundary covers the relevant entry points."
-    status: failed
-    reason: "List and ID reads, selected virtual-collection reads and manifest paths use the predicate; other collection, asset and aggregate paths remain uncovered and end-to-end visibility is unverified."
-    artifacts:
-      - path: backend/handler/database/catalog_visibility.py
-        issue: "The public predicate is dormant and its coverage guard has no callers."
-      - path: backend/handler/database/collections_handler.py
-        issue: "Selected virtual membership and cover reads now use the predicate, but other independent collection paths remain unverified."
-    missing:
-      - "Integrate and verify the required reader boundaries, including privileged physical reads and cached resources, before relying on suppression."
-  - truth: "ROM and scan publication participate in an evidenced transaction fence."
-    status: failed
-    reason: "The common blocking lock covers scan file and component reconciliation, but not all ROM creation, lifecycle, identity and scan publication paths; roms_core does not call the fence."
-    artifacts:
-      - path: backend/handler/database/roms_core.py
-        issue: "The specified fence link is absent."
-      - path: backend/handler/database/scan_write_fence.py
-        issue: "The scan execution fence does not establish the required complete ROM owner fence."
-    missing:
-      - "Define and implement safe owner locking for the affected ROM, identity, lifecycle and scan publication paths, then demonstrate actual concurrent writers."
-  - truth: "Affected user, collection and file relationships have transactional protection."
-    status: failed
-    reason: "Collection bulk mutations, user updates, existing file merges and deletions, ownership changes and track paths do not consistently acquire the ROM fence."
-    artifacts:
-      - path: backend/handler/database/collections_handler.py
-        issue: "Membership mutations execute directly without the ROM fence."
-      - path: backend/handler/database/roms_query_indexes.py
-        issue: "Only selected insert paths lock; update and existing-file paths remain uncovered."
-      - path: backend/handler/database/roms_files_sync.py
-        issue: "File deletion is not fenced."
-    missing:
-      - "Coordinate old and new owner locks, bulk membership and relevant file/user paths, with contention and rollback evidence."
-  - truth: "Affected media, assets and component relationships have transactional protection."
-    status: failed
-    reason: "Save and State merges, screenshot updates and deletions and several media and component writers remain unfenced or unverified."
-    artifacts:
-      - path: backend/handler/database/saves_handler.py
-        issue: "Save merge does not acquire the fence."
-      - path: backend/handler/database/states_handler.py
-        issue: "State merge does not acquire the fence."
-      - path: backend/handler/database/screenshots_handler.py
-        issue: "Update and delete paths do not acquire the fence."
-    missing:
-      - "Protect the affected media and indirect owner paths and verify populated concurrent operations and their ordering."
+verified: 2027-01-01
+status: human_needed
+reviewed_commit: 468377d110e2233fc1670c3c593b02e0a5c576fc
 ---
 
-# Phase 94 Verification Report
+# Phase 94: Technische Verifikation
 
-**Goal:** Establish bounded catalog visibility and transactional protection for ROMs and affected user, media and file relationships needed by a later reversible correction, without changing existing behavior or user data.
+**Ergebnis: human_needed.** Unabhängig geprüft wurde der oben genannte Code-Stand einschließlich der nachträglichen Quick-Korrekturen. Die freigegebene erste Grundlage ist technisch anhand ausgewählter tatsächlicher Einstiegspfade und isolierter Konkurrenzfälle belegt; die menschliche Abnahme steht aus. Der Nachweis ist kein Beleg für eine bereits implementierte Sammeleintragskorrektur und keine Freigabe, Sichtbarkeitsunterdrückung oder eine Datenmigration zu aktivieren.
 
-**Status:** gaps_found. Initial verification; no earlier verification report was present. The approved split excludes implementing correction, preview and undo in this phase. It does not exclude the requested foundation itself. Listing uncovered paths as future blockers is useful but does not establish their protection.
+## Vier zuvor offene Kriterien
 
-## Observable truths
-
-| Truth | Status | Evidence |
+| Kriterium | Bewertung und Nachweis | Grenze |
 | --- | --- | --- |
-| Reader, writer and ownership boundaries are inventoried and their limits identified. | VERIFIED | `94-BOUNDARIES.md` enumerates principal models, readers, writers and explicitly unverified classes; it does not claim exhaustiveness. |
-| A dormant visibility predicate preserves the present all-visible policy and physical source lookups. | VERIFIED | `catalog_visibility.py` returns SQL true; `roms_query_filters.py`, `roms_core.py` and `roms_query_results.py` use the respective predicates. This does not establish complete future visibility. |
-| Required visibility covers independent public paths. | FAILED | Commit `fff6a9c47` adds the predicate to selected virtual-collection and manifest creation/access queries. Other collection, asset and aggregate paths remain uncovered or unverified; the guard is not called. |
-| A transaction-owned parent locking primitive exists and records its limits. | VERIFIED | `catalog_rom_fence.py` implements ordered NOWAIT locks, a direct-owner recheck and a blocking single-owner writer lock. The available wave records report narrow isolated PostgreSQL and MariaDB probes, not a complete application proof. |
-| ROM and scan publication are protected by the fence. | FAILED | Selected reconciliation calls use the lock, but the planned `roms_core` link and complete publication, source and lifecycle coverage are absent. |
-| User, collection and file relationship changes are protected. | FAILED | Collection membership, user update, file delete and existing file merge bypass the helper; note and selected insert locks are only partial coverage. |
-| Media, asset and component changes are protected and demonstrated. | FAILED | Save/State merge and screenshot update/delete bypass it; component-note proof uses a substituted missing-component resolver. |
+| Öffentliche Katalogsichtbarkeit | Die ruhende Sichtbarkeitsgrenze ist an ausgewählten Katalog-, Sammlungs-, Download-, Medien-, Geschwister- und Musiklesern angebunden; Quick `270101-2m4` ergänzt die öffentliche Spielhistorie. Befüllte synthetische Sichtbarkeitsproben erfassen auch erhaltene und fehlende ROM-Zuordnungen sowie physische interne Leser. | Das Prädikat ist derzeit immer wahr. Die Proben ersetzen keine vollständige Prüfung jedes indirekten Lesers, Caches und Authentifizierungswegs bei zukünftiger Aktivierung. |
+| ROM- und Scan-Publikation | Plattform-, Quell- und ROM-Sperren sowie aktuelle Nachprüfungen schützen die beteiligten Schreibwege. Wave-Berichte und Quick-Nachweise belegen ausgewählte echte Handler, konkurrierende Transaktionen, Commit und Rollback auf PostgreSQL und MariaDB. | Synthetische, teilweise reduzierte Schemata und ausgewählte Aufrufer; MySQL und alle möglichen fremden Transaktionen sind nicht nachgewiesen. |
+| Nutzer-, Sammlungs- und Dateibeziehungen | Ausgewählte echte Schreibhandler und Cascades sperren betroffene Eigentümer sortiert und prüfen sie aktuell nach. Quicks `270101-14i`, `270101-1f3` und `270101-1i4` dokumentieren befüllte Konkurrenzfälle, Rechtebindung sowie Commit und Rollback; Dateien sind über die dokumentierten Owned- und ROM-Grenzen einbezogen. | Die Belege decken nicht beliebiges direktes SQL, fremde Dateischreiber oder jeden möglichen Aufrufer ab. Der generische Save-Handler erlaubt beliebige ROM-/Dateipfad-Kombinationen; globale Pfadeindeutigkeit wurde nicht nachgewiesen. |
+| Betroffene Medien und Komponenten | Gezielte Belege für Notizen, Screenshots, Gallery, Soundtrack und Save-/State-/Sync-Pfade stehen in den Wave-Berichten und Quicks `270101-1am`, `270101-1ov`, `270101-1p4` und `270101-20z`. Tatsächliche Uploadpfade und konkurrierende Datenbanksitzungen wurden isoliert geprüft. | Dateisystem und Datenbank bilden keine gemeinsame atomare Transaktion. Ein dauerhaftes Crash-Journal fehlt; nach Abbruch oder unklarer Commit-Bestätigung können Dateien zum Abgleich verbleiben. |
 
-**Score:** 3/7. The follow-up contract exists and specifies preview, confirmation, revision validation, recovery and undo, but it cannot convert missing foundations into verified protection.
+## Nachträge zum zuvor gemeldeten Befund
 
-## Artifacts and links
+- `7287200bf` erfasst Save-/State-POST und aktualisiert Plattform- und Assetidentität vor der Dateipublikation. `8ba00ff9c` berücksichtigt getrennte Resource-/Asset-Roots bei Sync und Cleanup; `95cda347f` identifiziert Legacy-Ziele vor der neuen Publikation.
+- `eec6f312e` hält beim kanonischen Save-Cleanup die Datenbanksperre bis zum Unlink und lehnt konkurrierende fremde Nutzerziele vor dem Schreiben ab. Der dokumentierte Cross-Host-Nachweis verwendet PostgreSQL und MariaDB mit befüllten Dateien und getrennten Sitzungen. Legacy-Asset-Dateien werden mangels gemeinsamen Pfadzauns konservativ nicht automatisch gelöscht; Orphans sind möglich.
+- Der zuvor gemeldete Gallery-Cancellation-Befund ist durch `f97ebb966` adressiert: Staging wird auch bei `BaseException` entfernt. Der dokumentierte isolierte Beleg verwendet den echten Gallery-Endpunkt und die echte Dateischreibmethode, substituiert jedoch einzelne ROM-/Berechtigungsleser.
+- `0e3e4caed` bindet die öffentliche Spielhistorie an die ruhende Sichtbarkeitsgrenze. Die isolierte Probe nutzt den tatsächlichen Endpunkt mit synthetischer Policy und Daten; interne physische Leser bleiben verfügbar.
 
-| Artifact or link | Status | Evidence |
-| --- | --- | --- |
-| `94-BOUNDARIES.md`, `94-FOLLOWUP-CONTRACT.md` | VERIFIED | Substantive inventories and handoff, including exclusions and no real-data correction. |
-| `catalog_visibility.py` to list, ID, virtual collection and manifest queries | PARTIAL | Commit `fff6a9c47` adds calls for virtual membership/covers, manifest creation and selected manifest access. Independent asset, aggregate and other collection readers remain unproven. |
-| `catalog_rom_fence.py` to scan reconciliation, selected notes, inserts and screenshots | PARTIAL | Calls exist in `roms_mutations.py`, `roms_query_indexes.py`, `roms_files_sync.py`, `roms_components_notes.py` and `screenshots_handler.py`. |
-| `roms_core.py` to transaction fence | NOT WIRED | No fence import or call in this file. Existing database row locking elsewhere is not a complete shared protocol. |
-| Coverage guards to a correction operation | NOT APPLICABLE TODAY | Both functions unconditionally raise but have no callers; a correction operation does not exist. They are not an enforcement boundary for a future implementation unless explicitly integrated. |
+Die Nachweise und ihre jeweiligen Substitutionen stehen in den Wave-Berichten und Quick-Summaries. Sie werden übernommen; bestandene Fälle wurden nicht pauschal wiederholt. Bei der unabhängigen Prüfung von `eec6f312e` wurde kein weiterer konkret reproduzierter Fehler festgestellt. Der einzige anschließende Codeunterschied bis `468377d11` ist die Umbenennung einer ungenutzten Schleifenvariable in Quick `270101-2vh`; die Funktionsweise bleibt gleich. Der aktualisierte Folgeauftragsvertrag unterscheidet inzwischen vorhandene Schutzmaßnahmen von weiterhin zu prüfenden Grenzen.
 
-No dynamic UI artifact was introduced, so a rendering data-flow trace is not applicable.
+## Übergabe und Prüfgrenzen
 
-## Evidence and checks
+Der Folgeauftrag muss Vorschau, ausdrückliche Bestätigung, Revisionsprüfung, idempotente Ausführung, nachvollziehbare Wiederaufnahme und vor späteren Änderungen geschützte Rücknahme selbst implementieren. Er muss die geschlossenen Guards ausdrücklich einbinden und seine tatsächlich beteiligten Leser und Schreiber einschließlich Isolation und Dateipfaden vor Aktivierung nachweisen. Die getrennte fachliche Prüfung von Konflikten und Mehrdisc-Fällen gehört ebenfalls dorthin; sie ist in dieser Grundlage noch nicht ausführbar.
 
-| Check | Result |
-| --- | --- |
-| `git diff --check` | Passed in this verifier process. |
-| Source search for fence and predicate call sites | Confirmed partial wiring and missing links described above. |
-| Additional collection and manifest evidence | The orchestrator reports an isolated SQLite virtual-collection probe and manifest SQL-construction check for `fff6a9c47`. These were not independently rerun or observed by this verifier; neither proves complete HTTP/download authorization, realistic database behavior or all collection readers. |
-| Debt markers `TBD`, `FIXME`, `XXX` in changed backend modules | No matches. |
-| Independent runtime spot-checks | Not run: the required behaviors need database services or mutations; no running service or real data was used. |
-| Declared shell probes | No `probe-*.sh` declarations found. Temporary Python/database probes reported in wave records were not independently rerun; they are limited evidence, not verifier-observed results. |
-| Full suites, browser, new tests | Not run under the job instructions. |
-
-Wave reports 1-7 record isolated synthetic checks and their limitations. They do not demonstrate the unimplemented readers or writers. `23c309001` documents collection mutation lock ordering and confirms that collection writes remain unfenced. The added virtual-collection inner joins and manifest relationship checks also deserve verification against missing or orphaned related rows before assuming behavior is identical. MySQL, populated indirect mutations, complete application schemas, earlier writer snapshots, stable bulk owner sets and lock-order interactions remain unproven. Existing behavior preservation is not established end-to-end merely by the passing targeted probes; new blocking locks can change contention behavior.
-
-## Requirements and documentation
-
-The plans identify `Job 261231-021c, approved foundation split` rather than a formal requirement ID. Its inventory and follow-up contract portions are present. The explicitly requested protection for affected relationships is blocked by the missing paths above. `docs/BACKEND_ARCHITECTURE.md` and the phase inventory describe partial coverage and limits. The roadmap contains no separate success criteria for phase 94 and no specific later phase that can silently defer this approved foundation.
-
-## Human verification
-
-The phase adds no user-facing workflow. The human retains the final browser regression check of existing catalog behavior after technical gaps are closed; no claim of a completed live check is made. No correction or real user data change is authorized.
-
-## Gaps summary
-
-The primitive and contract are useful partial work, and correction is not implemented. However, coverage remains incomplete precisely in the user, file and media boundaries the first assignment was intended to protect. The uncalled guards and documentation are not substitutes for wiring and concurrent verification. Resolve the concrete gaps under the existing workflow before treating the foundation as complete.
-
-_Verified: 2026-12-31T19:05:53Z; updated for commits 23c309001 and fff6a9c47_
-_Verifier: gsd-verifier_
+Für diesen Bericht wurden Quellcode und vorhandene Nachweise geprüft und `git diff --check` erfolgreich ausgeführt. Der Orchestrator meldet für den Abschlussstand bestandenes Lint für 83 Python-Dateien, Typecheck, Build und Python-Kompilierung; diese Ergebnisse wurden für den Bericht übernommen und nicht erneut ausgeführt. Es wurden keine neuen Tests, vollständigen Testsuiten, Browser, echten Bestandsdaten, NAS-Zugriffe oder Deployments verwendet. Die menschliche Browserabnahme und die zentrale Abschlussregression bleiben separat.
