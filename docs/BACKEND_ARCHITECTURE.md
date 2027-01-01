@@ -2,6 +2,14 @@
 
 # ZockArchive Backend Architecture
 
+Sync session responses preserve stored error details while catalog visibility is
+unrestricted. Under a restricted catalog policy, unbound session error text is
+redacted in responses and sync error events, progress events omit the current
+filename, and conflict events are suppressed because their strings lack a
+verified ROM binding. These projections do not alter persisted sessions. The
+push-pull file transfer paths still require a separate visibility and write-fence
+audit before catalog suppression can be enabled.
+
 **Analysis Date:** 2026-10-15
 
 ## System Overview

@@ -23,7 +23,10 @@ from handler.database import (
     db_save_handler,
     db_sync_session_handler,
 )
-from handler.database.catalog_visibility import is_public_catalog_rom
+from handler.database.catalog_visibility import (
+    is_public_catalog_rom,
+    public_catalog_is_unrestricted,
+)
 from handler.play_session_handler import ingest_play_sessions
 from handler.redis_handler import high_prio_queue
 from handler.sync.comparison import compare_save_state
@@ -38,6 +41,14 @@ router = APIRouter(
     prefix="/sync",
     tags=["sync"],
 )
+
+
+def _session_response(session) -> SyncSessionSchema:
+    """Hide unbound error text when catalog visibility is restricted."""
+    response = SyncSessionSchema.model_validate(session)
+    if not public_catalog_is_unrestricted():
+        return response.model_copy(update={"error_message": None})
+    return response
 
 
 @protected_route(router.post, "/negotiate", [Scope.ASSETS_READ, Scope.DEVICES_READ])
@@ -337,7 +348,7 @@ def complete_sync_session(
         )
 
     return SyncCompleteResponse(
-        session=SyncSessionSchema.model_validate(completed),
+        session=_session_response(completed),
         play_session_ingest=play_session_ingest,
     )
 
@@ -354,7 +365,7 @@ def get_sync_sessions(
         device_id=device_id,
         limit=limit,
     )
-    return [SyncSessionSchema.model_validate(s) for s in sessions]
+    return [_session_response(s) for s in sessions]
 
 
 @protected_route(router.get, "/sessions/{session_id}", [Scope.DEVICES_READ])
@@ -372,7 +383,7 @@ def get_sync_session(
             detail=f"Sync session with ID {session_id} not found",
         )
 
-    return SyncSessionSchema.model_validate(sync_session)
+    return _session_response(sync_session)
 
 
 # --- Push-Pull Mode Endpoints ---
@@ -421,4 +432,4 @@ def trigger_push_pull(
     )
 
     log.info(f"Enqueued push-pull sync for device {device.id}")
-    return SyncSessionSchema.model_validate(sync_session)
+    return _session_response(sync_session)

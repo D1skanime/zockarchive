@@ -15,6 +15,7 @@ access to the main socket server instance.
 import socketio  # type: ignore
 
 from config import REDIS_URL
+from handler.database.catalog_visibility import public_catalog_is_unrestricted
 
 
 def _get_socket_manager() -> socketio.AsyncRedisManager:
@@ -58,7 +59,7 @@ async def emit_sync_progress(
             "session_id": session_id,
             "operations_completed": operations_completed,
             "operations_planned": operations_planned,
-            "current_file": current_file,
+            "current_file": current_file if public_catalog_is_unrestricted() else None,
         },
         room=f"user:{user_id}",
     )
@@ -94,6 +95,9 @@ async def emit_sync_conflict(
     reason: str,
 ) -> None:
     """Notify that a sync conflict was detected."""
+    # Conflict strings have no verified binding to a currently visible ROM.
+    if not public_catalog_is_unrestricted():
+        return
     sm = _get_socket_manager()
     await sm.emit(
         "sync:conflict",
@@ -121,7 +125,7 @@ async def emit_sync_error(
         {
             "device_id": device_id,
             "session_id": session_id,
-            "error": error_message,
+            "error": error_message if public_catalog_is_unrestricted() else None,
         },
         room=f"user:{user_id}",
     )
