@@ -91,3 +91,12 @@ must stop for independently reviewed plan revision upon discovering another
 relevant unowned path. In particular, inspect the provenance of sync error text,
 all relevant cache families and dependent authorization/serialization in the
 assigned plans. No synthetic runtime probe has been executed for this inventory.
+# Wave 5 outcome
+
+The assigned manifest, transfer, media and streaming readers were observed as
+described in `WAVE-5-CHECKS.md`. The manifest plan-entry query now joins its
+own manifest. Restricted streaming responses revalidate cached names while
+preserving session controls and drain markers. Order-attempt mutation responses,
+in-flight tokens and policy-transition concurrency remain activation blockers.
+The earlier inventory entries below preserve the initial findings, not the
+current outcome.
