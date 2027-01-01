@@ -202,7 +202,7 @@ def finalize_completed_game(rom, command):
         ) as source:
             if next(iter(source.scan()), None) is None:
                 raise ValueError("collection_child_empty")
-        parent = db_rom_handler.get_rom(intent["parent_rom_id"])
+        parent = db_rom_handler.get_physical_rom(intent["parent_rom_id"])
         if parent is not None:
             cleanup = prepare_collection_cleanup(parent)
     with ScanMediaBatch(rom.id, rom.platform_id, fs_resource_handler.storage) as unit:

@@ -71,10 +71,10 @@ async def publish_identified_rom_media(
         )
         if enriched_parent is not None:
             catalog_rom = enriched_parent
-            refreshed_rom = db_rom_handler.get_rom(catalog_rom.id)
+            refreshed_rom = db_rom_handler.get_physical_rom(catalog_rom.id)
             if refreshed_rom is not None:
                 catalog_rom = refreshed_rom
-        scan_target = db_rom_handler.get_rom(catalog_rom.id)
+        scan_target = db_rom_handler.get_physical_rom(catalog_rom.id)
         if scan_target is not None:
             for component in scan_target.components:
                 await _enrich_pc_dlc_from_igdb(scan_target, component)
@@ -102,7 +102,7 @@ async def publish_identified_rom_media(
             "Scan resource replacement retained prior references (%s)",
             type(error).__name__,
         )
-    catalog_rom = db_rom_handler.get_rom(catalog_rom.id)
+    catalog_rom = db_rom_handler.get_physical_rom(catalog_rom.id)
     if catalog_rom is None:
         raise ValueError("Scan catalog target disappeared")
     catalog_rom = _retain_identified_provider_media(
@@ -184,7 +184,7 @@ async def publish_identified_rom_media(
                     def associate_special(
                         session, field=field, key=key, generated=generated
                     ):
-                        current = db_rom_handler.get_rom(
+                        current = db_rom_handler.get_physical_rom(
                             catalog_rom.id, session=session
                         )
                         metadata = dict(getattr(current, field) or {})
@@ -231,7 +231,9 @@ async def publish_identified_rom_media(
                             )
 
                 def associate_badges(session):
-                    current = db_rom_handler.get_rom(catalog_rom.id, session=session)
+                    current = db_rom_handler.get_physical_rom(
+                        catalog_rom.id, session=session
+                    )
                     metadata = deepcopy(current.ra_metadata or {})
                     metadata["achievements"] = achievements
                     return db_rom_handler.update_rom(

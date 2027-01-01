@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from sqlalchemy import select, update
+from sqlalchemy import or_, select, update
 from sqlalchemy.orm import Session, selectinload
 
 from decorators.database import begin_session
@@ -58,7 +58,10 @@ class DownloadManifestAccessMixin:
             .where(
                 DownloadManifest.id == manifest_id,
                 DownloadManifest.user_id == user_id,
-                DownloadManifest.rom.has(public_catalog_predicate()),
+                or_(
+                    ~DownloadManifest.rom.has(),
+                    DownloadManifest.rom.has(public_catalog_predicate()),
+                ),
             )
         )
         if manifest is None or manifest.status is not DownloadManifestStatus.VALID:

@@ -150,7 +150,7 @@ class RetryCoordinator:
         from handler.windows_quick_policy import is_identified_windows
 
         check_worker_boundary()
-        rom = db_rom_handler.get_rom(work.rom_id)
+        rom = db_rom_handler.get_physical_rom(work.rom_id)
         binding = work.quick.binding
         if (
             rom is None

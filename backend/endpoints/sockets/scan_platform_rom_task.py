@@ -96,7 +96,7 @@ def make_rom_scanner(
                     return
                 quick = quick_contexts.get(id(fs_rom))
                 if quick is not None and quick.binding is not None:
-                    completed = db_rom_handler.get_rom(quick.binding.rom_id)
+                    completed = db_rom_handler.get_physical_rom(quick.binding.rom_id)
                     if completed is not None:
                         await emit_inventory_status(
                             socket_manager,

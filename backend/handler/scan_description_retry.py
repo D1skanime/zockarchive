@@ -317,7 +317,7 @@ async def dispatch_description(coordinator, work, identity):
     check_worker_boundary()
     if not description_binding_current(identity.binding):
         raise ScanWriteRejected("inventory_binding_changed")
-    rom = db_rom_handler.get_rom(work.rom_id)
+    rom = db_rom_handler.get_physical_rom(work.rom_id)
     target = coordinator.description_targets[identity.key]
     if rom is None or rom.incarnation_token != identity.binding.rom_incarnation:
         return
@@ -440,5 +440,5 @@ async def dispatch_description(coordinator, work, identity):
         with bind_checkpoint_command(command), bind_retry_coordinator(None):
             record_provider_observation(identity.provider, rom.fs_name, observation)
             if applied:
-                current_rom = db_rom_handler.get_rom(rom.id)
+                current_rom = db_rom_handler.get_physical_rom(rom.id)
                 record_provider_result(identity.provider, rom.fs_name, rom=current_rom)

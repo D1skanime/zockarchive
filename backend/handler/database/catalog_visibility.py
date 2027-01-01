@@ -5,8 +5,10 @@ until all independent readers and cached resources are covered and verified.
 The internal predicate is reserved for physical scan evidence.
 """
 
-from sqlalchemy import true
+from sqlalchemy import select, true
 from sqlalchemy.sql.elements import ColumnElement
+
+from decorators.database import begin_session
 
 
 def public_catalog_predicate() -> ColumnElement[bool]:
@@ -17,6 +19,24 @@ def public_catalog_predicate() -> ColumnElement[bool]:
 def physical_catalog_predicate() -> ColumnElement[bool]:
     """Select physical rows for internal source identity reconciliation."""
     return true()
+
+
+def is_public_catalog_rom(rom_id: int) -> bool:
+    """Check a related ROM while preserving access to missing legacy owners."""
+    predicate = public_catalog_predicate()
+    if predicate is true():
+        return True
+    return get_public_catalog_rom_visibility(rom_id, predicate)
+
+
+@begin_session
+def get_public_catalog_rom_visibility(rom_id: int, predicate, *, session=None) -> bool:
+    from models.rom import Rom
+
+    result = session.execute(
+        select(predicate).select_from(Rom).where(Rom.id == rom_id)
+    ).first()
+    return result is None or bool(result[0])
 
 
 def require_catalog_suppression_coverage() -> None:

@@ -11,6 +11,7 @@ from sqlalchemy import select
 
 from decorators.database import begin_session
 from exceptions.storage_exceptions import StorageResolutionError
+from handler.database.catalog_visibility import physical_catalog_predicate
 from handler.filesystem.storage_resolver import normalize_relative_path
 from handler.storage.read_context import MappingReadContext
 from models.rom import Rom, RomFile
@@ -116,7 +117,11 @@ def inspect_folder_conflicts(
         rows = list(
             session.execute(
                 select(Rom.id, Rom.fs_path, Rom.fs_name)
-                .where(Rom.platform_id == mapping.platform_id, Rom.id > last_rom)
+                .where(
+                    physical_catalog_predicate(),
+                    Rom.platform_id == mapping.platform_id,
+                    Rom.id > last_rom,
+                )
                 .order_by(Rom.id)
                 .limit(ROM_PAGE_SIZE)
             )

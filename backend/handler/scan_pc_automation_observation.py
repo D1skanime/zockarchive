@@ -18,7 +18,7 @@ async def observe_pc_automation(
 
     async def run():
         await automation(platform, scanned, durable, newly_added)
-        current = db_rom_handler.get_rom(durable.id)
+        current = db_rom_handler.get_physical_rom(durable.id)
         return {"steam_id": current.steam_id if current else None}
 
     with bind_provider_results() as observations:
@@ -34,7 +34,7 @@ async def observe_pc_automation(
         }
     if completed is not None:
         completed(durable)
-    current = db_rom_handler.get_rom(durable.id)
+    current = db_rom_handler.get_physical_rom(durable.id)
     if current is not None:
         consider_scan_descriptions(current)
     if selected and current is not None:

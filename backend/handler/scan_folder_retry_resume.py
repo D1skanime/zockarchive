@@ -63,7 +63,7 @@ async def restore_folder_retry_work(operation_id, commands, snapshots, coordinat
                 continue
             snapshot = snapshots.get(mapping_id)
             command = by_mapping.get(mapping_id)
-            rom = db_rom_handler.get_rom(rom_id) if rom_id else None
+            rom = db_rom_handler.get_physical_rom(rom_id) if rom_id else None
             if snapshot is None or command is None or rom is None:
                 raise SourceEvidenceRejected("inventory_refresh_required")
             entry = snapshot_entry_for_path(snapshot, path)

@@ -329,7 +329,7 @@ async def emit_inventory_status(manager, quick, rom, *, existing_game):
     )
     from handler.database import db_rom_handler
 
-    hydrated = db_rom_handler.get_rom(rom.id)
+    hydrated = db_rom_handler.get_physical_rom(rom.id)
     if hydrated is None or hydrated.incarnation_token != rom.incarnation_token:
         from handler.database.scan_write_fence import ScanWriteRejected
 
@@ -364,7 +364,7 @@ async def emit_retry_status(coordinator, *, game=None):
             continue
         if getattr(work.quick, "before", None) is None:
             continue
-        rom = db_rom_handler.get_rom(work.rom_id)
+        rom = db_rom_handler.get_physical_rom(work.rom_id)
         if rom is not None:
             await emit_inventory_status(
                 _get_socket_manager(), work.quick, rom, existing_game=True

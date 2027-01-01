@@ -113,6 +113,22 @@ class RomCoreMixin:
         )
 
     @begin_session
+    @with_details
+    def get_physical_rom(
+        self,
+        id: int,
+        *,
+        query: Query = None,  # type: ignore
+        session: Session = None,  # type: ignore
+    ) -> Rom | None:
+        """Read scan evidence independently of public catalog visibility."""
+        return session.scalar(
+            query.where(catalog_visibility.physical_catalog_predicate())
+            .filter_by(id=id)
+            .limit(1)
+        )
+
+    @begin_session
     @with_simple_details
     def get_rom_simple(
         self,
@@ -124,6 +140,22 @@ class RomCoreMixin:
         """Get a rom by ID with only the loads `SimpleRomSchema` needs."""
         return session.scalar(
             query.where(catalog_visibility.public_catalog_predicate())
+            .filter_by(id=id)
+            .limit(1)
+        )
+
+    @begin_session
+    @with_simple_details
+    def get_physical_rom_simple(
+        self,
+        id: int,
+        *,
+        query: Query = None,  # type: ignore
+        session: Session = None,  # type: ignore
+    ) -> Rom | None:
+        """Read the minimal physical ROM projection for scan processing."""
+        return session.scalar(
+            query.where(catalog_visibility.physical_catalog_predicate())
             .filter_by(id=id)
             .limit(1)
         )
