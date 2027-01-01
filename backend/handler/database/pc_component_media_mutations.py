@@ -8,6 +8,7 @@ from typing import Any, NamedTuple
 from sqlalchemy.orm import Session
 
 from decorators.database import begin_session
+from handler.database.catalog_rom_fence import lock_catalog_writer_rom
 from models.rom import (
     RomComponent,
     RomComponentOwnedMedia,
@@ -56,6 +57,7 @@ class PcComponentMediaMutationMixin:
         session: Session = None,  # type: ignore
     ) -> AppliedPcComponentManual | None:
         """CAS-replace one DLC manual without mutating the parent ROM manual."""
+        lock_catalog_writer_rom(session, rom_id)
         if session.get(User, user_id) is None:
             return None
         component = _resolve_dlc_component(
@@ -81,6 +83,7 @@ class PcComponentMediaMutationMixin:
         expected_updated_at: datetime,
         session: Session = None,  # type: ignore
     ) -> str | None:
+        lock_catalog_writer_rom(session, rom_id)
         if session.get(User, user_id) is None:
             return None
         component = _resolve_dlc_component(
@@ -105,6 +108,7 @@ class PcComponentMediaMutationMixin:
         session: Session = None,  # type: ignore
     ) -> RomComponent | None:
         """Select a Cover candidate only when it belongs to this managed component."""
+        lock_catalog_writer_rom(session, rom_id)
         if session.get(User, user_id) is None:
             return None
         component = _resolve_dlc_component(
@@ -145,6 +149,7 @@ class PcComponentMediaMutationMixin:
         selected: bool,
         session: Session = None,  # type: ignore
     ) -> RomComponentOwnedMedia | None:
+        lock_catalog_writer_rom(session, rom_id)
         if session.get(User, user_id) is None:
             return None
         component = _resolve_dlc_component(
@@ -222,6 +227,7 @@ class PcComponentMediaMutationMixin:
         session: Session = None,  # type: ignore
     ) -> list[RomComponentOwnedMedia] | None:
         """Atomically reorder exactly one component-owned media surface."""
+        lock_catalog_writer_rom(session, rom_id)
         if session.get(User, user_id) is None:
             return None
         component = _resolve_dlc_component(

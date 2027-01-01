@@ -31,6 +31,12 @@ with any proposed new owner; a concurrent owner change aborts the transaction.
 Nullable owners remain supported. This does not make filesystem publication
 atomic with the database or establish coverage for other media writers.
 
+Component manifest classification, metadata and local or owned-media mutations
+take the parent ROM lock before resolving the component. Manual, placement and
+provider-media mutations use the same ordering. A writer may still hold an
+older database snapshot, so the lock alone is not fresh evidence for a future
+catalog correction; the correction guard remains closed.
+
 Catalog ROMs have independent file, user, collection, asset, component and media
 relationships. List queries, direct ID access, downloads, collection covers and
 statistics do not all share one visibility query. A ROM revision does not cover

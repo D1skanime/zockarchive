@@ -238,6 +238,15 @@ remains blocked by the unverified paths and database cases identified above.
 
 ## Media, asset and component writer assessment
 
+Component manifest category, component metadata, local media, owned-media CRUD,
+provider media, manuals and component placement writers now acquire the parent
+ROM lock before resolving the component. A populated PostgreSQL 16 probe used
+the actual manifest-category handler and ORM entity: it timed out against the
+owner lock and committed successfully after holder commit and rollback. Other
+component entry points, previously established repeatable-read snapshots,
+MySQL, MariaDB and filesystem effects remain unverified. The lock does not
+make stale ORM reads current.
+
 Save, state and screenshot merge, update and delete paths now lock persisted
 and proposed ROM owners and recheck the relation under the same transaction;
 missing-mark operations lock their explicit owner. The PostgreSQL 16 synthetic

@@ -11,6 +11,7 @@ from typing import NamedTuple
 from sqlalchemy.orm import Session
 
 from decorators.database import begin_session
+from handler.database.catalog_rom_fence import lock_catalog_writer_rom
 from models.rom import (
     RomComponent,
     RomComponentOwnedMedia,
@@ -69,6 +70,7 @@ class RomComponentMediaMutationMixin:
         content_sha256: str | None = None,
         session: Session = None,  # type: ignore
     ) -> AppliedPcComponentOwnedMedia | None:
+        lock_catalog_writer_rom(session, rom_id)
         if session.get(User, user_id) is None:
             return None
         component = self._get_pc_dlc_component(
@@ -160,6 +162,7 @@ class RomComponentMediaMutationMixin:
         provider_media_id: str | None = None,
         session: Session = None,  # type: ignore
     ) -> AppliedPcComponentOwnedMedia | None:
+        lock_catalog_writer_rom(session, rom_id)
         if session.get(User, user_id) is None:
             return None
         component = self._get_pc_dlc_component(
@@ -200,6 +203,7 @@ class RomComponentMediaMutationMixin:
         expected_updated_at: datetime,
         session: Session = None,  # type: ignore
     ) -> str | None:
+        lock_catalog_writer_rom(session, rom_id)
         if session.get(User, user_id) is None:
             return None
         component = self._get_pc_dlc_component(

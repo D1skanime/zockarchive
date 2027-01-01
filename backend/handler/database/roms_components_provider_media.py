@@ -7,6 +7,7 @@ from sqlalchemy import and_, select
 from sqlalchemy.orm import Session, selectinload
 
 from decorators.database import begin_session
+from handler.database.catalog_rom_fence import lock_catalog_writer_rom
 from handler.database.roms_components_media import AppliedPcComponentOwnedMedia
 from models.rom import (
     RomComponent,
@@ -50,6 +51,7 @@ class RomComponentProviderMediaMixin:
         session: Session = None,  # type: ignore
     ) -> AppliedPcComponentOwnedMedia | None:
         """Record one idempotent scan-imported provider asset for its current DLC."""
+        lock_catalog_writer_rom(session, rom_id)
         component = self._get_pc_dlc_component(
             session,
             rom_id,
@@ -158,6 +160,7 @@ class RomComponentProviderMediaMixin:
         content_hashes: dict[int, str],
         session: Session = None,  # type: ignore
     ) -> ReconciledPcComponentOwnedMedia | None:
+        lock_catalog_writer_rom(session, rom_id)
         component = self._get_pc_dlc_component(
             session,
             rom_id,

@@ -17,6 +17,7 @@ from sqlalchemy import and_, select
 from sqlalchemy.orm import Session, selectinload
 
 from decorators.database import begin_session
+from handler.database.catalog_rom_fence import lock_catalog_writer_rom
 from models.rom import (
     DownloadCategory,
     Rom,
@@ -46,6 +47,7 @@ class RomComponentMutationMixin:
         session: Session = None,  # type: ignore
     ) -> RomComponentManifestMember | None:
         """Store an operator category or clear it to restore scanner classification."""
+        lock_catalog_writer_rom(session, rom_id)
         member = session.scalar(
             select(RomComponentManifestMember)
             .join(RomComponent)
@@ -76,6 +78,7 @@ class RomComponentMutationMixin:
         data: dict[str, Any],
         session: Session = None,  # type: ignore
     ) -> RomComponent | None:
+        lock_catalog_writer_rom(session, rom_id)
         component = session.scalar(
             select(RomComponent)
             .options(selectinload(RomComponent.component_metadata))
@@ -165,6 +168,7 @@ class RomComponentMutationMixin:
         session: Session = None,  # type: ignore
     ) -> AppliedPcLocalMedia | None:
         """Persist a reviewed image only when its manifest evidence remains current."""
+        lock_catalog_writer_rom(session, rom_id)
         rom = session.scalar(
             select(Rom)
             .options(
