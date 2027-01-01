@@ -1241,13 +1241,59 @@ class DBLegacyMigrationHandler(DBBaseHandler):
         now: datetime | None = None,
         session: Session = None,  # type: ignore
     ) -> LegacyRollbackStatus:
+        from handler.database.catalog_platform_fence import (
+            lock_catalog_platforms,
+            lock_catalog_storage_roots,
+        )
         from handler.database.storage_handler import DBStorageHandler
+
+        # Resolve without a lock, then acquire the common outer scope before
+        # mapping and migration rows. Recheck the candidate after waiting.
+        candidate = session.execute(
+            select(
+                LegacyMigration.platform_id,
+                LegacyMigration.mapping_id,
+                LegacyMigration.prior_mapping_id,
+            ).where(LegacyMigration.id == migration_id)
+        ).one_or_none()
+        if candidate is not None and candidate.platform_id == platform_id:
+            lock_catalog_platforms(session, (platform_id,))
+            root_ids = session.scalars(
+                select(StorageRoot.id)
+                .where(StorageRoot.active.is_(True))
+                .order_by(StorageRoot.id)
+            ).all()
+            lock_catalog_storage_roots(session, root_ids)
+            mapping_ids = sorted(
+                mapping_id
+                for mapping_id in {candidate.mapping_id, candidate.prior_mapping_id}
+                if mapping_id is not None
+            )
+            for mapping_id in mapping_ids:
+                session.scalar(
+                    select(PlatformStorageMapping.id)
+                    .where(PlatformStorageMapping.id == mapping_id)
+                    .with_for_update()
+                )
 
         migration = session.scalar(
             select(LegacyMigration)
             .where(LegacyMigration.id == migration_id)
             .with_for_update(of=LegacyMigration)
+            .execution_options(populate_existing=True)
         )
+        if migration is not None and (
+            candidate is None
+            or (
+                migration.platform_id,
+                migration.mapping_id,
+                migration.prior_mapping_id,
+            )
+            != tuple(candidate)
+        ):
+            raise LegacyRollbackError(
+                "legacy_rollback_stale", migration_id=migration_id
+            )
         if migration is None:
             raise LegacyRollbackError(
                 "legacy_rollback_missing", migration_id=migration_id
@@ -1380,6 +1426,13 @@ class DBLegacyMigrationHandler(DBBaseHandler):
         if operation not in {"scan", "hash", "stream", "play", "download"}:
             raise ValueError("unsupported legacy first-use operation")
 
+        # MappingReadContext may already hold this row. Keep mapping before
+        # migration, matching rollback and avoiding an inverse lock cycle.
+        mapping = session.scalar(
+            select(PlatformStorageMapping)
+            .where(PlatformStorageMapping.id == mapping_id)
+            .with_for_update(of=PlatformStorageMapping)
+        )
         migration = session.scalar(
             select(LegacyMigration)
             .where(LegacyMigration.mapping_id == mapping_id)
@@ -1387,12 +1440,6 @@ class DBLegacyMigrationHandler(DBBaseHandler):
         )
         if migration is None:
             return None
-
-        mapping = session.scalar(
-            select(PlatformStorageMapping)
-            .where(PlatformStorageMapping.id == mapping_id)
-            .with_for_update(of=PlatformStorageMapping)
-        )
         if (
             migration.state != LegacyMigrationState.COMPLETED
             or mapping is None

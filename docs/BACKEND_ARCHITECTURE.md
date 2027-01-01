@@ -109,6 +109,9 @@ the ROM and recheck its platform. This serializes identities across platforms
 sharing that root. Platform deletion takes platform, active roots, mapping and
 ROM locks before its existing cascade; missing-platform reconciliation locks
 the selected platform scopes, rechecks their current values and locks ROMs.
+Legacy migration rollback takes platform and active root scopes before its
+mapping rows, then rechecks and locks its migration. First use locks mapping
+before migration, matching mapped reads and avoiding an inverse lock order.
 Newly acquired platform and root scopes must be ordered;
 transaction completion releases their bookkeeping. Caller transactions must
 follow the same order; unrelated entry points and already-held caller locks
