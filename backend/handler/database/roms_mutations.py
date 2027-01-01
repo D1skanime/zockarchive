@@ -1,6 +1,6 @@
 # mypy: disable-error-code="name-defined, attr-defined, var-annotated"
 # ruff: noqa: F403, F405
-from .catalog_rom_fence import lock_catalog_writer_rom
+from .catalog_rom_fence import lock_catalog_writer_relation, lock_catalog_writer_rom
 from .roms_shared import *
 from .roms_shared import _rom_file_content_key
 from .roms_source_file_paths import previous_relative_path
@@ -356,6 +356,20 @@ class RomMutationMixin:
         data: dict,
         session: Session = None,  # type: ignore
     ) -> RomFile | None:
+        from handler.scan_folder_write_guard import check_folder_write
+
+        check_folder_write(session)
+        owners = (data["rom_id"],) if "rom_id" in data else ()
+        owner = lock_catalog_writer_relation(
+            session,
+            relation_table=RomFile.__table__,
+            key_column=RomFile.__table__.c.id,
+            owner_column=RomFile.__table__.c.rom_id,
+            relation_key=id,
+            new_owner_ids=owners,
+        )
+        if owner is None:
+            return None
         session.execute(
             update(RomFile)
             .where(RomFile.id == id)

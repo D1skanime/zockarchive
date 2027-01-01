@@ -61,7 +61,11 @@ deletion with an explicit owner, and updates limited to note content fields acqu
 reading or writing their dependent rows. They retain the caller's database isolation and transaction lifetime.
 This serializes these entry points with a cooperating catalog transaction, but
 an earlier snapshot, indirect writers, scan publication and multi-owner changes
-still need separate coverage before correction can be enabled.
+still need separate coverage before correction can be enabled. File update and
+deletion resolve the persisted owner, take ordered old/new ROM locks, and
+recheck the file with a current locking read. A changed owner or pending ORM
+changes raise a conflict for the caller to roll back; no nested handler commits
+or retries its caller's transaction.
 
 Component note mutations lock the explicitly supplied ROM before resolving the
 component. New screenshots with an explicit ROM ID and missing-screenshot marking

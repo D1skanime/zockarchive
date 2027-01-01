@@ -109,3 +109,57 @@ def lock_catalog_writer_rom(session: Session, rom_id: int) -> None:
     """
     with session.no_autoflush:
         session.scalar(select(Rom.id).where(Rom.id == rom_id).with_for_update())
+
+
+def lock_catalog_writer_roms(
+    session: Session, rom_ids: Iterable[int]
+) -> tuple[int, ...]:
+    """Lock existing owners in ascending order without changing isolation.
+
+    This blocking writer lock is not a substitute for current evidence reads.
+    Callers must acquire any scan and mapping locks before invoking it.
+    """
+    ids = tuple(sorted(set(rom_ids)))
+    if any(type(rom_id) is not int or rom_id <= 0 for rom_id in ids):
+        raise CatalogFenceUnavailable("Invalid ROM owner")
+    found = []
+    with session.no_autoflush:
+        for rom_id in ids:
+            if (
+                session.scalar(select(Rom.id).where(Rom.id == rom_id).with_for_update())
+                is not None
+            ):
+                found.append(rom_id)
+    return tuple(found)
+
+
+def lock_catalog_writer_relation(
+    session: Session,
+    *,
+    relation_table,
+    key_column,
+    owner_column,
+    relation_key: int,
+    new_owner_ids: Iterable[int] = (),
+) -> int | None:
+    """Lock old and proposed owners, then recheck the current relation row.
+
+    A changed owner aborts the caller's transaction, which must be restarted
+    from its owning boundary. Missing rows retain normal writer behavior.
+    """
+    if session.new or session.dirty or session.deleted:
+        raise CatalogFenceUnavailable("Pending changes precede owner locks")
+    if (
+        key_column.table is not relation_table
+        or owner_column.table is not relation_table
+    ):
+        raise CatalogFenceUnavailable("Invalid relation columns")
+    statement = select(owner_column).where(key_column == relation_key)
+    with session.no_autoflush:
+        before = session.scalar(statement)
+        ids = (*new_owner_ids, *((before,) if before is not None else ()))
+        lock_catalog_writer_roms(session, ids)
+        current = session.scalar(statement.with_for_update())
+        if current != before:
+            raise CatalogFenceUnavailable("Relation owner changed during locking")
+    return current
