@@ -120,6 +120,10 @@ outer transaction remain reusable inside nested work. Caller transactions must
 follow the same order; unrelated entry points and already-held caller locks
 still require explicit coverage.
 
+Music favorite track selection applies the public ROM predicate to each
+selected file before permission and track checks. Internal file lookups retain
+their physical default; missing and non-public tracks share the same error.
+
 Component note mutations lock the explicitly supplied ROM before resolving the
 component. New screenshots with an explicit ROM ID and missing-screenshot marking
 also lock that ROM first. Existing screenshot updates, deletes and owner changes,

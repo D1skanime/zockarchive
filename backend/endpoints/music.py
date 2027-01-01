@@ -36,7 +36,9 @@ def resolve_track_ids(rom_file_ids: list[int], perms: ResolvedPermissions) -> li
     missing files get the same message so existence is not leaked."""
     files = {
         f.id: f
-        for f in db_rom_handler.get_rom_files_by_ids(list(dict.fromkeys(rom_file_ids)))
+        for f in db_rom_handler.get_rom_files_by_ids(
+            list(dict.fromkeys(rom_file_ids)), public_only=True
+        )
     }
     missing = [
         fid

@@ -1,5 +1,6 @@
 # mypy: disable-error-code="name-defined, attr-defined, var-annotated"
 # ruff: noqa: F403, F405
+from . import catalog_visibility
 from .catalog_rom_fence import (
     CatalogFenceUnavailable,
     lock_catalog_writer_relation,
@@ -287,21 +288,24 @@ class RomMutationMixin:
         self,
         ids: Sequence[int],
         session: Session = None,  # type: ignore
+        *,
+        public_only: bool = False,
     ) -> Sequence[RomFile]:
         if not ids:
             return []
-        return (
-            session.scalars(
-                select(RomFile)
-                .options(
-                    selectinload(RomFile.track_meta),
-                    joinedload(RomFile.rom).load_only(Rom.platform_id),
-                )
-                .where(RomFile.id.in_(ids))
+        query = (
+            select(RomFile)
+            .options(
+                selectinload(RomFile.track_meta),
+                joinedload(RomFile.rom).load_only(Rom.platform_id),
             )
-            .unique()
-            .all()
+            .where(RomFile.id.in_(ids))
         )
+        if public_only:
+            query = query.where(
+                RomFile.rom.has(catalog_visibility.public_catalog_predicate())
+            )
+        return session.scalars(query).unique().all()
 
     @begin_session
     def get_rom_file_by_path(
