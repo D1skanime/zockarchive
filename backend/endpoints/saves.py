@@ -16,6 +16,7 @@ from endpoints.roms import refresh_affected_smart_collections
 from endpoints.storage_policy import (
     authorize_api_storage_operation,
     locked_owned_api_asset_update,
+    locked_owned_api_rom_upload,
 )
 from exceptions.endpoint_exceptions import RomNotFoundInDatabaseException
 from handler.auth.constants import Scope
@@ -35,6 +36,7 @@ from handler.filesystem import (
     fs_resource_handler,
     storage_composition,
 )
+from handler.filesystem.owned_save_cleanup import cleanup_owned_saves
 from handler.filesystem.storage_policy import OwnedStorageKind, StorageOperation
 from handler.scan_handler import scan_save, scan_screenshot
 from logger.formatter import BLUE
@@ -291,116 +293,120 @@ async def add_save(
 
     saves_path = fs_resource_handler.get_pc_save_path(rom, emulator)
 
-    db_save = db_save_handler.get_save_by_filename(
-        user_id=request.user.id, rom_id=rom.id, file_name=actual_filename, slot=slot
-    )
-
-    if device and slot and not overwrite:
-        slot_saves = db_save_handler.get_saves(
+    stale_full_path = None
+    async with locked_owned_api_rom_upload(
+        rom, fs_resource_handler.storage, f"{saves_path}/{actual_filename}"
+    ) as (session, rollback):
+        db_save = db_save_handler.get_save_by_filename(
             user_id=request.user.id,
             rom_id=rom.id,
+            file_name=actual_filename,
             slot=slot,
-            order_by="updated_at",
+            session=session,
         )
-        if slot_saves:
-            latest_in_slot = slot_saves[0]
-            sync = db_device_save_sync_handler.get_sync(
-                device_id=device.id, save_id=latest_in_slot.id
+
+        if device and slot and not overwrite:
+            slot_saves = db_save_handler.get_saves(
+                user_id=request.user.id,
+                rom_id=rom.id,
+                slot=slot,
+                order_by="updated_at",
+                session=session,
             )
-            if not sync or to_utc(sync.last_synced_at) < to_utc(
-                latest_in_slot.updated_at
-            ):
+            if slot_saves:
+                latest_in_slot = slot_saves[0]
+                sync = db_device_save_sync_handler.get_sync(
+                    device_id=device.id, save_id=latest_in_slot.id, session=session
+                )
+                if not sync or to_utc(sync.last_synced_at) < to_utc(
+                    latest_in_slot.updated_at
+                ):
+                    raise HTTPException(
+                        status_code=status.HTTP_409_CONFLICT,
+                        detail="Slot has a newer save since your last sync",
+                    )
+        elif device and db_save and not overwrite:
+            sync = db_device_save_sync_handler.get_sync(
+                device_id=device.id, save_id=db_save.id, session=session
+            )
+            if sync and to_utc(sync.last_synced_at) < to_utc(db_save.updated_at):
                 raise HTTPException(
                     status_code=status.HTTP_409_CONFLICT,
-                    detail="Slot has a newer save since your last sync",
+                    detail="Save has been updated since your last sync",
                 )
-    elif device and db_save and not overwrite:
-        sync = db_device_save_sync_handler.get_sync(
-            device_id=device.id, save_id=db_save.id
+
+        log.info(
+            f"Uploading save {hl(actual_filename)} for {hl(str(rom.name), color=BLUE)}"
         )
-        if sync and to_utc(sync.last_synced_at) < to_utc(db_save.updated_at):
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="Save has been updated since your last sync",
-            )
 
-    log.info(
-        f"Uploading save {hl(actual_filename)} for {hl(str(rom.name), color=BLUE)}"
-    )
-
-    await fs_resource_handler.write_file(
-        file=saveFile, path=saves_path, filename=actual_filename
-    )
-
-    scanned_save = await scan_save(
-        file_name=actual_filename,
-        user=request.user,
-        platform_fs_slug=rom.platform.fs_slug,
-        rom_id=rom_id,
-        emulator=emulator,
-        resource_path=saves_path,
-    )
-
-    if slot and scanned_save.content_hash and not overwrite:
-        existing_by_hash = db_save_handler.get_save_by_content_hash(
-            user_id=request.user.id,
-            rom_id=rom.id,
-            content_hash=scanned_save.content_hash,
-            slot=slot,
+        await fs_resource_handler.write_file(
+            file=saveFile, path=saves_path, filename=actual_filename
         )
-        if existing_by_hash:
-            try:
-                await fs_resource_handler.remove_file(f"{saves_path}/{actual_filename}")
-            except FileNotFoundError:
-                pass
-            return _build_save_schema(
-                existing_by_hash, _syncs_for_save(existing_by_hash.id, device), device
-            )
+        rollback.published()
 
-    if db_save is None:
-        # Refresh hash if the file already exists to avoid mismatched metadata.
-        colliding_save = db_save_handler.get_save_by_path(
-            user_id=request.user.id,
-            rom_id=rom.id,
-            file_path=scanned_save.file_path,
+        scanned_save = await scan_save(
             file_name=actual_filename,
+            user=request.user,
+            platform_fs_slug=rom.platform.fs_slug,
+            rom_id=rom_id,
+            emulator=emulator,
+            resource_path=saves_path,
         )
-        if colliding_save and colliding_save.content_hash != scanned_save.content_hash:
-            db_save = colliding_save
 
-    if db_save:
-        # Track file path and emulator to prevent hash-content drift.
-        stale_full_path = db_save.full_path
-        update_data: dict = {
-            "file_size_bytes": scanned_save.file_size_bytes,
-            "content_hash": scanned_save.content_hash,
-            "file_path": scanned_save.file_path,
-            "emulator": emulator,
-        }
-        if slot is not None:
-            update_data["slot"] = slot
-        db_save = db_save_handler.update_save(db_save.id, update_data)
-
-        # Delete orphaned bytes only if no other row references the old path.
-        if stale_full_path != db_save.full_path:
-            still_referenced = any(
-                other.id != db_save.id and other.full_path == stale_full_path
-                for other in db_save_handler.get_saves(
-                    user_id=request.user.id, rom_id=rom.id
-                )
+        if slot and scanned_save.content_hash and not overwrite:
+            existing_by_hash = db_save_handler.get_save_by_content_hash(
+                user_id=request.user.id,
+                rom_id=rom.id,
+                content_hash=scanned_save.content_hash,
+                slot=slot,
+                session=session,
             )
-            if not still_referenced:
-                try:
-                    await fs_asset_handler.remove_file(stale_full_path)
-                except FileNotFoundError:
-                    pass
-    else:
-        scanned_save.rom_id = rom.id
-        scanned_save.user_id = request.user.id
-        scanned_save.emulator = emulator
-        scanned_save.slot = slot
-        scanned_save.origin_device_id = device.id if device else None
-        db_save = db_save_handler.add_save(save=scanned_save)
+            if existing_by_hash:
+                rollback.restore()
+                rollback.published_attempted = False
+                return _build_save_schema(
+                    existing_by_hash,
+                    _syncs_for_save(existing_by_hash.id, device),
+                    device,
+                )
+
+        if db_save is None:
+            # Refresh hash if the file already exists to avoid mismatched metadata.
+            colliding_save = db_save_handler.get_save_by_path(
+                user_id=request.user.id,
+                rom_id=rom.id,
+                file_path=scanned_save.file_path,
+                file_name=actual_filename,
+                session=session,
+            )
+            if (
+                colliding_save
+                and colliding_save.content_hash != scanned_save.content_hash
+            ):
+                db_save = colliding_save
+
+        if db_save:
+            # Track file path and emulator to prevent hash-content drift.
+            stale_full_path = db_save.full_path
+            update_data: dict = {
+                "file_size_bytes": scanned_save.file_size_bytes,
+                "content_hash": scanned_save.content_hash,
+                "file_path": scanned_save.file_path,
+                "emulator": emulator,
+            }
+            if slot is not None:
+                update_data["slot"] = slot
+            db_save = db_save_handler.update_save(
+                db_save.id, update_data, session=session
+            )
+
+        else:
+            scanned_save.rom_id = rom.id
+            scanned_save.user_id = request.user.id
+            scanned_save.emulator = emulator
+            scanned_save.slot = slot
+            scanned_save.origin_device_id = device.id if device else None
+            db_save = db_save_handler.add_save(save=scanned_save, session=session)
 
     if device:
         db_device_save_sync_handler.upsert_sync(
@@ -411,20 +417,17 @@ async def add_save(
     if session_id:
         _increment_session_counter(session_id, request.user.id)
 
-    if slot and autocleanup:
-        slot_saves = db_save_handler.get_saves(
-            user_id=request.user.id,
-            rom_id=rom.id,
-            slot=slot,
-            order_by="updated_at",
+    if stale_full_path == f"{db_save.file_path}/{db_save.file_name}":
+        stale_full_path = None
+    if stale_full_path or (slot and autocleanup):
+        cleanup_owned_saves(
+            rom.id,
+            request.user.id,
+            fs_asset_handler.storage,
+            stale_path=stale_full_path,
+            slot=slot if autocleanup else None,
+            limit=autocleanup_limit if autocleanup else None,
         )
-        if len(slot_saves) > autocleanup_limit:
-            for old_save in slot_saves[autocleanup_limit:]:
-                db_save_handler.delete_save(old_save.id)
-                try:
-                    await fs_asset_handler.remove_file(old_save.full_path)
-                except FileNotFoundError:
-                    log.warning(f"Could not delete old save file: {old_save.full_path}")
 
     if screenshotFile and screenshotFile.filename:
         try:
@@ -439,32 +442,42 @@ async def add_save(
             user=request.user, platform_fs_slug=rom.platform_slug, rom_id=rom.id
         )
 
-        await fs_asset_handler.write_file(
-            file=screenshotFile,
-            path=screenshots_path,
-            filename=sanitized_screenshot_filename,
-        )
-
-        scanned_screenshot = await scan_screenshot(
-            file_name=sanitized_screenshot_filename,
-            user=request.user,
-            platform_fs_slug=rom.platform_slug,
-            rom_id=rom.id,
-        )
-        db_screenshot = db_screenshot_handler.get_screenshot(
-            file_name=sanitized_screenshot_filename,
-            rom_id=rom.id,
-            user_id=request.user.id,
-        )
-        if db_screenshot:
-            db_screenshot = db_screenshot_handler.update_screenshot(
-                db_screenshot.id,
-                {"file_size_bytes": scanned_screenshot.file_size_bytes},
+        async with locked_owned_api_rom_upload(
+            rom,
+            fs_asset_handler.storage,
+            f"{screenshots_path}/{sanitized_screenshot_filename}",
+        ) as (session, rollback):
+            await fs_asset_handler.write_file(
+                file=screenshotFile,
+                path=screenshots_path,
+                filename=sanitized_screenshot_filename,
             )
-        else:
-            scanned_screenshot.rom_id = rom.id
-            scanned_screenshot.user_id = request.user.id
-            db_screenshot_handler.add_screenshot(screenshot=scanned_screenshot)
+            rollback.published()
+
+            scanned_screenshot = await scan_screenshot(
+                file_name=sanitized_screenshot_filename,
+                user=request.user,
+                platform_fs_slug=rom.platform_slug,
+                rom_id=rom.id,
+            )
+            db_screenshot = db_screenshot_handler.get_screenshot(
+                file_name=sanitized_screenshot_filename,
+                rom_id=rom.id,
+                user_id=request.user.id,
+                session=session,
+            )
+            if db_screenshot:
+                db_screenshot = db_screenshot_handler.update_screenshot(
+                    db_screenshot.id,
+                    {"file_size_bytes": scanned_screenshot.file_size_bytes},
+                    session=session,
+                )
+            else:
+                scanned_screenshot.rom_id = rom.id
+                scanned_screenshot.user_id = request.user.id
+                db_screenshot_handler.add_screenshot(
+                    screenshot=scanned_screenshot, session=session
+                )
 
     rom_user = db_rom_handler.get_rom_user(rom_id=rom.id, user_id=request.user.id)
     if not rom_user:

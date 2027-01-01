@@ -11,6 +11,7 @@ from endpoints.roms import refresh_affected_smart_collections
 from endpoints.storage_policy import (
     authorize_api_storage_operation,
     locked_owned_api_asset_update,
+    locked_owned_api_rom_upload,
 )
 from exceptions.endpoint_exceptions import RomNotFoundInDatabaseException
 from handler.auth.constants import Scope
@@ -167,31 +168,40 @@ async def add_state(
 
     states_path = fs_resource_handler.get_pc_state_path(rom, emulator)
 
-    await fs_resource_handler.write_file(
-        file=stateFile, path=states_path, filename=sanitized_state_filename
-    )
-
-    # Scan or update state
-    scanned_state = await scan_state(
-        file_name=sanitized_state_filename,
-        user=request.user,
-        platform_fs_slug=rom.platform.fs_slug,
-        rom_id=rom_id,
-        emulator=emulator,
-        resource_path=states_path,
-    )
-    db_state = db_state_handler.get_state_by_filename(
-        user_id=request.user.id, rom_id=rom.id, file_name=sanitized_state_filename
-    )
-    if db_state:
-        db_state = db_state_handler.update_state(
-            db_state.id, {"file_size_bytes": scanned_state.file_size_bytes}
+    async with locked_owned_api_rom_upload(
+        rom, fs_resource_handler.storage, f"{states_path}/{sanitized_state_filename}"
+    ) as (session, rollback):
+        await fs_resource_handler.write_file(
+            file=stateFile, path=states_path, filename=sanitized_state_filename
         )
-    else:
-        scanned_state.rom_id = rom.id
-        scanned_state.user_id = request.user.id
-        scanned_state.emulator = emulator
-        db_state = db_state_handler.add_state(state=scanned_state)
+        rollback.published()
+
+        # Scan or update state
+        scanned_state = await scan_state(
+            file_name=sanitized_state_filename,
+            user=request.user,
+            platform_fs_slug=rom.platform.fs_slug,
+            rom_id=rom_id,
+            emulator=emulator,
+            resource_path=states_path,
+        )
+        db_state = db_state_handler.get_state_by_filename(
+            user_id=request.user.id,
+            rom_id=rom.id,
+            file_name=sanitized_state_filename,
+            session=session,
+        )
+        if db_state:
+            db_state = db_state_handler.update_state(
+                db_state.id,
+                {"file_size_bytes": scanned_state.file_size_bytes},
+                session=session,
+            )
+        else:
+            scanned_state.rom_id = rom.id
+            scanned_state.user_id = request.user.id
+            scanned_state.emulator = emulator
+            db_state = db_state_handler.add_state(state=scanned_state, session=session)
 
     if screenshotFile and screenshotFile.filename:
         try:
@@ -206,35 +216,43 @@ async def add_state(
             user=request.user, platform_fs_slug=rom.platform_slug, rom_id=rom.id
         )
 
-        await fs_asset_handler.write_file(
-            file=screenshotFile,
-            path=screenshots_path,
-            filename=sanitized_screenshot_filename,
-        )
+        async with locked_owned_api_rom_upload(
+            rom,
+            fs_asset_handler.storage,
+            f"{screenshots_path}/{sanitized_screenshot_filename}",
+        ) as (session, rollback):
+            await fs_asset_handler.write_file(
+                file=screenshotFile,
+                path=screenshots_path,
+                filename=sanitized_screenshot_filename,
+            )
+            rollback.published()
 
-        # Scan or update screenshot
-        scanned_screenshot = await scan_screenshot(
-            file_name=sanitized_screenshot_filename,
-            user=request.user,
-            platform_fs_slug=rom.platform_slug,
-            rom_id=rom.id,
-        )
-        db_screenshot = db_screenshot_handler.get_screenshot(
-            file_name=sanitized_screenshot_filename,
-            rom_id=rom.id,
-            user_id=request.user.id,
-        )
-        if db_screenshot:
-            db_screenshot = db_screenshot_handler.update_screenshot(
-                db_screenshot.id,
-                {"file_size_bytes": scanned_screenshot.file_size_bytes},
+            # Scan or update screenshot
+            scanned_screenshot = await scan_screenshot(
+                file_name=sanitized_screenshot_filename,
+                user=request.user,
+                platform_fs_slug=rom.platform_slug,
+                rom_id=rom.id,
             )
-        else:
-            scanned_screenshot.rom_id = rom.id
-            scanned_screenshot.user_id = request.user.id
-            db_screenshot = db_screenshot_handler.add_screenshot(
-                screenshot=scanned_screenshot
+            db_screenshot = db_screenshot_handler.get_screenshot(
+                file_name=sanitized_screenshot_filename,
+                rom_id=rom.id,
+                user_id=request.user.id,
+                session=session,
             )
+            if db_screenshot:
+                db_screenshot = db_screenshot_handler.update_screenshot(
+                    db_screenshot.id,
+                    {"file_size_bytes": scanned_screenshot.file_size_bytes},
+                    session=session,
+                )
+            else:
+                scanned_screenshot.rom_id = rom.id
+                scanned_screenshot.user_id = request.user.id
+                db_screenshot = db_screenshot_handler.add_screenshot(
+                    screenshot=scanned_screenshot, session=session
+                )
 
     # Set the last played time for the current user
     rom_user = db_rom_handler.get_rom_user(rom_id=rom.id, user_id=request.user.id)

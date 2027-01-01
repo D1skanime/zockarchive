@@ -5,12 +5,11 @@ from contextlib import asynccontextmanager
 from sqlalchemy import event, select
 
 from handler.database.base_handler import sync_session
-from handler.database.catalog_rom_fence import (
-    CatalogFenceUnavailable,
-    lock_catalog_writer_roms,
-)
+from handler.database.catalog_platform_fence import lock_catalog_rom_platform
+from handler.database.catalog_rom_fence import CatalogFenceUnavailable
 from handler.filesystem.gallery_upload_rollback import protect_gallery_upload
 from handler.filesystem.owned_writer_domain import owned_writer_domain
+from models.platform import Platform
 from models.rom import Rom
 
 
@@ -24,6 +23,31 @@ def _asset_identity(asset):
         asset.emulator,
         asset.updated_at,
     )
+
+
+@asynccontextmanager
+async def locked_owned_rom_upload(rom, storage, path):
+    """Protect a new or existing ROM-owned file through its database commit."""
+    with owned_writer_domain(), sync_session() as session:
+        session.begin()
+        platform_id = lock_catalog_rom_platform(session, rom.id)
+        if platform_id is None:
+            raise CatalogFenceUnavailable("ROM disappeared before upload")
+        current = session.execute(
+            select(Rom.platform_id, Platform.slug, Platform.fs_slug)
+            .join(Platform, Platform.id == Rom.platform_id)
+            .where(Rom.id == rom.id)
+            .with_for_update()
+        ).one_or_none()
+        expected = (rom.platform_id, rom.platform.slug, rom.platform.fs_slug)
+        if current is None or tuple(current) != expected:
+            raise CatalogFenceUnavailable("ROM platform changed before upload")
+        with protect_gallery_upload(storage, path) as rollback:
+            event.listen(
+                session.connection(), "commit", lambda _: rollback.commit_started()
+            )
+            yield session, rollback
+            session.commit()
 
 
 @asynccontextmanager
@@ -51,11 +75,19 @@ async def locked_owned_asset_update(model, original, user_id, storage, path):
         if before is None or tuple(before) != expected:
             raise CatalogFenceUnavailable("Asset changed before write")
         if before.rom_id is not None:
-            lock_catalog_writer_roms(session, [before.rom_id])
-            platform_id = session.scalar(
-                select(Rom.platform_id).where(Rom.id == before.rom_id).with_for_update()
-            )
-            if original.rom is None or platform_id != original.rom.platform_id:
+            platform_id = lock_catalog_rom_platform(session, before.rom_id)
+            current_platform = session.execute(
+                select(Platform.slug, Platform.fs_slug)
+                .where(Platform.id == platform_id)
+                .with_for_update()
+            ).one_or_none()
+            if (
+                original.rom is None
+                or platform_id != original.rom.platform_id
+                or current_platform is None
+                or tuple(current_platform)
+                != (original.rom.platform.slug, original.rom.platform.fs_slug)
+            ):
                 raise CatalogFenceUnavailable("Asset ROM changed before write")
         current = session.execute(query.with_for_update()).one_or_none()
         if current is None or tuple(current) != expected:
