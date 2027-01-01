@@ -82,6 +82,15 @@ Other collections, assets, downloads and cached resources still require
 complete coverage and verification. The suppression guard rejects activation;
 it does not add a permission or change current catalog visibility.
 
+The filter values, character index and ROM ID index share the
+`filter_values:ver` generation. Their entries and key registry are versioned;
+stores watch the generation to reject a fill from an older generation. A
+restricted catalog policy bypasses both cache reads and writes. This does not
+make invalidation transactional with database writes: invalidating before a
+commit permits a concurrent reader to cache the old database view under the
+new generation. Future suppression must establish and verify a post-commit
+publication contract across participating writers before either guard opens.
+
 The main-sibling user update locks platform scopes before its sorted ROM owners
 and rechecks the current sibling view under row locks before changing user
 relationships. A changed sibling set aborts the transaction. Siblings are
