@@ -1918,3 +1918,5 @@ revalidated; older result records do not carry that retry marker.
 Save/state content and the optional screenshot commit separately. Save upload cleanup of obsolete paths and slot-autocleanup files uses a subsequent transaction: it holds the owned-writer reservation, rechecks references across users, commits row deletions before deleting unreferenced files, and keeps the reservation through deletion. An uncertain commit or crash can leave orphaned files for reconciliation.
 
 Save cleanup and both sync directions resolve each file using the existing canonical-resource-first, legacy-asset-fallback rule; cleanup compares references in the same resolved storage root. A save upload followed by failed cleanup reports that the upload was already committed. Concurrent owned API writes return a retryable busy response.
+
+When a save upload replaces a legacy asset at the same relative path as its new resource file, cleanup records the prior storage root and file identity before publication. It preserves the old bytes if another save has the same stored path or the file has changed before cleanup.

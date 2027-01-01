@@ -36,7 +36,10 @@ from handler.filesystem import (
     fs_resource_handler,
     storage_composition,
 )
-from handler.filesystem.owned_save_cleanup import cleanup_owned_saves
+from handler.filesystem.owned_save_cleanup import (
+    cleanup_owned_saves,
+    snapshot_cleanup_target,
+)
 from handler.filesystem.storage_policy import OwnedStorageKind, StorageOperation
 from handler.scan_handler import scan_save, scan_screenshot
 from logger.formatter import BLUE
@@ -303,8 +306,8 @@ async def add_save(
 
     saves_path = fs_resource_handler.get_pc_save_path(rom, emulator)
 
-    stale_full_path = None
-    stale_target = None
+    stale_evidence = None
+    stale_owner_id = None
     async with locked_owned_api_rom_upload(
         rom, fs_resource_handler.storage, f"{saves_path}/{actual_filename}"
     ) as (session, rollback):
@@ -315,6 +318,18 @@ async def add_save(
             slot=slot,
             session=session,
         )
+        colliding_save = db_save_handler.get_save_by_path(
+            user_id=request.user.id,
+            rom_id=rom.id,
+            file_path=saves_path,
+            file_name=actual_filename,
+            session=session,
+        )
+        previous = {
+            save.id: snapshot_cleanup_target(save, _save_cleanup_target)
+            for save in (db_save, colliding_save)
+            if save is not None
+        }
 
         if device and slot and not overwrite:
             slot_saves = db_save_handler.get_saves(
@@ -383,23 +398,17 @@ async def add_save(
 
         if db_save is None:
             # Refresh hash if the file already exists to avoid mismatched metadata.
-            colliding_save = db_save_handler.get_save_by_path(
-                user_id=request.user.id,
-                rom_id=rom.id,
-                file_path=scanned_save.file_path,
-                file_name=actual_filename,
-                session=session,
-            )
             if (
                 colliding_save
+                and colliding_save.file_path == scanned_save.file_path
                 and colliding_save.content_hash != scanned_save.content_hash
             ):
                 db_save = colliding_save
 
         if db_save:
             # Track file path and emulator to prevent hash-content drift.
-            stale_full_path = db_save.full_path
-            stale_target = _save_cleanup_target(db_save)
+            stale_evidence = previous.get(db_save.id)
+            stale_owner_id = db_save.id
             update_data: dict = {
                 "file_size_bytes": scanned_save.file_size_bytes,
                 "content_hash": scanned_save.content_hash,
@@ -429,16 +438,19 @@ async def add_save(
     if session_id:
         _increment_session_counter(session_id, request.user.id)
 
-    if stale_full_path == f"{db_save.file_path}/{db_save.file_name}":
-        stale_full_path = None
-        stale_target = None
-    if stale_full_path or (slot and autocleanup):
+    if stale_evidence and stale_evidence[:2] == (
+        fs_resource_handler.storage,
+        f"{saves_path}/{actual_filename}",
+    ):
+        stale_evidence = None
+    if stale_evidence or (slot and autocleanup):
         try:
             cleanup_owned_saves(
                 rom.id,
                 request.user.id,
                 _save_cleanup_target,
-                stale_target=stale_target,
+                stale_evidence=stale_evidence,
+                stale_owner_id=stale_owner_id,
                 slot=slot if autocleanup else None,
                 limit=autocleanup_limit if autocleanup else None,
             )
