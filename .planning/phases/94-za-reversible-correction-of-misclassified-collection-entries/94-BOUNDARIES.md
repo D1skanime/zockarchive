@@ -238,6 +238,15 @@ remains blocked by the unverified paths and database cases identified above.
 
 ## Media, asset and component writer assessment
 
+An additional isolated PostgreSQL 16 synthetic probe ran actual ORM merge
+inserts for Save, State and Screenshot with an explicit `rom_id` in separate
+sessions. Each waited on the ROM owner lock and then inserted and committed
+after the lock holder committed and, separately, rolled back. Command:
+`ROMM_BASE_PATH=<entfernt> ROMM_AUTH_SECRET_KEY=<entfernt> ROMM_DB_DRIVER=<entfernt> DB_HOST=<entfernt> DB_USER=<entfernt> DB_PASSWD=<entfernt> PYTHONPATH=backend PYTHONWARNINGS=ignore .venv/bin/python "$TMPDIR/asset_merge_probe.py"`.
+The temporary probe used an isolated PostgreSQL container and minimal schema;
+the container has been removed. Existing-ID merges, explicit ORM relationship
+assignment and other dialects were not established by this probe.
+
 Component manifest category, component metadata, local media, owned-media CRUD,
 provider media, manuals and component placement writers now acquire the parent
 ROM lock before resolving the component. A populated PostgreSQL 16 probe used
@@ -339,3 +348,37 @@ The scan-operation check and folder revalidation were substituted; this is not
 an end-to-end scan, NAS or application-schema proof. Existing snapshot-based
 conflict queries under REPEATABLE READ, non-scan writers, earlier SQL locks and
 source identity root scope remain unverified and block correction activation.
+
+
+## Track owner and scan isolation checks
+
+Track insert, update and delete now resolve both the file and track owners,
+lock their ROM union in order, and recheck both rows with current locking reads.
+Unflushed changes, mismatched owners and owner changes passed as tag values
+raise a conflict. PostgreSQL 16 and MariaDB 11.3.2 probes invoked actual
+decorated upsert/delete with populated synthetic rows and an empty track row:
+the held parent blocked update, delete and insert; after holder commit or
+rollback each succeeded, and writer rollback restored the prior data. A
+PostgreSQL race changed both owners while delete waited; the recheck rejected
+the operation. Full media publication and filesystem effects were not tested.
+
+A handler-owned folder scan session sets READ COMMITTED before its first SQL;
+the two owned scan-output publication sessions use the same setup. Other
+application sessions retain their configured default. A caller-owned folder
+scan session is never changed and is rejected if its isolation is not READ
+COMMITTED. An isolated MariaDB 11.3.2 probe of the actual session decorator
+confirmed owned scan RC, rejection of a caller-owned RR session, and unchanged
+engine default RR. Its scan-operation and folder checks used substitutes; it
+does not verify complete scan execution or prior locks in an RC caller session.
+
+An additional connected MariaDB 11.3.2 synthetic probe invoked the actual
+session decorator, scan attempt/slot check, scope preparation, folder guard,
+conflict inspection and populated file reconciliation. It committed removal of
+a synthetic stale file; an overlapping child blocked the same writer, and a
+caller-owned REPEATABLE READ session was rejected with the file unchanged.
+The inventory candidate admission, filesystem revalidation and MappingReadContext
+were substituted; real inventory, NAS access and full production schemas were
+not exercised.
+Command: `PYTHONWARNINGS=ignore PYTHONPYCACHEPREFIX=/tmp/za-94-pycache
+.venv/bin/python /tmp/za94-connected-scan.py`. The isolated MariaDB container
+was removed; the temporary probe is not a permanent regression test.
