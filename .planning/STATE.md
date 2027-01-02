@@ -2666,6 +2666,7 @@ Recent decisions affecting current work:
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
 | --- | --- | --- | --- | --- |
+| 270102-97v | Fence source identity during folder conversion | 2027-01-02 | bbd5afe50 | [Quick task](./quick/270102-97v-sch-tze-quellidentit-t-bei-umwandlung-zu/) |
 | 270102-8p8 | Resolve gate lint and module size findings | 2027-01-02 | ff422db88 | [Quick task](./quick/270102-8p8-behebe-trunk-typfehler-und-zeilenlimit-q/) |
 | 270102-8kv | Identify job 270102-22d4 in Phase 96 context | 2027-01-02 | d226f812a | [Quick task](./quick/270102-8kv-identify-job-270102-22d4-explicitly-in-p/) |
 | 270102-8ii | Rollback-UAT-Auswertung und gezielter Nachlauf | 2027-01-02 | this commit | [Quick task](./quick/270102-8ii-rollback-uat-fehler-diagnostizieren/) |
