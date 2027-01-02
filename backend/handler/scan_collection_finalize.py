@@ -6,6 +6,7 @@ from datetime import datetime
 from pathlib import PurePosixPath
 
 from sqlalchemy import func, select
+from sqlalchemy.orm import lazyload
 
 from handler.database import db_rom_handler
 from handler.database.catalog_lifecycle_handler import CatalogLifecycleHandler
@@ -101,7 +102,10 @@ def _promote(session, row, child, intent, cleanup):
         raise ValueError("collection_child_empty")
     prior = find_classification(session, mapping, intent["parent_relative_path"])
     parent = session.scalar(
-        select(Rom).where(Rom.id == intent["parent_rom_id"]).with_for_update(of=Rom)
+        select(Rom)
+        .where(Rom.id == intent["parent_rom_id"])
+        .options(lazyload("*"))
+        .with_for_update(of=Rom)
     )
     if prior is not None:
         if (
@@ -153,7 +157,10 @@ def _promote(session, row, child, intent, cleanup):
 def _complete(session, rom, command, intent, cleanup):
     with checked_scan_write(session) as row:
         child = session.scalar(
-            select(Rom).where(Rom.id == rom.id).with_for_update(of=Rom)
+            select(Rom)
+            .where(Rom.id == rom.id)
+            .options(lazyload("*"))
+            .with_for_update(of=Rom)
         )
         if child is None or child.incarnation_token != rom.incarnation_token:
             raise ValueError("collection_child_changed")

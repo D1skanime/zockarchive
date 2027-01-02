@@ -2049,11 +2049,14 @@ mapping, revision, path, ROM ID and incarnation. Current inventory ownership
 alone is not provenance; older checkpoints without that identity fail closed.
 Source changes, including accompanying ROM metadata, and catalog removal use
 shared platform and local writer scopes so distinct identities need not contend
-on those scopes. A selected-file scan with
-an existing platform reuses that platform instead of rewriting shared platform
-metadata. Other writers and platform-wide changes retain their existing broader
-reservations. The independent-source end-to-end case still needs a conclusive
-proof. Non-folder reassociation and description publication have been exercised
+on those scopes. A selected-file scan with an existing platform reuses that
+platform instead of rewriting shared platform metadata. A path-scoped scan does
+not perform platform-wide missing detection, because it cannot establish that
+the platform itself is absent. Completion and retained-identity locking reads
+avoid eager platform joins so MariaDB does not acquire an unintended exclusive
+platform lock.
+Other writers and platform-wide changes retain their existing broader
+reservations. Non-folder reassociation and description publication have been exercised
 in isolated flows with simulated scan bindings. These checks do not establish
 complete catalog protection, and the existing correction guards remain closed.
 

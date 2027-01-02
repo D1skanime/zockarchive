@@ -382,11 +382,16 @@ async def scan_platforms(
                 filesystem_scope_path=filesystem_scope_path,
             )
 
-        missed_platforms = db_platform_handler.mark_missing_platforms(
-            fs_platforms,
-            platform_ids=(
-                platform_ids if filesystem_platform_scope is not None else None
-            ),
+        # A selected path cannot establish whether the whole platform is missing.
+        missed_platforms = (
+            db_platform_handler.mark_missing_platforms(
+                fs_platforms,
+                platform_ids=(
+                    platform_ids if filesystem_platform_scope is not None else None
+                ),
+            )
+            if filesystem_scope_path is None
+            else []
         )
         if len(missed_platforms) > 0:
             log.warning(f"{hl('Missing')} platforms from filesystem:")
