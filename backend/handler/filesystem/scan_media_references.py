@@ -75,11 +75,23 @@ def preserve_current_scan_media(scanned, *, session=None):
     return scanned
 
 
+def _scan_merge_read_committed(func):
+    func._read_committed_when = lambda args, kwargs: True
+    return func
+
+
 @begin_session
+@_scan_merge_read_committed
 def merge_scan_rom(scanned, *, session=None):
     """Persist a scan while retaining the established batch cleanup lifecycle."""
     from handler.database import db_rom_handler
     from handler.database.catalog_platform_fence import lock_catalog_roms_platforms
+    from handler.scan_folder_write_guard import has_folder_write_guard
+
+    if not has_folder_write_guard():
+        from handler.database.catalog_owner_source import lock_owner_sources
+
+        lock_owner_sources(session, (scanned.id,))
 
     lock_catalog_roms_platforms(session, (scanned.id,), (scanned.platform_id,))
     preserve_current_scan_media(scanned, session=session)

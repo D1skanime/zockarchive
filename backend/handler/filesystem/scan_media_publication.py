@@ -282,7 +282,13 @@ class ScanMediaBatch:
         self._closed = True
 
 
+def _publication_read_committed(func):
+    func._read_committed_when = lambda args, kwargs: True
+    return func
+
+
 @begin_session
+@_publication_read_committed
 def _publish_media_batches(
     units, associate, *, session=None, before_publish=None, additional_rom_ids=()
 ):
@@ -296,6 +302,14 @@ def _publish_media_batches(
     first = units[0]
     with checked_scan_write(session):
         from handler.database.catalog_platform_fence import lock_catalog_roms_platforms
+        from handler.scan_folder_write_guard import has_folder_write_guard
+
+        if not has_folder_write_guard():
+            from handler.database.catalog_owner_source import lock_owner_sources
+
+            lock_owner_sources(
+                session, [*(unit.rom_id for unit in units), *additional_rom_ids]
+            )
 
         lock_catalog_roms_platforms(
             session,

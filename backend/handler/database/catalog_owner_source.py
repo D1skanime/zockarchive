@@ -61,3 +61,33 @@ def lock_removal_source(session, rom_id):
             lock_catalog_sources(session, identities)
         if _snapshot(session, rom_id) != (before, physical):
             raise CatalogFenceUnavailable("Removal source changed while locking")
+
+
+def lock_owner_sources(session, rom_ids):
+    """Reserve all source identities before locking a group of ROM owners."""
+    with session.no_autoflush:
+        snapshots = {
+            rom_id: _snapshot(session, rom_id) for rom_id in sorted(set(rom_ids))
+        }
+        owners = [owner for owner, _ in snapshots.values() if owner is not None]
+        platforms = {owner[0] for owner in owners}
+        roots = {
+            physical[0] for _, physical in snapshots.values() if physical is not None
+        }
+        if set(lock_catalog_platforms(session, platforms)) != platforms:
+            raise CatalogFenceUnavailable("Owner platform is missing")
+        if set(lock_catalog_storage_roots(session, roots)) != roots:
+            raise CatalogFenceUnavailable("Owner storage root is missing")
+        identities = {logical_source_identity(owner[0], owner[1]) for owner in owners}
+        identities.update(
+            physical_source_identity(*physical)
+            for _, physical in snapshots.values()
+            if physical is not None
+        )
+        if identities:
+            lock_catalog_sources(session, identities)
+        if any(
+            _snapshot(session, rom_id) != snapshot
+            for rom_id, snapshot in snapshots.items()
+        ):
+            raise CatalogFenceUnavailable("Owner source changed while locking")
