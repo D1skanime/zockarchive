@@ -191,6 +191,7 @@ async def test_media_only_refreshes_existing_roms_without_filesystem_identificat
         id=41,
         platform_id=7,
         fs_path="PC",
+        incarnation_token="fixture-incarnation",
         fs_name="existing-rom-41",
         updated_at=datetime(2026, 1, 1, tzinfo=timezone.utc),
         is_identified=True,
@@ -232,6 +233,7 @@ async def test_media_only_filters_selected_existing_rom_ids(mocker):
         id=41,
         platform_id=7,
         fs_path="PC",
+        incarnation_token="fixture-incarnation",
         fs_name="existing-rom-41",
         updated_at=datetime(2026, 1, 1, tzinfo=timezone.utc),
         is_identified=True,
@@ -242,6 +244,7 @@ async def test_media_only_filters_selected_existing_rom_ids(mocker):
         id=42,
         platform_id=7,
         fs_path="PC",
+        incarnation_token="fixture-incarnation",
         fs_name="existing-rom-42",
         updated_at=datetime(2026, 1, 1, tzinfo=timezone.utc),
         is_identified=True,
@@ -1309,7 +1312,11 @@ class TestIdentifyRomReassociation:
             AsyncMock(return_value=MagicMock(is_identified=False)),
         )
 
+        mocker.patch.object(
+            scan_module.catalog_lifecycle_handler, "reconnect_retained_identity"
+        )
         db = mocker.patch.object(scan_module, "db_rom_handler")
+        mocker.patch("handler.database.db_rom_handler", db)
         db.add_rom.return_value = MagicMock(is_identified=False, id=99)
         db.sync_rom_files.return_value = SyncedRomFiles(
             files=[], orphaned_cover_paths=[]

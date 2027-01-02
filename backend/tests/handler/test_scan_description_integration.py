@@ -291,7 +291,8 @@ async def test_accepted_worker_drains_new_durable_id_once(
 
     def completed(durable):
         finalizations.append(durable.id)
-        db_rom_handler.update_rom(durable.id, {"missing_from_fs": False})
+        if durable.missing_from_fs:
+            db_rom_handler.update_rom(durable.id, {"missing_from_fs": False})
 
     async def scan_mapping(command, **kwargs):
         mapping_calls.append(
@@ -307,6 +308,12 @@ async def test_accepted_worker_drains_new_durable_id_once(
             selected=provider == "steam",
             completed=completed,
         )
+        from handler.scan_operation_checkpoint import record_checked_game
+
+        with bind_checkpoint_command(command):
+            record_checked_game(
+                db_rom_handler.get_rom(bound.rom_id), outcome="completed"
+            )
         return scan.ScanStats()
 
     async def text_fetch(*args, **kwargs):

@@ -139,7 +139,11 @@ async def test_review_facts_survive_merge_and_media_reload_to_checkpoint(monkeyp
     reloaded = cast(
         Rom,
         SimpleNamespace(
-            id=9, fs_path="GB", fs_name="Monster Max.gb", is_unidentified=True
+            id=9,
+            incarnation_token="fixture-incarnation",
+            fs_path="GB",
+            fs_name="Monster Max.gb",
+            is_unidentified=True,
         ),
     )
     recorder = SimpleNamespace(record_worker_item=Mock())

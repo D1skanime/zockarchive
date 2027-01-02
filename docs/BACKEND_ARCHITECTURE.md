@@ -74,7 +74,12 @@ locks and recheck ownership; new ROM source conflicts are explicit. This does
 not replace the platform, root, or local writer locks, or permit either catalog
 coverage guard to open. Other writers remain uncovered. Writers must share the
 contract, re-read current ownership after waiting, and acquire source identities
-before ROM rows. The database contract remains unverified on MySQL and MariaDB.
+before ROM rows. Searched-cover edits reserve source identities before their
+media and ROM mutations. If a concurrent removal already deleted the owner,
+the later removal is a no-op; a changed surviving identity is still rejected.
+Explicit unmatch with source changes uses the exclusive writer reservation needed
+by its learning-evidence update.
+The database contract remains unverified on MySQL and MariaDB.
 Plain new ROM inserts without loaded relationships use a shared local writer
 reservation and a shared platform lock, allowing independent inserts to run
 concurrently while excluding existing exclusive writers. The reservation does

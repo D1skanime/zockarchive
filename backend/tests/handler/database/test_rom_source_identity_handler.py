@@ -19,6 +19,7 @@ def _missing_rom_with_identity(
 ) -> tuple[int, SourceDirectoryIdentity]:
     """Create a missing mapped folder whose prior descriptor fact is trusted."""
     with sync_session.begin() as session:
+        session.connection(execution_options={"isolation_level": "READ COMMITTED"})
         root = StorageRoot(
             name="source identity fixture", container_path="/synthetic/source-identity"
         )

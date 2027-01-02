@@ -199,6 +199,7 @@ def test_final_merge_preserves_current_references_with_stale_session(attempt, ro
         },
     )
     with sync_session.begin() as session:
+        session.connection(execution_options={"isolation_level": "READ COMMITTED"})
         stale = session.get(Rom, rom.id)
         assert stale.path_cover_l == old.path
         with ThreadPoolExecutor(max_workers=1) as pool:
@@ -249,6 +250,7 @@ def test_final_merge_preserves_fresh_provider_json_after_retired_bytes_removed(
         },
     )
     with sync_session.begin() as session:
+        session.connection(execution_options={"isolation_level": "READ COMMITTED"})
         stale = session.get(Rom, rom.id)
         assert stale.ss_metadata["video_path"] == old.path
         with ThreadPoolExecutor(max_workers=1) as pool:

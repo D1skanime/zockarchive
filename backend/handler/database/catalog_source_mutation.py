@@ -21,7 +21,12 @@ _IDENTITY_FIELDS = {"platform_id", "fs_path", "fs_name"}
 def _source_only(data):
     # update_rom mutates one ROM under its ROM and source locks, even when a
     # source change carries ordinary metadata fields in the same update.
-    return bool(_IDENTITY_FIELDS.intersection(data))
+    from handler.metadata.learning.mutations import _METADATA_IDENTIFIER_FIELDS
+
+    unmatch = all(
+        field in data and data[field] is None for field in _METADATA_IDENTIFIER_FIELDS
+    )
+    return bool(_IDENTITY_FIELDS.intersection(data)) and not unmatch
 
 
 def source_mutation_read_committed(func):

@@ -60,7 +60,8 @@ def lock_removal_source(session, rom_id):
             ):
                 raise CatalogFenceUnavailable("Removal source root is missing")
             lock_catalog_sources(session, identities)
-        if _snapshot(session, rom_id) != (before, physical):
+        current = _snapshot(session, rom_id)
+        if current[0] is not None and current != (before, physical):
             raise CatalogFenceUnavailable("Removal source changed while locking")
 
 

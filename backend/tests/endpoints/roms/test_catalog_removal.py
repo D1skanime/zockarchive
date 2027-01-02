@@ -593,6 +593,7 @@ async def test_remove_then_production_scan_reconnects_retained_user_value(
     monkeypatch.setattr(scan_module, "redis_client", Mock(get=Mock(return_value=None)))
     filesystem = Mock()
     monkeypatch.setattr(scan_module, "get_fs_rom_handler", lambda: filesystem)
+    monkeypatch.setattr("handler.filesystem.get_fs_rom_handler", lambda: filesystem)
     monkeypatch.setattr(
         filesystem,
         "parse_tags",
