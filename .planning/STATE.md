@@ -3915,3 +3915,5 @@ Quick corrections `270101-opu`, `270101-otb`, `270101-ouv` and `270101-otq` addr
 - Quick 270102-7sf corrected the GB fixture and confirmed normal classification. The historical-parent overlap guard stops the collection scan before source locking; the collection race remains unproven.
 
 - Phase 96 verification: gaps_found (2/6); Plans 02 and 03 remain incomplete. Collection race, complete independent RQ scan and uninterrupted retry coverage remain open; guards remain closed. See 96-VERIFICATION.md.
+
+- Phase 96 continuation: Quick 270102-8bk fixed pending description recovery for skipped entries; its second review concern was withdrawn after a real new-entry RQ restart. Plans 02 and 03 have summaries and bounded wave evidence; final verification pending.
