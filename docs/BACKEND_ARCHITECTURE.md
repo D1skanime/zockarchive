@@ -63,6 +63,29 @@ reader and writer, serialize relationship inserts as well as updates, and refuse
 operations whose ownership or concurrency protection is not established. The
 current catalog lifecycle deletion is not such a reversible correction.
 
+`handler/database/catalog_source_fence.py` provides an additional
+source-identity lock primitive. It hashes a logical platform/source key or a
+physical storage-root/device/inode tuple into a persistent database lock row.
+An outer READ COMMITTED transaction acquires identities in digest order and
+holds them until commit or rollback, including when no ROM exists. Lock rows
+are retained; the table therefore grows with distinct identities. New ROM
+inserts and physical identity persistence/rebind acquire the relevant source
+locks and recheck ownership; new ROM source conflicts are explicit. This does
+not replace the platform, root, or local writer locks, or permit either catalog
+coverage guard to open. Other writers remain uncovered. Writers must share the
+contract, re-read current ownership after waiting, and acquire source identities
+before ROM rows. Searched-cover edits reserve source identities before their
+media and ROM mutations. If a concurrent removal already deleted the owner,
+the later removal is a no-op; a changed surviving identity is still rejected.
+Explicit unmatch with source changes uses the exclusive writer reservation needed
+by its learning-evidence update.
+The database contract remains unverified on MySQL and MariaDB.
+Plain new ROM inserts without loaded relationships use a shared local writer
+reservation and a shared platform lock, allowing independent inserts to run
+concurrently while excluding existing exclusive writers. The reservation does
+not permit upgrades. Other writers retain exclusive reservations; folder scan
+scope and scan-operation locks still need their own concurrency coverage.
+
 `handler/database/catalog_cleanup_intents.py` creates retained-catalog cleanup intents; the lifecycle handler owns the transaction and passes its session to the intent builder.
 
 The collection, save and state endpoint facades register their route groups in
@@ -88,7 +111,12 @@ Physical ROM readers remain unrestricted.
 Filesystem naming values live in `base_constants.py`; `FSHandler` composes its
 owned-file operations and the external read-only adapter from focused mixins.
 `scan_media_recovery_inventory.py` discovers bounded terminal receipts and
-`scan_media_references.py` traverses prior references for publication.
+`scan_media_references.py` traverses prior references for publication. Provider candidate filtering is isolated in
+`scan_media_candidates.py`; publication still owns the fenced association.
+Scan operation baseline statistics are scoped and merged by
+`scan_operation_stats.py`, while the worker retains attempt ownership. Platform
+inventory reporting lives with the socket inventory helpers. The isolated catalog
+UAT inventory inspection is in `tools/za_catalog_source_uat_inventory.py`.
 
 `handler/database/catalog_visibility.py` defines a dormant SQL visibility
 boundary. List and detail readers apply the public predicate to ROMs and their
@@ -609,7 +637,24 @@ unique source identity, because equal content can describe independent copies.
 After a ROM has been merged into the catalog, its completion fence remains active
 through optional media publication and PC enrichment. A selected collection child
 therefore retires its parent even when later non-critical work fails, while the
-original scan error remains visible to the operation.
+original scan error remains visible to the operation. A rejected scan attempt,
+source evidence, or catalog fence instead stops completion: stale authority must
+not retire a parent or write a successful checkpoint.
+
+An inventoried folder scan locks its logical identity and observed and stored
+directory identities before each participating transaction locks ROMs. Its
+candidate retains the last committed incarnation, source and ROM column values;
+after a wait, a changed owner or loaded value rejects the transaction even when
+the database timestamp has coarse precision. Rolled-back scan
+changes do not advance this evidence. Collection finalization also reserves the
+parent source before locking either ROM. Catalog removal reserves its source
+identities before deleting the owner; media publication without a folder guard
+reserves all participating owner sources before their ROM rows. Existing broad platform, root, mapping and
+scan-operation locks still limit independent progress; this does not establish
+complete correction coverage or open the catalog correction guards.
+Folder admission and first-use checks can join an already held shared local writer
+reservation. Their standalone transactions retain their existing exclusive
+reservation and their database mapping and inventory locks.
 
 Scan-operation reads remain protected by the existing task scope and operation ownership checks. The operation projection exposes a compact, data-minimized snapshot for lifecycle polling and accepts an explicit validated result query only when the client opens the explorer. Every list, matching count, platform option, and actionable sample is scoped to the operation's current attempt; the result query uses bounded pagination, normalized name search, numeric platform filtering, and an allow-listed outcome filter. Projection-only inventory, provider-execution, decision-attribution, and media-publication facts stay in the item checkpoint rather than ORM columns. The snapshot never exposes host paths, raw worker checkpoints, or provider exception text. This lets the frontend show authoritative progress and a compact actionable summary without preloading an operation's rows.
 
@@ -1993,9 +2038,51 @@ legacy ROMs or reconcile firmware while a folder snapshot is active. Media-only
 and retry operations use the same per-game folder authority. Recovery checks
 the recorded mapping and inventory generation, resumes at the last completed
 page and rechecks completed games before skipping them. A crash before a game's
-result checkpoint can repeat that game's work. PC quick decisions recorded by
-this version are reconsidered for automatic retry after their sources are
-revalidated; older result records do not carry that retry marker.
+result checkpoint can repeat that game's work. Pending PC quick decisions and
+description retries are reconstructed after their sources are revalidated,
+including descriptions for non-Windows and single-file games. Older result
+records do not carry that retry marker.
+Skipped game results also retain a marker when that game's retry is pending.
+Recovery resolves current catalog ownership for the admitted path again, so a
+game inserted after inventory creation must match its recorded ID and incarnation.
+
+Scan publication reserves the same logical source key as catalog source changes,
+and the physical directory key when available, before locking ROM rows. A
+candidate retains its loaded row values and incarnation across asynchronous work.
+Each participating transaction re-reads that evidence after acquiring the source
+reservation; changed, removed, or newly occupied identities stop the scan with
+a conflict. A successful scan transaction advances its own evidence only after
+commit, while rollback leaves the preceding evidence in place. This also covers
+the non-folder identification lifecycle, including its completion callback.
+Folder scans additionally revalidate the admitted mapping and inventory. Resume
+collects all reusable entries in one transaction, reserves their logical and
+physical source identities in sorted order, then rechecks each loaded ROM and
+source before reusing its checkpoint. A
+reassociation reserves the old and new logical identities and the stored
+physical identity together, then checks the previously loaded row values.
+Every description retry requires a stored game result matching its operation,
+mapping, revision, path, ROM ID and incarnation. Current inventory ownership
+alone is not provenance; older checkpoints without that identity fail closed.
+Source changes, including accompanying ROM metadata, and catalog removal use
+shared platform and local writer scopes so distinct identities need not contend
+on those scopes. A selected-file scan with an existing platform reuses that
+platform instead of rewriting shared platform metadata. A path-scoped scan does
+not perform platform-wide missing detection, because it cannot establish that
+the platform itself is absent. Completion and retained-identity locking reads
+avoid eager platform joins so MariaDB does not acquire an unintended exclusive
+platform lock.
+Single-file to folder promotion also reserves the old and proposed logical
+source identities and any stored physical identity before locking the ROM row.
+Its owned transaction uses READ COMMITTED; caller-owned transactions must already
+satisfy the source fence contract. After waiting, it rejects a changed or missing
+source and an occupied destination, allowing the caller to restore moved files.
+The filesystem move precedes this transaction and is not protected by the source
+reservation. A scan can observe that intermediate filesystem state; compensation
+is best effort and does not establish crash-safe or full filesystem coordination.
+Other writers and platform-wide changes retain their existing broader
+reservations. Non-folder reassociation and description publication have been exercised
+in isolated flows with simulated scan bindings. These checks do not establish
+complete catalog protection, and the existing correction guards remain closed.
 
 **Scan execution boundaries:** Platform inventory and per-ROM task orchestration live in `scan_platform_inventory.py` and `scan_platform_rom_task.py`. Folder preparation recovery and worker lease, socket and completion handling live in `scan_operation_preparation_recovery.py` and `scan_operation_worker_lifecycle.py`; the existing checkpoint and worker modules retain their entry points.
 

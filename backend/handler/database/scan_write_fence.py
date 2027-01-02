@@ -40,8 +40,11 @@ def configure_owned_scan_session(session):
     if current_scan_write_context() is None:
         return
     from handler.scan_folder_write_guard import has_folder_write_guard
+    from handler.scan_nonfolder_guard import has_nonfolder_guard
 
-    if has_folder_write_guard() and session.get_bind().dialect.name in {
+    if (
+        has_folder_write_guard() or has_nonfolder_guard()
+    ) and session.get_bind().dialect.name in {
         "postgresql",
         "mysql",
         "mariadb",
@@ -119,6 +122,9 @@ def _before_commit(session):
         )
 
         prepare_folder_write_scope(session)
+        from handler.scan_nonfolder_guard import prepare_nonfolder_write_scope
+
+        prepare_nonfolder_write_scope(session)
         check_folder_write(session)
 
 
@@ -134,6 +140,7 @@ def _transaction_ended(session, transaction):
         session.info.pop(_SESSION_KEY, None)
         session.info.pop("folder_scan_pending_roms", None)
         session.info.pop("folder_scan_lock_scope", None)
+        session.info.pop("nonfolder_scan_scope", None)
 
 
 def _enlist(session, context):
@@ -159,6 +166,9 @@ def checked_scan_write(session, *, expected_version=None):
     from handler.scan_folder_write_guard import prepare_folder_write_scope
 
     prepare_folder_write_scope(session)
+    from handler.scan_nonfolder_guard import prepare_nonfolder_write_scope
+
+    prepare_nonfolder_write_scope(session)
     yield row
 
 

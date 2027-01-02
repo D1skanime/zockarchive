@@ -5,7 +5,6 @@ the columns derived from `name` / `fs_name` in sync explicitly.
 """
 
 import pytest
-from sqlalchemy.exc import IntegrityError
 
 from handler.database import (
     db_platform_handler,
@@ -85,7 +84,9 @@ class TestUniquePlatformFsName:
     def test_duplicate_platform_fs_name_rejected(self, platform: Platform):
         db_rom_handler.add_rom(_make_rom(platform, "Patched Game.gba"))
 
-        with pytest.raises(IntegrityError):
+        from handler.database.catalog_source_fence import CatalogSourceConflict
+
+        with pytest.raises(CatalogSourceConflict):
             db_rom_handler.add_rom(_make_rom(platform, "Patched Game.gba"))
 
     def test_same_fs_name_other_platform_allowed(self, platform: Platform):

@@ -39,6 +39,7 @@ from handler.scan_identification_completion import (
     protect_identification_completion,
 )
 from handler.scan_metadata_result import transfer_scan_decision_attribution
+from handler.scan_nonfolder_guard import guard_identification
 from handler.scan_operation_checkpoint import current_checkpoint_command
 from handler.storage.read_context import MappingReadContext
 from logger.formatter import BLUE
@@ -92,6 +93,7 @@ def _completed_source_directory_identity(
     return identity
 
 
+@guard_identification
 @protect_identification_completion
 async def _identify_rom(
     platform: Platform,
@@ -199,19 +201,28 @@ async def _identify_rom(
             )
             if missing_match is not None:
                 # Move the existing entry onto the new file, clearing its missing state.
-                rom = db_rom_handler.update_rom(
-                    missing_match.id,
-                    {
-                        "fs_name": fs_rom["fs_name"],
-                        "fs_path": roms_path,
-                        "regions": parsed_tags.regions,
-                        "revision": parsed_tags.revision,
-                        "version": parsed_tags.version,
-                        "languages": parsed_tags.languages,
-                        "tags": parsed_tags.other_tags,
-                        "missing_from_fs": False,
-                    },
+                from handler.scan_catalog_evidence import (
+                    related_scan_sources,
+                    rom_values,
                 )
+
+                with related_scan_sources(
+                    [missing_match.id],
+                    expected_values={missing_match.id: rom_values(missing_match)},
+                ):
+                    rom = db_rom_handler.update_rom(
+                        missing_match.id,
+                        {
+                            "fs_name": fs_rom["fs_name"],
+                            "fs_path": roms_path,
+                            "regions": parsed_tags.regions,
+                            "revision": parsed_tags.revision,
+                            "version": parsed_tags.version,
+                            "languages": parsed_tags.languages,
+                            "tags": parsed_tags.other_tags,
+                            "missing_from_fs": False,
+                        },
+                    )
                 reassociated = True
                 newly_added = False
                 log.info(

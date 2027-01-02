@@ -32,11 +32,11 @@ async def observe_pc_automation(
             "cached": observation.cached,
             "outcome": observation.outcome,
         }
-    if completed is not None:
-        completed(durable)
     current = db_rom_handler.get_physical_rom(durable.id)
     if current is not None:
         consider_scan_descriptions(current)
+    if completed is not None:
+        completed(durable)
     if selected and current is not None:
         record_provider_result(
             "steam", current.fs_name, rom=current, files=current.files

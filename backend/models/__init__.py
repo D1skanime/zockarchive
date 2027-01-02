@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 
+from .catalog_source_lock import catalog_source_locks as catalog_source_locks
 from .intelligence_review import (
     IntelligenceReviewCase,
     IntelligenceReviewCaseEvidence,

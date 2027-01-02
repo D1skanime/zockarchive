@@ -64,7 +64,7 @@ def make_rom_scanner(
             from handler.scan_folder_write_guard import bind_folder_write_guard
 
             folder_guard = (
-                bind_folder_write_guard(folder_snapshot, fs_rom)
+                bind_folder_write_guard(folder_snapshot, fs_rom, rom)
                 if folder_snapshot is not None
                 else nullcontext()
             )

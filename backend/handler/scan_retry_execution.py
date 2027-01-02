@@ -354,17 +354,21 @@ def observe_retry_result(provider, rom, observation, cause):
         coordinator.observe(str(provider), rom, observation, cause)
 
 
-@begin_session
 def invalidate_refresh_baselines(command, policy, *, session=None):
     """Explicit file refresh cannot reuse an earlier successful baseline."""
-    from handler.database.scan_write_fence import checked_scan_write
-
     if policy.get("metadata_only") or policy.get("media_only"):
         return
     if command.scan_type not in {"complete", "hashes", "update"} and not policy.get(
         "roms_ids"
     ):
         return
+    return _invalidate_refresh_baselines(command, policy, session=session)
+
+
+@begin_session
+def _invalidate_refresh_baselines(command, policy, *, session=None):
+    from handler.database.scan_write_fence import checked_scan_write
+
     query = select(ScanInventoryBaseline).where(
         ScanInventoryBaseline.mapping_id == command.mapping_id,
         ScanInventoryBaseline.mapping_revision == command.expected_revision,

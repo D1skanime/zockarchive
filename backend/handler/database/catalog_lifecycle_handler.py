@@ -10,6 +10,7 @@ from handler.database.catalog_cleanup_intents import (
     ClaimedCleanupIntent,
     add_cleanup_intents,
 )
+from handler.database.catalog_owner_source import removal_read_committed
 from handler.database.catalog_scan_exclusions import (
     CatalogRemovalOutcome,
     persist_catalog_scan_exclusion,
@@ -105,6 +106,7 @@ class CatalogLifecycleHandler:
     _add_cleanup_intents = staticmethod(add_cleanup_intents)
 
     @begin_session
+    @removal_read_committed
     def remove_from_catalog(
         self,
         rom_id: int,
@@ -115,11 +117,18 @@ class CatalogLifecycleHandler:
         retained_audit: dict | None = None,
         session: Session = None,  # type: ignore[assignment]
     ) -> CatalogRemovalOutcome | None:
+        from handler.database.catalog_owner_source import lock_removal_source
         from handler.database.catalog_platform_fence import lock_catalog_rom_platform
 
+        lock_removal_source(session, rom_id)
         lock_catalog_rom_platform(session, rom_id)
+        from sqlalchemy.orm import lazyload
+
         rom = session.scalar(
-            select(Rom).where(Rom.id == rom_id).with_for_update(of=Rom)
+            select(Rom)
+            .where(Rom.id == rom_id)
+            .options(lazyload("*"))
+            .with_for_update(of=Rom)
         )
         if rom is None:
             return None
@@ -318,6 +327,8 @@ class CatalogLifecycleHandler:
         session: Session = None,  # type: ignore[assignment]
     ) -> RetainedCatalogIdentity | None:
         """Atomically claim one strong retained identity for a durable ROM."""
+        from sqlalchemy.orm import lazyload
+
         from handler.database.catalog_platform_fence import lock_catalog_rom_platform
         from handler.database.roms_handler import normalize_catalog_logical_path
 
@@ -325,6 +336,7 @@ class CatalogLifecycleHandler:
         target = session.scalar(
             select(Rom)
             .where(Rom.id == rom_id, Rom.platform_id == platform_id)
+            .options(lazyload("*"))
             .with_for_update(of=Rom)
         )
         if target is None:

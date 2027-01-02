@@ -1,6 +1,7 @@
 # mypy: disable-error-code="name-defined, attr-defined, var-annotated"
 # ruff: noqa: F403, F405
 from . import catalog_visibility
+from .catalog_source_fence import source_insert_read_committed
 from .roms_core_search import RomCoreSearchMixin
 from .roms_shared import *
 
@@ -81,6 +82,7 @@ class RomCoreMixin(RomCoreSearchMixin):
         )
 
     @begin_session
+    @source_insert_read_committed
     @with_details
     def add_rom(
         self,
@@ -89,16 +91,24 @@ class RomCoreMixin(RomCoreSearchMixin):
         session: Session = None,  # type: ignore
     ) -> Rom:
         from sqlalchemy import inspect
+        from sqlalchemy.exc import IntegrityError
         from sqlalchemy.orm.attributes import NO_VALUE
 
         from handler.database.catalog_platform_fence import (
             lock_catalog_platforms,
             lock_catalog_rom_platform,
         )
+        from handler.database.catalog_source_fence import (
+            CatalogSourceConflict,
+            is_logical_source_conflict,
+            lock_catalog_sources,
+            logical_source_identity,
+        )
         from handler.database.rom_version_tracking import (
             merge_rom_with_scan_version_tracking,
         )
         from handler.scan_collection_policy import guard_scan_rom_publication
+        from utils.rom_source_key import rom_source_key
 
         platforms = set()
         if rom.platform_id is not None:
@@ -109,11 +119,36 @@ class RomCoreMixin(RomCoreSearchMixin):
                 raise ValueError("ROM platform is not persistent")
             platforms.add(related.id)
         if rom.id is None:
-            lock_catalog_platforms(session, platforms)
+            lock_catalog_platforms(session, platforms, shared=True)
+            if len(platforms) != 1:
+                raise CatalogSourceConflict("ROM source platform is ambiguous")
+            platform_id = next(iter(platforms))
+            source_key = rom_source_key(rom.fs_path, rom.fs_name)
+            lock_catalog_sources(
+                session, [logical_source_identity(platform_id, source_key)]
+            )
+            if (
+                session.scalar(
+                    select(Rom.id)
+                    .where(
+                        Rom.platform_id == platform_id, Rom.fs_source_key == source_key
+                    )
+                    .with_for_update()
+                )
+                is not None
+            ):
+                raise CatalogSourceConflict("ROM source identity already exists")
         else:
             lock_catalog_rom_platform(session, rom.id, platforms)
         guard_scan_rom_publication(session, rom)
-        rom = merge_rom_with_scan_version_tracking(session, rom)
+        try:
+            rom = merge_rom_with_scan_version_tracking(session, rom)
+        except IntegrityError as exc:
+            if rom.id is None and is_logical_source_conflict(exc):
+                raise CatalogSourceConflict(
+                    "ROM source identity already exists"
+                ) from exc
+            raise
 
         return session.scalar(query.filter_by(id=rom.id).limit(1))
 

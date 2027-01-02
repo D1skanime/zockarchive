@@ -8,6 +8,7 @@ from datetime import timedelta
 from secrets import token_hex
 
 from sqlalchemy import delete, func, select
+from sqlalchemy.orm import selectinload
 
 from handler.filesystem.storage_resolver import normalize_relative_path
 from handler.scan_collection_policy import digest_path, mapping_binding
@@ -45,6 +46,10 @@ def create_run(
     locked = session.scalar(
         select(PlatformStorageMapping)
         .where(PlatformStorageMapping.id == mapping.id)
+        .options(
+            selectinload(PlatformStorageMapping.platform),
+            selectinload(PlatformStorageMapping.storage_root),
+        )
         .with_for_update()
         .execution_options(populate_existing=True)
     )

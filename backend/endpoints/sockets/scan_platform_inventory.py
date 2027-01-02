@@ -122,3 +122,16 @@ def apply_selected_scope(fs_roms, folder_snapshot, platform, get_fs_rom_handler)
         fs_roms[0][
             "logical_fs_path"
         ] = get_fs_rom_handler().get_logical_roms_fs_structure(platform.fs_slug)
+
+
+def report_discovered_roms(fs_roms, log, highlight):
+    """Report the inventory size before per-ROM processing starts."""
+    from logger.formatter import LIGHTYELLOW
+    from utils import emoji
+
+    if not fs_roms:
+        log.warning(
+            f"{highlight(emoji.EMOJI_WARNING, color=LIGHTYELLOW)} No roms found, verify that the folder structure is correct"
+        )
+    else:
+        log.info(f"{highlight(str(len(fs_roms)))} roms found in the file system")

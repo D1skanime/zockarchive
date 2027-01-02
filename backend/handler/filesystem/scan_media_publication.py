@@ -19,6 +19,7 @@ from handler.filesystem.owned_content_proof import (
 )
 from handler.filesystem.owned_writer_domain import owned_writer_domain
 from handler.filesystem.resource_download import store_resource as store_resource
+from handler.filesystem.scan_media_candidates import provider_media_candidates
 from handler.filesystem.scan_media_manifest import (
     MAX_MANIFEST_BYTES as MAX_MANIFEST_BYTES,
 )
@@ -247,10 +248,15 @@ class ScanMediaBatch:
             (output.size or 0) * 2 for unit in units for output in unit.outputs
         )
         try:
-            with content_proof_scope(
-                expected_bytes=expected_bytes,
-                expected_records=sum(len(unit.outputs) * 2 for unit in units),
-            ), owned_writer_domain():
+            from handler.scan_folder_write_guard import has_folder_write_guard
+
+            with (
+                content_proof_scope(
+                    expected_bytes=expected_bytes,
+                    expected_records=sum(len(unit.outputs) * 2 for unit in units),
+                ),
+                owned_writer_domain(shared=has_folder_write_guard()),
+            ):
                 return _publish_media_batches(
                     units,
                     associate,
@@ -272,9 +278,12 @@ class ScanMediaBatch:
             return
         try:
             expected_bytes = sum(output.size or 0 for output in self.outputs)
-            with content_proof_scope(
-                expected_bytes=expected_bytes, expected_records=len(self.outputs)
-            ), owned_writer_domain():
+            with (
+                content_proof_scope(
+                    expected_bytes=expected_bytes, expected_records=len(self.outputs)
+                ),
+                owned_writer_domain(),
+            ):
                 for output in self.outputs:
                     output.capability.abort()
         except StorageResolutionError:
@@ -282,7 +291,13 @@ class ScanMediaBatch:
         self._closed = True
 
 
+def _publication_read_committed(func):
+    func._read_committed_when = lambda args, kwargs: True
+    return func
+
+
 @begin_session
+@_publication_read_committed
 def _publish_media_batches(
     units, associate, *, session=None, before_publish=None, additional_rom_ids=()
 ):
@@ -296,6 +311,14 @@ def _publish_media_batches(
     first = units[0]
     with checked_scan_write(session):
         from handler.database.catalog_platform_fence import lock_catalog_roms_platforms
+        from handler.scan_folder_write_guard import has_folder_write_guard
+
+        if not has_folder_write_guard():
+            from handler.database.catalog_owner_source import lock_owner_sources
+
+            lock_owner_sources(
+                session, [*(unit.rom_id for unit in units), *additional_rom_ids]
+            )
 
         lock_catalog_roms_platforms(
             session,
@@ -356,37 +379,11 @@ def require_scan_media_batch():
 async def publish_rom_resources(handler, rom, previous, *, complete=False):
     from handler.database import db_rom_handler
     from handler.database.provider_media_suppression import candidate_key
-    from handler.metadata.rom_media import discover_provider_media
     from handler.metadata.ss_handler import add_ss_auth_to_url
 
-    source = {
-        "url_covers": [rom.url_cover] if rom.url_cover else [],
-        "url_screenshots": rom.url_screenshots or [],
-    }
-    # Legacy providers can include local paths; only HTTPS identities are comparable.
-    candidates = []
-    for key, values in source.items():
-        for url in values:
-            try:
-                discovered, failures = discover_provider_media("provider", {key: [url]})
-            except ValueError:
-                continue
-            if failures:
-                continue
-            candidates.extend(discovered)
-    suppressed = db_rom_handler.get_provider_media_suppressions(rom.id, candidates)
-    skipped = {
-        (item.url, item.role)
-        for item in candidates
-        if candidate_key(item) in suppressed
-    }
-    from handler.metadata.rom_media import normalize_provider_url
-
-    def allowed(url, role):
-        try:
-            return (normalize_provider_url(url), role) not in skipped
-        except ValueError:
-            return True
+    candidates, suppressed, skipped, allowed = provider_media_candidates(
+        rom, db_rom_handler
+    )
 
     from models.rom import RomOwnedMediaRole
 

@@ -262,6 +262,9 @@ def test_publication_protocol_unknown_commit_queries_catalog(attempt, rom, admin
 
         with pytest.raises(RuntimeError, match="acknowledgement"):
             with sync_session.begin() as session:
+                session.connection(
+                    execution_options={"isolation_level": "READ COMMITTED"}
+                )
                 event.listen(session, "after_commit", lost_ack, once=True)
                 unit.publish_and_associate(associate(rom, output.path), session=session)
         unit.abort()

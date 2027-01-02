@@ -10,7 +10,7 @@ from types import SimpleNamespace
 
 from sqlalchemy import or_, select
 
-from decorators.database import begin_session
+from decorators.database import begin_session, join_shared_writer, scan_shared_writer
 from handler.filesystem.storage_resolver import normalize_relative_path
 from handler.scan_collection_policy import digest_path
 from handler.scan_folder_candidate_selection import candidate_matches_selection
@@ -29,6 +29,7 @@ def _within(path: str, parent: str) -> bool:
 
 
 @begin_session
+@scan_shared_writer
 def validate_folder_snapshot(
     mapping_id, revision, actor_id, run_id, generation, scope, *, session=None
 ):
@@ -43,6 +44,7 @@ def validate_folder_snapshot(
 
 
 @begin_session
+@join_shared_writer
 def admitted_folder_candidate(
     mapping_id, revision, actor_id, run_id, generation, relative_path, *, session=None
 ):
@@ -73,6 +75,7 @@ def admitted_folder_candidate(
 
 
 @begin_session
+@scan_shared_writer
 def admitted_folder_selection(
     mapping_id, revision, actor_id, run_id, generation, relative_path, *, session=None
 ):
@@ -108,6 +111,7 @@ def admitted_folder_selection(
 
 
 @begin_session
+@join_shared_writer
 def revalidate_folder_publication(
     mapping_id, revision, actor_id, run_id, generation, relative_path, *, session=None
 ):

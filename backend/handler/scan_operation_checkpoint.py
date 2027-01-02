@@ -271,11 +271,18 @@ def record_completed_game(rom):
         if isinstance(media_counts, dict) and isinstance(newly_added, bool)
         else None
     )
+    from handler.scan_retry_execution import current_retry_coordinator
+
+    coordinator = current_retry_coordinator()
+    retry_pending = coordinator is not None and any(
+        work.rom_id == rom.id for work in coordinator.work.values()
+    )
     record_checked_game(
         rom,
         outcome="completed",
         metadata_identified=not rom.is_unidentified,
         scan_counts=scan_counts,
+        retry_pending=retry_pending,
     )
 
 
@@ -362,15 +369,21 @@ def record_checked_game(
     cause_code=None,
     metadata_identified=None,
     scan_counts=None,
-    retry_pending=False,
+    retry_pending=None,
 ):
     """Persist one canonical result per scanned game, independent of providers."""
     from handler.database.scan_write_fence import current_scan_write_context
+    from handler.scan_retry_execution import current_retry_coordinator
 
     context = current_scan_write_context()
     command = current_checkpoint_command()
     if context is None or command is None:
         return
+    if retry_pending is None:
+        coordinator = current_retry_coordinator()
+        retry_pending = coordinator is not None and any(
+            work.rom_id == rom.id for work in coordinator.work.values()
+        )
     from handler.database.scan_operations_handler import DBScanOperationsHandler
 
     mapping = MappingReadContext(
@@ -399,6 +412,7 @@ def record_checked_game(
         review_facts=getattr(rom, "_intelligence_full_review_facts", None),
         checkpoint={
             "rom_id": rom.id,
+            "rom_incarnation": rom.incarnation_token,
             "game_result": True,
             **({"retry_pending": True} if retry_pending else {}),
             **({"scan_counts": scan_counts} if scan_counts is not None else {}),

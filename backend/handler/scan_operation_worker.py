@@ -22,6 +22,13 @@ from handler.database.scan_write_fence import (
 from handler.scan_metadata_result import bind_metadata_results
 from handler.scan_operation_checkpoint import bind_checkpoint_command
 from handler.scan_operation_recovery import decode_command
+from handler.scan_operation_stats import (
+    _STATS_BASE,
+)
+from handler.scan_operation_stats import bind_scan_stats_base as bind_scan_stats_base
+from handler.scan_operation_stats import (
+    merge_scan_stats,
+)
 from handler.scan_operation_worker_lifecycle import (
     AttemptSocketManager as AttemptSocketManager,
 )
@@ -36,18 +43,6 @@ from handler.scan_operation_worker_lifecycle import (
 from utils.context import initialize_context
 
 _RUNTIME = ContextVar("scan_operation_runtime", default=None)
-_STATS_BASE: ContextVar[tuple[dict, bool, bool] | None] = ContextVar(
-    "scan_stats_base", default=None
-)
-
-
-@contextmanager
-def bind_scan_stats_base(base, *, total_known=True, retry=False):
-    token = _STATS_BASE.set((base, total_known, retry))
-    try:
-        yield
-    finally:
-        _STATS_BASE.reset(token)
 
 
 @contextmanager
@@ -86,13 +81,7 @@ def persist_scan_stats(stats):
         scoped = _STATS_BASE.get()
         if scoped is not None:
             base, total_known, retry = scoped
-            stats = (
-                dict(base)
-                if retry
-                else {key: value + base.get(key, 0) for key, value in stats.items()}
-            )
-            if not total_known:
-                stats.pop("total_roms", None)
+            stats = merge_scan_stats(stats, base, total_known=total_known, retry=retry)
         return DBScanOperationsHandler().worker_update(context, stats=stats).scan_stats
     return stats
 
@@ -113,6 +102,7 @@ async def run_scan_operation(operation_id):
         return
     if current["state"] not in {"accepted", "recovering", "queued"}:
         return
+    resuming = bool(current["checkpoint"].get("previous_rq_job_id"))
     try:
         claimed = repository.claim_attempt(
             operation_id, current["version"], str(uuid4())
@@ -130,10 +120,11 @@ async def run_scan_operation(operation_id):
     policy = current["command"]["request"]
     retry_coordinator = RetryCoordinator(policy)
     try:
-        with bind_scan_write_context(context), bind_worker_runtime(
-            context
-        ), bind_metadata_results() as outcomes, bind_retry_coordinator(
-            retry_coordinator
+        with (
+            bind_scan_write_context(context),
+            bind_worker_runtime(context),
+            bind_metadata_results() as outcomes,
+            bind_retry_coordinator(retry_coordinator),
         ):
             heartbeat = threading.Thread(
                 target=_heartbeat,
@@ -217,11 +208,14 @@ async def run_scan_operation(operation_id):
 
                         validate_game_evidence(command, retry_item["source_evidence"])
                         command = replace(command, scan_type=ScanType.COMPLETE.value)
-                    with bind_scan_stats_base(
-                        combined.to_dict(),
-                        total_known=batch_index == len(batches) - 1,
-                        retry=bool(retry_ids),
-                    ), bind_checkpoint_command(command):
+                    with (
+                        bind_scan_stats_base(
+                            combined.to_dict(),
+                            total_known=batch_index == len(batches) - 1,
+                            retry=bool(retry_ids),
+                        ),
+                        bind_checkpoint_command(command),
+                    ):
                         from handler.scan_folder_candidates import snapshot_entries
                         from handler.scan_folder_execution import (
                             bind_folder_snapshot,
@@ -252,10 +246,7 @@ async def run_scan_operation(operation_id):
                                 "new_roms": 0,
                                 "identified_roms": 0,
                             }
-                            if (
-                                current["checkpoint"].get("previous_rq_job_id")
-                                and not retry_item
-                            ):
+                            if resuming and not retry_item:
                                 from handler.scan_folder_resume import (
                                     remaining_folder_entries,
                                 )
@@ -263,14 +254,17 @@ async def run_scan_operation(operation_id):
                                 entries, resumed = remaining_folder_entries(
                                     operation_id, snapshot, entries
                                 )
-                            with bind_scan_stats_base(
-                                combined.to_dict(),
-                                total_known=False,
-                                retry=bool(retry_ids),
-                            ), bind_folder_snapshot(
-                                snapshot,
-                                entries,
-                                revisit=bool(retry_item) or cursor != (0, 0),
+                            with (
+                                bind_scan_stats_base(
+                                    combined.to_dict(),
+                                    total_known=False,
+                                    retry=bool(retry_ids),
+                                ),
+                                bind_folder_snapshot(
+                                    snapshot,
+                                    entries,
+                                    revisit=bool(retry_item) or cursor != (0, 0),
+                                ),
                             ):
                                 stats = await execute_mapping_scan(
                                     command,
@@ -322,7 +316,7 @@ async def run_scan_operation(operation_id):
                     from handler.scan_folder_write_guard import bind_folder_write_guard
                     from handler.scan_operation_checkpoint import SourceEvidenceRejected
 
-                    if current["checkpoint"].get("previous_rq_job_id"):
+                    if resuming:
                         from handler.scan_folder_retry_resume import (
                             restore_folder_retry_work,
                         )
@@ -345,6 +339,8 @@ async def run_scan_operation(operation_id):
                             return await execute_mapping_scan(command, **kwargs)
 
                     def retry_guard(work):
+                        from handler.database import db_rom_handler
+
                         binding = work.quick.binding
                         snapshot = folder_batches.get(binding.mapping_id)
                         if snapshot is None:
@@ -352,7 +348,23 @@ async def run_scan_operation(operation_id):
                         entry = snapshot_entry_for_path(
                             snapshot, binding.game_relative_path
                         )
-                        return bind_folder_write_guard(snapshot, entry)
+                        rom = db_rom_handler.get_physical_rom(work.rom_id)
+                        from handler.scan_folder_retry_resume import (
+                            completed_retry_owner,
+                        )
+
+                        if (
+                            rom is None
+                            or rom.incarnation_token != binding.rom_incarnation
+                            or entry.get("inventory_existing_rom_id") != work.rom_id
+                            or not completed_retry_owner(
+                                operation_id, snapshot, binding.game_relative_path, rom
+                            )
+                        ):
+                            raise SourceEvidenceRejected(
+                                "inventory_conflict_unresolved"
+                            )
+                        return bind_folder_write_guard(snapshot, entry, rom)
 
                     with bind_scan_stats_base(combined.to_dict(), retry=True):
                         await retry_coordinator.run(

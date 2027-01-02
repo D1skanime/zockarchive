@@ -10,8 +10,9 @@ import os
 from dataclasses import dataclass
 
 from sqlalchemy import select
+from sqlalchemy.orm import selectinload
 
-from decorators.database import begin_session
+from decorators.database import begin_session, scan_shared_writer
 from handler.scan_folder_cartridges import INDEPENDENT_CARTRIDGES, SINGLE_ROOT_SOURCES
 from handler.scan_folder_inventory_children import ready_parent, resolve_parent
 from handler.scan_folder_inventory_choices import (
@@ -67,6 +68,7 @@ class InventoryContinuation:
 
 
 @begin_session
+@scan_shared_writer
 def begin_folder_inventory(
     mapping_id,
     revision,
@@ -94,6 +96,7 @@ def begin_folder_inventory(
 
 
 @begin_session
+@scan_shared_writer
 def continue_folder_inventory(
     mapping_id, revision, actor_id, run_id, generation, *, session=None
 ):
@@ -103,6 +106,10 @@ def continue_folder_inventory(
     locked = session.scalar(
         select(PlatformStorageMapping)
         .where(PlatformStorageMapping.id == mapping_id)
+        .options(
+            selectinload(PlatformStorageMapping.platform),
+            selectinload(PlatformStorageMapping.storage_root),
+        )
         .with_for_update()
     )
     if locked is None or not locked.active or locked.version != revision:

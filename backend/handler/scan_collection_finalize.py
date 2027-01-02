@@ -6,6 +6,7 @@ from datetime import datetime
 from pathlib import PurePosixPath
 
 from sqlalchemy import func, select
+from sqlalchemy.orm import lazyload
 
 from handler.database import db_rom_handler
 from handler.database.catalog_lifecycle_handler import CatalogLifecycleHandler
@@ -101,7 +102,10 @@ def _promote(session, row, child, intent, cleanup):
         raise ValueError("collection_child_empty")
     prior = find_classification(session, mapping, intent["parent_relative_path"])
     parent = session.scalar(
-        select(Rom).where(Rom.id == intent["parent_rom_id"]).with_for_update(of=Rom)
+        select(Rom)
+        .where(Rom.id == intent["parent_rom_id"])
+        .options(lazyload("*"))
+        .with_for_update(of=Rom)
     )
     if prior is not None:
         if (
@@ -153,7 +157,10 @@ def _promote(session, row, child, intent, cleanup):
 def _complete(session, rom, command, intent, cleanup):
     with checked_scan_write(session) as row:
         child = session.scalar(
-            select(Rom).where(Rom.id == rom.id).with_for_update(of=Rom)
+            select(Rom)
+            .where(Rom.id == rom.id)
+            .options(lazyload("*"))
+            .with_for_update(of=Rom)
         )
         if child is None or child.incarnation_token != rom.incarnation_token:
             raise ValueError("collection_child_changed")
@@ -205,11 +212,17 @@ def finalize_completed_game(rom, command):
         parent = db_rom_handler.get_physical_rom(intent["parent_rom_id"])
         if parent is not None:
             cleanup = prepare_collection_cleanup(parent)
-    with ScanMediaBatch(rom.id, rom.platform_id, fs_resource_handler.storage) as unit:
-        unit.publish_and_associate(
-            lambda session: _complete(session, rom, command, intent, cleanup),
-            additional_rom_ids=(intent["parent_rom_id"],) if intent else (),
-        )
+    from handler.scan_catalog_evidence import related_scan_sources
+
+    related_ids = (intent["parent_rom_id"],) if intent else ()
+    with related_scan_sources(related_ids):
+        with ScanMediaBatch(
+            rom.id, rom.platform_id, fs_resource_handler.storage
+        ) as unit:
+            unit.publish_and_associate(
+                lambda session: _complete(session, rom, command, intent, cleanup),
+                additional_rom_ids=related_ids,
+            )
     if intent is not None:
         from handler.filesystem.catalog_collection_cleanup import (
             process_pending_collection_cleanup,

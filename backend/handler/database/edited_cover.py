@@ -7,7 +7,13 @@ from decorators.database import begin_session
 from models.rom import Rom, RomOwnedMediaRole
 
 
+def _cover_read_committed(func):
+    func._read_committed_when = lambda _args, _kwargs: True
+    return func
+
+
 @begin_session
+@_cover_read_committed
 def update_rom_with_searched_cover(
     handler: Any,
     rom_id: int,
@@ -22,6 +28,9 @@ def update_rom_with_searched_cover(
     session: Any = None,
 ) -> Rom | None:
     """CAS-publish the candidate, selection and other form fields atomically."""
+    from handler.database.catalog_source_mutation import lock_source_mutation
+
+    lock_source_mutation(session, rom_id, data)
     rom = handler._get_locked_owned_media_rom(session, rom_id, expected_version)
     if rom is None:
         return None

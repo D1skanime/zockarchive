@@ -11,6 +11,7 @@ from endpoints.sockets.scan_decisions import _identify_firmware, should_scan_rom
 from endpoints.sockets.scan_media import _emit_scanning_rom
 from endpoints.sockets.scan_platform_inventory import (
     apply_selected_scope,
+    report_discovered_roms,
     report_missing_platform_content,
     scan_platform_firmware,
 )
@@ -33,7 +34,6 @@ from logger.formatter import LIGHTYELLOW
 from logger.formatter import highlight as hl
 from logger.logger import log
 from models.rom import Rom
-from utils import emoji
 
 
 def _record_owned_content_timeout(platform, fs_rom, rom):
@@ -59,7 +59,10 @@ async def _identify_platform(
         raise ScanStoppedException()
 
     platform = db_platform_handler.get_platform_by_fs_slug(platform_slug)
-    from handler.scan_folder_execution import current_folder_revisit
+    from handler.scan_folder_execution import (
+        current_folder_revisit,
+        current_folder_snapshot,
+    )
 
     if (
         platform
@@ -68,7 +71,10 @@ async def _identify_platform(
     ):
         return scan_stats
 
-    if current_folder_revisit():
+    folder_snapshot = current_folder_snapshot()
+    if current_folder_revisit() or (
+        folder_snapshot is not None and folder_snapshot.selected_file and platform
+    ):
         if platform is None:
             from handler.scan_operation_checkpoint import SourceEvidenceRejected
 
@@ -85,8 +91,6 @@ async def _identify_platform(
         )
         platform = db_platform_handler.add_platform(scanned_platform)
     requested_rom_ids = set(roms_ids)
-    from handler.scan_folder_execution import current_folder_snapshot
-
     folder_snapshot = current_folder_snapshot()
 
     from handler.scan_operation_worker import persist_active_platform
@@ -137,12 +141,7 @@ async def _identify_platform(
         )
     )
 
-    if len(fs_roms) == 0:
-        log.warning(
-            f"{hl(emoji.EMOJI_WARNING, color=LIGHTYELLOW)} No roms found, verify that the folder structure is correct"
-        )
-    else:
-        log.info(f"{hl(str(len(fs_roms)))} roms found in the file system")
+    report_discovered_roms(fs_roms, log, hl)
 
     # Snapshot the missing entries before the sync below clears the flag for any
     # whose file is back, so the skip path can still tell the client about them.
@@ -237,7 +236,7 @@ async def _identify_platform(
                     from handler.scan_folder_write_guard import bind_folder_write_guard
                     from handler.scan_operation_checkpoint import record_checked_game
 
-                    with bind_folder_write_guard(folder_snapshot, fs_rom):
+                    with bind_folder_write_guard(folder_snapshot, fs_rom, rom):
                         record_checked_game(rom, outcome="skipped")
                     await scan_stats.increment(
                         socket_manager=socket_manager, scanned_roms=1
@@ -246,7 +245,7 @@ async def _identify_platform(
                     from handler.scan_folder_write_guard import bind_folder_write_guard
                     from handler.scan_operation_checkpoint import record_checked_game
 
-                    with bind_folder_write_guard(folder_snapshot, fs_rom):
+                    with bind_folder_write_guard(folder_snapshot, fs_rom, rom):
                         quick = await inspect_discovered_game(
                             platform,
                             fs_rom,

@@ -2666,6 +2666,13 @@ Recent decisions affecting current work:
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
 | --- | --- | --- | --- | --- |
+| 270102-nph | Fix post-UAT MariaDB regression failures | 2027-01-02 | 2542374b7 | [Quick task](./quick/270102-nph-korrigiere-offene-mariadb-regressionen-p/) |
+| 270102-m8o | Add post-UAT catalog protection behavior tests | 2027-01-02 | a833666e5 | [Quick task](./quick/270102-m8o-post-uat-catalog-protection-behavior-tes/) |
+| 270102-iro | Resume-Sperrreihenfolge und isolierten Quellsperrennachweis korrigieren | 2027-01-02 | 5634527dd | [Quick task](./quick/270102-iro-korrigiere-resume-und-diagnostiziere-iso/) |
+| 270102-97v | Fence source identity during folder conversion | 2027-01-02 | bbd5afe50 | [Quick task](./quick/270102-97v-sch-tze-quellidentit-t-bei-umwandlung-zu/) |
+| 270102-8p8 | Resolve gate lint and module size findings | 2027-01-02 | ff422db88 | [Quick task](./quick/270102-8p8-behebe-trunk-typfehler-und-zeilenlimit-q/) |
+| 270102-8kv | Identify job 270102-22d4 in Phase 96 context | 2027-01-02 | d226f812a | [Quick task](./quick/270102-8kv-identify-job-270102-22d4-explicitly-in-p/) |
+| 270102-8ii | Rollback-UAT-Auswertung und gezielter Nachlauf | 2027-01-02 | this commit | [Quick task](./quick/270102-8ii-rollback-uat-fehler-diagnostizieren/) |
 | 270101-p22 | Split collection and streaming endpoint responsibilities | 2027-01-01 | this commit | [Quick task](./quick/270101-p22-split-collection-and-streaming-endpoints/) |
 | 270101-0h8 | Prevent stale folder conflicts | 2027-01-01 | cb2c9324c | [Quick task](./quick/270101-0h8-scan-conflict-current-reads-under-repeat/) |
 | 270101-14i | Fence user cascades and save relations | 2027-01-01 | 0c76f29fb | [Quick task](./quick/270101-14i-nutzerl-schung-und-save-backups-mit-rom-/) |
@@ -3907,3 +3914,15 @@ Quick `270101-49f` records the human's narrowed foundation scope and revalidates
 ### Phase 95 reader and cache package
 
 Quick corrections `270101-opu`, `270101-otb`, `270101-ouv` and `270101-otq` address music visibility, activity invalidation, download attempt checks and virtual collection projections. Wave and quick evidence is bounded to its documented synthetic fixtures; cache publication, session identities and cross-database concurrency remain activation blockers. No suppression, real catalog mutation, deployment, merge or release was performed.
+
+### Phase 96 catalog protection package 2
+
+- Phase 96 added for job 270102-22d4, following phases 94 and 95 reader handoff. Planning in progress; guards remain closed.
+- Quick 270102-7of matched each single-file RQ wait to the scan and holder transactions and the exact logical source lock. Collection admission and the remaining package evidence are still open.
+- Quick 270102-7sf corrected the GB fixture and confirmed normal classification. The historical-parent overlap guard stops the collection scan before source locking; the collection race remains unproven.
+
+- Phase 96 verification: gaps_found (2/6); Plans 02 and 03 remain incomplete. Collection race, complete independent RQ scan and uninterrupted retry coverage remain open; guards remain closed. See 96-VERIFICATION.md.
+
+- Phase 96 continuation: Quick 270102-8bk fixed pending description recovery for skipped entries; its second review concern was withdrawn after a real new-entry RQ restart. Plans 02 and 03 have summaries and bounded wave evidence; final verification pending.
+
+- Phase 96 technical re-verification: 6/6 evidenced, human UAT and central regression pending; guards remain closed. Quick 270102-8ii records an initially unexplained fixture exit and a passing targeted rollback rerun. See 96-VERIFICATION.md.
