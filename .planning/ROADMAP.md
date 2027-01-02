@@ -2192,6 +2192,8 @@ Plans:
 **Plans:** 3 plans in 3 dependent waves
 
 Plans:
-- [ ] 96-01: Source identity and missing-row coordination.
-- [ ] 96-02: Quick scan, retry and finalization coverage.
-- [ ] 96-03: Isolated deterministic UAT fixture and handoff.
+- [x] 96-01: Source identity and missing-row coordination.
+- [x] 96-02: Quick scan, retry and finalization coverage.
+- [x] 96-03: Isolated deterministic UAT fixture and handoff.
+
+**Phase 96 status:** Technical verification reports 6/6 evidenced; human UAT and central regression remain pending. Both coverage guards remain closed.

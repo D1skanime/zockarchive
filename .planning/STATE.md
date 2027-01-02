@@ -3918,3 +3918,5 @@ Quick corrections `270101-opu`, `270101-otb`, `270101-ouv` and `270101-otq` addr
 - Phase 96 verification: gaps_found (2/6); Plans 02 and 03 remain incomplete. Collection race, complete independent RQ scan and uninterrupted retry coverage remain open; guards remain closed. See 96-VERIFICATION.md.
 
 - Phase 96 continuation: Quick 270102-8bk fixed pending description recovery for skipped entries; its second review concern was withdrawn after a real new-entry RQ restart. Plans 02 and 03 have summaries and bounded wave evidence; final verification pending.
+
+- Phase 96 technical re-verification: 6/6 evidenced, human UAT and central regression pending; guards remain closed. Quick 270102-8ii records an initially unexplained fixture exit and a passing targeted rollback rerun. See 96-VERIFICATION.md.

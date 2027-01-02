@@ -19,3 +19,7 @@ nichts Sichtbares: Backend tooling only; no stories to inspect.
 - Stand 1bc7e3fdd: `python3 backend/tools/za_catalog_source_uat.py --retry` passed with a naturally produced checkpoint and two real RQ workers; provider response is synthetic.
 - Fixture uses only isolated resources and blocked external DNS; no resources retained. Exact events, safe instructions and scoped limitations are in 96-UAT-HANDOFF.md. Targeted Trunk and compilation passed.
 - Storybook recount after continuation: `ki-storybook-check za --base main --job 270102-22d4 --wave 3`, vollständig; backend only.
+
+## Final physical assertion check
+
+At b71ee3fda, `python3 backend/tools/za_catalog_source_uat.py --collection` passed both current explicit physical assertions and exact lock-wait observation. `--collection-rollback` first exited 1 after the before event without retained raw detail; cause unknown. One targeted rerun passed with the lock wait, completed scan and unchanged physical identity and values. Quick 270102-8ii, d84393902, records this and adds value-free failure categories; no claim about the first failure cause.
