@@ -48,6 +48,13 @@ def prepare(root, repo):
             "    from tools.za_catalog_source_uat_scenario import inspect_collection_inventory\n"
         )
         output.write("    inspect_collection_inventory(admin_user, command)\n")
+        output.write(
+            "\n\ndef test_za_catalog_retry(admin_user, command, real_queue):\n"
+        )
+        output.write(
+            "    from tools.za_catalog_source_uat_retry import run_natural_retry\n"
+        )
+        output.write("    run_natural_retry(admin_user, command, real_queue)\n")
     conftest = snapshot / "backend/tests/conftest.py"
     original = conftest.read_text()
     conftest.write_text(DNS_GUARD + original)
@@ -145,9 +152,10 @@ def main():
         ["--collection"],
         ["--inventory"],
         ["--collection-rollback"],
+        ["--retry"],
     ):
         raise RuntimeError(
-            "usage: za_catalog_source_uat.py [--collection|--inventory|--collection-rollback]"
+            "usage: za_catalog_source_uat.py [--collection|--inventory|--collection-rollback|--retry]"
         )
     phase34.host_preflight()
     phase34.prepare = prepare
@@ -169,9 +177,13 @@ def main():
                     "test_za_catalog_inventory"
                     if sys.argv[1:] == ["--inventory"]
                     else (
-                        "test_za_catalog_uat_rollback"
-                        if sys.argv[1:] == ["--collection-rollback"]
-                        else "test_za_catalog_uat_overwrite or test_za_catalog_uat_missing"
+                        "test_za_catalog_retry"
+                        if sys.argv[1:] == ["--retry"]
+                        else (
+                            "test_za_catalog_uat_rollback"
+                            if sys.argv[1:] == ["--collection-rollback"]
+                            else "test_za_catalog_uat_overwrite or test_za_catalog_uat_missing"
+                        )
                     )
                 ),
                 "-q",
@@ -185,6 +197,9 @@ def main():
             if position >= 0:
                 print(line[position:], flush=True)
         if result.returncode:
+            for line in result.stdout.splitlines():
+                if line.startswith("E   ModuleNotFoundError:"):
+                    print("Scenario diagnostic: missing fixture module", flush=True)
             for reason in (
                 "worker exited before barrier",
                 "scan did not reach source boundary",
