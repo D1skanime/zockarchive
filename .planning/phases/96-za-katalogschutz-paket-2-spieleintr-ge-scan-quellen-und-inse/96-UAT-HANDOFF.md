@@ -24,6 +24,33 @@ Am Stand `eebbf9db5` mit dieser Fixtureänderung liefen die folgenden isolierten
 
 Die genannten IDs, Transaktionen und Inodes sind nur Beispiele dieser vergänglichen Testläufe und ändern sich bei Wiederholung. Die Quell-Lock-Digests waren im ersten und dritten Lauf `90abbe34b3526c34b8291191c8fd9e2673e6f44cecd33d5a3699adb99774fafd`, im zweiten `b841a126a46c0a5da718f1c6f347b78424fcc298156d5625789f2affcfabe581`. Kein Testcontainer und keine Fixture bleiben für UAT stehen.
 
+## Übergabe: Umwandlung und Scan
+
+Die begleitende Codex-Sitzung führt die Prüfung im Linux-Checkout aus. Der
+Mensch muss keine Befehle selbst eingeben. Die beiden temporären Skripte
+`$TMPDIR/za97-conversion-run.sh` und `$TMPDIR/za97-conversion-probe.py` sind für
+die Abnahme vorgemerkt. Voraussetzung sind Docker sowie die lokal vorhandenen
+Images `postgres:16-alpine` und `pgdp-pgdp-dev:latest`. Aus dem Checkout startet
+die Begleitung `bash "$TMPDIR/za97-conversion-run.sh"`. Der Runner erzeugt ein
+internes temporäres Netzwerk, eine PostgreSQL-Datenbank und einen App-Container,
+migriert das isolierte Schema und entfernt die Ressourcen anschließend. Es werden
+nur künstliche Katalogdaten verwendet; NAS und gemeinsamer Katalog bleiben außen vor.
+
+Die erwarteten `PASS`-Meldungen belegen: Der echte Datenbank-Handler
+`convert_rom_to_folder` wartet auf den Quell-Lock und verwirft den nach der
+Freigabe veränderten Ausgangszustand; ein belegtes Ziel bleibt unverändert;
+ein Rollback erhält die alte Identität und ein erneuter Versuch speichert die
+neue. Verglichen werden Quellname und Schlüssel vor und nach der Transaktion.
+Diese Probe verschiebt keine Dateien und startet keinen echten Scan; sie belegt
+nicht die Koordination des Dateisystemfensters mit einem Schnellscan.
+
+Die oben beschriebene separate Scannerprobe
+`python3 backend/tools/za_catalog_source_uat.py --collection` verwendet dagegen
+den echten begrenzten RQ-Schnellscan und die künstliche Sammeleintrag-Fixture.
+Sie demonstriert die beiden Scan-Races gegen eine kontrollierte Katalogtransaktion,
+kombiniert aber nicht die Umwandlung mit einem Scan. Die bestehende Lücke bleibt
+bei der Abnahme sichtbar; beide Guards bleiben geschlossen.
+
 ## Menschliche Abnahme
 
 Neu/geändert: Die Begleitung führt die isolierten Fixture-Befehle aus und zeigt die `ZA_UAT`-Ereignisse. Vergleichen: `before` → `source_lock_wait_observed` → `catalog_committed` → `scan_blocked` → `after`; beim Rollback entsprechend `catalog_rolled_back` und `scan_result` mit `completed`. Identitäten, Namen, IDs und Zeilenzahlen müssen die obigen Eigenschaften erfüllen; die konkreten Zahlen dürfen abweichen. Beide Commit-Fälle und Rollback prüfen.
