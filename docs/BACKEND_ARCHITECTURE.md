@@ -2028,9 +2028,10 @@ legacy ROMs or reconcile firmware while a folder snapshot is active. Media-only
 and retry operations use the same per-game folder authority. Recovery checks
 the recorded mapping and inventory generation, resumes at the last completed
 page and rechecks completed games before skipping them. A crash before a game's
-result checkpoint can repeat that game's work. PC quick decisions recorded by
-this version are reconsidered for automatic retry after their sources are
-revalidated; older result records do not carry that retry marker.
+result checkpoint can repeat that game's work. Pending PC quick decisions and
+description retries are reconstructed after their sources are revalidated,
+including descriptions for non-Windows and single-file games. Older result
+records do not carry that retry marker.
 
 Scan publication reserves the same logical source key as catalog source changes,
 and the physical directory key when available, before locking ROM rows. A
@@ -2053,8 +2054,7 @@ an existing platform reuses that platform instead of rewriting shared platform
 metadata. Other writers and platform-wide changes retain their existing broader
 reservations. The independent-source end-to-end case still needs a conclusive
 proof. Non-folder reassociation and description publication have been exercised
-in isolated flows with simulated scan bindings. A complete worker restart through
-the restored folder retry remains unverified. These checks do not establish
+in isolated flows with simulated scan bindings. These checks do not establish
 complete catalog protection, and the existing correction guards remain closed.
 
 **Scan execution boundaries:** Platform inventory and per-ROM task orchestration live in `scan_platform_inventory.py` and `scan_platform_rom_task.py`. Folder preparation recovery and worker lease, socket and completion handling live in `scan_operation_preparation_recovery.py` and `scan_operation_worker_lifecycle.py`; the existing checkpoint and worker modules retain their entry points.

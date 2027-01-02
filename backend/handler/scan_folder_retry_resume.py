@@ -1,4 +1,4 @@
-"""Restore queued PC retry decisions after a fenced scan worker restart."""
+"""Restore queued retry decisions after a fenced scan worker restart."""
 
 from sqlalchemy import select
 
@@ -68,6 +68,7 @@ async def restore_folder_retry_work(operation_id, commands, snapshots, coordinat
         bind_folder_write_guard,
         check_folder_write,
     )
+    from handler.scan_pc_automation_observation import consider_scan_descriptions
     from handler.storage.read_context import MappingReadContext
     from handler.windows_quick_execution import inspect_discovered_game
 
@@ -95,7 +96,7 @@ async def restore_folder_retry_work(operation_id, commands, snapshots, coordinat
                 raise SourceEvidenceRejected("inventory_conflict_unresolved")
             mapping = MappingReadContext(mapping_id, snapshot.revision).validate()
             platform = db_platform_handler.get_platform(rom.platform_id)
-            if platform is None or platform.slug != "win":
+            if platform is None:
                 raise SourceEvidenceRejected("inventory_refresh_required")
             with (
                 bind_checkpoint_command(command),
@@ -110,11 +111,14 @@ async def restore_folder_retry_work(operation_id, commands, snapshots, coordinat
 
                     configure_owned_scan_session(session)
                     check_folder_write(session)
-                await inspect_discovered_game(
-                    platform,
-                    entry,
-                    rom,
-                    scan_type="quick",
-                    rom_ids=[],
-                    metadata_only=False,
-                )
+                if platform.slug == "win" and entry.get("nested"):
+                    await inspect_discovered_game(
+                        platform,
+                        entry,
+                        rom,
+                        scan_type="quick",
+                        rom_ids=[],
+                        metadata_only=False,
+                    )
+                else:
+                    consider_scan_descriptions(rom)
