@@ -17,6 +17,7 @@ from models.rom import Rom, RomSourceDirectoryIdentity
 
 def removal_read_committed(func):
     func._read_committed_when = lambda args, kwargs: True
+    func._owned_writer_shared_when = lambda args, kwargs: True
     return func
 
 
@@ -52,10 +53,10 @@ def lock_removal_source(session, rom_id):
                 raise CatalogFenceUnavailable(
                     "Removal source must be locked before changes"
                 )
-            if not lock_catalog_platforms(session, (platform_id,)):
+            if not lock_catalog_platforms(session, (platform_id,), shared=True):
                 raise CatalogFenceUnavailable("Removal platform is missing")
             if physical is not None and not lock_catalog_storage_roots(
-                session, (physical[0],)
+                session, (physical[0],), shared=True
             ):
                 raise CatalogFenceUnavailable("Removal source root is missing")
             lock_catalog_sources(session, identities)

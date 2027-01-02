@@ -122,8 +122,13 @@ class CatalogLifecycleHandler:
 
         lock_removal_source(session, rom_id)
         lock_catalog_rom_platform(session, rom_id)
+        from sqlalchemy.orm import lazyload
+
         rom = session.scalar(
-            select(Rom).where(Rom.id == rom_id).with_for_update(of=Rom)
+            select(Rom)
+            .where(Rom.id == rom_id)
+            .options(lazyload("*"))
+            .with_for_update(of=Rom)
         )
         if rom is None:
             return None

@@ -130,10 +130,11 @@ async def run_scan_operation(operation_id):
     policy = current["command"]["request"]
     retry_coordinator = RetryCoordinator(policy)
     try:
-        with bind_scan_write_context(context), bind_worker_runtime(
-            context
-        ), bind_metadata_results() as outcomes, bind_retry_coordinator(
-            retry_coordinator
+        with (
+            bind_scan_write_context(context),
+            bind_worker_runtime(context),
+            bind_metadata_results() as outcomes,
+            bind_retry_coordinator(retry_coordinator),
         ):
             heartbeat = threading.Thread(
                 target=_heartbeat,
@@ -217,11 +218,14 @@ async def run_scan_operation(operation_id):
 
                         validate_game_evidence(command, retry_item["source_evidence"])
                         command = replace(command, scan_type=ScanType.COMPLETE.value)
-                    with bind_scan_stats_base(
-                        combined.to_dict(),
-                        total_known=batch_index == len(batches) - 1,
-                        retry=bool(retry_ids),
-                    ), bind_checkpoint_command(command):
+                    with (
+                        bind_scan_stats_base(
+                            combined.to_dict(),
+                            total_known=batch_index == len(batches) - 1,
+                            retry=bool(retry_ids),
+                        ),
+                        bind_checkpoint_command(command),
+                    ):
                         from handler.scan_folder_candidates import snapshot_entries
                         from handler.scan_folder_execution import (
                             bind_folder_snapshot,
@@ -263,14 +267,17 @@ async def run_scan_operation(operation_id):
                                 entries, resumed = remaining_folder_entries(
                                     operation_id, snapshot, entries
                                 )
-                            with bind_scan_stats_base(
-                                combined.to_dict(),
-                                total_known=False,
-                                retry=bool(retry_ids),
-                            ), bind_folder_snapshot(
-                                snapshot,
-                                entries,
-                                revisit=bool(retry_item) or cursor != (0, 0),
+                            with (
+                                bind_scan_stats_base(
+                                    combined.to_dict(),
+                                    total_known=False,
+                                    retry=bool(retry_ids),
+                                ),
+                                bind_folder_snapshot(
+                                    snapshot,
+                                    entries,
+                                    revisit=bool(retry_item) or cursor != (0, 0),
+                                ),
                             ):
                                 stats = await execute_mapping_scan(
                                     command,
@@ -345,6 +352,8 @@ async def run_scan_operation(operation_id):
                             return await execute_mapping_scan(command, **kwargs)
 
                     def retry_guard(work):
+                        from handler.database import db_rom_handler
+
                         binding = work.quick.binding
                         snapshot = folder_batches.get(binding.mapping_id)
                         if snapshot is None:
@@ -352,7 +361,16 @@ async def run_scan_operation(operation_id):
                         entry = snapshot_entry_for_path(
                             snapshot, binding.game_relative_path
                         )
-                        return bind_folder_write_guard(snapshot, entry)
+                        rom = db_rom_handler.get_physical_rom(work.rom_id)
+                        if (
+                            rom is None
+                            or rom.incarnation_token != binding.rom_incarnation
+                            or entry.get("inventory_existing_rom_id") != work.rom_id
+                        ):
+                            raise SourceEvidenceRejected(
+                                "inventory_conflict_unresolved"
+                            )
+                        return bind_folder_write_guard(snapshot, entry, rom)
 
                     with bind_scan_stats_base(combined.to_dict(), retry=True):
                         await retry_coordinator.run(

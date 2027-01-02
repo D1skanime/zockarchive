@@ -17,14 +17,17 @@ from models.rom import Rom, RomSourceDirectoryIdentity
 from utils.rom_source_key import rom_source_key
 
 _RELATED = ContextVar("scan_related_catalog_sources", default=())
+_RELATED_VALUES = ContextVar("scan_related_catalog_values", default={})
 
 
 @contextmanager
-def related_scan_sources(rom_ids):
+def related_scan_sources(rom_ids, *, expected_values=None):
     token = _RELATED.set(tuple(rom_ids))
+    values_token = _RELATED_VALUES.set(expected_values or {})
     try:
         yield
     finally:
+        _RELATED_VALUES.reset(values_token)
         _RELATED.reset(token)
 
 
@@ -142,6 +145,10 @@ def lock_scan_source(session, guard, platform_id):
     if (
         candidate != current
         or related != _related(session)
+        or any(
+            not _same_values(values, _values(session, rom_id))
+            for rom_id, values in _RELATED_VALUES.get().items()
+        )
         or stored != _physical(session, current.id if current else None)
         or stored != expected_physical
         or (expected is not None and tuple(current or ()) != expected)

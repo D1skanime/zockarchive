@@ -15,6 +15,10 @@ Teilergebnisse; sie belegen keine vollständige Abdeckung aller Schreibpfade.
   Ein Dateiscan mit bereits vorhandener Plattform schreibt diese nicht erneut.
 - Die Abschlussbehandlung liegt innerhalb des Identitätsvertrags. Die
   Architektur beschreibt den Vertrag und die derzeit offenen Grenzen.
+- Eine Wiederzuordnung reserviert alte und neue Identität gemeinsam und prüft
+  die geladene alte Zeile erneut. Quelländerungen reservieren zusätzlich die
+  gespeicherte physische Identität. Description-Retries binden vor asynchroner
+  Arbeit die geladene ROM-Inkarnation und Inventar-ID in den Guard ein.
 
 ## Ausgeführte Prüfungen
 
@@ -32,6 +36,13 @@ Teilergebnisse; sie belegen keine vollständige Abdeckung aller Schreibpfade.
   Commit, Rollback, konkurrierende Neuanlage, physische Identität und parallel
   einfügbare unabhängige Identitäten geprüft. Der Non-Folder-Nachweis überprüft
   die transaktionale Guard-Funktion, keinen vollständigen Identifikationslauf.
+- Dieselben PostgreSQL-Proben bestätigten eine tatsächliche Wiederzuordnung mit
+  `update_rom`, Ablehnung geänderter alter Zeilen auch bei gleichem Zeitstempel,
+  Warteverhalten auf der physischen Alias-Identität sowie gemeinsam gehaltene
+  Plattform-/Root-Sperren für die Entfernung.
+- Isolierte MariaDB: bestehende Retry-Prüfungen für geändertes Inventar und
+  einen abgebrochenen Versuch sowie der vorhandene Katalogentfernungstest für
+  Nutzerdaten und Quellmanifest bestanden.
 - Python 3.13 `compileall` für Backend-Handler, Datenbank-Dekorator und geänderte
   Scan-Endpunkte sowie gezielte Black- und isort-Prüfungen bestanden.
 

@@ -2040,16 +2040,19 @@ reservation; changed, removed, or newly occupied identities stop the scan with
 a conflict. A successful scan transaction advances its own evidence only after
 commit, while rollback leaves the preceding evidence in place. This also covers
 the non-folder identification lifecycle, including its completion callback.
-Folder scans additionally revalidate the admitted mapping and inventory. Source
-identity-only catalog changes use shared platform and local writer scopes so
-distinct identities need not contend on those scopes. A selected-file scan with
+Folder scans additionally revalidate the admitted mapping and inventory. A
+reassociation reserves the old and new logical identities and the stored
+physical identity together, then checks the previously loaded row values.
+Source changes, including accompanying ROM metadata, and catalog removal use
+shared platform and local writer scopes so distinct identities need not contend
+on those scopes. A selected-file scan with
 an existing platform reuses that platform instead of rewriting shared platform
 metadata. Other writers and platform-wide changes retain their existing broader
 reservations. The independent-source end-to-end case still needs a conclusive
-proof. Non-folder reassociation of a missing source is also not yet verified
-against the additional identity reservation. These transactional checks do not
-establish complete catalog protection, and the existing correction guards remain
-closed.
+proof. The transactional reassociation path has been checked with the
+additional identity reservation; its complete non-folder identification flow
+still needs end-to-end evidence. These transactional checks do not establish
+complete catalog protection, and the existing correction guards remain closed.
 
 **Scan execution boundaries:** Platform inventory and per-ROM task orchestration live in `scan_platform_inventory.py` and `scan_platform_rom_task.py`. Folder preparation recovery and worker lease, socket and completion handling live in `scan_operation_preparation_recovery.py` and `scan_operation_worker_lifecycle.py`; the existing checkpoint and worker modules retain their entry points.
 
