@@ -271,11 +271,18 @@ def record_completed_game(rom):
         if isinstance(media_counts, dict) and isinstance(newly_added, bool)
         else None
     )
+    from handler.scan_retry_execution import current_retry_coordinator
+
+    coordinator = current_retry_coordinator()
+    retry_pending = coordinator is not None and any(
+        work.rom_id == rom.id for work in coordinator.work.values()
+    )
     record_checked_game(
         rom,
         outcome="completed",
         metadata_identified=not rom.is_unidentified,
         scan_counts=scan_counts,
+        retry_pending=retry_pending,
     )
 
 

@@ -113,6 +113,7 @@ async def run_scan_operation(operation_id):
         return
     if current["state"] not in {"accepted", "recovering", "queued"}:
         return
+    resuming = bool(current["checkpoint"].get("previous_rq_job_id"))
     try:
         claimed = repository.claim_attempt(
             operation_id, current["version"], str(uuid4())
@@ -256,10 +257,7 @@ async def run_scan_operation(operation_id):
                                 "new_roms": 0,
                                 "identified_roms": 0,
                             }
-                            if (
-                                current["checkpoint"].get("previous_rq_job_id")
-                                and not retry_item
-                            ):
+                            if resuming and not retry_item:
                                 from handler.scan_folder_resume import (
                                     remaining_folder_entries,
                                 )
@@ -329,7 +327,7 @@ async def run_scan_operation(operation_id):
                     from handler.scan_folder_write_guard import bind_folder_write_guard
                     from handler.scan_operation_checkpoint import SourceEvidenceRejected
 
-                    if current["checkpoint"].get("previous_rq_job_id"):
+                    if resuming:
                         from handler.scan_folder_retry_resume import (
                             restore_folder_retry_work,
                         )

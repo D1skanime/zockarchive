@@ -104,6 +104,11 @@ async def restore_folder_retry_work(operation_id, commands, snapshots, coordinat
                 use_fs_rom_handler(FSRomsHandler.for_mapping(mapping, path)),
             ):
                 with sync_session() as session:
+                    from handler.database.scan_write_fence import (
+                        configure_owned_scan_session,
+                    )
+
+                    configure_owned_scan_session(session)
                     check_folder_write(session)
                 await inspect_discovered_game(
                     platform,

@@ -53,6 +53,8 @@ def remaining_folder_entries(operation_id, snapshot, entries):
     if not paths:
         return entries, {"scanned_roms": 0, "new_roms": 0, "identified_roms": 0}
     with sync_session() as session:
+        if session.get_bind().dialect.name in {"postgresql", "mysql", "mariadb"}:
+            session.connection(execution_options={"isolation_level": "READ COMMITTED"})
         rows = session.scalars(
             select(ScanOperationItem).where(
                 ScanOperationItem.operation_id == operation_id,

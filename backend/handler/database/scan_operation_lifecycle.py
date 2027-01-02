@@ -181,7 +181,12 @@ class ScanOperationLifecycle:
                 key: value
                 for key, value in row.checkpoint.items()
                 if key != "active_platform"
-            },
+            }
+            | (
+                {"previous_rq_job_id": row.rq_job_id, "previous_never_started": False}
+                if row.state == "interrupted"
+                else {}
+            ),
         )
 
     @begin_session

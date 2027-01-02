@@ -65,6 +65,13 @@ Teilergebnisse; sie belegen keine vollständige Abdeckung aller Schreibpfade.
 - Isolierte MariaDB: Der echte Wiederanlauf las ein gespeichertes Pending-Item;
   ein passender Inkarnationstoken erreichte die Retry-Inspektion, ein fremder
   Token wurde vorher abgewiesen. Mapping- und Dateizugriffe waren simuliert.
+- Isolierte MariaDB/Redis: Ein echter RQ-Abbruch und Wiederanlauf in einem
+  neuen Worker stellte die Folder-Guard-Bindung wieder her und schrieb die
+  Beschreibung über den echten Retry-Pfad. Der ausstehende Checkpoint und der
+  wiederentdeckte Kandidat wurden für die Probe gezielt vorbereitet; der
+  Provider war eine feste Attrappe.
+- Die Probe zur tatsächlichen Checkpoint-Aufzeichnung bestätigte separat, dass
+  ein vorgemerktes Description-Retry samt ROM-Inkarnation gespeichert wird.
 - Python 3.13 `compileall` für Backend-Handler, Datenbank-Dekorator und geänderte
   Scan-Endpunkte sowie gezielte Black- und isort-Prüfungen bestanden.
 
@@ -74,8 +81,12 @@ Teilergebnisse; sie belegen keine vollständige Abdeckung aller Schreibpfade.
   Quelle A wurde nicht bestanden. Der einmalige Nachlauf endete mit einer
   gefilterten Assertion ohne erhaltenen Rohbericht; Zeitlimit- und
   Auswertungsursache sind nicht abschließend trennbar. Kein weiterer Nachlauf.
-- Ein vollständiger RQ-Prozessneustart mit wiederhergestellter Folder-Guard-
-  Bindung und anschließendem Description-Retry ist nicht end-to-end nachgewiesen.
+- Die Erzeugung des Retry-Kandidaten beim ersten Scan wurde nicht zusammen mit
+  dem anschließenden RQ-Prozessneustart in einem einzigen Lauf nachgewiesen;
+  beide Teile wurden getrennt mit vorbereiteten Daten geprüft.
+- Bei einer früheren isolierten Probe versuchte ScreenScraper einmal eine
+  Namensauflösung; diese scheiterte, es kam keine Dienstantwort. Danach wurden
+  Provider-Aufrufe fest durch Attrappen ersetzt und externe DNS-Namen gesperrt.
 - Der technische Abschlussbericht, Wave-2-Gate und die vollständige
   Writer-Abdeckung sind weiterhin offen. Diese Datei ist keine SUMMARY oder
   VERIFICATION und ersetzt keine menschliche Abnahme.
