@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from decorators.database import begin_session
+from decorators.database import begin_session, join_shared_writer
 
 # mypy: disable-error-code="attr-defined, name-defined, var-annotated"
 from models.storage import (
@@ -20,6 +20,7 @@ from .legacy_migration_common import LegacyDetectionResultError
 
 class LegacyDetectionResultMixin:
     @begin_session
+    @join_shared_writer
     def mark_first_use(
         self,
         mapping_id: int,

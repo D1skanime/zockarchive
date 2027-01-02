@@ -642,6 +642,9 @@ identities before deleting the owner; media publication without a folder guard
 reserves all participating owner sources before their ROM rows. Existing broad platform, root, mapping and
 scan-operation locks still limit independent progress; this does not establish
 complete correction coverage or open the catalog correction guards.
+Folder admission and first-use checks can join an already held shared local writer
+reservation. Their standalone transactions retain their existing exclusive
+reservation and their database mapping and inventory locks.
 
 Scan-operation reads remain protected by the existing task scope and operation ownership checks. The operation projection exposes a compact, data-minimized snapshot for lifecycle polling and accepts an explicit validated result query only when the client opens the explorer. Every list, matching count, platform option, and actionable sample is scoped to the operation's current attempt; the result query uses bounded pagination, normalized name search, numeric platform filtering, and an allow-listed outcome filter. Projection-only inventory, provider-execution, decision-attribution, and media-publication facts stay in the item checkpoint rather than ORM columns. The snapshot never exposes host paths, raw worker checkpoints, or provider exception text. This lets the frontend show authoritative progress and a compact actionable summary without preloading an operation's rows.
 

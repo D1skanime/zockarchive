@@ -14,6 +14,18 @@ def owned_writer_domain(*, shared=False):
     return domain(shared=True) if shared else domain()
 
 
+def join_shared_writer(func):
+    """Join an existing shared domain without weakening standalone calls."""
+
+    def shared(_args, _kwargs):
+        from handler.filesystem.owned_writer_domain import shared_writer_is_current
+
+        return shared_writer_is_current()
+
+    func._owned_writer_shared_when = shared
+    return func
+
+
 def begin_session(func):
     # Operation transitions own their locks and must also work after revocation.
     operation_repository = func.__module__ in {

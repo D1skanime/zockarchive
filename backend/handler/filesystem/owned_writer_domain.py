@@ -39,6 +39,13 @@ def _actor():
     return threading.get_ident(), task
 
 
+def shared_writer_is_current():
+    """Allow nested guarded work to join its existing shared reservation."""
+    return bool(
+        getattr(_LOCAL, "depth", 0) and _LOCAL.actor == _actor() and _LOCAL.shared
+    )
+
+
 @contextmanager
 def owned_writer_domain(*, shared=False):
     actor = _actor()
