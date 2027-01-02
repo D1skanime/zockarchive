@@ -32,7 +32,7 @@ def is_logical_source_conflict(error: IntegrityError) -> bool:
         return (
             getattr(original, "sqlstate", None) or getattr(original, "pgcode", None)
         ) == "23505"
-    args = getattr(original, "args", ())
+    args: tuple = getattr(original, "args", ())
     return (
         len(args) >= 2
         and args[0] == 1062

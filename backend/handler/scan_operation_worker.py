@@ -22,6 +22,13 @@ from handler.database.scan_write_fence import (
 from handler.scan_metadata_result import bind_metadata_results
 from handler.scan_operation_checkpoint import bind_checkpoint_command
 from handler.scan_operation_recovery import decode_command
+from handler.scan_operation_stats import (
+    _STATS_BASE,
+)
+from handler.scan_operation_stats import bind_scan_stats_base as bind_scan_stats_base
+from handler.scan_operation_stats import (
+    merge_scan_stats,
+)
 from handler.scan_operation_worker_lifecycle import (
     AttemptSocketManager as AttemptSocketManager,
 )
@@ -36,18 +43,6 @@ from handler.scan_operation_worker_lifecycle import (
 from utils.context import initialize_context
 
 _RUNTIME = ContextVar("scan_operation_runtime", default=None)
-_STATS_BASE: ContextVar[tuple[dict, bool, bool] | None] = ContextVar(
-    "scan_stats_base", default=None
-)
-
-
-@contextmanager
-def bind_scan_stats_base(base, *, total_known=True, retry=False):
-    token = _STATS_BASE.set((base, total_known, retry))
-    try:
-        yield
-    finally:
-        _STATS_BASE.reset(token)
 
 
 @contextmanager
@@ -86,13 +81,7 @@ def persist_scan_stats(stats):
         scoped = _STATS_BASE.get()
         if scoped is not None:
             base, total_known, retry = scoped
-            stats = (
-                dict(base)
-                if retry
-                else {key: value + base.get(key, 0) for key, value in stats.items()}
-            )
-            if not total_known:
-                stats.pop("total_roms", None)
+            stats = merge_scan_stats(stats, base, total_known=total_known, retry=retry)
         return DBScanOperationsHandler().worker_update(context, stats=stats).scan_stats
     return stats
 

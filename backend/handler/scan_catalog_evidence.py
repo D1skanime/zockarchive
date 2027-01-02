@@ -3,6 +3,7 @@
 from contextlib import contextmanager
 from contextvars import ContextVar
 from copy import deepcopy
+from typing import Any
 
 from sqlalchemy import event, inspect, select
 from sqlalchemy.orm.attributes import NO_VALUE
@@ -16,8 +17,12 @@ from handler.database.scan_write_fence import ScanWriteRejected
 from models.rom import Rom, RomSourceDirectoryIdentity
 from utils.rom_source_key import rom_source_key
 
-_RELATED = ContextVar("scan_related_catalog_sources", default=())
-_RELATED_VALUES = ContextVar("scan_related_catalog_values", default={})
+_RELATED: ContextVar[tuple[int, ...]] = ContextVar(
+    "scan_related_catalog_sources", default=()
+)
+_RELATED_VALUES: ContextVar[dict[int, dict[str, Any]] | None] = ContextVar(
+    "scan_related_catalog_values", default=None
+)
 
 
 @contextmanager
@@ -147,7 +152,7 @@ def lock_scan_source(session, guard, platform_id):
         or related != _related(session)
         or any(
             not _same_values(values, _values(session, rom_id))
-            for rom_id, values in _RELATED_VALUES.get().items()
+            for rom_id, values in (_RELATED_VALUES.get() or {}).items()
         )
         or stored != _physical(session, current.id if current else None)
         or stored != expected_physical

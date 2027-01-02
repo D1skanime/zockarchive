@@ -106,7 +106,12 @@ Physical ROM readers remain unrestricted.
 Filesystem naming values live in `base_constants.py`; `FSHandler` composes its
 owned-file operations and the external read-only adapter from focused mixins.
 `scan_media_recovery_inventory.py` discovers bounded terminal receipts and
-`scan_media_references.py` traverses prior references for publication.
+`scan_media_references.py` traverses prior references for publication. Provider candidate filtering is isolated in
+`scan_media_candidates.py`; publication still owns the fenced association.
+Scan operation baseline statistics are scoped and merged by
+`scan_operation_stats.py`, while the worker retains attempt ownership. Platform
+inventory reporting lives with the socket inventory helpers. The isolated catalog
+UAT inventory inspection is in `tools/za_catalog_source_uat_inventory.py`.
 
 `handler/database/catalog_visibility.py` defines a dormant SQL visibility
 boundary. List and detail readers apply the public predicate to ROMs and their

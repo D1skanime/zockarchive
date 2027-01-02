@@ -22,7 +22,9 @@ class _Guard:
     created_rom_ids: set = field(default_factory=set)
 
 
-_CURRENT = ContextVar("nonfolder_catalog_guard", default=None)
+_CURRENT: ContextVar[_Guard | None] = ContextVar(
+    "nonfolder_catalog_guard", default=None
+)
 
 
 def has_nonfolder_guard():

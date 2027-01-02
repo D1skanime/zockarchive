@@ -11,6 +11,7 @@ from endpoints.sockets.scan_decisions import _identify_firmware, should_scan_rom
 from endpoints.sockets.scan_media import _emit_scanning_rom
 from endpoints.sockets.scan_platform_inventory import (
     apply_selected_scope,
+    report_discovered_roms,
     report_missing_platform_content,
     scan_platform_firmware,
 )
@@ -33,7 +34,6 @@ from logger.formatter import LIGHTYELLOW
 from logger.formatter import highlight as hl
 from logger.logger import log
 from models.rom import Rom
-from utils import emoji
 
 
 def _record_owned_content_timeout(platform, fs_rom, rom):
@@ -141,12 +141,7 @@ async def _identify_platform(
         )
     )
 
-    if len(fs_roms) == 0:
-        log.warning(
-            f"{hl(emoji.EMOJI_WARNING, color=LIGHTYELLOW)} No roms found, verify that the folder structure is correct"
-        )
-    else:
-        log.info(f"{hl(str(len(fs_roms)))} roms found in the file system")
+    report_discovered_roms(fs_roms, log, hl)
 
     # Snapshot the missing entries before the sync below clears the flag for any
     # whose file is back, so the skip path can still tell the client about them.
