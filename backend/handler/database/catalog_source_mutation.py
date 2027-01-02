@@ -12,6 +12,11 @@ from models.rom import Rom
 from utils.rom_source_key import rom_source_key
 
 _IDENTITY_FIELDS = {"platform_id", "fs_path", "fs_name"}
+_SCOPED_FIELDS = _IDENTITY_FIELDS | {"missing_from_fs"}
+
+
+def _source_only(data):
+    return bool(_IDENTITY_FIELDS.intersection(data)) and set(data) <= _SCOPED_FIELDS
 
 
 def source_mutation_read_committed(func):
@@ -22,6 +27,9 @@ def source_mutation_read_committed(func):
         return bool(_IDENTITY_FIELDS.intersection(data))
 
     func._read_committed_when = required
+    func._owned_writer_shared_when = lambda args, kwargs: _source_only(
+        kwargs.get("data", args[2] if len(args) > 2 else {})
+    )
     return func
 
 
@@ -41,7 +49,10 @@ def lock_source_mutation(session, rom_id, data):
         old_platform, path, name, old_key = before
         new_platform = data.get("platform_id", old_platform)
         scopes = {old_platform, new_platform}
-        if set(lock_catalog_platforms(session, scopes)) != scopes:
+        if (
+            set(lock_catalog_platforms(session, scopes, shared=_source_only(data)))
+            != scopes
+        ):
             raise CatalogFenceUnavailable("Source platform is missing")
         if session.execute(statement).one_or_none() != before:
             raise CatalogFenceUnavailable("Source identity changed during locking")
@@ -53,3 +64,5 @@ def lock_source_mutation(session, rom_id, data):
                 logical_source_identity(new_platform, new_key),
             ),
         )
+        if session.execute(statement).one_or_none() != before:
+            raise CatalogFenceUnavailable("Source identity changed while waiting")

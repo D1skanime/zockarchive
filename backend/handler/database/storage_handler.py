@@ -309,16 +309,41 @@ class DBStorageHandler(StorageMappingLifecycle, DBBaseHandler):
         lock: bool = False,
         session: Session = None,  # type: ignore
     ) -> PlatformStorageMapping:
+        from handler.database.scan_write_fence import current_scan_write_context
+
+        scan_lock = lock and current_scan_write_context() is not None
+        if scan_lock:
+            from handler.database.catalog_platform_fence import (
+                lock_catalog_platforms,
+                lock_catalog_storage_roots,
+            )
+
+            scope = session.execute(
+                select(
+                    PlatformStorageMapping.platform_id,
+                    PlatformStorageMapping.storage_root_id,
+                ).where(PlatformStorageMapping.id == mapping_id)
+            ).one_or_none()
+            if scope is None:
+                raise MissingPlatformStorageMappingError(0)
+            lock_catalog_platforms(session, (scope.platform_id,), shared=True)
+            lock_catalog_storage_roots(session, (scope.storage_root_id,), shared=True)
         query = (
             select(PlatformStorageMapping)
             .where(PlatformStorageMapping.id == mapping_id)
             .options(selectinload(PlatformStorageMapping.storage_root))
         )
+        if scan_lock:
+            query = query.options(selectinload(PlatformStorageMapping.platform))
         if lock:
             query = query.with_for_update().execution_options(populate_existing=True)
         mapping = session.scalar(query)
         if mapping is None:
             raise MissingPlatformStorageMappingError(0)
+        if scan_lock and (mapping.platform_id, mapping.storage_root_id) != tuple(scope):
+            from handler.database.catalog_rom_fence import CatalogFenceUnavailable
+
+            raise CatalogFenceUnavailable("Mapping scope changed while locking")
         return mapping
 
     @begin_session

@@ -128,7 +128,8 @@ def lock_catalog_rom_platform(
             raise CatalogFenceUnavailable(
                 "Pending changes precede platform scope locks"
             )
-        lock_catalog_platforms(session, ids)
+        shared = set(ids).issubset(session.info.get("catalog_shared_platforms", set()))
+        lock_catalog_platforms(session, ids, shared=shared)
         current = session.scalar(statement.with_for_update())
         if current != before:
             raise CatalogFenceUnavailable("ROM platform changed during locking")
@@ -162,7 +163,8 @@ def lock_catalog_roms_platforms(
             raise CatalogFenceUnavailable(
                 "Pending changes precede platform scope locks"
             )
-        lock_catalog_platforms(session, platforms)
+        shared = platforms.issubset(session.info.get("catalog_shared_platforms", set()))
+        lock_catalog_platforms(session, platforms, shared=shared)
         after = {}
         for rom_id in ids:
             platform_id = session.scalar(

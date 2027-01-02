@@ -8,7 +8,7 @@ from pathlib import PurePosixPath
 
 from sqlalchemy import select
 
-from decorators.database import begin_session
+from decorators.database import begin_session, scan_shared_writer
 from handler.filesystem.storage_policy import StorageOperation
 from handler.scan_folder_inventory import (
     begin_folder_inventory,
@@ -68,6 +68,7 @@ def current_folder_revisit():
 
 
 @begin_session
+@scan_shared_writer
 def _last_completed_reference(actor_id, mapping_id, *, session=None):
     records = session.execute(
         select(ScanOperation.checkpoint, ScanOperation.command)
@@ -99,6 +100,7 @@ def _last_completed_reference(actor_id, mapping_id, *, session=None):
 
 
 @begin_session
+@scan_shared_writer
 def _is_completed_baseline(actor_id, run_id, reference, *, session=None):
     if reference is None:
         return False

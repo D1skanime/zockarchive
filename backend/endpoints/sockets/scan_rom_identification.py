@@ -39,6 +39,7 @@ from handler.scan_identification_completion import (
     protect_identification_completion,
 )
 from handler.scan_metadata_result import transfer_scan_decision_attribution
+from handler.scan_nonfolder_guard import guard_identification
 from handler.scan_operation_checkpoint import current_checkpoint_command
 from handler.storage.read_context import MappingReadContext
 from logger.formatter import BLUE
@@ -92,6 +93,7 @@ def _completed_source_directory_identity(
     return identity
 
 
+@guard_identification
 @protect_identification_completion
 async def _identify_rom(
     platform: Platform,

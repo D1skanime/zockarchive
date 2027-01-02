@@ -3,9 +3,9 @@ from __future__ import annotations
 from datetime import datetime, timezone
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
-from decorators.database import begin_session, join_shared_writer
+from decorators.database import begin_session, scan_shared_writer
 
 # mypy: disable-error-code="attr-defined, name-defined, var-annotated"
 from models.storage import (
@@ -20,7 +20,7 @@ from .legacy_migration_common import LegacyDetectionResultError
 
 class LegacyDetectionResultMixin:
     @begin_session
-    @join_shared_writer
+    @scan_shared_writer
     def mark_first_use(
         self,
         mapping_id: int,
@@ -38,6 +38,10 @@ class LegacyDetectionResultMixin:
         mapping = session.scalar(
             select(PlatformStorageMapping)
             .where(PlatformStorageMapping.id == mapping_id)
+            .options(
+                selectinload(PlatformStorageMapping.platform),
+                selectinload(PlatformStorageMapping.storage_root),
+            )
             .with_for_update(of=PlatformStorageMapping)
         )
         migration = session.scalar(

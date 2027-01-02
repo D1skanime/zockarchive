@@ -9,7 +9,7 @@ from pathlib import PurePosixPath
 
 from sqlalchemy import select
 
-from decorators.database import begin_session, join_shared_writer
+from decorators.database import begin_session, scan_shared_writer
 from exceptions.storage_exceptions import StorageResolutionError
 from handler.database.catalog_visibility import physical_catalog_predicate
 from handler.filesystem.storage_resolver import normalize_relative_path
@@ -53,7 +53,7 @@ class SourceConflict:
 
 
 @begin_session
-@join_shared_writer
+@scan_shared_writer
 def inspect_folder_conflicts(
     mapping_id, revision, candidates, *, groups=None, session=None
 ):

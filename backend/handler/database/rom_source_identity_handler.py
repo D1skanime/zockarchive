@@ -7,6 +7,7 @@ from typing import Literal
 
 from sqlalchemy import select
 from sqlalchemy.exc import MultipleResultsFound
+from sqlalchemy.orm import lazyload
 
 from decorators.database import begin_session
 from handler.database.catalog_rom_fence import CatalogFenceUnavailable
@@ -66,6 +67,7 @@ def _identity_query(identity: SourceDirectoryIdentity):
 def _source_read_committed(func):
     """Configure an owned identity transaction before its first SQL statement."""
     func._read_committed_when = lambda args, kwargs: True
+    func._owned_writer_shared_when = lambda args, kwargs: True
     return func
 
 
@@ -83,9 +85,11 @@ def _lock_source_owner(session, rom_id: int, identity, destination=None) -> Rom 
         if candidate is None:
             return None
         platform_id, old_key = candidate
-        if not lock_catalog_platforms(session, (platform_id,)):
+        if not lock_catalog_platforms(session, (platform_id,), shared=True):
             raise CatalogFenceUnavailable("Source platform is missing")
-        if not lock_catalog_storage_roots(session, (identity.storage_root_id,)):
+        if not lock_catalog_storage_roots(
+            session, (identity.storage_root_id,), shared=True
+        ):
             raise CatalogFenceUnavailable("Source storage root is missing")
         identities = [
             physical_source_identity(
@@ -101,6 +105,7 @@ def _lock_source_owner(session, rom_id: int, identity, destination=None) -> Rom 
         owner = session.scalar(
             select(Rom)
             .where(Rom.id == rom_id)
+            .options(lazyload("*"))
             .with_for_update(of=Rom)
             .execution_options(populate_existing=True)
         )
@@ -164,7 +169,9 @@ def rebind_missing_source_identity(
                 lock_catalog_storage_roots,
             )
 
-            if not lock_catalog_storage_roots(session, (identity.storage_root_id,)):
+            if not lock_catalog_storage_roots(
+                session, (identity.storage_root_id,), shared=True
+            ):
                 raise CatalogFenceUnavailable("Source storage root is missing")
             lock_catalog_sources(
                 session,

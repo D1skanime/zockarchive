@@ -59,7 +59,10 @@ async def _identify_platform(
         raise ScanStoppedException()
 
     platform = db_platform_handler.get_platform_by_fs_slug(platform_slug)
-    from handler.scan_folder_execution import current_folder_revisit
+    from handler.scan_folder_execution import (
+        current_folder_revisit,
+        current_folder_snapshot,
+    )
 
     if (
         platform
@@ -68,7 +71,10 @@ async def _identify_platform(
     ):
         return scan_stats
 
-    if current_folder_revisit():
+    folder_snapshot = current_folder_snapshot()
+    if current_folder_revisit() or (
+        folder_snapshot is not None and folder_snapshot.selected_file and platform
+    ):
         if platform is None:
             from handler.scan_operation_checkpoint import SourceEvidenceRejected
 
@@ -85,8 +91,6 @@ async def _identify_platform(
         )
         platform = db_platform_handler.add_platform(scanned_platform)
     requested_rom_ids = set(roms_ids)
-    from handler.scan_folder_execution import current_folder_snapshot
-
     folder_snapshot = current_folder_snapshot()
 
     from handler.scan_operation_worker import persist_active_platform

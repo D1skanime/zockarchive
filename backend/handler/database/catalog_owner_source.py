@@ -74,9 +74,17 @@ def lock_owner_sources(session, rom_ids):
         roots = {
             physical[0] for _, physical in snapshots.values() if physical is not None
         }
-        if set(lock_catalog_platforms(session, platforms)) != platforms:
+        shared_platforms = session.info.get("catalog_shared_platforms", set())
+        shared_roots = session.info.get("catalog_shared_storage_roots", set())
+        locked_platforms = lock_catalog_platforms(
+            session, platforms, shared=bool(platforms & shared_platforms)
+        )
+        if set(locked_platforms) != platforms:
             raise CatalogFenceUnavailable("Owner platform is missing")
-        if set(lock_catalog_storage_roots(session, roots)) != roots:
+        locked_roots = lock_catalog_storage_roots(
+            session, roots, shared=bool(roots & shared_roots)
+        )
+        if set(locked_roots) != roots:
             raise CatalogFenceUnavailable("Owner storage root is missing")
         identities = {logical_source_identity(owner[0], owner[1]) for owner in owners}
         identities.update(

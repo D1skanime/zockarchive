@@ -247,10 +247,15 @@ class ScanMediaBatch:
             (output.size or 0) * 2 for unit in units for output in unit.outputs
         )
         try:
-            with content_proof_scope(
-                expected_bytes=expected_bytes,
-                expected_records=sum(len(unit.outputs) * 2 for unit in units),
-            ), owned_writer_domain():
+            from handler.scan_folder_write_guard import has_folder_write_guard
+
+            with (
+                content_proof_scope(
+                    expected_bytes=expected_bytes,
+                    expected_records=sum(len(unit.outputs) * 2 for unit in units),
+                ),
+                owned_writer_domain(shared=has_folder_write_guard()),
+            ):
                 return _publish_media_batches(
                     units,
                     associate,
@@ -272,9 +277,12 @@ class ScanMediaBatch:
             return
         try:
             expected_bytes = sum(output.size or 0 for output in self.outputs)
-            with content_proof_scope(
-                expected_bytes=expected_bytes, expected_records=len(self.outputs)
-            ), owned_writer_domain():
+            with (
+                content_proof_scope(
+                    expected_bytes=expected_bytes, expected_records=len(self.outputs)
+                ),
+                owned_writer_domain(),
+            ):
                 for output in self.outputs:
                     output.capability.abort()
         except StorageResolutionError:

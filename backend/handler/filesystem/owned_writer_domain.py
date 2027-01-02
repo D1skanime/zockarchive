@@ -46,6 +46,12 @@ def shared_writer_is_current():
     )
 
 
+def exclusive_writer_is_current():
+    return bool(
+        getattr(_LOCAL, "depth", 0) and _LOCAL.actor == _actor() and not _LOCAL.shared
+    )
+
+
 @contextmanager
 def owned_writer_domain(*, shared=False):
     actor = _actor()

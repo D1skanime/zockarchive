@@ -299,6 +299,7 @@ class RomQueryResultsMixin:
         expected_updated_at: datetime | None = None,
     ) -> Rom | None:
         from sqlalchemy.exc import IntegrityError
+        from sqlalchemy.orm import lazyload
 
         from handler.database.catalog_platform_fence import lock_catalog_rom_platform
         from handler.database.catalog_source_fence import (
@@ -316,6 +317,7 @@ class RomQueryResultsMixin:
         current = session.scalar(
             select(Rom)
             .where(Rom.id == id)
+            .options(lazyload("*"))
             .with_for_update(of=Rom)
             .execution_options(populate_existing=True)
         )

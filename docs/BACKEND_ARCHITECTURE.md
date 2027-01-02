@@ -2032,6 +2032,25 @@ result checkpoint can repeat that game's work. PC quick decisions recorded by
 this version are reconsidered for automatic retry after their sources are
 revalidated; older result records do not carry that retry marker.
 
+Scan publication reserves the same logical source key as catalog source changes,
+and the physical directory key when available, before locking ROM rows. A
+candidate retains its loaded row values and incarnation across asynchronous work.
+Each participating transaction re-reads that evidence after acquiring the source
+reservation; changed, removed, or newly occupied identities stop the scan with
+a conflict. A successful scan transaction advances its own evidence only after
+commit, while rollback leaves the preceding evidence in place. This also covers
+the non-folder identification lifecycle, including its completion callback.
+Folder scans additionally revalidate the admitted mapping and inventory. Source
+identity-only catalog changes use shared platform and local writer scopes so
+distinct identities need not contend on those scopes. A selected-file scan with
+an existing platform reuses that platform instead of rewriting shared platform
+metadata. Other writers and platform-wide changes retain their existing broader
+reservations. The independent-source end-to-end case still needs a conclusive
+proof. Non-folder reassociation of a missing source is also not yet verified
+against the additional identity reservation. These transactional checks do not
+establish complete catalog protection, and the existing correction guards remain
+closed.
+
 **Scan execution boundaries:** Platform inventory and per-ROM task orchestration live in `scan_platform_inventory.py` and `scan_platform_rom_task.py`. Folder preparation recovery and worker lease, socket and completion handling live in `scan_operation_preparation_recovery.py` and `scan_operation_worker_lifecycle.py`; the existing checkpoint and worker modules retain their entry points.
 
 **Save/state owned file updates:** Save and state creation and replacement, their screenshot updates, and the watcher and push-pull save uploads hold the owned-writer reservation, lock the platform before the ROM and recheck platform identity and asset ownership, then couple file publication with the database transaction. A known rollback restores the previous owned bytes (or removes a newly published file); an uncertain commit retains the published bytes and API callers receive an explicit unknown-outcome response. Sync-tracking updates remain a separate subsequent transaction. This is compensation, not a crash-recovery journal: process or host failure between file publication and database acknowledgement requires reconciliation. External writers that do not participate in the owned-writer reservation are outside this coordination.

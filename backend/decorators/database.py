@@ -26,6 +26,19 @@ def join_shared_writer(func):
     return func
 
 
+def scan_shared_writer(func):
+    """Share local reservation for scan-owned inventory transactions."""
+
+    def shared(_args, _kwargs):
+        from handler.database.scan_write_fence import current_scan_write_context
+        from handler.filesystem.owned_writer_domain import shared_writer_is_current
+
+        return current_scan_write_context() is not None or shared_writer_is_current()
+
+    func._owned_writer_shared_when = shared
+    return func
+
+
 def begin_session(func):
     # Operation transitions own their locks and must also work after revocation.
     operation_repository = func.__module__ in {
@@ -47,6 +60,15 @@ def begin_session(func):
     def wrapper(*args, **kwargs):
         shared_selector = getattr(func, "_owned_writer_shared_when", None)
         shared = bool(shared_selector and shared_selector(args, kwargs))
+        if serialize:
+            from handler.database.scan_write_fence import current_scan_write_context
+            from handler.filesystem.owned_writer_domain import (
+                exclusive_writer_is_current,
+            )
+            from handler.scan_folder_write_guard import has_folder_write_guard
+
+            if current_scan_write_context() is not None and has_folder_write_guard():
+                shared = not exclusive_writer_is_current()
         # Reuse a caller-provided session so the handler can join an existing unit of work
         if kwargs.get("session") is not None:
             session = kwargs["session"]

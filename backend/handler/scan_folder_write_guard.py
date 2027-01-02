@@ -107,16 +107,16 @@ def prepare_folder_write_scope(session):
                 )
             )
             if platform_id is None or not lock_catalog_platforms(
-                session, (platform_id,)
+                session, (platform_id,), shared=True
             ):
                 raise ScanWriteRejected("inventory_refresh_required")
             roots = session.scalars(
                 select(StorageRoot.id)
                 .where(StorageRoot.active.is_(True))
                 .order_by(StorageRoot.id)
-                .with_for_update()
+                .with_for_update(read=True)
             ).all()
-            lock_catalog_storage_roots(session, roots)
+            lock_catalog_storage_roots(session, roots, shared=True)
             mapping = session.execute(
                 select(
                     PlatformStorageMapping.platform_id, PlatformStorageMapping.version
