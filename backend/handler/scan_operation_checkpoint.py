@@ -369,15 +369,21 @@ def record_checked_game(
     cause_code=None,
     metadata_identified=None,
     scan_counts=None,
-    retry_pending=False,
+    retry_pending=None,
 ):
     """Persist one canonical result per scanned game, independent of providers."""
     from handler.database.scan_write_fence import current_scan_write_context
+    from handler.scan_retry_execution import current_retry_coordinator
 
     context = current_scan_write_context()
     command = current_checkpoint_command()
     if context is None or command is None:
         return
+    if retry_pending is None:
+        coordinator = current_retry_coordinator()
+        retry_pending = coordinator is not None and any(
+            work.rom_id == rom.id for work in coordinator.work.values()
+        )
     from handler.database.scan_operations_handler import DBScanOperationsHandler
 
     mapping = MappingReadContext(

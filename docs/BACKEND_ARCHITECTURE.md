@@ -2032,6 +2032,9 @@ result checkpoint can repeat that game's work. Pending PC quick decisions and
 description retries are reconstructed after their sources are revalidated,
 including descriptions for non-Windows and single-file games. Older result
 records do not carry that retry marker.
+Skipped game results also retain a marker when that game's retry is pending.
+Recovery resolves current catalog ownership for the admitted path again, so a
+game inserted after inventory creation must match its recorded ID and incarnation.
 
 Scan publication reserves the same logical source key as catalog source changes,
 and the physical directory key when available, before locking ROM rows. A
