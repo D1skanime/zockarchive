@@ -2666,6 +2666,7 @@ Recent decisions affecting current work:
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
 | --- | --- | --- | --- | --- |
+| 270102-nph | Fix post-UAT MariaDB regression failures | 2027-01-02 | 2542374b7 | [Quick task](./quick/270102-nph-korrigiere-offene-mariadb-regressionen-p/) |
 | 270102-m8o | Add post-UAT catalog protection behavior tests | 2027-01-02 | a833666e5 | [Quick task](./quick/270102-m8o-post-uat-catalog-protection-behavior-tes/) |
 | 270102-iro | Resume-Sperrreihenfolge und isolierten Quellsperrennachweis korrigieren | 2027-01-02 | 5634527dd | [Quick task](./quick/270102-iro-korrigiere-resume-und-diagnostiziere-iso/) |
 | 270102-97v | Fence source identity during folder conversion | 2027-01-02 | bbd5afe50 | [Quick task](./quick/270102-97v-sch-tze-quellidentit-t-bei-umwandlung-zu/) |
