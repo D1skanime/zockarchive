@@ -83,11 +83,16 @@ def lock_scan_source(session, guard, platform_id):
     identities = [logical_source_identity(platform_id, key)]
     physical = guard.physical_identity
     if physical is not None:
-        identities.append(
-            physical_source_identity(
-                physical.storage_root_id, physical.device, physical.inode
+        if not isinstance(physical, dict):
+            raise ScanWriteRejected("inventory_refresh_required")
+        try:
+            identities.append(
+                physical_source_identity(
+                    physical["storage_root_id"], physical["device"], physical["inode"]
+                )
             )
-        )
+        except (KeyError, TypeError, ValueError):
+            raise ScanWriteRejected("inventory_refresh_required") from None
     candidate = _current(session, platform_id, key)
     stored = _physical(session, candidate.id if candidate else None)
     if stored is not None:
