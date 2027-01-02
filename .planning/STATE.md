@@ -2666,6 +2666,7 @@ Recent decisions affecting current work:
 
 | #                         | Description                                                                                                                 | Date       | Commit       | Directory                                                                                                           |
 | --- | --- | --- | --- | --- |
+| 270102-8ii | Rollback-UAT-Auswertung und gezielter Nachlauf | 2027-01-02 | this commit | [Quick task](./quick/270102-8ii-rollback-uat-fehler-diagnostizieren/) |
 | 270101-p22 | Split collection and streaming endpoint responsibilities | 2027-01-01 | this commit | [Quick task](./quick/270101-p22-split-collection-and-streaming-endpoints/) |
 | 270101-0h8 | Prevent stale folder conflicts | 2027-01-01 | cb2c9324c | [Quick task](./quick/270101-0h8-scan-conflict-current-reads-under-repeat/) |
 | 270101-14i | Fence user cascades and save relations | 2027-01-01 | 0c76f29fb | [Quick task](./quick/270101-14i-nutzerl-schung-und-save-backups-mit-rom-/) |

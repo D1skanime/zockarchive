@@ -3,6 +3,7 @@
 
 import contextlib
 import io
+import re
 import subprocess  # nosec B404, fixed local container runner commands
 import sys
 from pathlib import Path
@@ -197,6 +198,18 @@ def main():
             if position >= 0:
                 print(line[position:], flush=True)
         if result.returncode:
+            for line in result.stdout.splitlines():
+                location = re.match(
+                    r"(tools/za_catalog_source_uat\w*\.py):(\d+):", line
+                )
+                exception = re.match(r"E\s+([A-Za-z]+(?:Error|Exception))(?::|$)", line)
+                if location:
+                    print(
+                        f"Scenario location: {location.group(1)}:{location.group(2)}",
+                        flush=True,
+                    )
+                if exception:
+                    print(f"Scenario exception: {exception.group(1)}", flush=True)
             for line in result.stdout.splitlines():
                 if line.startswith("E   ModuleNotFoundError:"):
                     print("Scenario diagnostic: missing fixture module", flush=True)
