@@ -10,6 +10,28 @@ from handler.scan_operation_checkpoint import (
 from models.scan_operation import ScanOperationItem
 
 
+def completed_new_retry_owner(operation_id, snapshot, path, rom):
+    """Accept an inventory-new ROM only with its durable completion evidence."""
+    with sync_session() as session:
+        items = session.scalars(
+            select(ScanOperationItem).where(
+                ScanOperationItem.operation_id == operation_id,
+                ScanOperationItem.mapping_id == snapshot.mapping_id,
+                ScanOperationItem.expected_revision == snapshot.revision,
+                ScanOperationItem.relative_path == path,
+                ScanOperationItem.provider == "",
+                ScanOperationItem.outcome == "completed",
+            )
+        )
+        return any(
+            item.checkpoint.get("game_result") is True
+            and item.checkpoint.get("newly_added") is True
+            and item.checkpoint.get("rom_id") == rom.id
+            and item.checkpoint.get("rom_incarnation") == rom.incarnation_token
+            for item in items
+        )
+
+
 def _retry_page(operation_id, after):
     with sync_session() as session:
         rows = list(
@@ -73,10 +95,11 @@ async def restore_folder_retry_work(operation_id, commands, snapshots, coordinat
             platform = db_platform_handler.get_platform(rom.platform_id)
             if platform is None or platform.slug != "win":
                 raise SourceEvidenceRejected("inventory_refresh_required")
-            with bind_checkpoint_command(command), bind_folder_snapshot(
-                snapshot, [entry]
-            ), bind_folder_write_guard(snapshot, entry, rom), use_fs_rom_handler(
-                FSRomsHandler.for_mapping(mapping, path)
+            with (
+                bind_checkpoint_command(command),
+                bind_folder_snapshot(snapshot, [entry]),
+                bind_folder_write_guard(snapshot, entry, rom),
+                use_fs_rom_handler(FSRomsHandler.for_mapping(mapping, path)),
             ):
                 with sync_session() as session:
                     check_folder_write(session)

@@ -399,6 +399,7 @@ def record_checked_game(
         review_facts=getattr(rom, "_intelligence_full_review_facts", None),
         checkpoint={
             "rom_id": rom.id,
+            "rom_incarnation": rom.incarnation_token,
             "game_result": True,
             **({"retry_pending": True} if retry_pending else {}),
             **({"scan_counts": scan_counts} if scan_counts is not None else {}),

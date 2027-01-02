@@ -19,6 +19,9 @@ Teilergebnisse; sie belegen keine vollständige Abdeckung aller Schreibpfade.
   die geladene alte Zeile erneut. Quelländerungen reservieren zusätzlich die
   gespeicherte physische Identität. Description-Retries binden vor asynchroner
   Arbeit die geladene ROM-Inkarnation und Inventar-ID in den Guard ein.
+- Ein neuer ROM darf bei fehlender ursprünglicher Inventar-ID nur mit einem
+  abgeschlossenen Checkpoint derselben Operation, desselben Pfads und derselben
+  ROM-ID und Inkarnation für einen Description-Retry verwendet werden.
 
 ## Ausgeführte Prüfungen
 
@@ -43,6 +46,14 @@ Teilergebnisse; sie belegen keine vollständige Abdeckung aller Schreibpfade.
 - Isolierte MariaDB: bestehende Retry-Prüfungen für geändertes Inventar und
   einen abgebrochenen Versuch sowie der vorhandene Katalogentfernungstest für
   Nutzerdaten und Quellmanifest bestanden.
+- Isolierte MariaDB: Ein künstlich auf Non-Folder-Bindung gesetzter echter
+  RQ-Worker schloss einen Scan ohne konkurrierende Änderung ab und verweigerte
+  nach synchronisierter Zeilenänderung die veraltete Veröffentlichung. Die
+  äußere Folder-Bindung war nur im temporären Harness entfernt.
+- Isolierte MariaDB: Der gespeicherte Retry-Herkunftsnachweis akzeptierte den
+  eigenen Neueintrag und verweigerte fremde ID, fremde Inkarnation, anderen Pfad
+  sowie alte Checkpoints ohne Inkarnation. Die vorhandene Description-Identitäts-
+  integration nach echtem Merge und der normale RQ-Quick-Scan bestanden.
 - Python 3.13 `compileall` für Backend-Handler, Datenbank-Dekorator und geänderte
   Scan-Endpunkte sowie gezielte Black- und isort-Prüfungen bestanden.
 
@@ -52,8 +63,9 @@ Teilergebnisse; sie belegen keine vollständige Abdeckung aller Schreibpfade.
   Quelle A wurde nicht bestanden. Der einmalige Nachlauf endete mit einer
   gefilterten Assertion ohne erhaltenen Rohbericht; Zeitlimit- und
   Auswertungsursache sind nicht abschließend trennbar. Kein weiterer Nachlauf.
-- Nicht-fordergebundene Wiederzuordnung einer fehlenden Quelle sowie vollständiger
-  Non-Folder-Identifikations- und Wiederholungsablauf sind nicht nachgewiesen.
+- Die vollständige Non-Folder-Wiederzuordnung einer fehlenden Quelle und ein
+  kompletter wiederaufgenommener Description-Retry einschließlich Providerantwort
+  und abschließendem Schreibvorgang sind nicht end-to-end nachgewiesen.
 - Der technische Abschlussbericht, Wave-2-Gate und die vollständige
   Writer-Abdeckung sind weiterhin offen. Diese Datei ist keine SUMMARY oder
   VERIFICATION und ersetzt keine menschliche Abnahme.

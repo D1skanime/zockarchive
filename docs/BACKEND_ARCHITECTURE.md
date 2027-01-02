@@ -2043,6 +2043,9 @@ the non-folder identification lifecycle, including its completion callback.
 Folder scans additionally revalidate the admitted mapping and inventory. A
 reassociation reserves the old and new logical identities and the stored
 physical identity together, then checks the previously loaded row values.
+When an inventory-new ROM is retried, a completed checkpoint must match its
+operation, mapping, path, ROM ID and incarnation before it can be treated as
+the original scan's entry; older checkpoints without that identity fail closed.
 Source changes, including accompanying ROM metadata, and catalog removal use
 shared platform and local writer scopes so distinct identities need not contend
 on those scopes. A selected-file scan with
