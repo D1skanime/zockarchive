@@ -72,6 +72,14 @@ Teilergebnisse; sie belegen keine vollständige Abdeckung aller Schreibpfade.
   Provider war eine feste Attrappe.
 - Die Probe zur tatsächlichen Checkpoint-Aufzeichnung bestätigte separat, dass
   ein vorgemerktes Description-Retry samt ROM-Inkarnation gespeichert wird.
+- Isolierte MariaDB: Bei gehaltener Quellenumbenennung A mit gespeicherter
+  physischer Root-Identität committe Quelle B über die echte
+  `checked_scan_write`- und Folder-Guard-Transaktion auf derselben Plattform
+  und demselben Root. Ein Beobachter sah B vor dem Rollback von A. Dies ist
+  eine Transaktionsprobe, kein vollständiger paralleler Schnellscan.
+- Isolierte MariaDB: Wiederverwendung abgeschlossener Folder-Ergebnisse
+  akzeptierte den passenden Inkarnationstoken und wies einen fehlenden sowie
+  einen abweichenden Token unter der Quellsperre ab.
 - Python 3.13 `compileall` für Backend-Handler, Datenbank-Dekorator und geänderte
   Scan-Endpunkte sowie gezielte Black- und isort-Prüfungen bestanden.
 

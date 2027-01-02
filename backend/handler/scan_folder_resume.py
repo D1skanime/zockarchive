@@ -4,10 +4,13 @@ from sqlalchemy import select
 
 from decorators.database import begin_session
 from handler.database.base_handler import sync_session
-from handler.scan_folder_write_guard import bind_folder_write_guard, check_folder_write
+from handler.scan_folder_write_guard import (
+    bind_folder_write_guard,
+    prepare_folder_write_scope,
+)
 from handler.scan_inventory_contracts import QuickScanDecision
 from handler.scan_operation_checkpoint import SourceEvidenceRejected
-from models.rom import RomFile
+from models.rom import Rom, RomFile
 from models.scan_operation import ScanOperationItem
 
 
@@ -84,7 +87,15 @@ def remaining_folder_entries(operation_id, snapshot, entries):
             # A completed result is reusable only if the same source still has
             # the same owner and passes the current publication fence.
             with bind_folder_write_guard(snapshot, entry):
-                check_folder_write(session)
+                session.info.pop("folder_scan_lock_scope", None)
+                prepare_folder_write_scope(session)
+                incarnation = session.scalar(
+                    select(Rom.incarnation_token).where(Rom.id == previous_id)
+                )
+                if not result.checkpoint.get("rom_incarnation") or (
+                    incarnation != result.checkpoint["rom_incarnation"]
+                ):
+                    raise SourceEvidenceRejected("inventory_conflict_unresolved")
             counts["scanned_roms"] += 1
             if result.outcome == "completed":
                 scan_counts = result.checkpoint.get("scan_counts")
