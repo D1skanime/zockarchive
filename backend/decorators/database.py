@@ -8,10 +8,10 @@ from sqlalchemy.exc import ProgrammingError
 from logger.logger import log
 
 
-def owned_writer_domain():
+def owned_writer_domain(*, shared=False):
     from handler.filesystem.owned_writer_domain import owned_writer_domain as domain
 
-    return domain()
+    return domain(shared=True) if shared else domain()
 
 
 def begin_session(func):
@@ -33,13 +33,20 @@ def begin_session(func):
 
     @functools.wraps(func)
     def wrapper(*args, **kwargs):
+        shared_selector = getattr(func, "_owned_writer_shared_when", None)
+        shared = bool(shared_selector and shared_selector(args, kwargs))
         # Reuse a caller-provided session so the handler can join an existing unit of work
         if kwargs.get("session") is not None:
             session = kwargs["session"]
             if serialize and "_owned_writer_domain" not in session.info:
-                domain = owned_writer_domain()
+                domain = (
+                    owned_writer_domain(shared=True)
+                    if shared
+                    else owned_writer_domain()
+                )
                 domain.__enter__()
                 session.info["_owned_writer_domain"] = domain
+                session.info["_owned_writer_shared"] = shared
                 if not session.in_transaction():
                     session.begin()
                 if not session.info.get("_owned_writer_listener"):
@@ -47,18 +54,27 @@ def begin_session(func):
                     def release_domain(current, transaction):
                         if transaction.parent is None:
                             held = current.info.pop("_owned_writer_domain", None)
+                            current.info.pop("_owned_writer_shared", None)
                             if held is not None:
                                 held.__exit__(None, None, None)
 
                     event.listen(session, "after_transaction_end", release_domain)
                     session.info["_owned_writer_listener"] = True
+            elif serialize and session.info.get("_owned_writer_shared") and not shared:
+                from exceptions.storage_exceptions import OwnedWriterBusyError
+
+                raise OwnedWriterBusyError()
             with fence(session):
                 return func(*args, **kwargs)
 
         try:
             from handler.database.base_handler import sync_session
 
-            with owned_writer_domain() if serialize else nullcontext():
+            with (
+                (owned_writer_domain(shared=True) if shared else owned_writer_domain())
+                if serialize
+                else nullcontext()
+            ):
                 with sync_session.begin() as s:
                     from handler.database.scan_write_fence import (
                         configure_owned_scan_session,

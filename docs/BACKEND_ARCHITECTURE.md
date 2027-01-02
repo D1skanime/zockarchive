@@ -63,6 +63,24 @@ reader and writer, serialize relationship inserts as well as updates, and refuse
 operations whose ownership or concurrency protection is not established. The
 current catalog lifecycle deletion is not such a reversible correction.
 
+`handler/database/catalog_source_fence.py` provides an additional
+source-identity lock primitive. It hashes a logical platform/source key or a
+physical storage-root/device/inode tuple into a persistent database lock row.
+An outer READ COMMITTED transaction acquires identities in digest order and
+holds them until commit or rollback, including when no ROM exists. Lock rows
+are retained; the table therefore grows with distinct identities. New ROM
+inserts and physical identity persistence/rebind acquire the relevant source
+locks and recheck ownership; new ROM source conflicts are explicit. This does
+not replace the platform, root, or local writer locks, or permit either catalog
+coverage guard to open. Other writers remain uncovered. Writers must share the
+contract, re-read current ownership after waiting, and acquire source identities
+before ROM rows. The database contract remains unverified on MySQL and MariaDB.
+Plain new ROM inserts without loaded relationships use a shared local writer
+reservation and a shared platform lock, allowing independent inserts to run
+concurrently while excluding existing exclusive writers. The reservation does
+not permit upgrades. Other writers retain exclusive reservations; folder scan
+scope and scan-operation locks still need their own concurrency coverage.
+
 `handler/database/catalog_cleanup_intents.py` creates retained-catalog cleanup intents; the lifecycle handler owns the transaction and passes its session to the intent builder.
 
 The collection, save and state endpoint facades register their route groups in

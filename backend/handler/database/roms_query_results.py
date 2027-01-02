@@ -1,6 +1,10 @@
 # mypy: disable-error-code="name-defined, attr-defined, var-annotated"
 # ruff: noqa: F403, F405
 from . import catalog_visibility
+from .catalog_source_mutation import (
+    lock_source_mutation,
+    source_mutation_read_committed,
+)
 from .roms_shared import *
 from .roms_shared import _filter_values_cache_version, _store_versioned_cache
 
@@ -285,6 +289,7 @@ class RomQueryResultsMixin:
         return {(rom.fs_path, rom.fs_name): rom for rom in rows}
 
     @begin_session
+    @source_mutation_read_committed
     def update_rom(
         self,
         id: int,
@@ -293,13 +298,20 @@ class RomQueryResultsMixin:
         *,
         expected_updated_at: datetime | None = None,
     ) -> Rom | None:
+        from sqlalchemy.exc import IntegrityError
+
         from handler.database.catalog_platform_fence import lock_catalog_rom_platform
+        from handler.database.catalog_source_fence import (
+            CatalogSourceConflict,
+            is_logical_source_conflict,
+        )
         from handler.database.rom_version_tracking import (
             update_rom_with_scan_version_tracking,
         )
         from handler.scan_collection_policy import guard_scan_rom_publication
 
         platforms = (data["platform_id"],) if "platform_id" in data else ()
+        lock_source_mutation(session, id, data)
         lock_catalog_rom_platform(session, id, platforms)
         current = session.scalar(
             select(Rom)
@@ -339,7 +351,14 @@ class RomQueryResultsMixin:
                 "fs_extension": parts.extension,
             }
 
-        updated = update_rom_with_scan_version_tracking(session, id, data, current)
+        try:
+            updated = update_rom_with_scan_version_tracking(session, id, data, current)
+        except IntegrityError as exc:
+            if is_logical_source_conflict(exc):
+                raise CatalogSourceConflict(
+                    "ROM source identity already exists"
+                ) from exc
+            raise
         if current is not None:
             from handler.metadata.learning.mutations import retract_explicit_unmatch
 

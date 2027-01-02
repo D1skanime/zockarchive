@@ -40,21 +40,25 @@ def _actor():
 
 
 @contextmanager
-def owned_writer_domain():
+def owned_writer_domain(*, shared=False):
     actor = _actor()
     if getattr(_LOCAL, "depth", 0) and _LOCAL.actor != actor:
         raise OwnedWriterBusyError()
-    if not _GATE.acquire(timeout=2):
+    depth = getattr(_LOCAL, "depth", 0)
+    if depth and _LOCAL.shared and not shared:
+        raise OwnedWriterBusyError()
+    gate_owned = not shared and not depth
+    if gate_owned and not _GATE.acquire(timeout=2):
         raise OwnedWriterBusyError()
     try:
-        depth = getattr(_LOCAL, "depth", 0)
         if depth == 0:
             descriptor = lock_descriptor("writers")
             deadline = time.monotonic() + 2
             try:
                 while True:
                     try:
-                        fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                        mode = fcntl.LOCK_SH if shared else fcntl.LOCK_EX
+                        fcntl.flock(descriptor, mode | fcntl.LOCK_NB)
                         break
                     except BlockingIOError:
                         if time.monotonic() >= deadline:
@@ -65,6 +69,7 @@ def owned_writer_domain():
                 raise
             _LOCAL.descriptor = descriptor
             _LOCAL.actor = actor
+            _LOCAL.shared = shared
         _LOCAL.depth = depth + 1
         try:
             yield
@@ -74,5 +79,7 @@ def owned_writer_domain():
                 os.close(_LOCAL.descriptor)
                 del _LOCAL.descriptor
                 del _LOCAL.actor
+                del _LOCAL.shared
     finally:
-        _GATE.release()
+        if gate_owned:
+            _GATE.release()
