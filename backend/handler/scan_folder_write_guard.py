@@ -27,6 +27,7 @@ class FolderWriteGuard:
     entry: dict
     physical_identity: object | None
     initial_evidence: tuple | None
+    initial_values: dict | None
     created_rom_ids: set[int] = field(default_factory=set)
 
 
@@ -37,7 +38,7 @@ _CURRENT: ContextVar[FolderWriteGuard | None] = ContextVar(
 
 @contextmanager
 def bind_folder_write_guard(snapshot, entry, rom=None):
-    from handler.scan_catalog_evidence import rom_evidence
+    from handler.scan_catalog_evidence import rom_evidence, rom_values
 
     guard = FolderWriteGuard(
         snapshot,
@@ -48,6 +49,7 @@ def bind_folder_write_guard(snapshot, entry, rom=None):
         entry,
         entry.get("source_directory_identity"),
         rom_evidence(rom),
+        rom_values(rom),
     )
     evidence = entry.get("_catalog_source_evidence")
     if guard.expected_rom_id is None and evidence is not None:

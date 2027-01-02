@@ -2,8 +2,10 @@
 
 from contextlib import contextmanager
 from contextvars import ContextVar
+from copy import deepcopy
 
-from sqlalchemy import event, select
+from sqlalchemy import event, inspect, select
+from sqlalchemy.orm.attributes import NO_VALUE
 
 from handler.database.catalog_source_fence import (
     lock_catalog_sources,
@@ -49,6 +51,36 @@ def rom_evidence(rom):
         rom.platform_id,
         rom.fs_path,
         rom.fs_name,
+    )
+
+
+def rom_values(rom):
+    """Capture loaded column values without relying on timestamp precision."""
+    if rom is None:
+        return None
+    state = inspect(rom)
+    return {
+        column.key: deepcopy(state.attrs[column.key].loaded_value)
+        for column in Rom.__table__.columns
+        if state.attrs[column.key].loaded_value is not NO_VALUE
+    }
+
+
+def _values(session, rom_id):
+    if rom_id is None:
+        return None
+    row = (
+        session.execute(select(Rom.__table__).where(Rom.id == rom_id))
+        .mappings()
+        .one_or_none()
+    )
+    return deepcopy(dict(row)) if row is not None else None
+
+
+def _same_values(expected, current):
+    return expected is None or (
+        current is not None
+        and all(current.get(key) == value for key, value in expected.items())
     )
 
 
@@ -105,6 +137,7 @@ def lock_scan_source(session, guard, platform_id):
     lock_catalog_sources(session, identities)
     current = _current(session, platform_id, key)
     expected = guard.entry.get("_catalog_source_evidence", guard.initial_evidence)
+    expected_values = guard.entry.get("_catalog_source_values", guard.initial_values)
     expected_physical = guard.entry.get("_catalog_physical_evidence", stored)
     if (
         candidate != current
@@ -112,6 +145,9 @@ def lock_scan_source(session, guard, platform_id):
         or stored != _physical(session, current.id if current else None)
         or stored != expected_physical
         or (expected is not None and tuple(current or ()) != expected)
+        or not _same_values(
+            expected_values, _values(session, current.id if current else None)
+        )
     ):
         raise ScanWriteRejected("inventory_conflict_unresolved")
     if expected is None and guard.expected_rom_id is not None:
@@ -135,10 +171,12 @@ def _capture(session):
         guard, platform_id, key = scope
         current = _current(session, platform_id, key)
         physical = _physical(session, current.id if current else None)
+        values = _values(session, current.id if current else None)
         session.info["scan_source_next"] = (
             guard,
             tuple(current) if current else None,
             tuple(physical) if physical else None,
+            values,
         )
 
 
@@ -149,9 +187,10 @@ def _capture_after_flush(session, _context):
 def _commit_capture(session):
     pending = session.info.get("scan_source_next")
     if pending is not None:
-        guard, evidence, physical = pending
+        guard, evidence, physical, values = pending
         guard.entry["_catalog_source_evidence"] = evidence
         guard.entry["_catalog_physical_evidence"] = physical
+        guard.entry["_catalog_source_values"] = values
         if evidence is not None:
             guard.created_rom_ids.add(evidence[0])
 

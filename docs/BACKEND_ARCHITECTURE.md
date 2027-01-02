@@ -633,8 +633,9 @@ not retire a parent or write a successful checkpoint.
 
 An inventoried folder scan locks its logical identity and observed and stored
 directory identities before each participating transaction locks ROMs. Its
-candidate retains the last committed incarnation, source and revision; after a
-wait, a changed owner or revision rejects the transaction. Rolled-back scan
+candidate retains the last committed incarnation, source and ROM column values;
+after a wait, a changed owner or loaded value rejects the transaction even when
+the database timestamp has coarse precision. Rolled-back scan
 changes do not advance this evidence. Collection finalization also reserves the
 parent source before locking either ROM. Catalog removal reserves its source
 identities before deleting the owner. Existing broad platform, root, mapping and
