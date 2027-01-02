@@ -21,6 +21,7 @@ def prepare(root, repo):
         collection.mkdir()
         for name in ("Game A.gb", "Game B.gb", "Game C.gb"):
             (collection / name).write_bytes(b"synthetic fixture\n")
+        (collection / "collection.m3u").write_text("Game A.gb\nGame B.gb\nGame C.gb\n")
         (games / "GB GameBoy" / "Individual.gb").write_bytes(b"synthetic game\n")
     guard = snapshot / "backend/tools/phase34_target_guard.py"
     text = guard.read_text()
@@ -32,7 +33,7 @@ def prepare(root, repo):
     )
     test = snapshot / "backend/tests/integration/test_scan_operation_faults.py"
     with test.open("a") as output:
-        for mode in ("overwrite", "missing"):
+        for mode in ("overwrite", "missing", "rollback"):
             output.write(
                 f"\n\ndef test_za_catalog_uat_{mode}(admin_user, command, real_queue):\n"
             )
@@ -40,7 +41,7 @@ def prepare(root, repo):
                 "    from tools.za_catalog_source_uat_scenario import run_race\n"
             )
             output.write(
-                f"    run_race(admin_user, command, real_queue, missing={mode == 'missing'}, collection={COLLECTION})\n"
+                f"    run_race(admin_user, command, real_queue, missing={mode == 'missing'}, collection={COLLECTION}, rollback={mode == 'rollback'})\n"
             )
         output.write("\n\ndef test_za_catalog_inventory(admin_user, command):\n")
         output.write(
@@ -131,12 +132,23 @@ class SafeRun(phase34.Run):
 
 
 ORIGINAL_PREPARE = phase34.prepare
-COLLECTION = sys.argv[1:] in (["--collection"], ["--inventory"])
+COLLECTION = sys.argv[1:] in (
+    ["--collection"],
+    ["--inventory"],
+    ["--collection-rollback"],
+)
 
 
 def main():
-    if sys.argv[1:] not in ([], ["--collection"], ["--inventory"]):
-        raise RuntimeError("usage: za_catalog_source_uat.py [--collection|--inventory]")
+    if sys.argv[1:] not in (
+        [],
+        ["--collection"],
+        ["--inventory"],
+        ["--collection-rollback"],
+    ):
+        raise RuntimeError(
+            "usage: za_catalog_source_uat.py [--collection|--inventory|--collection-rollback]"
+        )
     phase34.host_preflight()
     phase34.prepare = prepare
     run = SafeRun()
@@ -156,7 +168,11 @@ def main():
                 (
                     "test_za_catalog_inventory"
                     if sys.argv[1:] == ["--inventory"]
-                    else "test_za_catalog_uat_"
+                    else (
+                        "test_za_catalog_uat_rollback"
+                        if sys.argv[1:] == ["--collection-rollback"]
+                        else "test_za_catalog_uat_overwrite or test_za_catalog_uat_missing"
+                    )
                 ),
                 "-q",
                 "-s",

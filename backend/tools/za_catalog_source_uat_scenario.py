@@ -53,7 +53,9 @@ def inspect_collection_inventory(admin_user, command):
     assert page["complete"] and not page["cases"]
 
 
-def run_race(admin_user, command, real_queue, *, missing, collection=False):
+def run_race(
+    admin_user, command, real_queue, *, missing, collection=False, rollback=False
+):
     import json
     import subprocess  # nosec B404, fixed local worker command
     import sys
@@ -144,7 +146,7 @@ def run_race(admin_user, command, real_queue, *, missing, collection=False):
     for path in (marker, proceed, lock_attempt):
         path.unlink(missing_ok=True)
     corrected = target if missing else "corrected.bin"
-    mode = "missing" if missing else "overwrite"
+    mode = "rollback" if rollback else "missing" if missing else "overwrite"
 
     def observe(label):
         with sync_session() as session:
@@ -385,14 +387,67 @@ Worker([Queue(payload['queue'],connection=redis_client)],connection=redis_client
                 current.name = "After correction"
             session.flush()
             rom_id = current.id
-            session.commit()
+            if rollback:
+                session.rollback()
+            else:
+                session.commit()
             print(
-                "ZA_UAT " + json.dumps({"case": mode, "event": "catalog_committed"}),
+                "ZA_UAT "
+                + json.dumps(
+                    {
+                        "case": mode,
+                        "event": (
+                            "catalog_rolled_back" if rollback else "catalog_committed"
+                        ),
+                    }
+                ),
                 flush=True,
             )
         proc.wait(timeout=45)
         assert proc.returncode == 0
         result = repo.get_by_id(accepted.id, admin_user.id)
+        if rollback:
+            assert result.state == "completed" and result.cause_code is None
+            print(
+                "ZA_UAT "
+                + json.dumps(
+                    {
+                        "case": mode,
+                        "event": "scan_result",
+                        "state": result.state,
+                        "cause": result.cause_code,
+                    }
+                ),
+                flush=True,
+            )
+            with sync_session() as session:
+                current = session.get(Rom, rom_id)
+                assert current and current.fs_name == target
+                assert current.name == "Before correction"
+                assert (
+                    session.scalar(
+                        select(func.count())
+                        .select_from(Rom)
+                        .where(
+                            Rom.platform_id == platform_id,
+                            Rom.fs_source_key == rom_source_key("GB GameBoy", target),
+                        )
+                    )
+                    == 1
+                )
+                if collection:
+                    identity = session.scalar(
+                        select(RomSourceDirectoryIdentity).where(
+                            RomSourceDirectoryIdentity.rom_id == rom_id
+                        )
+                    )
+                    assert (
+                        identity.storage_root_id,
+                        identity.device,
+                        identity.inode,
+                    ) == (root_id, physical_stat.st_dev, physical_stat.st_ino)
+            observe("after")
+            return
         assert (
             result.state == "blocked"
             and result.cause_code == "inventory_conflict_unresolved"
@@ -419,6 +474,17 @@ Worker([Queue(payload['queue'],connection=redis_client)],connection=redis_client
                     Rom.fs_source_key == rom_source_key("GB GameBoy", target),
                 )
             ) == (1 if missing else 0)
+            if collection:
+                identity = session.scalar(
+                    select(RomSourceDirectoryIdentity).where(
+                        RomSourceDirectoryIdentity.rom_id == rom_id
+                    )
+                )
+                assert (identity.storage_root_id, identity.device, identity.inode) == (
+                    root_id,
+                    physical_stat.st_dev,
+                    physical_stat.st_ino,
+                )
         observe("after")
     finally:
         if proc is not None and proc.poll() is None:
