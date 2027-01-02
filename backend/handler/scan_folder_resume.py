@@ -1,5 +1,7 @@
 """Reuse fenced completed game results while resuming an interrupted batch."""
 
+from contextlib import ExitStack
+
 from sqlalchemy import select
 
 from decorators.database import begin_session
@@ -73,6 +75,7 @@ def remaining_folder_entries(operation_id, snapshot, entries):
         }
         remaining = []
         counts = {"scanned_roms": 0, "new_roms": 0, "identified_roms": 0}
+        reusable = []
         for entry in entries:
             result = completed.get(entry["scan_relative_path"])
             previous_id = result.checkpoint.get("rom_id") if result else None
@@ -84,18 +87,24 @@ def remaining_folder_entries(operation_id, snapshot, entries):
                 remaining.append(entry)
                 continue
             assert result is not None
-            # A completed result is reusable only if the same source still has
-            # the same owner and passes the current publication fence.
-            with bind_folder_write_guard(snapshot, entry):
-                session.info.pop("folder_scan_lock_scope", None)
-                prepare_folder_write_scope(session)
-                incarnation = session.scalar(
-                    select(Rom.incarnation_token).where(Rom.id == previous_id)
-                )
-                if not result.checkpoint.get("rom_incarnation") or (
-                    incarnation != result.checkpoint["rom_incarnation"]
-                ):
-                    raise SourceEvidenceRejected("inventory_conflict_unresolved")
+            rom = session.get(Rom, previous_id)
+            if (
+                rom is None
+                or not result.checkpoint.get("rom_incarnation")
+                or (rom.incarnation_token != result.checkpoint["rom_incarnation"])
+            ):
+                raise SourceEvidenceRejected("inventory_conflict_unresolved")
+            reusable.append((entry, result, rom))
+
+        with ExitStack() as stack:
+            guards = [
+                stack.enter_context(bind_folder_write_guard(snapshot, entry, rom))
+                for entry, _, rom in reusable
+            ]
+            if guards:
+                prepare_folder_write_scope(session, batch=guards)
+
+        for _entry, result, _rom in reusable:
             counts["scanned_roms"] += 1
             if result.outcome == "completed":
                 scan_counts = result.checkpoint.get("scan_counts")

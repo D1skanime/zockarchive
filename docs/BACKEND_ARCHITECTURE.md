@@ -2049,7 +2049,10 @@ reservation; changed, removed, or newly occupied identities stop the scan with
 a conflict. A successful scan transaction advances its own evidence only after
 commit, while rollback leaves the preceding evidence in place. This also covers
 the non-folder identification lifecycle, including its completion callback.
-Folder scans additionally revalidate the admitted mapping and inventory. A
+Folder scans additionally revalidate the admitted mapping and inventory. Resume
+collects all reusable entries in one transaction, reserves their logical and
+physical source identities in sorted order, then rechecks each loaded ROM and
+source before reusing its checkpoint. A
 reassociation reserves the old and new logical identities and the stored
 physical identity together, then checks the previously loaded row values.
 Every description retry requires a stored game result matching its operation,

@@ -270,7 +270,7 @@ Worker([Queue(payload['queue'],connection=redis_client)],connection=redis_client
                     wait = observer.execute(
                         text(
                             "SELECT rt.trx_id, bt.trx_id, rl.lock_table, "
-                            "rl.lock_index, rl.lock_data, bl.lock_table, bl.lock_index, bl.lock_data "
+                            "rl.lock_index, rl.lock_data, rl.lock_mode, bl.lock_table, bl.lock_index, bl.lock_data, bl.lock_mode "
                             "FROM information_schema.INNODB_LOCK_WAITS w "
                             "JOIN information_schema.INNODB_TRX rt ON rt.trx_id=w.requesting_trx_id "
                             "JOIN information_schema.INNODB_TRX bt ON bt.trx_id=w.blocking_trx_id "
@@ -284,19 +284,18 @@ Worker([Queue(payload['queue'],connection=redis_client)],connection=redis_client
                     break
                 time.sleep(0.05)
             assert wait, "source lock wait was not observed"
-            (
-                scan_trx,
-                holder_trx,
-                table,
-                index,
-                requested_key,
-                held_table,
-                held_index,
-                held_key,
-            ) = wait
-            assert table.endswith(".`catalog_source_locks`") and index == "PRIMARY"
-            assert held_table == table and held_index == index
-            assert requested_key.strip("'") == digest == held_key.strip("'")
+            from tools.za_catalog_source_uat_lock import verify_wait
+
+            physical_digest = (
+                physical_source_identity(
+                    root_id, physical_stat.st_dev, physical_stat.st_ino
+                )
+                if collection
+                else None
+            )
+            scan_trx, holder_trx, index, expected_wait = verify_wait(
+                wait, mode, digest, physical_digest
+            )
             print(
                 "ZA_UAT "
                 + json.dumps(
@@ -309,7 +308,7 @@ Worker([Queue(payload['queue'],connection=redis_client)],connection=redis_client
                         "holder_transaction": holder_trx,
                         "lock_table": "catalog_source_locks",
                         "lock_index": index,
-                        "identity_digest": digest,
+                        "identity_digest": expected_wait,
                     }
                 ),
                 flush=True,

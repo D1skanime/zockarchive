@@ -56,3 +56,23 @@ bei der Abnahme sichtbar; beide Guards bleiben geschlossen.
 Neu/geändert: Die Begleitung führt die isolierten Fixture-Befehle aus und zeigt die `ZA_UAT`-Ereignisse. Vergleichen: `before` → `source_lock_wait_observed` → `catalog_committed` → `scan_blocked` → `after`; beim Rollback entsprechend `catalog_rolled_back` und `scan_result` mit `completed`. Identitäten, Namen, IDs und Zeilenzahlen müssen die obigen Eigenschaften erfüllen; die konkreten Zahlen dürfen abweichen. Beide Commit-Fälle und Rollback prüfen.
 
 Nur umgestellt, muss aussehen wie vorher: keine Oberfläche geändert. Die separate Abnahme weiterer Scan- und Retry-Nachweise ist den jeweiligen Wave-Berichten zu entnehmen. Es wird keine Freigabe für Guard-Aktivierung, Merge oder Release vorweggenommen.
+
+## Nachprüfung nach UAT-Befund vom 02.01.2027
+
+Die frühere Diagnose erwartete ausschließlich den logischen Digest. Tatsächlich
+kann der physische Digest in der kanonischen Sortierung zuerst liegen. Die
+Fixture gibt beide erwarteten Digests sowie angeforderte und gehaltene Schlüssel
+und Modi aus und verlangt weiterhin denselben ersten gemeinsamen Schlüssel,
+`catalog_source_locks.PRIMARY` und X/X. `--collection` führt ausschließlich die
+beiden Commit-Fälle erneut aus. Erwartet werden je Fall `lock_diagnostic`,
+`source_lock_wait_observed`, `catalog_committed`, `scan_blocked` mit
+`inventory_conflict_unresolved` und `after`. Vorher/Nachher müssen IDs,
+Quellzuordnung, Zeilenzahl und Werte wie oben beschrieben zeigen. Die getrennte
+Nachprüfung vom 02.01.2027 für `--collection-rollback` bleibt gültig; die
+Rollback-Logik wurde nicht geändert. Die begleitende Sitzung führt die Probe aus.
+
+Eine separate isolierte PostgreSQL-Probe prüfte zwei gleichzeitig vorbereitete
+ROM-Identitäten sowie die Ablehnung einer während einer beobachteten Sperrwartezeit
+geänderten ROM-Zeile. Diese Probe prüft die beteiligten Sperr- und Evidenzfunktionen,
+nicht die vollständige Resume-Operation. Kein Browser und keine zusätzliche
+Testinstanz für eine Browserprüfung wurden verwendet.

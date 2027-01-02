@@ -56,7 +56,7 @@ def bind_folder_write_guard(snapshot, entry, rom=None):
         guard.created_rom_ids.add(evidence[0])
     token = _CURRENT.set(guard)
     try:
-        yield
+        yield guard
     finally:
         _CURRENT.reset(token)
 
@@ -66,7 +66,7 @@ def has_folder_write_guard() -> bool:
     return _CURRENT.get() is not None
 
 
-def prepare_folder_write_scope(session):
+def prepare_folder_write_scope(session, batch=None):
     """Lock the mapping scope before any ROMs in a guarded scan transaction."""
     guard = _CURRENT.get()
     if guard is None:
@@ -126,10 +126,27 @@ def prepare_folder_write_scope(session):
             ).one_or_none()
             if mapping is None or mapping != (platform_id, revision):
                 raise ScanWriteRejected("inventory_refresh_required")
-            from handler.scan_catalog_evidence import lock_scan_source
+            from handler.database.catalog_source_fence import lock_catalog_sources
+            from handler.scan_catalog_evidence import (
+                lock_scan_source,
+                scan_source_identities,
+            )
 
-            lock_scan_source(session, guard, platform_id)
-            check_folder_write(session)
+            guards = batch if batch is not None else [guard]
+            prepared = [
+                scan_source_identities(session, item, platform_id) for item in guards
+            ]
+            if batch is not None:
+                lock_catalog_sources(
+                    session, (key for item in prepared for key in item[0])
+                )
+            for item, evidence in zip(guards, prepared, strict=True):
+                token = _CURRENT.set(item)
+                try:
+                    lock_scan_source(session, item, platform_id, evidence)
+                    check_folder_write(session)
+                finally:
+                    _CURRENT.reset(token)
         session.info[scope_key] = scope
     except Exception:
         session.info.pop(scope_key, None)

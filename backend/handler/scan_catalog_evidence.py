@@ -117,8 +117,8 @@ def _physical(session, rom_id):
     ).one_or_none()
 
 
-def lock_scan_source(session, guard, platform_id):
-    """Lock source identities and reject evidence prepared before a change."""
+def scan_source_identities(session, guard, platform_id):
+    """Collect all identities before a batch acquires any source locks."""
     key = rom_source_key(guard.fs_path, guard.fs_name)
     identities = [logical_source_identity(platform_id, key)]
     physical = guard.physical_identity
@@ -142,6 +142,15 @@ def lock_scan_source(session, guard, platform_id):
         identities.append(logical_source_identity(row[1], row[2]))
         if source is not None:
             identities.append(physical_source_identity(*source))
+    return identities, candidate, stored, related
+
+
+def lock_scan_source(session, guard, platform_id, prepared=None):
+    """Lock source identities and reject evidence prepared before a change."""
+    key = rom_source_key(guard.fs_path, guard.fs_name)
+    identities, candidate, stored, related = prepared or scan_source_identities(
+        session, guard, platform_id
+    )
     lock_catalog_sources(session, identities)
     current = _current(session, platform_id, key)
     expected = guard.entry.get("_catalog_source_evidence", guard.initial_evidence)
