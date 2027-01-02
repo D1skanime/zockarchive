@@ -2043,18 +2043,18 @@ the non-folder identification lifecycle, including its completion callback.
 Folder scans additionally revalidate the admitted mapping and inventory. A
 reassociation reserves the old and new logical identities and the stored
 physical identity together, then checks the previously loaded row values.
-When an inventory-new ROM is retried, a completed checkpoint must match its
-operation, mapping, path, ROM ID and incarnation before it can be treated as
-the original scan's entry; older checkpoints without that identity fail closed.
+Every description retry requires a stored game result matching its operation,
+mapping, revision, path, ROM ID and incarnation. Current inventory ownership
+alone is not provenance; older checkpoints without that identity fail closed.
 Source changes, including accompanying ROM metadata, and catalog removal use
 shared platform and local writer scopes so distinct identities need not contend
 on those scopes. A selected-file scan with
 an existing platform reuses that platform instead of rewriting shared platform
 metadata. Other writers and platform-wide changes retain their existing broader
 reservations. The independent-source end-to-end case still needs a conclusive
-proof. The transactional reassociation path has been checked with the
-additional identity reservation; its complete non-folder identification flow
-still needs end-to-end evidence. These transactional checks do not establish
+proof. Non-folder reassociation and description publication have been exercised
+in isolated flows with simulated scan bindings. A complete worker restart through
+the restored folder retry remains unverified. These checks do not establish
 complete catalog protection, and the existing correction guards remain closed.
 
 **Scan execution boundaries:** Platform inventory and per-ROM task orchestration live in `scan_platform_inventory.py` and `scan_platform_rom_task.py`. Folder preparation recovery and worker lease, socket and completion handling live in `scan_operation_preparation_recovery.py` and `scan_operation_worker_lifecycle.py`; the existing checkpoint and worker modules retain their entry points.

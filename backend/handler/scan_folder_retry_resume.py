@@ -10,8 +10,8 @@ from handler.scan_operation_checkpoint import (
 from models.scan_operation import ScanOperationItem
 
 
-def completed_new_retry_owner(operation_id, snapshot, path, rom):
-    """Accept an inventory-new ROM only with its durable completion evidence."""
+def completed_retry_owner(operation_id, snapshot, path, rom):
+    """Bind retry ownership to this operation's durable game result."""
     with sync_session() as session:
         items = session.scalars(
             select(ScanOperationItem).where(
@@ -20,12 +20,11 @@ def completed_new_retry_owner(operation_id, snapshot, path, rom):
                 ScanOperationItem.expected_revision == snapshot.revision,
                 ScanOperationItem.relative_path == path,
                 ScanOperationItem.provider == "",
-                ScanOperationItem.outcome == "completed",
+                ScanOperationItem.outcome.in_(("completed", "skipped", "warning")),
             )
         )
         return any(
             item.checkpoint.get("game_result") is True
-            and item.checkpoint.get("newly_added") is True
             and item.checkpoint.get("rom_id") == rom.id
             and item.checkpoint.get("rom_incarnation") == rom.incarnation_token
             for item in items
@@ -52,6 +51,7 @@ def _retry_page(operation_id, after):
                 row.mapping_id,
                 row.relative_path,
                 row.checkpoint.get("rom_id"),
+                row.checkpoint.get("rom_incarnation"),
                 bool(row.checkpoint.get("retry_pending")),
             )
             for row in rows
@@ -77,7 +77,7 @@ async def restore_folder_retry_work(operation_id, commands, snapshots, coordinat
         rows = _retry_page(operation_id, after)
         if not rows:
             break
-        for identity, mapping_id, path, rom_id, pending in rows:
+        for identity, mapping_id, path, rom_id, incarnation, pending in rows:
             after = identity
             if not pending or any(
                 work.rom_id == rom_id for work in coordinator.work.values()
@@ -88,6 +88,8 @@ async def restore_folder_retry_work(operation_id, commands, snapshots, coordinat
             rom = db_rom_handler.get_physical_rom(rom_id) if rom_id else None
             if snapshot is None or command is None or rom is None:
                 raise SourceEvidenceRejected("inventory_refresh_required")
+            if not incarnation or rom.incarnation_token != incarnation:
+                raise SourceEvidenceRejected("inventory_conflict_unresolved")
             entry = snapshot_entry_for_path(snapshot, path)
             if entry.get("inventory_existing_rom_id") != rom_id:
                 raise SourceEvidenceRejected("inventory_conflict_unresolved")

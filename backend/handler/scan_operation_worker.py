@@ -362,22 +362,17 @@ async def run_scan_operation(operation_id):
                             snapshot, binding.game_relative_path
                         )
                         rom = db_rom_handler.get_physical_rom(work.rom_id)
-                        if (
-                            rom is not None
-                            and entry.get("inventory_existing_rom_id") is None
-                        ):
-                            from handler.scan_folder_retry_resume import (
-                                completed_new_retry_owner,
-                            )
+                        from handler.scan_folder_retry_resume import (
+                            completed_retry_owner,
+                        )
 
-                            if completed_new_retry_owner(
-                                operation_id, snapshot, binding.game_relative_path, rom
-                            ):
-                                entry["inventory_existing_rom_id"] = rom.id
                         if (
                             rom is None
                             or rom.incarnation_token != binding.rom_incarnation
                             or entry.get("inventory_existing_rom_id") != work.rom_id
+                            or not completed_retry_owner(
+                                operation_id, snapshot, binding.game_relative_path, rom
+                            )
                         ):
                             raise SourceEvidenceRejected(
                                 "inventory_conflict_unresolved"
