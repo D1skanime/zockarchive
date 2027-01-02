@@ -65,7 +65,21 @@ def protect_identification_completion(
         try:
             try:
                 result = await function(*args, **kwargs)
-            except BaseException:
+            except BaseException as error:
+                from handler.database.catalog_rom_fence import CatalogFenceUnavailable
+                from handler.database.scan_write_fence import ScanWriteRejected
+                from handler.scan_operation_checkpoint import SourceEvidenceRejected
+
+                # A revoked source or attempt cannot authorize a completion write.
+                if isinstance(
+                    error,
+                    (
+                        CatalogFenceUnavailable,
+                        ScanWriteRejected,
+                        SourceEvidenceRejected,
+                    ),
+                ):
+                    raise
                 completion.finalize(preserve_error=True)
                 raise
             completion.finalize(preserve_error=False)

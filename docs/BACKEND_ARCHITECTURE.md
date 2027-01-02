@@ -627,7 +627,9 @@ unique source identity, because equal content can describe independent copies.
 After a ROM has been merged into the catalog, its completion fence remains active
 through optional media publication and PC enrichment. A selected collection child
 therefore retires its parent even when later non-critical work fails, while the
-original scan error remains visible to the operation.
+original scan error remains visible to the operation. A rejected scan attempt,
+source evidence, or catalog fence instead stops completion: stale authority must
+not retire a parent or write a successful checkpoint.
 
 Scan-operation reads remain protected by the existing task scope and operation ownership checks. The operation projection exposes a compact, data-minimized snapshot for lifecycle polling and accepts an explicit validated result query only when the client opens the explorer. Every list, matching count, platform option, and actionable sample is scoped to the operation's current attempt; the result query uses bounded pagination, normalized name search, numeric platform filtering, and an allow-listed outcome filter. Projection-only inventory, provider-execution, decision-attribution, and media-publication facts stay in the item checkpoint rather than ORM columns. The snapshot never exposes host paths, raw worker checkpoints, or provider exception text. This lets the frontend show authoritative progress and a compact actionable summary without preloading an operation's rows.
 
