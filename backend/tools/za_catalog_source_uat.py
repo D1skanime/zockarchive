@@ -21,6 +21,7 @@ def prepare(root, repo):
         collection.mkdir()
         for name in ("Game A.gb", "Game B.gb", "Game C.gb"):
             (collection / name).write_bytes(b"synthetic fixture\n")
+        (games / "GB GameBoy" / "Individual.gb").write_bytes(b"synthetic game\n")
     guard = snapshot / "backend/tools/phase34_target_guard.py"
     text = guard.read_text()
     original = "manifest = json.loads(path.read_text())"
@@ -41,6 +42,11 @@ def prepare(root, repo):
             output.write(
                 f"    run_race(admin_user, command, real_queue, missing={mode == 'missing'}, collection={COLLECTION})\n"
             )
+        output.write("\n\ndef test_za_catalog_inventory(admin_user, command):\n")
+        output.write(
+            "    from tools.za_catalog_source_uat_scenario import inspect_collection_inventory\n"
+        )
+        output.write("    inspect_collection_inventory(admin_user, command)\n")
     conftest = snapshot / "backend/tests/conftest.py"
     original = conftest.read_text()
     conftest.write_text(DNS_GUARD + original)
@@ -125,12 +131,12 @@ class SafeRun(phase34.Run):
 
 
 ORIGINAL_PREPARE = phase34.prepare
-COLLECTION = sys.argv[1:] == ["--collection"]
+COLLECTION = sys.argv[1:] in (["--collection"], ["--inventory"])
 
 
 def main():
-    if sys.argv[1:] not in ([], ["--collection"]):
-        raise RuntimeError("usage: za_catalog_source_uat.py [--collection]")
+    if sys.argv[1:] not in ([], ["--collection"], ["--inventory"]):
+        raise RuntimeError("usage: za_catalog_source_uat.py [--collection|--inventory]")
     phase34.host_preflight()
     phase34.prepare = prepare
     run = SafeRun()
@@ -147,7 +153,11 @@ def main():
                 "cache_dir=/phase34/owned/pytest-cache",
                 SCENARIO,
                 "-k",
-                "test_za_catalog_uat_",
+                (
+                    "test_za_catalog_inventory"
+                    if sys.argv[1:] == ["--inventory"]
+                    else "test_za_catalog_uat_"
+                ),
                 "-q",
                 "-s",
             ],
@@ -165,12 +175,22 @@ def main():
                 "worker exited before source lock",
                 "source lock wait was not observed",
             ):
-                if reason in result.stdout:
+                if any(
+                    line.lstrip().startswith("E ") and reason in line
+                    for line in result.stdout.splitlines()
+                ):
                     print("Scenario diagnostic: " + reason, flush=True)
             raise RuntimeError(
                 "real RQ race scenario failed, exit " + str(result.returncode)
             )
-        print("Real RQ race scenarios: passed", flush=True)
+        print(
+            (
+                "Inventory inspection: passed"
+                if sys.argv[1:] == ["--inventory"]
+                else "Real RQ race scenarios: passed"
+            ),
+            flush=True,
+        )
     finally:
         run.close()
     return result.returncode

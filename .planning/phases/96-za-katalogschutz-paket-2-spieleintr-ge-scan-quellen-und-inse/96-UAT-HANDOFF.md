@@ -38,9 +38,13 @@ Both cases passed; the bounded transaction identifiers and digests are in
 The opt-in `--collection` variant creates `GB GameBoy/DE - Version` with
 three synthetic files and an existing individual ROM. Its existing collection
 ROM has a physical root/device/inode identity taken from the real directory
-stat. Both attempted runs stopped with `inventory_review_required` before
-reaching the instrumented source boundary. Their lock ordering and after-state
-were not proven. No classification bypass was applied.
+stat. The initial fixture used the wrong Genesis platform slug and stopped with
+`inventory_review_required`. With the real GB slug, the normal inventory
+classified the three files as individual flat games without a review decision.
+The existing parent then made the real scan stop with
+`inventory_historical_conflict` before the source lock. The missing-parent case
+did not reach its barrier before the deadline; neither collection race proves a
+lock wait or after-state. No classification or overlap guard was bypassed.
 
 ## Running the isolated probe
 
@@ -55,10 +59,11 @@ It emits bounded `ZA_UAT` JSON events with IDs, mappings, row counts, keys,
 values and observed physical identities. All temporary Docker resources are
 removed after the probe. No resources or addresses are retained for UAT.
 
-The optional `python3 backend/tools/za_catalog_source_uat.py --collection`
-currently exits nonzero with `inventory_review_required`; it is a diagnostic,
-not a passing collection UAT. A legitimate prepared inventory decision must be
-implemented and demonstrated before rerunning that case as an acceptance proof.
+The optional `python3 backend/tools/za_catalog_source_uat.py --inventory`
+inspects normal GB inventory classification independently. The `--collection`
+race remains a diagnostic, not a passing collection UAT: historical overlap
+admission and the missing-parent barrier still need to be resolved without
+weakening the existing protection.
 
 The isolated PostgreSQL probes in `WAVE-1-CHECKS.md` covered competing
 missing-row inserts, commit and rollback at the source fence and handler

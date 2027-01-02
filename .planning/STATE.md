@@ -3912,3 +3912,4 @@ Quick corrections `270101-opu`, `270101-otb`, `270101-ouv` and `270101-otq` addr
 
 - Phase 96 added for job 270102-22d4, following phases 94 and 95 reader handoff. Planning in progress; guards remain closed.
 - Quick 270102-7of matched each single-file RQ wait to the scan and holder transactions and the exact logical source lock. Collection admission and the remaining package evidence are still open.
+- Quick 270102-7sf corrected the GB fixture and confirmed normal classification. The historical-parent overlap guard stops the collection scan before source locking; the collection race remains unproven.
