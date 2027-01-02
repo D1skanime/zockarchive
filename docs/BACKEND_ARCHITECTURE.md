@@ -2063,6 +2063,14 @@ not perform platform-wide missing detection, because it cannot establish that
 the platform itself is absent. Completion and retained-identity locking reads
 avoid eager platform joins so MariaDB does not acquire an unintended exclusive
 platform lock.
+Single-file to folder promotion also reserves the old and proposed logical
+source identities and any stored physical identity before locking the ROM row.
+Its owned transaction uses READ COMMITTED; caller-owned transactions must already
+satisfy the source fence contract. After waiting, it rejects a changed or missing
+source and an occupied destination, allowing the caller to restore moved files.
+The filesystem move precedes this transaction and is not protected by the source
+reservation. A scan can observe that intermediate filesystem state; compensation
+is best effort and does not establish crash-safe or full filesystem coordination.
 Other writers and platform-wide changes retain their existing broader
 reservations. Non-folder reassociation and description publication have been exercised
 in isolated flows with simulated scan bindings. These checks do not establish

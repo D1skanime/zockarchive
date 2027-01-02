@@ -69,3 +69,13 @@ This verifier inspected implementation, fixture, prior gaps, Wave reports, hando
 Follow `96-UAT-HANDOFF.md` on isolated resources. Check the ordered `ZA_UAT` events and before/after IDs, logical and physical identities, row counts and values for both commit races and rollback. Run the separately documented retry and confirm the expected checkpoint and completion events. The human must evaluate these results; neither this report nor a Wave result grants acceptance, guard activation, merge or release.
 
 _Verifier: gsd-verifier; no commit created._
+
+## Independent review follow-up
+
+The conversion database writer now joins the canonical source fence before its
+ROM lock and rejects stale source snapshots and occupied destinations. This
+follow-up is supported by static checks, not a new concurrency or browser run.
+The earlier race evidence did not exercise conversion. Its filesystem move
+occurs before the database transaction, leaving an observable scan window;
+compensation is best effort. The guards remain closed and full protection is
+not claimed.

@@ -38,6 +38,13 @@ def source_mutation_read_committed(func):
     return func
 
 
+def conversion_source_read_committed(func):
+    """Configure the conversion transaction before it reads source ownership."""
+    func._read_committed_when = lambda _args, _kwargs: True
+    func._owned_writer_shared_when = lambda _args, _kwargs: True
+    return func
+
+
 def lock_source_mutation(session, rom_id, data):
     """Recheck the old identity and lock both old and proposed identities."""
     if not _IDENTITY_FIELDS.intersection(data):

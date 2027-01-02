@@ -7,6 +7,11 @@ from .catalog_rom_fence import (
     lock_catalog_writer_rom,
     lock_catalog_writer_roms,
 )
+from .catalog_source_fence import CatalogSourceConflict
+from .catalog_source_mutation import (
+    conversion_source_read_committed,
+    lock_source_mutation,
+)
 from .rom_user_fence import (
     lock_main_sibling_update,
     lock_rom_user_update,
@@ -83,27 +88,57 @@ class RomQueryIndexesMixin:
         )
 
     @begin_session
+    @conversion_source_read_committed
     def convert_rom_to_folder(
         self,
         id: int,
         folder: str,
         file_path: str,
+        expected_source: tuple[int, str, str, str],
         session: Session = None,  # type: ignore
     ) -> None:
+        from sqlalchemy.orm import lazyload
+
         from utils.rom_source_key import rom_source_key
 
+        lock_source_mutation(session, id, {"fs_name": folder})
         if lock_catalog_rom_platform(session, id) is None:
-            return
+            raise CatalogFenceUnavailable("Conversion source is missing")
+        current = session.scalar(
+            select(Rom)
+            .where(Rom.id == id)
+            .options(lazyload("*"))
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        if (
+            current is None
+            or (
+                current.platform_id,
+                current.fs_path,
+                current.fs_name,
+                current.fs_source_key,
+            )
+            != expected_source
+        ):
+            raise CatalogFenceUnavailable("Conversion source changed")
+        new_key = rom_source_key(current.fs_path, folder)
+        owner = session.scalar(
+            select(Rom.id).where(
+                Rom.platform_id == current.platform_id,
+                Rom.fs_source_key == new_key,
+                Rom.id != id,
+            )
+        )
+        if owner is not None:
+            raise CatalogSourceConflict("Conversion destination is already owned")
         parts = compute_file_name_parts(folder)
-        current = session.scalar(select(Rom).where(Rom.id == id).with_for_update())
-        if current is None:
-            return
         session.execute(
             update(Rom)
             .where(Rom.id == id)
             .values(
                 fs_name=folder,
-                fs_source_key=rom_source_key(current.fs_path, folder),
+                fs_source_key=new_key,
                 fs_name_no_tags=parts.no_tags,
                 fs_name_no_ext=parts.no_ext,
                 fs_extension=parts.extension,

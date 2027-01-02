@@ -20,6 +20,7 @@ async def promote_single_file_to_folder(rom: Rom) -> Rom:
     folder = rom.fs_name_no_ext
     fs_path = rom.fs_path
     fs_name = rom.fs_name
+    expected_source = (rom.platform_id, fs_path, fs_name, rom.fs_source_key)
     origin = f"{fs_path}/{fs_name}"
     dest_dir = f"{fs_path}/{folder}"
     final = f"{dest_dir}/{fs_name}"
@@ -59,7 +60,12 @@ async def promote_single_file_to_folder(rom: Rom) -> Rom:
         else:
             await fs_rom_handler.make_directory(dest_dir)
             await fs_rom_handler.move_file_or_folder(origin, final)
-        db_rom_handler.convert_rom_to_folder(rom.id, folder, dest_dir)
+        db_rom_handler.convert_rom_to_folder(
+            rom.id,
+            folder,
+            dest_dir,
+            expected_source,
+        )
     except Exception:
         try:
             await _restore()
