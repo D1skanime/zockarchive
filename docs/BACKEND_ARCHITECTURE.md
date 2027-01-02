@@ -631,6 +631,16 @@ original scan error remains visible to the operation. A rejected scan attempt,
 source evidence, or catalog fence instead stops completion: stale authority must
 not retire a parent or write a successful checkpoint.
 
+An inventoried folder scan locks its logical identity and observed and stored
+directory identities before each participating transaction locks ROMs. Its
+candidate retains the last committed incarnation, source and revision; after a
+wait, a changed owner or revision rejects the transaction. Rolled-back scan
+changes do not advance this evidence. Collection finalization also reserves the
+parent source before locking either ROM. Catalog removal reserves its source
+identities before deleting the owner. Existing broad platform, root, mapping and
+scan-operation locks still limit independent progress; this does not establish
+complete correction coverage or open the catalog correction guards.
+
 Scan-operation reads remain protected by the existing task scope and operation ownership checks. The operation projection exposes a compact, data-minimized snapshot for lifecycle polling and accepts an explicit validated result query only when the client opens the explorer. Every list, matching count, platform option, and actionable sample is scoped to the operation's current attempt; the result query uses bounded pagination, normalized name search, numeric platform filtering, and an allow-listed outcome filter. Projection-only inventory, provider-execution, decision-attribution, and media-publication facts stay in the item checkpoint rather than ORM columns. The snapshot never exposes host paths, raw worker checkpoints, or provider exception text. This lets the frontend show authoritative progress and a compact actionable summary without preloading an operation's rows.
 
 The singleton execution slot remains owned until lifecycle reconciliation has

@@ -241,7 +241,7 @@ async def scan_platforms(
             from handler.scan_folder_write_guard import bind_folder_write_guard
 
             entry = entries_by_identity[(rom.fs_path, rom.fs_name)]
-            with bind_folder_write_guard(folder_snapshot, entry):
+            with bind_folder_write_guard(folder_snapshot, entry, rom):
                 await refresh_existing_rom(rom)
 
         await asyncio.gather(*(refresh_with_folder_guard(rom) for rom in existing_roms))

@@ -75,7 +75,7 @@ async def restore_folder_retry_work(operation_id, commands, snapshots, coordinat
                 raise SourceEvidenceRejected("inventory_refresh_required")
             with bind_checkpoint_command(command), bind_folder_snapshot(
                 snapshot, [entry]
-            ), bind_folder_write_guard(snapshot, entry), use_fs_rom_handler(
+            ), bind_folder_write_guard(snapshot, entry, rom), use_fs_rom_handler(
                 FSRomsHandler.for_mapping(mapping, path)
             ):
                 with sync_session() as session:

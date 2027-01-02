@@ -205,11 +205,17 @@ def finalize_completed_game(rom, command):
         parent = db_rom_handler.get_physical_rom(intent["parent_rom_id"])
         if parent is not None:
             cleanup = prepare_collection_cleanup(parent)
-    with ScanMediaBatch(rom.id, rom.platform_id, fs_resource_handler.storage) as unit:
-        unit.publish_and_associate(
-            lambda session: _complete(session, rom, command, intent, cleanup),
-            additional_rom_ids=(intent["parent_rom_id"],) if intent else (),
-        )
+    from handler.scan_catalog_evidence import related_scan_sources
+
+    related_ids = (intent["parent_rom_id"],) if intent else ()
+    with related_scan_sources(related_ids):
+        with ScanMediaBatch(
+            rom.id, rom.platform_id, fs_resource_handler.storage
+        ) as unit:
+            unit.publish_and_associate(
+                lambda session: _complete(session, rom, command, intent, cleanup),
+                additional_rom_ids=related_ids,
+            )
     if intent is not None:
         from handler.filesystem.catalog_collection_cleanup import (
             process_pending_collection_cleanup,

@@ -24,6 +24,9 @@ class FolderWriteGuard:
     fs_path: str
     fs_name: str
     expected_rom_id: int | None
+    entry: dict
+    physical_identity: object | None
+    initial_evidence: tuple | None
     created_rom_ids: set[int] = field(default_factory=set)
 
 
@@ -33,14 +36,22 @@ _CURRENT: ContextVar[FolderWriteGuard | None] = ContextVar(
 
 
 @contextmanager
-def bind_folder_write_guard(snapshot, entry):
+def bind_folder_write_guard(snapshot, entry, rom=None):
+    from handler.scan_catalog_evidence import rom_evidence
+
     guard = FolderWriteGuard(
         snapshot,
         entry["scan_relative_path"],
         entry["logical_fs_path"],
         entry["fs_name"],
         entry.get("inventory_existing_rom_id"),
+        entry,
+        entry.get("source_directory_identity"),
+        rom_evidence(rom),
     )
+    evidence = entry.get("_catalog_source_evidence")
+    if guard.expected_rom_id is None and evidence is not None:
+        guard.created_rom_ids.add(evidence[0])
     token = _CURRENT.set(guard)
     try:
         yield
@@ -113,6 +124,9 @@ def prepare_folder_write_scope(session):
             ).one_or_none()
             if mapping is None or mapping != (platform_id, revision):
                 raise ScanWriteRejected("inventory_refresh_required")
+            from handler.scan_catalog_evidence import lock_scan_source
+
+            lock_scan_source(session, guard, platform_id)
             check_folder_write(session)
         session.info[scope_key] = scope
     except Exception:

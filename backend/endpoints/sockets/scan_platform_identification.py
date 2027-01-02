@@ -237,7 +237,7 @@ async def _identify_platform(
                     from handler.scan_folder_write_guard import bind_folder_write_guard
                     from handler.scan_operation_checkpoint import record_checked_game
 
-                    with bind_folder_write_guard(folder_snapshot, fs_rom):
+                    with bind_folder_write_guard(folder_snapshot, fs_rom, rom):
                         record_checked_game(rom, outcome="skipped")
                     await scan_stats.increment(
                         socket_manager=socket_manager, scanned_roms=1
@@ -246,7 +246,7 @@ async def _identify_platform(
                     from handler.scan_folder_write_guard import bind_folder_write_guard
                     from handler.scan_operation_checkpoint import record_checked_game
 
-                    with bind_folder_write_guard(folder_snapshot, fs_rom):
+                    with bind_folder_write_guard(folder_snapshot, fs_rom, rom):
                         quick = await inspect_discovered_game(
                             platform,
                             fs_rom,

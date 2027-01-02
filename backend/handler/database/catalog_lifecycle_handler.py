@@ -10,6 +10,7 @@ from handler.database.catalog_cleanup_intents import (
     ClaimedCleanupIntent,
     add_cleanup_intents,
 )
+from handler.database.catalog_owner_source import removal_read_committed
 from handler.database.catalog_scan_exclusions import (
     CatalogRemovalOutcome,
     persist_catalog_scan_exclusion,
@@ -105,6 +106,7 @@ class CatalogLifecycleHandler:
     _add_cleanup_intents = staticmethod(add_cleanup_intents)
 
     @begin_session
+    @removal_read_committed
     def remove_from_catalog(
         self,
         rom_id: int,
@@ -115,8 +117,10 @@ class CatalogLifecycleHandler:
         retained_audit: dict | None = None,
         session: Session = None,  # type: ignore[assignment]
     ) -> CatalogRemovalOutcome | None:
+        from handler.database.catalog_owner_source import lock_removal_source
         from handler.database.catalog_platform_fence import lock_catalog_rom_platform
 
+        lock_removal_source(session, rom_id)
         lock_catalog_rom_platform(session, rom_id)
         rom = session.scalar(
             select(Rom).where(Rom.id == rom_id).with_for_update(of=Rom)
