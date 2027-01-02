@@ -2183,3 +2183,15 @@ Plans:
 - [x] 95-08-PLAN.md: Cross-path evidence and handoff
 
 **Follow-up protection packages:** (2) ROM/scan/source/insert fences, (3) collections/user relationships, (4) files/components/media, (5) assets/operational history, (6) cross-database integration/handoff. Then separate assignments implement revision-bound correction API and v2 interface with isolated UAT. None is started here.
+
+### Phase 96: ZA Katalogschutz Paket 2 Spieleinträge Scan Quellen und Inserts absichern
+
+**Goal:** Protect participating game entry, quick scan, retry, finalization, source identity and missing-row inserts using the catalog transaction contract, with isolated concurrency evidence and guards closed.
+**Requirements**: CAT2-01, CAT2-02, CAT2-03 (job 270102-22d4)
+**Depends on:** Phase 95
+**Plans:** 3 plans in 3 dependent waves
+
+Plans:
+- [ ] 96-01: Source identity and missing-row coordination.
+- [ ] 96-02: Quick scan, retry and finalization coverage.
+- [ ] 96-03: Isolated deterministic UAT fixture and handoff.
