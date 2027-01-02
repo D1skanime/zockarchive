@@ -17,14 +17,23 @@ logical identities. Its result does not prove the missing-row race.
 
 The new `backend/tools/za_catalog_source_uat.py` fixture separately exercised
 two real RQ quick-scan races on an isolated synthetic single file. In each,
-the scan reached the instrumented source boundary, an InnoDB lock wait was
-observed, the competing transaction committed, and the scan reported
+the scan reached the instrumented source boundary and an InnoDB lock wait was
+observed before the competing transaction committed. The earlier fixture
+version did not identify the waiting transaction or lock object, so that
+observation alone does not prove the source lock. The scan reported
 `inventory_conflict_unresolved`. In the overwrite case ROM 1 retained its ID,
 changed from `Phase34-Synthetic.bin` to `corrected.bin`, and retained the
 corrected name; the old key had zero rows. In the missing-row case the contested
 key had zero rows before the transaction and exactly one afterward, with the
 new ROM ID 2 and the corrected name. Both physical identity lists were empty;
 these runs do not establish physical directory coverage.
+
+Quick 270102-7of repeated both cases with a stricter observer. It matched the
+scan connection and holder connection to their InnoDB transaction IDs, then
+checked that both requested and held records refer to the same PRIMARY key of
+`catalog_source_locks` and to the expected canonical logical identity digest.
+Both cases passed; the bounded transaction identifiers and digests are in
+`WAVE-3-CHECKS.md`. This remains a synthetic single-file proof.
 
 The opt-in `--collection` variant creates `GB GameBoy/DE - Version` with
 three synthetic files and an existing individual ROM. Its existing collection

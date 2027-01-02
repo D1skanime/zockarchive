@@ -131,6 +131,7 @@ def run_race(admin_user, command, real_queue, *, missing, collection=False):
 
     observe("before")
     source = (
+        # trunk-ignore(bandit/B608): Static worker code; no SQL interpolation.
         """
 import os, socket
 original_getaddrinfo = socket.getaddrinfo
@@ -141,6 +142,7 @@ def local_dns_only(host, *args, **kwargs):
 socket.getaddrinfo = local_dns_only
 """
         + PREFIX
+        # trunk-ignore(bandit/B608): Static worker code; no SQL interpolation.
         + """
 import json,sys,time
 from pathlib import Path
@@ -161,9 +163,13 @@ def observed(session):
  return original(session)
 guard.prepare_folder_write_scope=observed
 original_source=evidence.lock_scan_source
-def observed_source(*args,**kwargs):
- Path('/phase34/owned/za96-lock-attempt').touch()
- return original_source(*args,**kwargs)
+def observed_source(session, *args, **kwargs):
+ from sqlalchemy import text
+ connection_id = session.scalar(text('SELECT CONNECTION_ID()'))
+ temporary = Path('/phase34/owned/za96-lock-attempt.tmp')
+ temporary.write_text(json.dumps({'connection_id':connection_id}))
+ temporary.replace('/phase34/owned/za96-lock-attempt')
+ return original_source(session, *args, **kwargs)
 evidence.lock_scan_source=observed_source
 meta_igdb_handler.get_platform=lambda slug:{'slug':slug,'igdb_id':4,'name':'Synthetic platform'}
 async def forbidden(*args,**kwargs): raise AssertionError('external_provider_forbidden')
@@ -235,6 +241,7 @@ Worker([Queue(payload['queue'],connection=redis_client)],connection=redis_client
                 lock_catalog_sources(session, identities)
             else:
                 lock_source_mutation(session, rom_id, {"fs_name": corrected})
+            holder_connection = session.scalar(text("SELECT CONNECTION_ID()"))
             proceed.touch()
             deadline = time.monotonic() + 45
             while not lock_attempt.exists() and time.monotonic() < deadline:
@@ -243,24 +250,59 @@ Worker([Queue(payload['queue'],connection=redis_client)],connection=redis_client
                 time.sleep(0.05)
             assert lock_attempt.exists(), "scan did not attempt source lock"
             assert proc.poll() is None
+            scan_connection = json.loads(lock_attempt.read_text())["connection_id"]
+            digest = logical_source_identity(
+                platform_id, rom_source_key("GB GameBoy", target)
+            )
             wait_deadline = time.monotonic() + 20
-            waiting = False
+            wait = None
             while time.monotonic() < wait_deadline:
                 with sync_session() as observer:
-                    waiting = bool(
-                        observer.scalar(
-                            text(
-                                "SELECT COUNT(*) FROM information_schema.INNODB_LOCK_WAITS"
-                            )
-                        )
-                    )
-                if waiting:
+                    wait = observer.execute(
+                        text(
+                            "SELECT rt.trx_id, bt.trx_id, rl.lock_table, "
+                            "rl.lock_index, rl.lock_data, bl.lock_table, bl.lock_index, bl.lock_data "
+                            "FROM information_schema.INNODB_LOCK_WAITS w "
+                            "JOIN information_schema.INNODB_TRX rt ON rt.trx_id=w.requesting_trx_id "
+                            "JOIN information_schema.INNODB_TRX bt ON bt.trx_id=w.blocking_trx_id "
+                            "JOIN information_schema.INNODB_LOCKS rl ON rl.lock_id=w.requested_lock_id "
+                            "JOIN information_schema.INNODB_LOCKS bl ON bl.lock_id=w.blocking_lock_id "
+                            "WHERE rt.trx_mysql_thread_id=:scan AND bt.trx_mysql_thread_id=:holder"
+                        ),
+                        {"scan": scan_connection, "holder": holder_connection},
+                    ).first()
+                if wait:
                     break
                 time.sleep(0.05)
-            assert waiting, "source lock wait was not observed"
+            assert wait, "source lock wait was not observed"
+            (
+                scan_trx,
+                holder_trx,
+                table,
+                index,
+                requested_key,
+                held_table,
+                held_index,
+                held_key,
+            ) = wait
+            assert table.endswith(".`catalog_source_locks`") and index == "PRIMARY"
+            assert held_table == table and held_index == index
+            assert requested_key.strip("'") == digest == held_key.strip("'")
             print(
                 "ZA_UAT "
-                + json.dumps({"case": mode, "event": "database_lock_wait_observed"}),
+                + json.dumps(
+                    {
+                        "case": mode,
+                        "event": "source_lock_wait_observed",
+                        "scan_connection": scan_connection,
+                        "holder_connection": holder_connection,
+                        "scan_transaction": scan_trx,
+                        "holder_transaction": holder_trx,
+                        "lock_table": "catalog_source_locks",
+                        "lock_index": index,
+                        "identity_digest": digest,
+                    }
+                ),
                 flush=True,
             )
             if missing:
