@@ -74,7 +74,10 @@ _Verifier: gsd-verifier; no commit created._
 
 The conversion database writer now joins the canonical source fence before its
 ROM lock and rejects stale source snapshots and occupied destinations. This
-follow-up is supported by static checks, not a new concurrency or browser run.
+follow-up is supported by static checks and an isolated PostgreSQL probe of the
+actual database writer. It observed a lock wait and stale-state rejection, an
+occupied destination conflict, rollback and a successful retry. No browser run
+was performed.
 The earlier race evidence did not exercise conversion. Its filesystem move
 occurs before the database transaction, leaving an observable scan window;
 compensation is best effort. The guards remain closed and full protection is
